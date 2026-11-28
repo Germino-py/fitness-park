@@ -103,7 +103,11 @@ function gymBrand(c){
   if(/crossfit/.test(t)) return "crossfit";
   return "autres";
 }
-let activeBrand = (k => GYM_BRANDS.some(x=>x[0]===k)?k:"fitness-park")(store.get("hmg-brand","fitness-park"));
+const defaultBrand = () => {
+  const c = byId[store.get("hmg-ma-salle", null)];
+  return c ? gymBrand(c) : "fitness-park";
+};
+let activeBrand = (k => GYM_BRANDS.some(x=>x[0]===k)?k:defaultBrand())(store.get("hmg-brand",null));
 const clubShown = c => activeBrand==="all" || gymBrand(c)===activeBrand || selected===c.id || mine(c.id) || visited(c.id);
 const isDom = c => (c.d||"").startsWith("97");
 const fullAddr = c => [c.a, ((c.cp||"")+" "+(c.c||"")).trim()].filter(Boolean).join(", ");
@@ -2107,7 +2111,7 @@ async function gmSync0(){
   if(gmS.seen===null||gmS.seen>d){ gmS.seen=Math.max(0,d-1); gmSave(); }
   if(!gmS.eq.hero){ await gmPickHero(true); }
   if(gmS.ssn!==gmSeason()&&!GM.busy){ gmS.ssn=gmSeason(); gmSave(); GM.busy=true; gmPaintHero("happy cheer"); await gmSsnBanner(gmS.ssn); gmPaintHero(); GM.busy=false; }
-  if(d>gmS.seen){ GM.busy=true; const from=Math.max(gmS.seen,d-6);
+  if(d>gmS.seen){ GM.busy=true; try{ const from=Math.max(gmS.seen,d-6);
     const needRebuild=gm3d()?(!HMG3D.range()||Math.floor(d/GM_PER)+1>HMG3D.range().w1):(!GM.lay||Math.floor(d/GM_PER)+1>GM.lay.w1);
     if(needRebuild) gmBuild(from); gmPlace(from,0);
     await gmSleep(500); gmHeroCls("walk");
@@ -2120,9 +2124,13 @@ async function gmSync0(){
       if(gmMusLv(i+1)>gmMusLv(i)){ gmPaintHero("happy cheer"); await gmLvBanner(gmMusLv(i+1)); gmPaintHero("walk"); }
       if(gmKind(i+1)){ gmHeroCls("happy cheer"); await gmSleep(380); await gmOpenChest(i+1); gmHeroCls("walk"); }
       if((i+1)%GM_PER===0){ gmHeroCls("happy cheer"); await gmBanner(Math.floor((i+1)/GM_PER)); gmHeroCls("walk"); } }
-    gmPaintHero("happy cheer"); const hr=$("gmHero"); hr.classList.remove("gm-jump"); void hr.offsetWidth; hr.classList.add("gm-jump"); gmSnd("pop");
+    gmPaintHero("happy cheer");
+    if(gm3d()) HMG3D.jumpHero();
+    else { const hr=$("gmHero"); if(hr){ hr.classList.remove("gm-jump"); void hr.offsetWidth; hr.classList.add("gm-jump"); } }
+    gmSnd("pop");
     gmSay(pickR([`Quelle machine, <b>${esc(myName())}</b> !`,"Encore un pas vers la légende.","Personne ne t'arrête.","Ton héros est fier de toi."]),3000);
-    setTimeout(()=>gmPaintHero(),1600); GM.busy=false; gmHud(); }
+    setTimeout(()=>gmPaintHero(),1600);
+  } finally { GM.busy=false; gmHud(); } }
   const pend=gmPending(); if(pend.length&&!GM.busy&&!document.querySelector(".gm-chest")){ GM.busy=true; for(const n of pend){ await gmOpenChest(n); } GM.busy=false; gmMark(GM.pos); gmHud(); }
 }
 function gmLvBanner(lv){ return new Promise(res=>{ const M=GM_MUS[lv], b=document.createElement("div"); b.className="gm-banner glass"; b.style.setProperty("--wc",ACC);

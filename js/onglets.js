@@ -218,7 +218,7 @@ function cqMaSalle(){
   const draw=()=>{ const r=Q.value.trim()?cqChercher(Q.value):here?cqSallesProches(here,4):(sel&&byId[sel]?[{c:byId[sel]}]:[]); L.innerHTML=r.length?cqGymsHtml(r,sel):`<div class="cq-empty" style="padding:14px">${Q.value.trim()?"Aucune salle trouvée. Essaie une ville ou un code postal.":"Tape ta ville ou le nom de ta salle."}</div>`; };
   Q.addEventListener("input",draw); draw();
   L.addEventListener("click",e=>{ const b=e.target.closest("[data-gym]"); if(!b) return; sel=b.dataset.gym; ok.disabled=false; L.querySelectorAll("[data-gym]").forEach(x=>x.setAttribute("aria-checked",String(x===b))); cqVib("choix"); });
-  ok.addEventListener("click",()=>{ if(!sel) return; store.set("hmg-ma-salle",sel); try{ if(window.HMGS&&HMGS.maSalle) HMGS.maSalle(sel); }catch(e){} f.fermer(); cqVib("succes"); toast(`${byId[sel].n} est ta salle.`); try{ drawMarker(byId[sel]); }catch(e){} if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); });
+  ok.addEventListener("click",()=>{ if(!sel) return; store.set("hmg-ma-salle",sel); try{ if(window.HMGS&&HMGS.maSalle) HMGS.maSalle(sel); }catch(e){} try{ if(typeof setBrand==="function"&&byId[sel]) setBrand(gymBrand(byId[sel]),true); }catch(e){} f.fermer(); cqVib("succes"); toast(`${byId[sel].n} est ta salle.`); try{ drawMarker(byId[sel]); }catch(e){} if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); });
 }
 
 /* ---------- mes données, position, aide, à propos */

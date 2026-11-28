@@ -136,7 +136,7 @@ async function onbClic(e){
       ONB_CHOIX.pos={lat:g.coords.latitude,lon:g.coords.longitude}; store.set("hmg-last-pos",ONB_CHOIX.pos); }catch(er){ ONB_CHOIX.pos=null; }
     return onbSuivant(); }
   if(k==="autres"){ const q=$("onbQ"); if(q) q.focus(); return; }
-  if(k==="salle"){ if(ONB_CHOIX.gym){ store.set("hmg-ma-salle",ONB_CHOIX.gym); try{ if(window.HMGS&&HMGS.maSalle) HMGS.maSalle(ONB_CHOIX.gym); }catch(er){} cqVib("succes"); } return onbSuivant(); }
+  if(k==="salle"){ if(ONB_CHOIX.gym){ store.set("hmg-ma-salle",ONB_CHOIX.gym); try{ if(window.HMGS&&HMGS.maSalle) HMGS.maSalle(ONB_CHOIX.gym); }catch(er){} try{ if(typeof setBrand==="function"&&byId[ONB_CHOIX.gym]) setBrand(gymBrand(byId[ONB_CHOIX.gym]),true); }catch(er){} cqVib("succes"); } return onbSuivant(); }
   if(k==="sanssalle") return onbSuivant();
   if(k==="notif"){ b.disabled=true; try{ if(window.HMGN&&HMGN.notifs&&HMGN.notifs.autoriser) await HMGN.notifs.autoriser(); }catch(er){} return onbSuivant(); }
   if(k==="regles") return cqOuvrir(cqSite("regles/"));
