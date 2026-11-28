@@ -378,3 +378,37 @@ test("sauver : p_version null même quand version est undefined (pas de 404 Post
   assert.equal("p_version" in sb.appels.at(-1).corps, true);
   assert.equal(sb.appels.at(-1).corps.p_version, null);
 });
+
+test("groupes & défis d'amis : création, adhésion, liste, pique et sortie (serveur + démo)", async () => {
+  const sb = fauxSupabase({ routes: {
+    my_groups: a => sb.rep(200, { groups: [{ id: 11, code: "7K4P9X", name: "Team Paname", emoji: "🔥", challenge: "hebdo", target_week: 10, week_total: 4, days_left: 3, members: [] }], pokes: [], ack: a.corps.p_ack }),
+    group_create: a => sb.rep(200, { ok: true, group: { id: 12, code: "9M2Q8Z", name: a.corps.p_name, emoji: a.corps.p_emoji, challenge: a.corps.p_challenge, target_week: a.corps.p_target } }),
+    group_join: a => sb.rep(200, { ok: true, group: { id: 11, code: a.corps.p_code } }),
+    group_poke: a => sb.rep(200, { ok: true, key: a.corps.p_key }),
+    group_leave: a => sb.rep(200, { ok: true, left: a.corps.p_group_id }),
+  } });
+  const o = onglet({ sb });
+  await o.H.pret();
+  const cr = await o.H.creerGroupe({ nom: "Les Spartiates", emoji: "🥊", defi: "pacte", cible: 12 });
+  assert.equal(cr.ok, true);
+  egal(sb.appels.at(-1).corps, { p_name: "Les Spartiates", p_emoji: "🥊", p_challenge: "pacte", p_target: 12 });
+  const jn = await o.H.rejoindreGroupe("7K4P9X");
+  assert.equal(jn.ok, true);
+  egal(sb.appels.at(-1).corps, { p_code: "7K4P9X" });
+  const ls = await o.H.groupes(true);
+  assert.equal(ls.groups.length, 1);
+  egal(sb.appels.at(-1).corps, { p_ack: true });
+  const pk = await o.H.piquerAmi(11, 4821, "tacos");
+  assert.equal(pk.ok, true);
+  egal(sb.appels.at(-1).corps, { p_group_id: 11, p_to_no: 4821, p_key: "tacos" });
+  const lv = await o.H.quitterGroupe(11);
+  assert.equal(lv.ok, true);
+  egal(sb.appels.at(-1).corps, { p_group_id: 11 });
+
+  // mode démo : création & liste fonctionnent hors réseau
+  const od = onglet({ sb: fauxSupabase(), demo: true, ls: { "hmg-jeu-demo": { dossier: null, decalage: 0 } } });
+  await od.H.pret();
+  const dcr = await od.H.creerGroupe({ nom: "Zéro Tacos", emoji: "🌮", defi: "hebdo", cible: 9 });
+  assert.equal(dcr.ok, true);
+  assert.equal(dcr.group.members.length, 3);
+});

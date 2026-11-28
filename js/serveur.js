@@ -513,6 +513,68 @@
           r = q.length < 2 ? [] : sallesDemo.filter(s => pli([s.name, s.city, s.postcode, s.address].join(" ")).includes(q)).slice(0, Math.max(1, Math.min(100, a.p_limit || 20)));
           break;
         }
+        case "my_groups": {
+          D.groupes = D.groupes || [];
+          D.pokes = D.pokes || [];
+          const st = V.etat(d, t), mesSem = (st.week && st.week.v) || 0, mesTot = st.steps || 0;
+          const groups = D.groupes.map(g => {
+            const moi = { no: d.no, pseudo: d.pseudo || "Moi", me: true, role: g.role || "chef", week_sessions: mesSem, total_sessions: mesTot, streak: st.streak || 0, hearts: st.hearts || 3, clubs: 1 };
+            const autres = (g.faux || []);
+            const members = [moi, ...autres].sort((x, y) => (g.challenge === "trente" ? y.total_sessions - x.total_sessions : y.week_sessions - x.week_sessions) || (y.total_sessions - x.total_sessions));
+            return Object.assign({}, g, { week_total: members.reduce((s, m) => s + m.week_sessions, 0), days_left: (st.week && st.week.days_left) || 4, members });
+          });
+          const pokes = D.pokes.slice(0, 10);
+          if (a.p_ack) D.pokes.forEach(p => { p.seen = true; });
+          r = { groups, pokes };
+          break;
+        }
+        case "group_create": {
+          D.groupes = D.groupes || [];
+          const nm = String(a.p_name || "").trim();
+          if (nm.length < 2 || nm.length > 32) { r = { ok: false, why: "nom" }; break; }
+          if (D.groupes.length >= 5) { r = { ok: false, why: "max_groupes" }; break; }
+          const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+          let code = ""; for (let i = 0; i < 6; i++) code += alphabet[(Math.random() * 32) | 0];
+          const g = {
+            id: Date.now() % 1000000, code, name: nm, emoji: a.p_emoji || "🔥",
+            challenge: a.p_challenge || "hebdo", target_week: Math.max(2, Math.min(150, +a.p_target || 10)), role: "chef",
+            faux: [
+              { no: 8011, pseudo: "Karim_93", me: false, role: "membre", week_sessions: 2, total_sessions: 14, streak: 3, hearts: 3, clubs: 2 },
+              { no: 8012, pseudo: "Max_Tacos", me: false, role: "membre", week_sessions: 0, total_sessions: 2, streak: 0, hearts: 2, clubs: 1 },
+            ],
+          };
+          D.groupes.unshift(g);
+          lsEcrire(CLE_DEMO, D);
+          const all = demo.rpc("my_groups", { p_ack: false });
+          r = { ok: true, group: all.groups[0] };
+          break;
+        }
+        case "group_join": {
+          D.groupes = D.groupes || [];
+          const cd = String(a.p_code || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+          if (cd.length < 6) { r = { ok: false, why: "code" }; break; }
+          const ex = D.groupes.find(x => x.code === cd);
+          if (ex) { const all = demo.rpc("my_groups", { p_ack: false }); r = { ok: true, already: true, group: all.groups.find(x => x.id === ex.id) }; break; }
+          const g = {
+            id: (Date.now() % 1000000) + 1, code: cd.slice(0, 6), name: "Team " + cd.slice(0, 4), emoji: "⚡",
+            challenge: "hebdo", target_week: 9, role: "membre",
+            faux: [{ no: 8021, pseudo: "Lea_Volt", me: false, role: "chef", week_sessions: 3, total_sessions: 21, streak: 5, hearts: 3, clubs: 3 }],
+          };
+          D.groupes.unshift(g);
+          lsEcrire(CLE_DEMO, D);
+          const all = demo.rpc("my_groups", { p_ack: false });
+          r = { ok: true, group: all.groups[0] };
+          break;
+        }
+        case "group_leave": {
+          D.groupes = (D.groupes || []).filter(x => x.id !== +a.p_group_id);
+          r = { ok: true };
+          break;
+        }
+        case "group_poke": {
+          r = { ok: true };
+          break;
+        }
         default: throw erreur("« " + nom + " » n'existe pas en mode démo.", { hint: "demo" });
       }
       lsEcrire(CLE_DEMO, D);
@@ -622,6 +684,12 @@
     masquer: no => appel("block_member", { p_no: +no }),
     demasquer: no => appel("unblock_member", { p_no: +no }),
     masques: () => appel("my_blocks"),
+    // groupes & défis d'amis
+    groupes: ack => appel("my_groups", { p_ack: !!ack }),
+    creerGroupe: o => { o = o || {}; return avantEcriture().then(() => appel("group_create", { p_name: String(o.nom || "").trim(), p_emoji: o.emoji || "🔥", p_challenge: o.defi || "hebdo", p_target: +(o.cible || 10) })); },
+    rejoindreGroupe: code => avantEcriture().then(() => appel("group_join", { p_code: String(code || "").trim() })),
+    quitterGroupe: id => appel("group_leave", { p_group_id: +id }),
+    piquerAmi: (idGroupe, noAmi, cle) => appel("group_poke", { p_group_id: +idGroupe, p_to_no: +noAmi, p_key: String(cle || "tacos") }),
     demo: outilsDemo,
   };
   W.HMGS = HMGS;

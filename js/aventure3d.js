@@ -1440,7 +1440,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
   function setHeroMood(cls) { paintHero(cls); }
   function jumpHero() { S.heroJumpT = performance.now(); }
 
-  /* ---------- fantômes du classement en 3D ---------- */
+  /* ---------- fantômes du classement & rivaux de groupe en 3D ---------- */
   function setGhosts(rows) {
     if (!S.scene) return;
     if (!S.ghostGroup) { S.ghostGroup = new T.Group(); S.scene.add(S.ghostGroup); }
@@ -1449,28 +1449,51 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       c.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); if (o.material) o.material.dispose(); });
     }
     S.ghostMeshes = [];
-    if (!Array.isArray(rows) || !rows.length || typeof drawHero !== "function") return;
+    if (typeof drawHero !== "function") return;
+    const amisMap = W.HMG_AMIS_MAP instanceof Map ? W.HMG_AMIS_MAP : null;
+    const base = Array.isArray(rows) ? rows.slice() : [];
+    const seenNos = new Set(base.map(r => r.no));
+    if (amisMap) {
+      amisMap.forEach((am, no) => {
+        if (!seenNos.has(no)) base.unshift({ no, pseudo: am.pseudo, points: (am.total_sessions || 0) * 10, friend: true });
+      });
+      base.sort((a, b) => (amisMap.has(b.no) ? 1 : 0) - (amisMap.has(a.no) ? 1 : 0));
+    }
+    if (!base.length) return;
     const per = {}; let k = 0;
-    for (const r of rows) {
+    const myD = typeof gDays === "function" ? gDays() : Math.floor(S.pos);
+    for (const r of base) {
       if (r.me) continue;
-      const d = Math.round((r.points || 0) / 10);
-      if (d < S.range.i0 || d > S.range.i1 || k >= 22) continue;
+      const ami = amisMap && amisMap.get(r.no);
+      const d = ami && ami.total_sessions != null ? ami.total_sessions : Math.round((r.points || 0) / 10);
+      if (d < S.range.i0 || d > S.range.i1 || (!ami && k >= 22)) continue;
       const j = per[d] = (per[d] || 0) + 1;
-      if (j > 2) continue;
+      if (j > (ami ? 3 : 2)) continue;
       k++;
-      const pt = pathPoint(d), side = j === 1 ? -1.45 : 1.45;
+      const pt = pathPoint(d), side = j === 1 ? -1.45 : j === 2 ? 1.45 : -2.25;
       const r2 = gmRng(gmHash(String(r.no)))();
       const eq = { hero: GM_HEROES[(r2 * 3) | 0].k, tone: ["clair", "hale", "brun", "fonce"][((r2 * 97) % 1 * 4) | 0], skin: d >= 3 ? ["blanc", "volt", "braise", "ocean"][(r2 * 4) | 0] : null, legs: d >= 6 ? (r2 > 0.7 ? "jogging" : "short_noir") : null, feet: d >= 13 ? "baskets" : null, hand: "haltere" };
       const ml = gmMusLv(d);
       const tex = svgToCanvasTex(drawHero(eq, { cls: "idle", mus: ml, lite: true, static: true, w: 200, h: 245 }), 200, 245);
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0.88, depthWrite: false }));
-      sp.scale.set(1.5, 1.84, 1);
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: ami ? 0.98 : 0.88, depthWrite: false }));
+      sp.scale.set(ami ? 1.72 : 1.5, ami ? 2.1 : 1.84, 1);
       const gy = Math.max(pt.y, terrainHeight(pt.x + side, pt.z - 0.6));
-      sp.position.set(pt.x + side, gy + 1.05, pt.z - 0.6);
-      const label = `${typeof nameOf === "function" ? nameOf(r.no) : "Machine " + r.no} · ${d} séance${d > 1 ? "s" : ""} · ${GM_MUS[ml].n}`;
-      sp.userData = { ghost: label };
+      sp.position.set(pt.x + side, gy + (ami ? 1.15 : 1.05), pt.z - 0.6);
+      const nom = (ami && ami.pseudo) || r.pseudo || (typeof nameOf === "function" ? nameOf(r.no) : "Machine " + r.no);
+      const diff = d - myD;
+      const label = ami
+        ? `⚔️ ${ami.emoji || "🔥"} ${nom} (${ami.group}) · ${d} séance${d > 1 ? "s" : ""} · ${diff > 0 ? diff + " d'avance sur toi !" : diff < 0 ? "Tu as " + (-diff) + " d'avance !" : "À égalité !"}`
+        : `${nom} · ${d} séance${d > 1 ? "s" : ""} · ${GM_MUS[ml].n}`;
+      sp.userData = { ghost: label, friend: !!ami };
       S.ghostGroup.add(sp);
-      S.ghostMeshes.push({ mesh: sp, label, baseY: gy + 1.05, ph: r2 * 6.28 });
+      if (ami) {
+        const ring = new T.Mesh(new T.TorusGeometry(0.62, 0.05, 8, 24), mStd("#ffd166", { em: "#ffd166", ei: 1.5 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(pt.x + side, gy + 0.14, pt.z - 0.6);
+        ring.userData = { ghost: label, friend: true };
+        S.ghostGroup.add(ring);
+      }
+      S.ghostMeshes.push({ mesh: sp, label, baseY: gy + (ami ? 1.15 : 1.05), ph: r2 * 6.28 });
     }
   }
 
@@ -1672,6 +1695,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       return;
     }
     if (obj.userData && obj.userData.ghost) {
+      if (typeof SND !== "undefined") { SND.want = true; SND.unlock(); }
+      if (typeof gmSnd === "function") gmSnd(obj.userData.friend ? "clang" : "pop");
       if (typeof toast === "function") toast(obj.userData.ghost);
       return;
     }
