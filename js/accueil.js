@@ -24,14 +24,65 @@ function onbFini(){
   if(o){ o.classList.add("out"); setTimeout(()=>o.remove(),380); } document.body.classList.remove("cq-full","onb-on");
   const f=HMGA._fin; HMGA._fin=null; if(f) f();
   if(!HMGA.revoir){ cqTab("aventure",{force:true});
-    /* après le coffre de bienvenue, le héros accueille et montre le bouton */
+    /* après le coffre de bienvenue, lance le tutoriel guidé (ou la bulle d'accueil si déjà fait) */
     let t=0; const iv=setInterval(()=>{ t+=600; if(t>60000) return clearInterval(iv);
       if(GM.on&&!GM.busy&&!GM.sync&&!document.querySelector(".gm-chest,.gm-ov,.modal")){ clearInterval(iv);
+        if(!store.get("hmg-tuto-done",false)){ HMGA.tutoriel(false); return; }
         try{ gmSay(`Bienvenue, <b>${esc(myName())}</b> ! Tu es à la salle ? Touche le bouton en bas.`,5200); }catch(e){}
         const b=document.querySelector(".gm-go"); if(b){ b.classList.add("onb-tip"); setTimeout(()=>b.classList.remove("onb-tip"),5200); } } },600); }
   else cqTab(CQ.tab||"moi",{force:true});
   try{ HMGC.rafraichir(); }catch(e){}
 }
+
+/* ---------- tutoriel interactif en 4 étapes sur l'Aventure 3D */
+const TUTO_STEPS = [
+  { k:"morpho", ic:"🌮", t:"30 séances pour tout changer",
+    d:"Ton héros attaque en <b>Mode Tacos XL</b>. Chaque séance validée le fait fondre au dixième près jusqu'aux abdos à la <b>30e séance</b>. Si tu lâches la salle des semaines, il regrossit !",
+    sel:"#game .gm-hud .sub, #game .gm-hud", top:false },
+  { k:"coeurs", ic:"💚", t:"Tes 3 cœurs & ton rythme",
+    d:"Tiens au moins la moitié de ton objectif hebdo pour garder tes <b>3 cœurs</b>. Vacances ou blessure ? Active le <b>Mode pause</b> dans Moi → Réglages.",
+    sel:"#game .cv-hearts, #game .cv-sem, #game .gm-hud", top:false },
+  { k:"monde", ic:"🎁", t:"Monde 3D, PNJ & Coffres",
+    d:"Glisse pour explorer les <b>7 mondes 3D</b>, touche les sportifs au bord du chemin pour les écouter s'entraîner, et ouvre tes coffres pour habiller ton héros au <b>Vestiaire</b>.",
+    sel:'#game [data-gm="coll"]', top:false },
+  { k:"salle", ic:"📍", t:"Validation sur place par GPS",
+    d:"Devant n'importe laquelle des <b>4 700+ salles</b> de France, touche <b>Je suis à la salle</b> (1 séance par jour, vérifiée sur place). À toi de jouer !",
+    sel:"#game .gm-go", top:true }
+];
+HMGA.tutoriel = function(force){
+  if(!force && store.get("hmg-tuto-done",false)) return;
+  if(CQ.tab!=="aventure") cqTab("aventure",{force:true});
+  const old=$("hmgTuto"); if(old) old.remove();
+  document.querySelectorAll(".tuto-spot").forEach(x=>x.classList.remove("tuto-spot"));
+  let idx=0;
+  const wrap=document.createElement("aside"); wrap.id="hmgTuto"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-label","Guide rapide HMG");
+  document.body.appendChild(wrap);
+  const clearSpot=()=>document.querySelectorAll(".tuto-spot").forEach(x=>x.classList.remove("tuto-spot"));
+  const fin=()=>{ clearSpot(); store.set("hmg-tuto-done",true); wrap.classList.add("out"); setTimeout(()=>wrap.remove(),220); };
+  const render=()=>{
+    clearSpot();
+    const s=TUTO_STEPS[idx]; wrap.classList.toggle("top",!!s.top);
+    const el=document.querySelector(s.sel); if(el) el.classList.add("tuto-spot");
+    if(idx===0){ try{ if(window.HMG3D&&HMG3D.centerHero) HMG3D.centerHero(); }catch(e){} }
+    wrap.innerHTML=`<div class="tuto-card">
+      <div class="tuto-hd"><span class="tuto-ic" aria-hidden="true">${s.ic}</span><div class="tuto-dots" aria-label="Étape ${idx+1} sur ${TUTO_STEPS.length}">${TUTO_STEPS.map((_,i)=>`<i class="${i===idx?"on":i<idx?"done":""}"></i>`).join("")}</div><button class="tuto-skip" data-tuto="skip">Passer</button></div>
+      <h3>${s.t}</h3><p>${s.d}</p>
+      <div class="tuto-ft">${idx>0?`<button class="tuto-prev" data-tuto="prev">Retour</button>`:`<span>Étape ${idx+1}/${TUTO_STEPS.length}</span>`}
+        <button class="tuto-next" data-tuto="next">${idx===TUTO_STEPS.length-1?"C'est parti !":"Suivant"}</button></div></div>`;
+  };
+  wrap.addEventListener("click",e=>{
+    const b=e.target.closest("[data-tuto]"); if(!b) return;
+    if(typeof SND!=="undefined"){ SND.want=true; SND.unlock(); }
+    const a=b.dataset.tuto;
+    if(a==="skip"){ cqVib("choix"); fin(); return; }
+    if(a==="prev"&&idx>0){ idx--; cqVib("choix"); try{ gmSnd("tuto"); }catch(er){} render(); return; }
+    if(a==="next"){
+      if(idx<TUTO_STEPS.length-1){ idx++; cqVib("choix"); try{ gmSnd("tuto"); }catch(er){} render(); }
+      else { cqVib("succes"); try{ gmSnd("hearts"); }catch(er){} fin(); }
+    }
+  });
+  render();
+};
 function onbAller(n){ HMGA.etape=n; if(!HMGA.revoir||n>1) store.set("hmg-onb",{etape:n}); onbAff(); }
 function onbSuivant(){ const i=ONB_ETAPES.indexOf(HMGA.etape); const n=ONB_ETAPES[i+1];
   if(n===7&&myPseudo&&!HMGA.revoir) return onbAller(8);
@@ -122,7 +173,7 @@ const ONB_APRES = {
 async function onbClic(e){
   const b=e.target.closest("[data-o],[data-hero],[data-tone],[data-obj]"); if(!b) return;
   if(b.tagName==="A") e.preventDefault();
-  if(b.dataset.hero){ ONB_CHOIX.hero=b.dataset.hero; ONB_CHOIX.tone=null; cqVib("choix"); try{ gmSnd("pop"); }catch(er){} onbAff(); const s=$("onb").querySelector(`[data-hero="${b.dataset.hero}"] svg`); if(s) s.classList.add("gm-jump"); return; }
+  if(b.dataset.hero){ ONB_CHOIX.hero=b.dataset.hero; ONB_CHOIX.tone=null; cqVib("choix"); try{ if(typeof SND!=="undefined"){ SND.want=true; SND.unlock(); } gmSnd("chomp"); }catch(er){} onbAff(); const s=$("onb").querySelector(`[data-hero="${b.dataset.hero}"] svg`); if(s) s.classList.add("gm-jump"); return; }
   if(b.dataset.tone){ ONB_CHOIX.tone=b.dataset.tone; cqVib("choix"); onbAff(); return; }
   if(b.dataset.obj){ ONB_CHOIX.obj=+b.dataset.obj; $("onb").querySelectorAll("[data-obj]").forEach(x=>x.setAttribute("aria-checked",String(x===b))); cqVib("choix"); return; }
   const k=b.dataset.o;

@@ -208,3 +208,53 @@ body.cp-bloque>*:not(#cpInvite):not(#toast){visibility:hidden}
 #cpInvite button{display:flex;justify-content:center;align-items:center;width:100%;font:800 16px var(--f-b);padding:14px;border:0;border-radius:16px;color:#0b1200;background:linear-gradient(135deg,#e6ff8a,#c8ff1e 55%,#9fe000);box-shadow:0 10px 30px rgba(200,255,30,.35);cursor:pointer;min-height:50px}
 #cpInvite button:disabled{opacity:.6}
 @media (prefers-reduced-motion:reduce){.cp-wait{animation:none}}
+
+/* ---------- tutoriel guidé en 4 étapes (#hmgTuto) */
+.tuto-spot{position:relative;z-index:2150!important;box-shadow:0 0 0 3px #c8ff1e,0 0 28px rgba(200,255,30,.65)!important;border-radius:18px;transition:box-shadow .25s ease}
+#hmgTuto{position:fixed;left:12px;right:12px;bottom:calc(var(--tabbar,60px) + var(--sab,0px) + 90px);z-index:2200;display:flex;justify-content:center;pointer-events:none;animation:cqSheetUp .26s cubic-bezier(.2,.9,.2,1)}
+#hmgTuto.top{bottom:auto;top:calc(var(--sat,0px) + 92px)}
+#hmgTuto.out{opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s}
+#hmgTuto .tuto-card{pointer-events:auto;width:min(420px,100%);padding:16px 18px 15px;border-radius:24px;background:linear-gradient(165deg,rgba(19,26,43,.96),rgba(9,13,22,.97));border:1.5px solid rgba(200,255,30,.45);box-shadow:0 22px 55px rgba(0,0,0,.65),0 0 32px rgba(200,255,30,.15);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#eef3ff}
+#hmgTuto .tuto-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#hmgTuto .tuto-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:rgba(200,255,30,.14);border:1px solid rgba(200,255,30,.3)}
+#hmgTuto .tuto-dots{display:flex;gap:6px;align-items:center}
+#hmgTuto .tuto-dots i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);transition:all .2s}
+#hmgTuto .tuto-dots i.done{background:rgba(200,255,30,.55)}
+#hmgTuto .tuto-dots i.on{width:22px;background:var(--volt);box-shadow:0 0 10px rgba(200,255,30,.6)}
+#hmgTuto .tuto-skip{all:unset;margin-left:auto;cursor:pointer;font:600 13px var(--f-b);color:#9aa6bf;padding:4px 8px;border-radius:8px}
+#hmgTuto .tuto-skip:hover{color:#fff}
+#hmgTuto h3{margin:0 0 5px;font:700 18px/1.2 var(--f-d);color:#fff}
+#hmgTuto p{margin:0 0 13px;font:400 13.8px/1.45 var(--f-b);color:#c2cce0}
+#hmgTuto p b{color:#fff;font-weight:700}
+#hmgTuto .tuto-ft{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hmgTuto .tuto-ft>span{font:600 12px var(--f-b);color:#8b97b0}
+#hmgTuto .tuto-prev{all:unset;cursor:pointer;padding:10px 14px;border-radius:13px;font:700 13.5px var(--f-b);color:#cfd8ea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+#hmgTuto .tuto-next{all:unset;cursor:pointer;margin-left:auto;padding:10px 18px;border-radius:13px;font:800 14px var(--f-b);color:#0b1200;background:linear-gradient(135deg,#e6ff8a,#c8ff1e 55%,#9fe000);box-shadow:0 8px 22px rgba(200,255,30,.32)}
+
+/* ---------- Pass HMG+ (carte Moi + feuille de conversion) */
+.plus-pill{display:inline-flex;align-items:center;vertical-align:middle;margin-left:7px;padding:2px 8px;border-radius:99px;font:800 11px/1.3 var(--f-b);letter-spacing:.06em;color:#1a1100;background:linear-gradient(135deg,#fff2b2,#ffd166 55%,#e09f1f);box-shadow:0 2px 10px rgba(255,209,102,.35)}
+.plus-card{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:14px 15px;border-radius:20px;background:linear-gradient(135deg,rgba(255,209,102,.16),rgba(200,255,30,.1) 55%,rgba(255,255,255,.04));border:1.5px solid rgba(255,209,102,.38);box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.plus-card.on{border-color:rgba(200,255,30,.45);background:linear-gradient(135deg,rgba(200,255,30,.15),rgba(255,209,102,.1))}
+.plus-card .plus-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#fff0ad,#ffd166 60%,#d99b16);color:#1d1300;box-shadow:0 6px 16px rgba(255,209,102,.32)}
+.plus-card .plus-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.plus-card .plus-tx{min-width:0;flex:1}
+.plus-card .plus-tx b{display:block;font:700 15.5px/1.2 var(--f-d);color:#fff}
+.plus-card .plus-tx small{display:block;margin-top:2px;font:400 12.5px/1.35 var(--f-b);color:#c7d0e2}
+.plus-card .plus-cta{flex:none;font-style:normal;padding:7px 12px;border-radius:99px;font:800 12.5px var(--f-b);color:#140e00;background:linear-gradient(135deg,#fff2b2,#ffd166);white-space:nowrap}
+.plus-sh .plus-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font:800 11px var(--f-b);letter-spacing:.14em;text-transform:uppercase;color:#ffd166;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.3)}
+.plus-perks{display:grid;gap:9px;margin:14px 0}
+.plus-perks>div{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.plus-perks i{flex:none;font-style:normal;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:rgba(255,209,102,.13)}
+.plus-perks b{display:block;font:600 14px/1.25 var(--f-b);color:#fff}
+.plus-perks small{display:block;margin-top:2px;font:400 12.5px/1.35 var(--f-b);color:#9aa6bf}
+.plus-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.plus-plans button{all:unset;box-sizing:border-box;cursor:pointer;position:relative;padding:14px 12px 12px;border-radius:18px;background:rgba(255,255,255,.04);border:1.8px solid rgba(255,255,255,.1);text-align:left;transition:border-color .18s,background .18s}
+.plus-plans button[aria-checked="true"]{border-color:#ffd166;background:linear-gradient(160deg,rgba(255,209,102,.16),rgba(200,255,30,.07))}
+.plus-plans .p-bdg{position:absolute;top:-9px;right:10px;padding:2px 8px;border-radius:99px;font:800 10.5px var(--f-b);color:#0b1200;background:var(--volt)}
+.plus-plans strong{display:block;font:700 13px var(--f-b);color:#cfd8ea}
+.plus-plans b{display:block;margin:4px 0 2px;font:800 19px/1.1 var(--f-d);color:#fff}
+.plus-plans small{display:block;font:500 11.5px/1.3 var(--f-b);color:#9aa6bf}
+.plus-go{background:linear-gradient(135deg,#fff2b2,#ffd166 55%,#f2ad24)!important;color:#171000!important;box-shadow:0 10px 28px rgba(255,209,102,.32)!important}
+.plus-links{display:flex;justify-content:center;gap:16px;margin-top:10px}
+.plus-links button{all:unset;cursor:pointer;font:600 12.5px var(--f-b);color:#9aa6bf;padding:4px 6px}
+.plus-links button:hover{color:#fff}

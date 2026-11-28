@@ -28,7 +28,8 @@ const CQI = {
   shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.5h.01"/>',
   play:'<circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>', mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
   info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5h.01"/>', flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', heart:'<path d="M12 20.5s-7.3-4.4-9.3-8.9C1.3 8.3 3.2 4.6 6.8 4.6c2 0 3.5 1.2 5.2 3 1.7-1.8 3.2-3 5.2-3 3.6 0 5.5 3.7 4.1 7-2 4.5-9.3 8.9-9.3 8.9z"/>',
-  admin:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>', bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'
+  admin:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>', bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  crown:'<path d="m3 18 2-11 5 4 2-6 2 6 5-4 2 11z"/><path d="M4 21h16"/>', spark:'<path d="m12 2.5 2.4 5.8 5.8 2.4-5.8 2.4L12 19l-2.4-5.9-5.8-2.4 5.8-2.4z"/>'
 };
 const cqI = (n, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls?` class="${cls}"`:""}>${CQI[n]||""}</svg>`;
 const cqVib = k => { if(store.get("hmg-vib",true)===false) return; try{ if(window.HMGN&&HMGN.vibrer) HMGN.vibrer(k); else if(navigator.vibrate&&!(navigator.userActivation&&!navigator.userActivation.hasBeenActive)) navigator.vibrate(k==="succes"?[12,60,24]:k==="alerte"?[30,50,30]:8); }catch(e){} };
@@ -102,7 +103,8 @@ function cqClick(e){
     objectif:()=>cqObjectif(), pause:()=>(window.HMGC&&HMGC.pause)?HMGC.pause():toast("La pause arrive avec la prochaine mise à jour."), masalle:()=>cqMaSalle(),
     pseudo:()=>pseudoModal(false), code:()=>acctModal("save"), telephone:()=>cpTelephone(), donnees:()=>cqDonnees(), suppr:()=>cqSupprimer(),
     politique:()=>cqOuvrir(cqSite("confidentialite/")), regles:()=>cqOuvrir(cqSite("regles/")), aide:()=>cqOuvrir(cqSite("aide/")), contact:()=>cqOuvrir(cqSite("aide/#contact")),
-    signalersalle:()=>cqOuvrir(cqSite("aide/#salle")), coeurs:()=>cqCommentCoeurs(), presentation:()=>{ if(window.HMGA) HMGA.lancer(true); }, apropos:()=>cqAPropos(),
+    signalersalle:()=>cqOuvrir(cqSite("aide/#salle")), coeurs:()=>cqCommentCoeurs(), presentation:()=>{ if(window.HMGA) HMGA.lancer(true); },
+    tuto:()=>{ cqSubClose(true); if(window.HMGA&&HMGA.tutoriel) HMGA.tutoriel(true); }, plus:()=>cqPlus(), apropos:()=>cqAPropos(),
     position:()=>cqPosition(), admin:()=>{ cqTab("salles"); setTimeout(()=>{ try{ isAdmin()?toast("Tu es déjà connecté en admin."):loginModal(); }catch(er){} },300); },
     salle:()=>{ const id=b.dataset.id; cqTab("salles"); setTimeout(()=>{ try{ openClub(id,true); }catch(er){} },250); },
     rgP:()=>{ CQ.rgP=b.dataset.p; cqRang(); }
@@ -133,15 +135,28 @@ const cqSemaine = () => { const d=new Date(), j=(d.getDay()+6)%7, l=new Date(d);
 const cqJours = () => { const st=window.HMGC&&HMGC.etat; if(st&&st.week&&Array.isArray(st.week.days)) return st.week.days.map(x=>x.d||x); return store.get("hmg-seances",[]); };
 const cqObj = () => { const st=window.HMGC&&HMGC.etat; return (st&&st.goal)||store.get("hmg-objectif",3); };
 const CQ_OBJ={2:"Je reprends",3:"Le bon rythme",4:"Motivé",5:"À fond"};
+/* ---------- Pass HMG+ (abonnement fair-play conforme App Store & Google Play) */
+function hmgPlusInfo(){
+  const p=store.get("hmg-plus",null);
+  if(!p||!p.actif) return null;
+  if(p.jusquau&&p.jusquau<Date.now()){ store.set("hmg-plus",null); return null; }
+  return p;
+}
+const hmgPlusActif = () => !!hmgPlusInfo();
+window.hmgPlusActif = hmgPlusActif;
+
 function cqMoi(){
   const body=cqPage("moi","Moi",{gear:true}); const st=window.HMGC&&HMGC.etat;
   const lv=GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()]||GM_MUS[0], d=gDays(), avis=db.reviews.filter(r=>visitorOf(r)===myNo).length;
+  const physTxt=typeof heroPhysNom==="function"?heroPhysNom():lv.n, fatIc=(typeof heroFatLv==="function"&&heroFatLv()>=2.05)?"🍔":"💪";
+  const plus=hmgPlusInfo();
   const sem=cqSemaine(), jours=new Set(cqJours()), auj=today();
   const ma=byId[store.get("hmg-ma-salle",null)], vis=Object.keys(myVisits||{}).filter(id=>byId[id]&&id!==(ma&&ma.id)).slice(0,4);
   const coeurs=window.HMGC&&HMGC.coeursHtml?HMGC.coeursHtml(24):"";
   body.innerHTML=`<div class="cq-card moi-hero"><button class="moi-av" data-cq="vestiaire" aria-label="Ouvrir le vestiaire">${gmBot(gmS.eq,{cls:"happy idle"})}${typeof crowned==="function"&&crowned()?`<span class="crown" aria-label="Ange de la semaine">👑</span>`:""}</button>
-      <div class="moi-id"><h2>${esc(myName())}</h2><div class="lv">💪 ${esc(lv.n)}</div>${coeurs?`<div class="hearts">${coeurs}${st&&st.streak?`<small>${st.streak} sem. d'affilée</small>`:""}</div>`:""}</div></div>
+      <div class="moi-id"><h2>${esc(myName())}${plus?`<span class="plus-pill">HMG+</span>`:""}</h2><div class="lv">${fatIc} ${esc(physTxt)}</div>${coeurs?`<div class="hearts">${coeurs}${st&&st.streak?`<small>${st.streak} sem. d'affilée</small>`:""}</div>`:""}</div></div>
     <div class="moi-stats"><div><b>${d}</b><small>séance${d>1?"s":""}</small></div><div><b>${st?st.streak||0:score.streak||0}</b><small>${st?"semaines d'affilée":"jours d'affilée"}</small></div><div><b>${score.clubs||0}</b><small>salle${(score.clubs||0)>1?"s":""}</small></div><div><b>${avis}</b><small>avis</small></div></div>
+    <button class="plus-card${plus?" on":""}" data-cq="plus"><span class="plus-ic">${cqI("crown")}</span><span class="plus-tx"><b>${plus?"Pass HMG+ actif":"Pass HMG+ · 7 j offerts"}</b><small>${plus?(plus.plan==="essai"?"Essai Pionnier en cours · Bouclier & avantages actifs":"Membre HMG+ · Bouclier de cœurs & tenues débloqués"):"Bouclier de cœurs, tenues dorées & suivi morpho 30 séances"}</small></span><em class="plus-cta">${plus?"Gérer":"Découvrir"}</em></button>
     <div class="cq-sec">Mon héros</div>
     <div class="moi-acts"><button data-cq="vestiaire">${cqI("sac")}Vestiaire${(()=>{ try{ const n=heroNouveaux().length; return n?`<span class="moi-new" aria-label="${n} nouveau${n>1?"x":""}">${n}</span>`:""; }catch(e){ return ""; } })()}</button><button data-cq="heros">${cqI("swap")}Changer de héros</button><button data-cq="partager">${cqI("share")}Partager</button></div>
     <div class="cq-sec">Ma semaine</div>
@@ -180,12 +195,13 @@ function cqReglages(){
     <div class="cq-sec">Sons et vibrations</div><div class="cq-list">
       ${sw("son","sound","Sons du jeu",(()=>{ try{ return SND.on(); }catch(e){ return true; } })())}${sw("vib","vib","Vibrations",store.get("hmg-vib",true)!==false)}</div>
     <div class="cq-sec">Compte</div><div class="cq-list">
+      ${row("plus","crown","Pass HMG+",hmgPlusActif()?"Actif ✦":"7 j offerts","Bouclier de cœurs, auras & suivi morpho")}
       ${row("pseudo","user","Pseudo",esc(myName()))}${typeof cpSrv==="function"&&cpSrv()?row("telephone","swap","Changer de téléphone",null,"Ton héros et sa collection te suivent"):row("code","key","Code de secours",null,"Pour retrouver ton héros sur un autre téléphone")}</div>
     <div class="cq-sec">Confidentialité</div><div class="cq-list">
       ${row("position","loc","Localisation",null,"Seulement quand l'appli est ouverte")}${row("donnees","data","Mes données","Télécharger")}
       ${row("politique","shield","Politique de confidentialité")}${row("regles","doc","Règles de la communauté")}</div>
     <div class="cq-sec">Aide</div><div class="cq-list">
-      ${row("coeurs","heart","Comment marchent les cœurs ?")}${row("presentation","play","Revoir la présentation")}${row("contact","mail","Contacter HMG")}${row("signalersalle","flag","Signaler une salle mal placée")}</div>
+      ${row("tuto","spark","Revoir le tutoriel de jeu",null,"Les 4 étapes sur la carte 3D")}${row("coeurs","heart","Comment marchent les cœurs ?")}${row("presentation","play","Revoir la présentation")}${row("contact","mail","Contacter HMG")}${row("signalersalle","flag","Signaler une salle mal placée")}</div>
     <div class="cq-sec">À propos</div><div class="cq-list">${row("apropos","info","HMG Fitness","Version "+CQ_VERSION)}
       ${APPLI?"":row("admin","admin","Espace admin",null,"Réservé à l'équipe HMG")}</div>
     <div class="cq-list" style="margin-top:26px"><button class="cq-row danger" data-cq="suppr">Supprimer mon compte</button></div>
@@ -255,6 +271,62 @@ function cqAPropos(){
     <p>HMG est une appli indépendante, non affiliée aux enseignes de salles citées. Les marques citées appartiennent à leurs propriétaires.</p>
     <p style="font-size:13.5px">Carte © contributeurs OpenStreetMap · Adresses : Base Adresse Nationale · Polices Space Grotesk et Inter (licence OFL) · Carte : Leaflet.</p>
     <button class="cq-btn ghost" data-sh-x>Fermer</button>`);
+}
+
+/* ---------- Pass HMG+ : feuille de conversion (StoreKit / Play Billing + Essai Pionnier 7j) */
+function cqPlus(){
+  let plan="annuel"; const cur=hmgPlusInfo();
+  const fmtFin=ts=>{ try{ return new Date(ts).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}); }catch(e){ return "7 jours"; } };
+  const f=cqFeuille(`<div class="plus-sh">
+    <span class="plus-kicker">👑 PASS HMG+</span>
+    <h2 style="margin-top:8px">${cur?"Ton Pass HMG+ est actif":"Passe à la vitesse supérieure"}</h2>
+    <p>100 % fair-play : tes séances se gagnent toujours à la sueur à la salle, jamais avec la carte bleue.</p>
+    <div class="plus-perks">
+      <div><i>🛡️</i><span><b>Bouclier de cœurs étendu</b><small>Jusqu'à 4 semaines de pause par trimestre &amp; 1 joker mensuel en cas d'imprévu.</small></span></div>
+      <div><i>👑</i><span><b>Tenues &amp; Auras Dorées HMG+</b><small>Équipements exclusifs au Vestiaire, halo doré 3D &amp; 1 coffre bonus chaque mois.</small></span></div>
+      <div><i>📈</i><span><b>Suivi Morpho 30 Séances</b><small>Courbe détaillée Mode Tacos XL → Sec &amp; Affûté et bilan mensuel en story HD.</small></span></div>
+      <div><i>⚡</i><span><b>Badge Pionnier HMG+</b><small>Insigne doré sur ton profil, tes avis de salles et ton fantôme sur le chemin 3D.</small></span></div>
+    </div>
+    ${cur?`<div class="cq-card" style="margin:12px 0;text-align:center"><b style="color:#ffd166">${cur.plan==="essai"?"Essai Découverte Pionnier actif":"Abonnement HMG+ ("+esc(cur.plan)+")"}</b><p style="margin:6px 0 0;font-size:13px">${cur.jusquau?"Valable jusqu'au "+esc(fmtFin(cur.jusquau))+" · aucun prélèvement automatique.":"Avantages débloqués sur ton compte."}</p></div>
+      <button class="cq-btn" data-sh-x>Continuer l'aventure</button>
+      ${cur.plan==="essai"?`<div class="plus-links"><button type="button" data-plus-stop>Désactiver l'essai d'aperçu</button></div>`:""}`
+    :`<div class="plus-plans" role="radiogroup" aria-label="Formule Pass HMG+">
+        <button type="button" role="radio" data-plan="annuel" aria-checked="true"><span class="p-bdg">-44 % · 7 j offerts</span><strong>Annuel</strong><b>29,99 €<span style="font-size:12px;font-weight:500;color:#9aa6bf"> /an</span></b><small>Soit 2,49 €/mois · le favori</small></button>
+        <button type="button" role="radio" data-plan="mensuel" aria-checked="false"><strong>Mensuel</strong><b>4,49 €<span style="font-size:12px;font-weight:500;color:#9aa6bf"> /mois</span></b><small>Sans engagement · annulable en 1 clic</small></button>
+      </div>
+      <button class="cq-btn plus-go" data-plus-go>Démarrer mes 7 jours gratuits</button>
+      <div class="plus-links"><button type="button" data-plus-restore>Restaurer mes achats</button><button type="button" data-plus-cond>Conditions</button></div>
+      <p class="cq-note" style="text-align:center;margin-top:8px">Aucun paiement demandé pendant l'aperçu Pionnier. Sur App Store &amp; Google Play, l'abonnement sera géré en 1 clic depuis les réglages de ton téléphone.</p>`}
+  </div>`);
+  f.el.addEventListener("click",async e=>{
+    const pl=e.target.closest("[data-plan]");
+    if(pl){ plan=pl.dataset.plan; f.el.querySelectorAll("[data-plan]").forEach(x=>x.setAttribute("aria-checked",String(x===pl)));
+      const go=f.el.querySelector("[data-plus-go]"); if(go) go.textContent=plan==="annuel"?"Démarrer mes 7 jours gratuits":"S'abonner (7 j d'aperçu gratuit)";
+      cqVib("choix"); return; }
+    if(e.target.closest("[data-plus-stop]")){ store.set("hmg-plus",null); f.fermer(); cqVib("choix"); toast("Aperçu HMG+ désactivé."); if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); return; }
+    if(e.target.closest("[data-plus-cond]")){ cqOuvrir(cqSite("regles/")); return; }
+    if(e.target.closest("[data-plus-restore]")){
+      cqVib("choix");
+      try{ if(window.HMGN&&typeof HMGN.restaurerAchats==="function"){ const r=await HMGN.restaurerAchats(); if(r&&r.actif){ store.set("hmg-plus",{actif:true,plan:r.plan||"annuel",source:"store"}); f.fermer(); toast("Ton Pass HMG+ a été restauré !"); if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); return; } } }catch(er){}
+      toast(hmgPlusActif()?"Ton Pass HMG+ est déjà actif sur cet appareil.":"Aucun abonnement App Store / Google Play trouvé pour ce compte."); return;
+    }
+    const go=e.target.closest("[data-plus-go]"); if(!go) return;
+    go.disabled=true; go.textContent="Activation…";
+    if(typeof SND!=="undefined"){ SND.want=true; SND.unlock(); }
+    try{
+      const sku=plan==="annuel"?"fr.hmgfitness.plus.annuel":"fr.hmgfitness.plus.mensuel";
+      if(window.HMGN&&typeof HMGN.achat==="function"){
+        const r=await HMGN.achat(sku);
+        if(!r||!r.ok){ go.disabled=false; go.textContent="Démarrer mes 7 jours gratuits"; if(r&&r.annule) return; toast("Achat indisponible pour le moment.",1); return; }
+        store.set("hmg-plus",{actif:true,plan,source:"store",le:today()});
+      } else {
+        store.set("hmg-plus",{actif:true,plan:"essai",choisi:plan,jusquau:Date.now()+7*86400000,source:"pionnier",le:today()});
+      }
+      f.fermer(); cqVib("succes"); try{ gmSnd("crown"); }catch(er){}
+      toast("👑 Pass HMG+ activé pour 7 jours d'essai Pionnier !");
+      if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi();
+    }catch(er){ go.disabled=false; go.textContent="Démarrer mes 7 jours gratuits"; toast("Réessaie dans un instant.",1); }
+  });
 }
 
 /* ---------- supprimer mon compte (obligatoire pour Apple, règle 5.1.1 v) */

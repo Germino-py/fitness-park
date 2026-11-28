@@ -1120,6 +1120,20 @@ const SND={ctx:null,want:false,unlockedAt:0,padV:null,sc:null,onchange:null,LOUD
       case "kiss": this.noise(t,.05,{f1:2600,f2:1800,q:3,g:.16,a:.15,rev:.15}); this.chirp(620,1350,t+.05,.24,{type:"triangle",g:.07,rev:.35,a:.03});
         this.bell(96,t+.85,.05,1.4); this.sparkle(t+.9,3,.4,.025); break;
       case "pop": this.chirp(320,980,t,.1,{g:.15,rev:.25}); this.pluck(79,t+.04,.07,1); break;
+      case "chomp":
+        [0,.14].forEach((dt,i)=>{ this.noise(t+dt,.09,{f1:2400-i*350,f2:460,type:"bandpass",q:1.4,g:.22-i*.04,a:.08,rev:.08,pan:i?.12:-.12});
+          this.chirp(210-i*25,78,t+dt,.08,{type:"triangle",g:.16,rev:.06,a:.004}); });
+        this.pluck(64,t+.04,.06,.35,{rev:.12}); break;
+      case "punch":
+        this.chirp(155,42,t,.19,{g:.34,rev:.18,a:.003}); this.noise(t,.11,{f1:1900,f2:260,type:"lowpass",q:.9,g:.24,a:.06,rev:.22});
+        this.noise(t+.19,.09,{f1:2300,f2:320,type:"lowpass",q:1.1,g:.17,a:.06,rev:.18,pan:.18}); this.chirp(142,46,t+.19,.16,{g:.26,rev:.16,a:.003,pan:.18}); break;
+      case "clang":
+        this.noise(t,.05,{f1:3800,f2:1200,q:2.8,g:.14,a:.05,rev:.35}); this.bell(79,t,.11,.95,{ratio:2.76,idx:3.1,rev:.48,echo:.15});
+        this.bell(86,t+.018,.07,.75,{ratio:4.13,idx:2.4,rev:.42,pan:.2}); break;
+      case "whip":
+        [0,.22].forEach((dt,i)=>{ this.noise(t+dt,.11,{f1:650,f2:3400,f3:750,q:2.2,g:.16,a:.45,rev:.14,pan:i?.25:-.25});
+          this.chirp(950,260,t+dt+.06,.035,{g:.07,rev:.08,a:.002}); }); break;
+      case "tuto": this.bell(84,t,.07,.75,{pan:-.15,rev:.35}); this.bell(91,t+.07,.08,.95,{pan:.15,rev:.4}); break;
       case "crown": this.noise(t,1.4,{f1:2400,f2:900,f3:1600,q:1.4,g:.05,a:.5,rev:.6});
         [19,18,17,16,15,14,13,12].forEach((k,i)=>this.bell(this.note(k,72),t+i*.15,.04,1,{pan:Math.sin(i*1.4)*.5}));
         [84,91,96,100].forEach((m,i)=>this.bell(m,t+1.3+i*.02,.1,2.4,{pan:i*.2-.3})); this.chirp(500,1500,t+1.3,.08,{g:.1}); this.sparkle(t+1.32,8,.9,.035); break;
@@ -2202,7 +2216,7 @@ function gmPickHero(first){ if(GM.pick) return GM.pick; return GM.pick=new Promi
   draw(); document.body.appendChild(ov);
   ov.addEventListener("click",e=>{ const t=e.target, h=t.closest("[data-hero]"), tn=t.closest("[data-tone]"), k=t.closest("[data-k]");
     /* [heros] après redessin, le focus revient sur le bouton touché (VoiceOver, clavier) */
-    if(h){ hero=h.dataset.hero; draw(); gmSnd("pop"); heroVibre("light"); const f=ov.querySelector(`[data-hero="${hero}"]`); if(f) f.focus({preventScroll:true}); return; }
+    if(h){ hero=h.dataset.hero; draw(); SND.want=true; SND.unlock(); gmSnd((first||(typeof heroFatLv==="function"&&heroFatLv()>=2.05))?"chomp":"pop"); heroVibre("light"); const f=ov.querySelector(`[data-hero="${hero}"]`); if(f) f.focus({preventScroll:true}); return; }
     if(tn){ tone=tn.dataset.tone; draw(); heroVibre("selection"); const f=ov.querySelector(`[data-tone="${tone}"]`); if(f) f.focus({preventScroll:true}); return; }
     if(k){ const ok=k.dataset.k==="ok"; if(!ok&&first) return;
       /* d'abord fermer et enregistrer : la fenêtre ne doit jamais rester bloquée, même si un effet plante */

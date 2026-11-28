@@ -953,7 +953,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       }
     }
 
-    g.traverse(o => { o.userData = { npc: quote }; });
+    const sfx = slot === 1 ? "punch" : slot === 3 ? "whip" : "clang";
+    g.traverse(o => { o.userData = { npc: quote, sfx }; });
     return makeShadow(g, true, true);
   }
 
@@ -1643,10 +1644,14 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 
     if (obj === S.heroSprite) {
       jumpHero();
-      if (typeof gmSnd === "function") gmSnd("pop");
+      if (typeof SND !== "undefined") { SND.want = true; SND.unlock(); }
+      const eating = typeof heroFatLv === "function" && heroFatLv() >= 2.05;
+      if (typeof gmSnd === "function") gmSnd(eating ? "chomp" : "pop");
       if (typeof gmSay === "function" && typeof gDays === "function") {
         const left = gmNextChest(gDays()) - gDays();
-        gmSay(pickR([`Prêt pour la séance, <b>${esc(myName())}</b> ?`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} et on ouvre un coffre !`, "Cette vue 3D change tout, pas vrai ?", "Allez, on va soulever de la fonte !"]));
+        gmSay(pickR(eating
+          ? [`Mmmh… juste une dernière bouchée de tacos, <b>${esc(myName())}</b> ! 🌮`, `Promis, à la 9e séance je lâche aussi le burger ! 🍔`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} avant le prochain coffre !`, "Emmène-moi à la salle avant que j'explose le short !"]
+          : [`Prêt pour la séance, <b>${esc(myName())}</b> ?`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} et on ouvre un coffre !`, "Cette vue 3D change tout, pas vrai ?", "Allez, on va soulever de la fonte !"]));
       }
       return;
     }
@@ -1661,7 +1666,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       return;
     }
     if (obj.userData && obj.userData.npc) {
-      if (typeof gmSnd === "function") gmSnd("pop");
+      if (typeof SND !== "undefined") { SND.want = true; SND.unlock(); }
+      if (typeof gmSnd === "function") gmSnd(obj.userData.sfx || "pop");
       if (typeof toast === "function") toast(obj.userData.npc);
       return;
     }
