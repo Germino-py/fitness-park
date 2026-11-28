@@ -346,40 +346,126 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return makeShadow(g, true, true);
   }
 
-  /* ---------- coffre 3D animé ---------- */
-  function buildChest3D(colHex, isBig, opened, ready) {
+  /* ---------- textures procédurales (pierre pavée, bois) ---------- */
+  let roadTex = null, woodTex = null;
+  function getRoadTex() {
+    if (roadTex) return roadTex;
+    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+    const x = cv.getContext("2d");
+    x.fillStyle = "#263147"; x.fillRect(0, 0, 256, 256);
+    for (let r = 0; r < 8; r++) {
+      const y = r * 32, off = (r % 2) * 32;
+      for (let c = -1; c < 5; c++) {
+        const shade = 34 + ((r * 17 + c * 31) & 15);
+        x.fillStyle = `rgb(${shade},${shade + 9},${shade + 24})`;
+        x.fillRect(c * 64 + off + 2, y + 2, 60, 28);
+        x.fillStyle = "rgba(255,255,255,0.06)";
+        x.fillRect(c * 64 + off + 2, y + 2, 60, 4);
+      }
+    }
+    x.fillStyle = "rgba(200,255,30,0.08)"; x.fillRect(118, 0, 20, 256);
+    roadTex = new T.CanvasTexture(cv);
+    roadTex.wrapS = roadTex.wrapT = T.RepeatWrapping;
+    roadTex.repeat.set(1, 24);
+    roadTex.encoding = T.sRGBEncoding;
+    return roadTex;
+  }
+  function getWoodTex() {
+    if (woodTex) return woodTex;
+    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
+    const x = cv.getContext("2d");
+    x.fillStyle = "#5c3318"; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4; i++) {
+      x.fillStyle = i % 2 ? "#4a2712" : "#6b3c1d";
+      x.fillRect(0, i * 32 + 2, 128, 28);
+      x.fillStyle = "rgba(0,0,0,0.35)"; x.fillRect(0, i * 32, 128, 2);
+      x.fillStyle = "rgba(255,215,170,0.08)"; x.fillRect(0, i * 32 + 3, 128, 3);
+    }
+    woodTex = new T.CanvasTexture(cv);
+    woodTex.encoding = T.sRGBEncoding;
+    return woodTex;
+  }
+
+  /* ---------- coffre 3D sculpté & animé ---------- */
+  function buildChest3D(kind, isBig, opened, ready) {
     const g = new T.Group();
-    const sc = isBig ? 1.32 : 1.0;
+    const sc = isBig ? 1.32 : 1.04;
     g.scale.set(sc, sc, sc);
-    // Socle lumineux
-    const ped = placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.1, 1.28, 0.28, 8), mStd("#151c2e", { r: 0.4, m: 0.5, fs: true })), 0, 0.14, 0);
+    const colHex = gmChestCol(kind);
+    const metalHex = isBig ? "#ffd166" : kind === "w" ? "#8de8ff" : "#eab84e";
+    const woodHex = isBig ? "#331e14" : kind === "w" ? "#263f6b" : "#703d1f";
+
+    // Socle octogonal à deux gradins + anneau néon
+    placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.18, 1.36, 0.16, 8), mStd("#101626", { r: 0.45, m: 0.55, fs: true })), 0, 0.08, 0);
+    placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.02, 1.14, 0.14, 8), mStd("#1b253d", { r: 0.35, m: 0.6, fs: true })), 0, 0.22, 0);
     const glowMat = new T.MeshStandardMaterial({
       color: new T.Color(colHex), emissive: new T.Color(colHex),
-      emissiveIntensity: ready ? 1.35 : opened ? 0.25 : 0.6, roughness: 0.25,
+      emissiveIntensity: ready ? 1.45 : opened ? 0.25 : 0.65, roughness: 0.22,
     });
-    const ring = placeMesh(g, new T.Mesh(new T.TorusGeometry(1.06, 0.055, 8, 24), glowMat), 0, 0.28, 0, Math.PI / 2, 0, 0);
-    const bodyMat = mStd(isBig ? "#4f3a10" : "#222e4a", { r: 0.42, m: 0.45, fs: true });
-    const trimMat = mStd(colHex, { r: 0.25, m: 0.75, em: colHex, ei: ready ? 0.55 : 0.18 });
+    const ring = placeMesh(g, new T.Mesh(new T.TorusGeometry(1.03, 0.05, 8, 28), glowMat), 0, 0.29, 0, Math.PI / 2, 0, 0);
+
+    // Corps du coffre (bois texturé + cornières métal + poignées + serrure diamant)
+    const woodMat = new T.MeshStandardMaterial({ color: new T.Color(woodHex), map: getWoodTex(), roughness: 0.58, metalness: 0.08 });
+    const metalMat = mStd(metalHex, { r: 0.24, m: 0.85, em: metalHex, ei: ready ? 0.28 : 0.08 });
+    const gemMat = new T.MeshStandardMaterial({ color: new T.Color(colHex), emissive: new T.Color(colHex), emissiveIntensity: ready ? 1.6 : 0.7, roughness: 0.12, metalness: 0.2, flatShading: true });
+
     const chestBody = new T.Group();
-    chestBody.position.y = 0.28;
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.3, 0.75, 0.92), bodyMat), 0, 0.38, 0);
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.36, 0.12, 0.98), trimMat), 0, 0.62, 0);
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.18, 0.26, 0.14), trimMat), 0, 0.64, 0.48);
-    // Couvercle pivotant
+    chestBody.position.y = 0.29;
+    // Coffre principal + plateau doré d'ouverture + lueur intérieure
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.38, 0.72, 0.94), woodMat), 0, 0.38, 0);
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.44, 0.09, 1.0), metalMat), 0, 0.72, 0);
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.42, 0.1, 0.98), metalMat), 0, 0.07, 0);
+    const innerGlow = placeMesh(chestBody, new T.Mesh(new T.PlaneGeometry(1.16, 0.74), new T.MeshBasicMaterial({ color: new T.Color(colHex), transparent: true, opacity: opened ? 0.85 : 0 })), 0, 0.78, 0, -Math.PI / 2, 0, 0);
+
+    // 4 piliers d'angle + rivets + 2 sangles verticales avant/arrière
+    [[-0.67, -0.45], [0.67, -0.45], [-0.67, 0.45], [0.67, 0.45]].forEach(([px, pz]) => {
+      placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.14, 0.76, 0.14), metalMat), px, 0.39, pz);
+    });
+    [-0.42, 0.42].forEach(sx => {
+      placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.11, 0.72, 1.02), metalMat), sx, 0.38, 0);
+    });
+    // Poignées anneaux sur les côtés
+    [-0.74, 0.74].forEach(sx => {
+      placeMesh(chestBody, new T.Mesh(new T.TorusGeometry(0.14, 0.032, 6, 14), metalMat), sx, 0.44, 0, 0, Math.PI / 2, 0);
+    });
+    // Blason serrure + gemme facettée
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.28, 0.32, 0.1), metalMat), 0, 0.64, 0.49);
+    const gem = placeMesh(chestBody, new T.Mesh(new T.OctahedronGeometry(0.12, 0), gemMat), 0, 0.65, 0.55);
+    gem.scale.set(0.95, 1.25, 0.65);
+
+    // Couvercle bombé sculpté + joues pleines + 3 arceaux + rivets + couronne si grand coffre
     const lidPivot = new T.Group();
-    lidPivot.position.set(0, 0.75, -0.46);
-    const lidMesh = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 1.3, 12, 1, false, 0, Math.PI), bodyMat);
-    lidMesh.rotation.z = Math.PI / 2;
-    lidMesh.position.set(0, 0, 0.46);
+    lidPivot.position.set(0, 0.76, -0.48);
+    const lidMesh = new T.Mesh(new T.CylinderGeometry(0.48, 0.48, 1.38, 16, 1, false, 0, Math.PI), woodMat);
+    lidMesh.rotation.z = Math.PI / 2; lidMesh.position.set(0, 0, 0.48);
     lidPivot.add(lidMesh);
-    const lidBand = new T.Mesh(new T.TorusGeometry(0.48, 0.055, 6, 14, Math.PI), trimMat);
-    lidBand.rotation.y = Math.PI / 2; lidBand.position.set(0, 0, 0.46);
-    lidPivot.add(lidBand);
-    lidPivot.rotation.x = opened ? -0.9 : 0;
+    // Fermeture des bouts du cylindre + bordure inférieure
+    [-0.69, 0.69].forEach(lx => {
+      const cap = new T.Mesh(new T.CircleGeometry(0.48, 14, 0, Math.PI), woodMat);
+      cap.rotation.y = lx < 0 ? -Math.PI / 2 : Math.PI / 2; cap.position.set(lx, 0, 0.48);
+      lidPivot.add(cap);
+    });
+    placeMesh(lidPivot, new T.Mesh(new T.BoxGeometry(1.44, 0.08, 1.02), metalMat), 0, 0.03, 0.48);
+    [-0.67, -0.42, 0.42, 0.67].forEach(bx => {
+      const band = new T.Mesh(new T.TorusGeometry(0.495, 0.045, 7, 16, Math.PI), metalMat);
+      band.rotation.y = Math.PI / 2; band.position.set(bx, 0, 0.48);
+      lidPivot.add(band);
+    });
+    if (isBig) {
+      // Crête couronnée sur le grand coffre
+      placeMesh(lidPivot, new T.Mesh(new T.OctahedronGeometry(0.18, 0), gemMat), 0, 0.56, 0.48);
+      [-0.22, 0.22].forEach(cx => placeMesh(lidPivot, new T.Mesh(new T.ConeGeometry(0.08, 0.22, 5), metalMat), cx, 0.54, 0.48));
+    }
+    lidPivot.rotation.x = opened ? -1.05 : 0;
     chestBody.add(lidPivot);
     g.add(chestBody);
+
+    // Colonne de lumière douce quand prêt à ouvrir
+    const beamMat = new T.MeshBasicMaterial({ color: new T.Color(colHex), transparent: true, opacity: ready ? 0.14 : 0, depthWrite: false, side: T.DoubleSide });
+    const beam = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.35, 0.95, 3.6, 12, 1, true), beamMat), 0, 2.0, 0);
+
     makeShadow(g, true, true);
-    return { group: g, chestBody, lid: lidPivot, ring, glowMat };
+    return { group: g, chestBody, lid: lidPivot, ring, glowMat, gem, innerGlow, beam, beamMat };
   }
 
   /* ---------- plateau terrain + route + mondes ---------- */
@@ -447,19 +533,57 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     terr.receiveShadow = true;
     wg.add(terr);
 
-    // 2) Route 3D ruban surélevée + bordures + rail de base
+    // 2) Chemin 3D pavé sculpté (chaussée large texturée + bordures en pierre + pavés biseautés + bornes lumineuses)
     const pts = [];
     for (let i = i0; i <= i1; i++) pts.push(pathPoint(i).add(new T.Vector3(0, 0.04, 0)));
     S.curve = new T.CatmullRomCurve3(pts);
 
-    // Ruban route extrudé (forme plate chanfreinée qui suit S.curve)
-    const roadMesh = new T.Mesh(new T.TubeGeometry(S.curve, Math.max(80, (i1 - i0) * 6), 0.78, 6, false), mStd("#1a243b", { r: 0.65, m: 0.25 }));
-    roadMesh.scale.set(1.4, 0.16, 1);
+    const roadSegs = Math.max(96, (i1 - i0) * 8);
+    const roadMat = new T.MeshStandardMaterial({ color: 0xa6b8d4, map: getRoadTex(), roughness: 0.76, metalness: 0.18 });
+    const roadMesh = new T.Mesh(new T.TubeGeometry(S.curve, roadSegs, 1.05, 8, false), roadMat);
+    roadMesh.scale.set(1.22, 0.14, 1);
     roadMesh.receiveShadow = true;
     wg.add(roadMesh);
 
-    const railBg = new T.Mesh(new T.TubeGeometry(S.curve, Math.max(80, (i1 - i0) * 6), 0.14, 6, false), mStd("#2c3c5c", { r: 0.4, m: 0.4 }));
-    railBg.position.y = 0.08;
+    // Bordures latérales en pierre sculptées le long de la courbe
+    const leftPts = [], rightPts = [];
+    for (let s = 0; s <= roadSegs; s++) {
+      const u = s / roadSegs, p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+      const nx = -tg.z, nz = tg.x, nl = Math.hypot(nx, nz) || 1;
+      leftPts.push(new T.Vector3(p.x + (nx / nl) * 1.24, p.y + 0.06, p.z + (nz / nl) * 1.24));
+      rightPts.push(new T.Vector3(p.x - (nx / nl) * 1.24, p.y + 0.06, p.z - (nz / nl) * 1.24));
+    }
+    const curbMat = mStd("#2d3c59", { r: 0.65, m: 0.3, fs: true });
+    wg.add(makeShadow(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(leftPts), roadSegs, 0.13, 6, false), curbMat), false, true));
+    wg.add(makeShadow(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rightPts), roadSegs, 0.13, 6, false), curbMat), false, true));
+
+    // Dalles de pierre biseautées le long du chemin + petites bornes lanternes sur le bas-côté
+    const stoneGeo = new T.BoxGeometry(1.18, 0.11, 0.56);
+    const postGeo = new T.CylinderGeometry(0.06, 0.09, 0.58, 6);
+    const lampGeo = new T.SphereGeometry(0.11, 8, 6);
+    const stoneMats = [mStd("#293752", { r: 0.72, m: 0.22, fs: true }), mStd("#314261", { r: 0.7, m: 0.24, fs: true })];
+    const subSteps = (i1 - i0) * 4;
+    for (let s = 1; s < subSteps; s++) {
+      if (s % 4 === 0) continue; // les plateformes d'étapes occupent déjà les entiers
+      const u = s / subSteps, p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
+      const yaw = Math.atan2(tg.x, tg.z);
+      const st = new T.Mesh(stoneGeo, stoneMats[s % 2]);
+      st.position.set(p.x, p.y + 0.09, p.z);
+      st.rotation.y = yaw + ((s % 3) - 1) * 0.04;
+      st.receiveShadow = true;
+      wg.add(st);
+      if (s % 2 === 1) {
+        const side = s % 4 === 1 ? 1.52 : -1.52;
+        const nx = -tg.z, nz = tg.x, nl = Math.hypot(nx, nz) || 1;
+        const lx = p.x + (nx / nl) * side, lz = p.z + (nz / nl) * side;
+        const wc = gmWorld(worldAt(i0 + u * (i1 - i0))).wc;
+        placeMesh(wg, new T.Mesh(postGeo, curbMat), lx, p.y + 0.28, lz);
+        placeMesh(wg, new T.Mesh(lampGeo, mStd(wc, { em: wc, ei: 1.15 })), lx, p.y + 0.6, lz);
+      }
+    }
+
+    const railBg = new T.Mesh(new T.TubeGeometry(S.curve, roadSegs, 0.1, 6, false), mStd("#3a4d73", { r: 0.35, m: 0.45 }));
+    railBg.position.y = 0.1;
     wg.add(railBg);
 
     // 3) Plans d'eau / lave / océan par bande de monde
@@ -564,7 +688,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         const cx = pt.x + side * (k === "g" ? 3.2 : 2.75);
         const cz = pt.z;
         const cy = Math.max(pt.y - 0.05, terrainHeight(cx, cz));
-        const ch = buildChest3D(gmChestCol(k), k === "g", false, false);
+        const ch = buildChest3D(k, k === "g", false, false);
         ch.group.position.set(cx, cy, cz);
         ch.group.rotation.y = side * -0.45;
         ch.group.traverse(o => { if (o.isMesh) o.userData = { chest: i }; });
@@ -625,8 +749,10 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const op = Array.isArray(gmS.open) && gmS.open.includes(n);
       const rd = !op && n <= d;
       ch.ready = rd; ch.opened = op;
-      ch.lid.rotation.x = op ? -0.92 : 0;
-      ch.glowMat.emissiveIntensity = rd ? 1.45 : op ? 0.2 : 0.45;
+      ch.lid.rotation.x = op ? -1.05 : 0;
+      ch.glowMat.emissiveIntensity = rd ? 1.45 : op ? 0.25 : 0.55;
+      if (ch.innerGlow) ch.innerGlow.material.opacity = op ? 0.85 : 0;
+      if (ch.beamMat) ch.beamMat.opacity = rd ? 0.15 : 0;
       if (ch.badge) ch.badge.hidden = !rd;
     });
     // Rail d'énergie Volt jusqu'à pos
@@ -802,11 +928,13 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       }
     }
     S.chests.forEach(ch => {
+      if (ch.gem) ch.gem.rotation.y = t * 1.4;
       if (ch.ready) {
-        ch.chestBody.position.y = 0.28 + Math.abs(Math.sin(t * 3.4)) * 0.22;
+        ch.chestBody.position.y = 0.29 + Math.abs(Math.sin(t * 3.4)) * 0.22;
         ch.chestBody.rotation.z = Math.sin(t * 6.8) * 0.05;
+        if (ch.beam) ch.beam.rotation.y = t * 0.8;
       } else {
-        ch.chestBody.position.y = 0.28;
+        ch.chestBody.position.y = 0.29;
         ch.chestBody.rotation.z = 0;
       }
     });

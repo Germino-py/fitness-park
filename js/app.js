@@ -1849,16 +1849,22 @@ function gmBot(eq,o={}){ return drawHero(eq,o); } /* [/heros] */
 
 /* ---------- coffre (SVG) */
 function gmChestSvg(col,opened,big){
-  const u="gc"+(++gmUid), dark=big?"#3a2a08":"#1a2238";
-  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${big?"#5a4210":"#2c3858"}"/><stop offset="1" stop-color="${big?"#22170a":"#0e1426"}"/></linearGradient>
-    <linearGradient id="${u}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".75"/></linearGradient></defs>
-    ${opened?`<ellipse cx="100" cy="93" rx="58" ry="9" fill="${col}" opacity=".35"/>`:""}
-    <rect x="36" y="90" width="128" height="78" rx="13" fill="url(#${u}b)" stroke="url(#${u}t)" stroke-width="4"/>
-    <rect x="36" y="110" width="128" height="9" fill="url(#${u}t)" opacity=".9"/><rect x="60" y="90" width="11" height="78" fill="url(#${u}t)" opacity=".75"/><rect x="129" y="90" width="11" height="78" fill="url(#${u}t)" opacity=".75"/>
-    <ellipse cx="72" cy="150" rx="22" ry="4" fill="#fff" opacity=".06"/>
-    <g class="lid"${opened?` transform="translate(0 -30) rotate(-24 100 90)"`:""}><path d="M36 92 V76 Q36 44 100 44 Q164 44 164 76 V92Z" fill="url(#${u}b)" stroke="url(#${u}t)" stroke-width="4"/>
-      <path d="M60 92 V52 M71 92 V48 M129 92 V48 M140 92 V52" stroke="${col}" stroke-opacity=".75" stroke-width="5.5"/><path d="M50 66 Q70 54 100 53" stroke="#fff" stroke-opacity=".3" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-    <rect x="86" y="96" width="28" height="31" rx="6" fill="url(#${u}t)" stroke="${dark}" stroke-width="2"/><circle cx="100" cy="108" r="4.4" fill="${dark}"/><path d="M100 110 V118" stroke="${dark}" stroke-width="3.4" stroke-linecap="round"/></svg>`;
+  const u="gc"+(++gmUid), dark=big?"#2b1a06":"#161f34", wood1=big?"#69411b":col==="#3fd8ff"?"#2c4a7d":"#733e1f", wood2=big?"#261409":col==="#3fd8ff"?"#111e38":"#30180c";
+  const m1=big?"#fff0a8":col==="#3fd8ff"?"#b8f3ff":"#ffe699", m2=big?"#d99b1e":col==="#3fd8ff"?"#3fd8ff":"#d6a42b";
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wood1}"/><stop offset="1" stop-color="${wood2}"/></linearGradient>
+    <linearGradient id="${u}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m1}"/><stop offset=".5" stop-color="${m2}"/><stop offset="1" stop-color="${col}"/></linearGradient>
+    <radialGradient id="${u}g" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="${dark}"/></radialGradient></defs>
+    <ellipse cx="100" cy="171" rx="68" ry="10" fill="#000" opacity=".45"/>
+    <circle cx="30" cy="128" r="10" fill="none" stroke="url(#${u}t)" stroke-width="5"/><circle cx="170" cy="128" r="10" fill="none" stroke="url(#${u}t)" stroke-width="5"/>
+    ${opened?`<ellipse cx="100" cy="92" rx="62" ry="13" fill="${col}" opacity=".55"/>`:""}
+    <rect x="34" y="90" width="132" height="78" rx="14" fill="url(#${u}b)" stroke="url(#${u}t)" stroke-width="4.5"/>
+    <path d="M36 116 H164 M36 142 H164" stroke="#000" stroke-opacity=".28" stroke-width="2.5"/>
+    <rect x="34" y="106" width="132" height="10" fill="url(#${u}t)" opacity=".92"/><rect x="57" y="90" width="12" height="78" fill="url(#${u}t)" opacity=".9"/><rect x="131" y="90" width="12" height="78" fill="url(#${u}t)" opacity=".9"/>
+    <g fill="#fff8dc" opacity=".85"><circle cx="63" cy="98" r="2.2"/><circle cx="137" cy="98" r="2.2"/><circle cx="63" cy="158" r="2.2"/><circle cx="137" cy="158" r="2.2"/></g>
+    <g class="lid"${opened?` transform="translate(0 -32) rotate(-26 100 90)"`:""}><path d="M34 92 V74 Q34 38 100 38 Q166 38 166 74 V92Z" fill="url(#${u}b)" stroke="url(#${u}t)" stroke-width="4.5"/>
+      <path d="M57 92 V46 M69 92 V42 M131 92 V42 M143 92 V46" stroke="url(#${u}t)" stroke-width="5.5"/><path d="M48 62 Q76 46 116 47" stroke="#fff" stroke-opacity=".35" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${big?`<path d="M84 42 L91 28 L100 36 L109 28 L116 42Z" fill="url(#${u}t)"/>`:""}</g>
+    <rect x="83" y="94" width="34" height="36" rx="8" fill="url(#${u}t)" stroke="${dark}" stroke-width="2.2"/><polygon points="100,100 110,112 100,124 90,112" fill="url(#${u}g)" stroke="${dark}" stroke-width="1.5"/></svg>`;
 }
 const gmChestCol=k=>k==="g"?"#ffd166":k==="w"?"#3fd8ff":"#c8ff1e";
 
