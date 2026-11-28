@@ -113,17 +113,65 @@ function hvCtx(lite, u) {
   return C;
 }
 
-function hvGeo(hero, lv) {
-  const G = HV_MUS[lv], g = { ...G };
+function hvGeo(hero, lv, fat = 0) {
+  const G = HV_MUS[lv], g = { ...G, fat: fat | 0 };
   if (hero === "femme") { g.S = G.S * .9; g.W = G.W * .92; g.A = G.A * .88; g.B = G.B * .72; g.L = G.L * .95; g.T = G.T * .45; }
-  g.lv = lv; g.y0 = -36; g.y1 = -15; g.lx = g.W * .5; g.ang = 5 + lv * 2.2; g.px = g.S - g.A * .32; g.py = g.y0 + 3.6; g.hr = 3 + lv * .2; g.hy = 16.4 + lv * .3;
+  if (g.fat > 0) {
+    const f = g.fat;
+    g.S += f * 2.1;
+    g.W += f * 5.4;          /* ventre XXL abusé : 8.2 -> 24.4 à fat=3 ! */
+    g.A += f * 1.75;
+    g.B = Math.max(g.B, f * .9);
+    g.L += f * 1.85;
+    g.T = 0;
+  }
+  g.lv = lv; g.y0 = -36; g.y1 = -15;
+  g.lx = g.fat > 0 ? Math.min(10.8, 4.6 + g.fat * 1.75) : g.W * .5;
+  g.ang = g.fat > 0 ? (15 + g.fat * 7.5) : (5 + lv * 2.2);
+  g.px = g.fat > 0 ? (g.S - g.A * .15 + g.fat * .9) : (g.S - g.A * .32);
+  g.py = g.y0 + 3.6; g.hr = 3 + lv * .2 + (g.fat > 0 ? g.fat * .35 : 0); g.hy = 16.4 + lv * .3;
   /* angle des bras pour se serrer quand il fait froid (les mains se rejoignent au ventre) */
   g.hug = Math.round(66 + g.ang);
   return g;
 }
 function hvTorso(g, o = 0) {
   const S = g.S + o, W = g.W + o, y0 = g.y0 - o, y1 = g.y1 + o, T = g.T;
+  if (g.fat > 0) {
+    const f = g.fat, B = W + f * 3.1, drop = y1 + f * 2.7;
+    return hvD`M${-S + 2.5} ${y0 + .5}C${-S + 5} ${y0} -7 ${y0} -4 ${y0 - .3}H4C7 ${y0} ${S - 5} ${y0} ${S - 2.5} ${y0 + .5}C${S + f * 2.4} ${y0 + 6} ${B + 2.2} ${y0 + 14} ${B} ${y1 - 5.5}C${B - .8} ${drop - 1.2} ${W * .65} ${drop + 1.2} 0 ${drop + 1.2}C${-W * .65} ${drop + 1.2} ${-B + .8} ${drop - 1.2} ${-B} ${y1 - 5.5}C${-B - 2.2} ${y0 + 14} ${-S - f * 2.4} ${y0 + 6} ${-S + 2.5} ${y0 + .5}Z`;
+  }
   return hvD`M${-S + 2.5} ${y0 + .5}C${-S + 5} ${y0 - T * .7} -7 ${y0 - T} -4 ${y0 - T - .4}H4C7 ${y0 - T} ${S - 5} ${y0 - T * .7} ${S - 2.5} ${y0 + .5}Q${S + .6} ${y0 + 1} ${S + .3} ${y0 + 4.5}C${S} ${y0 + 11} ${W + .8} ${y1 - 7} ${W} ${y1 - 2.5}Q${W} ${y1} ${W - 2.5} ${y1}H${-W + 2.5}Q${-W} ${y1} ${-W} ${y1 - 2.5}C${-W - .8} ${y1 - 7} ${-S} ${y0 + 11} ${-S - .3} ${y0 + 4.5}Q${-S - .6} ${y0 + 1} ${-S + 2.5} ${y0 + .5}Z`;
+}
+function hvBurger(C) {
+  /* Énorme Burger 3 étages dégoulinant de cheddar (orienté pour arriver pile dans la bouche à +100°) */
+  const sk = C.sk(1.1);
+  return `<g transform="translate(-4.2 17.2) rotate(-65)">
+    <path d="M-8.5 3.6H8.5Q8.8 6.8 5.6 6.8H-5.6Q-8.8 6.8 -8.5 3.6Z" fill="#e59a3c" ${sk}/>
+    <rect x="-9.2" y="1.1" width="18.4" height="3.1" rx="1.5" fill="#5c2c16" ${sk}/>
+    <path d="M-9.4 1.2H9.4L6.2 3.8L3.2 1.5L-.4 4.2L-3.8 1.5L-6.8 3.5Z" fill="#ffcc29" stroke="${HV_INK}" stroke-width=".9" stroke-linejoin="round"/>
+    <rect x="-9" y="-1.8" width="18" height="3" rx="1.4" fill="#6b341b" ${sk}/>
+    <path d="M-9.6 -2Q-6 -3.8 -3 -1.8Q0 -3.9 3 -1.8Q6 -3.8 9.6 -2" stroke="#36cc4c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <rect x="-7.8" y="-3.6" width="15.6" height="1.9" rx=".9" fill="#ff3b4e"/>
+    <path d="M-8.8 -3.4C-9.2 -10.6 9.2 -10.6 8.8 -3.4Z" fill="${C.lg("bun", [[0, "#ffd27d"], [.6, "#e89b38"], [1, "#c4771b"]])}" ${sk}/>
+    <ellipse cx="-3.5" cy="-7.2" rx=".9" ry=".45" fill="#fff6d6"/><ellipse cx="0.6" cy="-8.1" rx=".9" ry=".45" fill="#fff6d6"/><ellipse cx="4.1" cy="-6.8" rx=".9" ry=".45" fill="#fff6d6"/><ellipse cx="-1.2" cy="-5.8" rx=".8" ry=".4" fill="#fff6d6"/>
+  </g>`;
+}
+function hvTacos(C) {
+  /* Gros French Tacos XL grillé : frites et sauce orientées vers le bout de la main pour entrer dans la bouche à -100° ! */
+  const sk = C.sk(1.1);
+  return `<g transform="translate(-4.5 17.5) rotate(150)">
+    <g fill="#ffd447" ${C.sk(.9)}>
+      <rect x="-6.4" y="-10.6" width="2.8" height="6.5" rx=".8" transform="rotate(-12 -5 -8)"/>
+      <rect x="-2.8" y="-11.8" width="2.9" height="7.2" rx=".8" transform="rotate(-3 -1 -8)"/>
+      <rect x="0.8" y="-11.4" width="2.9" height="7" rx=".8" transform="rotate(7 2 -8)"/>
+      <rect x="3.8" y="-10.2" width="2.7" height="6.2" rx=".8" transform="rotate(16 5 -8)"/>
+    </g>
+    <path d="M-7.2 -5.5Q-3 -7.8 0 -5.6Q3.5 -8 7.2 -5.4L5.6 -2.6H-5.6Z" fill="#fff2b2" stroke="${HV_INK}" stroke-width=".9"/>
+    <rect x="-7.6" y="-5.6" width="15.2" height="13.8" rx="3.2" fill="${C.lg("tac", [[0, "#f7e0a3"], [1, "#deb468"]])}" ${sk}/>
+    <path d="M-5.4 -3.2L4.8 0M-5.6 .4L4.6 3.6M-5.2 4L3.8 6.8" stroke="#9e6224" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>
+    <path d="M-8 1.6H8L6.8 8.6Q0 9.8 -6.8 8.6Z" fill="#e62e45" ${sk}/>
+    <path d="M-5.2 4.8H5.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+  </g>`;
 }
 function hvArmD(g) { const a = g.A / 2, b = g.B, e = g.hy - 15.6;
   return hvD`M${-a} .5C${-a} -3 ${a} -3 ${a} .5C${a + b * .9} 3.5 ${a + b * .5} ${7.5 + e * .5} ${a * .82} ${10 + e * .6}C${a * .9} ${12 + e} ${a * .9} ${13.5 + e} ${a * .85} ${15 + e}H${-a * .85}C${-a * .9} ${13.5 + e} ${-a * .9} ${12 + e} ${-a * .82} ${10 + e * .6}C${-a - b * 1.1} ${8 + e * .5} ${-a - b * 1.1} 3.5 ${-a} .5Z`; }
@@ -341,6 +389,7 @@ function heroEtat(e) { if (e !== undefined) { window.HMG_HEROS_ETAT = HV_ETATS[e
 /* quand js/coeurs.js change window.HMG_HEROS_ETAT, le héros de la carte (en gardant son humeur du moment) et « Ma collection »
    se redessinent tout seuls : il suffit d'affecter la variable, aucun appel à faire */
 function hvRepeint() {
+  hvSafe(() => { if (typeof gm3d === "function" && gm3d()) gmPaintHero(); });
   hvSafe(() => { const s = document.querySelector("#gmHero > .hh"); if (!s) return;
     gmPaintHero((s.getAttribute("class") || "").split(/\s+/).filter(c => c && c !== "hh" && !c.startsWith("hv-")).join(" ") || undefined); });
   hvSafe(() => { if (HC.el) hcRefresh(); });
@@ -351,8 +400,42 @@ function hvRepeint() {
   try { Object.defineProperty(window, "HMG_HEROS_ETAT", { configurable: true, enumerable: true, get: () => v,
     set: n => { n = n == null || n === "" ? null : n; if (n === v) return; v = n; clearTimeout(t); t = setTimeout(hvRepeint, 0); } }); } catch (e) { }
 })();
+/* corpulence dynamique « abusée » (0 = sec/musclé, 1 = petit bidou, 2 = gros bidou + burger, 3 = ÉNORME tacos + burger) :
+   - Départ à 0-1 séance : niveau 3 (énorme, tacos + burger en main)
+   - Fond à vue d'œil avec les séances : 2-3 séances -> 2, 4 séances -> 1, 5+ séances -> 0 (muscles !)
+   - Rechute réaliste si absent de la salle pendant des semaines (ou 0 cœur) : il regrossit ! */
+function heroFatLv(dOv) {
+  const admT = hvSafe(() => (typeof isAdmin === "function" && isAdmin() ? store.get("hmg-fat-test", "") : ""));
+  if (admT === "3" || admT === "2" || admT === "1" || admT === "0") return +admT;
+  const d = dOv != null ? +dOv : (hvSafe(() => (gmS.seen == null ? gDays() : Math.min(gmS.seen, gDays()))) ?? 0);
+  const base = d <= 1 ? 3 : d <= 3 ? 2 : d === 4 ? 1 : 0;
+  let relapse = 0;
+  const st = typeof window !== "undefined" && window.HMGC && HMGC.etat;
+  if (st && !st.pause) {
+    let idleDays = 0;
+    if (st.last_day) {
+      const ms = Date.now() - Date.parse(st.last_day + "T12:00:00");
+      if (ms > 0) idleDays = Math.floor(ms / 86400000);
+    }
+    if (st.sick || idleDays >= 21) relapse = 3;
+    else if (idleDays >= 14 || (!st.soft_mode && st.hearts === 1 && d >= 2)) relapse = 2;
+    else if (idleDays >= 7) relapse = 1;
+  } else if (typeof window !== "undefined" && window.HMG_HEROS_ETAT === "malade") {
+    relapse = 3;
+  }
+  return Math.max(base, relapse);
+}
+window.heroFatLv = heroFatLv;
 /* palier de muscles AFFICHÉ (un de moins quand le héros est malade) : pour le HUD, l'onglet Moi, la collection */
 const heroLvAff = () => { const l = hvSafe(() => gmHeroLv()); return Math.max(0, (l == null ? 1 : l) - (window.HMG_HEROS_ETAT === "malade" ? 1 : 0)); };
+const heroPhysNom = () => {
+  const f = heroFatLv();
+  if (f >= 3) return "Mode Tacos XL";
+  if (f === 2) return "Gros bidou";
+  if (f === 1) return "Petit bidou";
+  return (hvSafe(() => GM_MUS[heroLvAff()].n)) || "Affûté";
+};
+window.heroPhysNom = heroPhysNom;
 function hvDesat(svg, k, voile) {
   if (!k && !voile) return svg;
   const [V, kv] = voile || [[0, 0, 0], 0];
@@ -395,23 +478,29 @@ function drawHero(eq, o = {}) {
   if (lv == null || isNaN(lv)) lv = 1;
   if (etat === "malade") lv -= 1;
   lv = Math.max(0, Math.min(5, lv | 0));
+  const fat = LGd ? 0 : o.fat != null ? Math.max(0, Math.min(3, o.fat | 0)) : o.lite ? 0 : (hvSafe(() => eq === gmS.eq) ? heroFatLv() : 0);
+  if (fat > 0) lv = 0;
+  const ep = o.eatPose != null ? String(o.eatPose) : "";
   const cls = String(o.cls != null ? o.cls : (o.mood || "idle")).trim();
-  const key = [eq.hero, eq.tone, eq.skin, eq.legs, eq.feet, eq.hat, eq.neck, eq.face, eq.back, eq.hand, eq.aura, lv, cls, etat,
+  const key = [eq.hero, eq.tone, eq.skin, eq.legs, eq.feet, eq.hat, eq.neck, eq.face, eq.back, eq.hand, eq.aura, lv, fat, ep, cls, etat,
     o.lite ? 1 : 0, o.dyn ? 1 : 0, o.static ? 1 : 0, o.pad ? 1 : 0, o.w, o.h, o.vb].join("|");
   let t = HV_CACHE.get(key);
   if (t) { HV_CACHE.delete(key); HV_CACHE.set(key, t); }
-  else { t = hvBuild(eq, o, LGd, LX, lv, cls, etat); HV_CACHE.set(key, t); if (HV_CACHE.size > HV_CACHE_MAX) HV_CACHE.delete(HV_CACHE.keys().next().value); }
+  else { t = hvBuild(eq, o, LGd, LX, lv, fat, cls, etat); HV_CACHE.set(key, t); if (HV_CACHE.size > HV_CACHE_MAX) HV_CACHE.delete(HV_CACHE.keys().next().value); }
   const n = ++hvUid;
   return t.split(HV_TOK).join("hv" + n.toString(36) + "_").replace("HVDL", ((n * .37) % 4).toFixed(2));
 }
 /* le dessin lui-même, écrit une fois par combinaison (modèle avec l'identifiant HV_TOK) */
-function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
+function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (LGd) eq = { ...eq, tone: LGd.tone, skin: eq.skin || LGd.skin, legs: eq.legs || LGd.legs || "short_noir", feet: eq.feet || "baskets", hat: eq.hat || LGd.hat || null, aura: eq.aura || LGd.aura || null };
   if (etat === "pause" && !eq.hat) eq = { ...eq, hat: "bonnet_hmg" };   /* en pause : bonnet bien chaud, visage détendu */
   const hero = LGd ? LGd.base : (eq.hero === "femme" || eq.hero === "robot" ? eq.hero : "homme"), rob = hero === "robot", fem = hero === "femme";
-  const m = /\bcold\b/.test(cls) ? "c" : /\bsleep\b/.test(cls) ? "s" : /\bcheer\b/.test(cls) ? "x" : /\bhappy\b/.test(cls) ? "h" : "n";
+  const ep = o.eatPose != null ? (+o.eatPose | 0) : null;
+  let m = /\bcold\b/.test(cls) ? "c" : /\bsleep\b/.test(cls) ? "s" : /\bcheer\b/.test(cls) ? "x" : /\bhappy\b/.test(cls) ? "h" : "n";
+  if (ep != null && (ep === 1 || ep === 3 || ep === 4)) m = "x";
+  else if (ep != null && (ep === 2 || ep === 5)) m = "h";
   const st = !!o.static, lite = !!o.lite, dyn = !!o.dyn && !lite && !st;
-  const C = hvCtx(lite, HV_TOK), g = hvGeo(hero, lv);
+  const C = hvCtx(lite, HV_TOK), g = hvGeo(hero, lv, fat);
   const toneK = HV_TONE[rob ? "robot" : "human"][eq.tone] ? eq.tone : "clair", T = HV_TONE[rob ? "robot" : "human"][toneK];
   const blond = LX && LX.hair === "blond", hcol = blond ? "#e9b44c" : T.h, hhl = blond ? "#fff0b0" : T.hl;
   const hair = rob ? null : LX && LX.hair && LX.hair !== "blond" ? LX.hair : fem ? "pony" : "quiff";
@@ -424,7 +513,7 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
   const headF = rob ? C.rg("hd", [[0, T.s], [.7, T.m], [1, T.d]], .36, .28, .85) : C.rg("hd", [[0, T.s], [.72, T.s], [1, T.m]], .38, .3, .78);
   const p = [], back = eq.back, aura = eq.aura, SK = C.sk();
   /* ombre au sol + socle */
-  p.push(`<ellipse cx="0" cy=".4" rx="${hvR(15 + lv * .9)}" ry="3.4" fill="#000" opacity=".38"/>`);
+  p.push(`<ellipse cx="0" cy=".4" rx="${hvR(15 + lv * .9 + fat * 5.2)}" ry="${hvR(3.4 + fat * .7)}" fill="#000" opacity=".38"/>`);
   if (o.pad) p.push(`<ellipse cx="0" cy=".6" rx="27" ry="5.6" fill="${C.rg("pad", [[0, HV_VOLT, .28], [1, HV_VOLT, 0]])}"/><ellipse cx="0" cy=".6" rx="24" ry="4.6" fill="none" stroke="${HV_VOLT}" stroke-width=".7" opacity=".7"/>`);
   if (etat === "pause") p.push("HVSKG");   /* givre au sol, derrière le héros */
   p.push(`<g class="hv-all">`);
@@ -449,14 +538,26 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
   det.push(`<ellipse cx="0" cy="${hvR(y0 - g.T + .8)}" rx="9" ry="3" fill="#000" opacity=".16"/>`);
   if (rob) {
     det.push(`<path d="${hvD`M${-S + 2} ${y0 + 9}Q0 ${y0 + 11} ${S - 2} ${y0 + 9}M0 ${y0 + 9.6}V${g.y1}`}" stroke="${T.ln}" stroke-width="1" fill="none" opacity=".7"/>`);
+    if (fat > 0) {
+      const bW = W + fat * 2;
+      det.push(`<ellipse cx="0" cy="-21" rx="${hvR(bW * .55)}" ry="${hvR(5.5 + fat * 1.4)}" fill="#0b1120" stroke="${T.ln}" stroke-width="1"/><rect x="-7" y="-23.5" width="14" height="4.8" rx="1.6" fill="#ff5a36"/>`);
+    }
     if (lv >= 2) det.push(`<path d="${hvD`M${-S * .78} ${y0 + 3}Q${-S * .4} ${y0 + 1.6} -1.4 ${y0 + 3.4}L-1.4 ${y0 + 8.6}Q${-S * .4} ${y0 + 10} ${-S * .78} ${y0 + 8}ZM${S * .78} ${y0 + 3}Q${S * .4} ${y0 + 1.6} 1.4 ${y0 + 3.4}L1.4 ${y0 + 8.6}Q${S * .4} ${y0 + 10} ${S * .78} ${y0 + 8}Z`}" fill="#fff" opacity=".22" stroke="${T.ln}" stroke-width=".8"/>`);
     if (lv >= 3) det.push(`<path d="${hvD`M${-W * .55} -21.6H${W * .55}M${-W * .5} -18.4H${W * .5}`}" stroke="${T.ln}" stroke-width=".9" opacity=".75"/>`);
     if (lv >= 4) det.push(`<path d="${hvD`M${-W + 1.2} -24v4M${-W + 2.6} -24.6v4.6M${W - 1.2} -24v4M${W - 2.6} -24.6v4.6`}" stroke="${T.j}" stroke-width=".9" opacity=".8"/>`);
   } else if (!top) {
     const ln = T.ln, mk = (d, w = 1, op = .6) => `<path d="${d}" stroke="${ln}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity="${op}"/>`;
     const hi = d => C.lite ? "" : `<path d="${d}" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".35"/>`;
-    if (lv === 0) det.push(mk(hvD`M${-S + 2.6} -29.4q1.9 1 3.8 0M${-S + 2.8} -26.6q1.8 1 3.6 0M${S - 2.6} -29.4q-1.9 1 -3.8 0M${S - 2.8} -26.6q-1.8 1 -3.6 0`, .9, .5));
-    if (!fem) {
+    if (fat > 0) {
+      /* gros bidou rebondi qui déborde, plis rigolos et gros nombril */
+      const bDrop = g.y1 + fat * 2.4, bW = W + fat * 2.2;
+      if (fem) det.push(`<path d="${hvD`M${-S - 2} ${y0 + 1.4}H${S + 2}V${y0 + 8.8}Q0 ${y0 + 11.2} ${-S - 2} ${y0 + 8.8}Z`}" fill="${C.mat("bra", ["#a8e0ff", "#6ec6ff", "#3d97d6"])}" ${C.sk(1.1)}/>`);
+      else if (fat >= 2) det.push(mk(hvD`M${-S * .68} -27.2Q${-S * .32} ${-23.5 + fat * .6} -2.2 -26.8M${S * .68} -27.2Q${S * .32} ${-23.5 + fat * .6} 2.2 -26.8`, 1.1, .62));
+      det.push(`<ellipse cx="${hvR(-bW * .26)}" cy="-23.5" rx="${hvR(4 + fat * 2.6)}" ry="${hvR(3.2 + fat * 1.8)}" fill="#fff" opacity=".24"/>`);
+      det.push(`<path d="${hvD`M${-bW * .78} ${bDrop - 3.6}Q0 ${bDrop + 2.4} ${bW * .78} ${bDrop - 3.6}`}" stroke="${ln}" stroke-width="1.25" fill="none" opacity=".7" stroke-linecap="round"/>`);
+      det.push(`<ellipse cx="0" cy="${hvR(-19.2 + fat * .9)}" rx="${hvR(1.1 + fat * .45)}" ry="${hvR(.85 + fat * .22)}" fill="${ln}" opacity=".85"/>`);
+    } else if (lv === 0) det.push(mk(hvD`M${-S + 2.6} -29.4q1.9 1 3.8 0M${-S + 2.8} -26.6q1.8 1 3.6 0M${S - 2.6} -29.4q-1.9 1 -3.8 0M${S - 2.8} -26.6q-1.8 1 -3.6 0`, .9, .5));
+    if (!fem && fat === 0) {
       if (lv >= 1) { const sh = lv >= 2; det.push(sh && !C.lite ? `<path d="${hvD`M${-S * .7} -30.4Q${-S * .34} ${-25.8 - lv * .3} -.6 -29.4L-.6 -28Q${-S * .36} ${-24 - lv * .3} ${-S * .72} -28.6ZM${S * .7} -30.4Q${S * .34} ${-25.8 - lv * .3} .6 -29.4L.6 -28Q${S * .36} ${-24 - lv * .3} ${S * .72} -28.6Z`}" fill="${ln}" opacity="${.18 + lv * .06}"/>` : "");
         det.push(mk(hvD`M${-S * .7} -30Q${-S * .34} ${-25.8 - lv * .3} -.6 -29.2M${S * .7} -30Q${S * .34} ${-25.8 - lv * .3} .6 -29.2`, 1, lv >= 2 ? .75 : .45));
         det.push(hi(hvD`M${-S * .6} -32.6Q${-S * .32} -33.8 -1.6 -32.8M${S * .6} -32.6Q${S * .32} -33.8 1.6 -32.8`)); }
@@ -466,7 +567,7 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
       if (lv >= 4) det.push(mk(hvD`M${-S + 1.6} -27.4l2 1M${-S + 1.8} -25.4l2 .9M${S - 1.6} -27.4l-2 1M${S - 1.8} -25.4l-2 .9`, .8, .55));
       if (lv >= 3) det.push(mk(hvD`M${-S + 3} ${y0 + .6 - g.T * .3}Q${-S * .5} ${y0 + 2} -4.4 ${y0 - g.T + 1.2}M${S - 3} ${y0 + .6 - g.T * .3}Q${S * .5} ${y0 + 2} 4.4 ${y0 - g.T + 1.2}`, .8, .4));
       if (lv <= 2) det.push(`<ellipse cx="0" cy="-19.6" rx=".8" ry="1.1" fill="${ln}" opacity=".8"/>`);
-    } else {
+    } else if (fem && fat === 0) {
       /* elle : brassière de départ + abdos qui se dessinent */
       det.push(`<path d="${hvD`M${-S - 1} ${y0 + 1.6}H${S + 1}V${y0 + 9.4}Q0 ${y0 + 11} ${-S - 1} ${y0 + 9.4}Z`}" fill="${C.mat("bra", ["#a8e0ff", "#6ec6ff", "#3d97d6"])}" ${C.sk(1.1)}/><path d="${hvD`M${-S - 1} ${y0 + 8.4}Q0 ${y0 + 10} ${S + 1} ${y0 + 8.4}`}" stroke="#f4f8ff" stroke-width="1.8" fill="none"/><path d="${hvD`M-5 ${y0 + 1.7}Q0 ${y0 + 4.6} 5 ${y0 + 1.7}`}" stroke="#3d97d6" stroke-width=".9" fill="none"/>`);
       if (lv >= 2) det.push(mk(`M0 -24.2V-18.6`, .9, .5) + mk(`M-3 -22.4Q-1.8 -21.8 -.6 -22.4M.6 -22.4Q1.8 -21.8 3 -22.4`, .8, .5));
@@ -478,17 +579,26 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
   if (!top) up.push(C.rim(hvD`M${S - .9} ${y0 + 4}C${S - 1.1} ${y0 + 11} ${W} ${g.y1 - 7} ${W - .8} ${g.y1 - 2.6}`, 1, .75));
   if (rob) up.push(`<circle cx="0" cy="${top ? -21.4 : -25.6}" r="${top ? 0 : 3.8}" fill="#0b1120" ${C.sk(1)}/>${top ? "" : `<circle cx="0" cy="-25.6" r="2.1" fill="${HV_VOLT}"/>`}`);
   const upA = up.join("");
-  /* bas */
+  /* bas : placé SOUS le gros ventre quand fat >= 2 pour que le bidou déborde par-dessus le caleçon ! */
   const hip = hvBottoms(C, g, bot, "hip");
   /* haut + cou + bras */
   const up2 = [];
-  if (top) up2.push(hvTee(C, g, top, rob, fem, T));
+  if (top) {
+    up2.push(hvTee(C, g, top, rob, fem, T));
+    if (fat === 3 && !rob) {
+      /* le t-shirt est tellement tendu que le bas du gros bidou dépasse ! */
+      const bDrop = g.y1 + fat * 2.6, bW = g.W * .82;
+      up2.push(`<path d="${hvD`M${-bW} ${bDrop - 4.2}Q0 ${bDrop + 2.8} ${bW} ${bDrop - 4.2}Q0 ${bDrop - 1.2} ${-bW} ${bDrop - 4.2}Z`}" fill="${skin}" ${SK}/>`);
+    }
+  }
   if (eq.neck) up2.push(hvNeck(C, eq.neck, g));
   else if (conva) up2.push("HVSKN");
   if (back) up2.push(hvBack(C, back, g, "f"));
+  const arms = [];
   [-1, 1].forEach(sx => { const flip = sx < 0, a = g.A / 2, b = g.B, q = [];
     const hyT = `translate(0 ${hvR(g.hy - 15.6)})`;
-    const hit = sx > 0 && eq.hand && hvHand(C, eq.hand) && (dyn || m !== "c") ? `<g class="hv-hit" transform="${hyT}">${hvHand(C, eq.hand)}</g>` : "";
+    const snack = !eq.hand && ((sx > 0 && fat >= 2) ? hvBurger(C) : (sx < 0 && fat >= 3) ? hvTacos(C) : "");
+    const hit = sx > 0 && eq.hand && hvHand(C, eq.hand) && (dyn || m !== "c") ? `<g class="hv-hit" transform="${hyT}">${hvHand(C, eq.hand)}</g>` : snack ? `<g class="hv-hit" transform="${hyT}">${snack}</g>` : "";
     if (rob && !top) q.push(`<ellipse cx="0" cy="-.6" rx="${hvR(a + 1.6 + lv * .25)}" ry="${hvR(a * .9 + .8)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     q.push(`<path d="${hvArmD(g)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     if (rob) q.push(`<path d="${hvD`M${-a * .86} ${9.6 + (g.hy - 15.6) * .6}H${a * .86}`}" stroke="${T.j}" stroke-width="1.8"/>`);
@@ -496,12 +606,21 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
       if (lv >= 3 && !top) q.push(`<path d="${hvD`M${-a * .7} 3.6Q0 5 ${a * .8} 2.8`}" stroke="${T.ln}" stroke-width=".8" fill="none" opacity=".5" stroke-linecap="round"/>`); }
     if (top) q.push(hvTeeSleeve(C, g, top, flip));
     else if (!flip) q.push(C.rim(hvD`M${a + .2} 1.4C${a + b * .9 - .5} 4 ${a + b * .5 - .5} 7.4 ${a * .82 - .4} 10`, .9, .7));
+    q.push(rob ? `<circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr + .2)}" fill="${T.j}" ${SK}/><circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr - 1)}" fill="${flip ? skinB : skin}"/>` : `<circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     if (hit) q.push(hit);
     if (flip && conva && !lite) q.push("HVSKM");
-    q.push(rob ? `<circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr + .2)}" fill="${T.j}" ${SK}/><circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr - 1)}" fill="${flip ? skinB : skin}"/>` : `<circle cx="0" cy="${hvR(g.hy)}" r="${hvR(g.hr)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     if (!rob) q.push(`<path d="${hvD`M${-g.hr * .55} ${g.hy - g.hr * .1}q-.8 1.4 .4 2.4`}" stroke="${T.ln}" stroke-width=".7" fill="none" opacity=".6" stroke-linecap="round"/>`);
-    const inner = q.join(""), base = hvR(-sx * g.ang);
-    up2.push(`<g transform="translate(${hvR(sx * g.px)} ${hvR(g.py)}) rotate(${base})"><g class="hv-arm hv-arm${flip ? "l" : "r"}">${flip ? `<g transform="scale(-1 1)">${inner}</g>` : inner}</g></g>`); });
+    const inner = q.join("");
+    let eatAng = hvR(-sx * g.ang);
+    if (snack) {
+      if (ep != null) {
+        if (sx < 0) eatAng = ep === 1 ? -98 : ep === 2 ? -86 : ep === 3 ? -100 : -24;
+        else eatAng = fat === 2 ? (ep === 1 || ep === 4 ? 98 : ep === 2 || ep === 5 ? 86 : 24) : (ep === 4 ? 98 : ep === 5 ? 86 : 24);
+      } else {
+        eatAng = 0; /* animé en continu DEVANT la bouche par CSS (.hv-eat .hv-arml / .hv-armr) ! */
+      }
+    }
+    arms.push(`<g transform="translate(${hvR(sx * g.px)} ${hvR(g.py)}) rotate(${eatAng})"><g class="hv-arm hv-arm${flip ? "l" : "r"}" style="transform-origin:0px 0px">${flip ? `<g transform="scale(-1 1)">${inner}</g>` : inner}</g></g>`); });
   if (sick) up2.push("HVSKB");
   /* tête */
   const hd = [];
@@ -516,8 +635,17 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
     hd.push(`<rect x="-15" y="-68.6" width="30" height="21.6" rx="8" fill="${C.lg("scr", [[0, "#1b2438"], [1, "#05080f"]])}" ${C.sk(1.2)}/>${C.lite ? "" : `<path d="M-12.6 -66.4Q-4 -67.6 6 -66.6" stroke="#fff" stroke-width="1" opacity=".18" fill="none" stroke-linecap="round"/>`}`);
     hd.push(`<ellipse cx="-12.4" cy="-43.6" rx="2.6" ry="1.4" fill="#ff7aa0" opacity=".5"/><ellipse cx="12.4" cy="-43.6" rx="2.6" ry="1.4" fill="#ff7aa0" opacity=".5"/>`);
   } else {
-    [-1, 1].forEach(sv => hd.push(`<ellipse cx="${sv * 18.6}" cy="-54.6" rx="3.3" ry="4.1" fill="${T.m}" ${C.sk(1.2)}/><path d="${hvD`M${sv * 18.4} -56.4q${sv * 1.2} 1.6 0 3.2`}" stroke="${T.d}" stroke-width=".8" fill="none"/>`));
-    hd.push(`<ellipse cx="0" cy="-57" rx="19" ry="17.6" fill="${headF}" ${SK}/>`);
+    [-1, 1].forEach(sv => hd.push(`<ellipse cx="${sv * (18.6 + fat * 1.4)}" cy="-54.6" rx="3.3" ry="4.1" fill="${T.m}" ${C.sk(1.2)}/><path d="${hvD`M${sv * (18.4 + fat * 1.4)} -56.4q${sv * 1.2} 1.6 0 3.2`}" stroke="${T.d}" stroke-width=".8" fill="none"/>`));
+    if (fat >= 1) {
+      /* grosses joues gonflées + double menton dodu */
+      hd.push(`<ellipse cx="0" cy="${hvR(-42.5 + fat * 1.1)}" rx="${hvR(11 + fat * 2.6)}" ry="${hvR(4.2 + fat * 1.2)}" fill="${T.m}" ${SK}/>`);
+    }
+    hd.push(`<ellipse cx="0" cy="-57" rx="${hvR(19 + fat * 1.6)}" ry="${hvR(17.6 + fat * .6)}" fill="${headF}" ${SK}/>`);
+    if (fat >= 2) {
+      /* joues pleines en train de mâcher + goutte de sauce fromagère / miettes */
+      hd.push(`<path d="M-15.5 -46.5Q-19.5 -43 -14 -40.5M15.5 -46.5Q19.5 -43 14 -40.5" stroke="${T.ln}" stroke-width="1" fill="none" opacity=".65" stroke-linecap="round"/>`);
+      hd.push(`<circle cx="5.6" cy="-44.2" r="1.35" fill="#ffcc29"/><circle cx="-5.8" cy="-45.2" r=".85" fill="#d98a2b"/><circle cx="7.8" cy="-46.2" r=".7" fill="#fff3c4"/>`);
+    }
     hd.push(C.rim(`M12.6 -69.6A18.1 16.8 0 0 1 16.2 -46.6`, 1.1, .75));
     if (hair === "chauve") hd.push(C.shine(`M-12 -66Q-6 -73 2 -72.6Q-5 -70 -10.6 -63.6Z`, .4));
     if (LX && LX.beard) hd.push(`<path d="M-18.4 -54C-18.6 -41.6 -10.6 -36.6 0 -36.6C10.6 -36.6 18.6 -41.6 18.4 -54C16.4 -48 12.8 -44.6 8.4 -44.8C5.6 -46.8 -5.6 -46.8 -8.4 -44.8C-12.8 -44.6 -16.4 -48 -18.4 -54Z" fill="${hcol}" ${C.sk(1.2)}/><path d="M-6 -47.6Q0 -50.4 6 -47.6Q0 -48.6 -6 -47.6Z" fill="${hcol}" ${C.sk(1)}/>`);
@@ -527,13 +655,23 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
   const hc = rob ? null : hcol;
   if (dyn) ["n", "h", "x", "s", "c"].forEach(k => hd.push(`<g class="hv-fx hv-fx-${k}">${hvExpr(C, k, rob, fem, T, hc, etat)}</g>`));
   else hd.push(hvExpr(C, m, rob, fem, T, hc, etat));
+  const eating = fat >= 2 && !eq.hand && !lite;
+  if (eating && (ep == null || ep >= 1)) {
+    /* bouche qui mâche goulûment + miettes de tacos/burger qui volent ! */
+    hd.push(`<g class="hv-jaw" style="transform-origin:0px -45px"><ellipse cx="0" cy="-44.5" rx="4.4" ry="3.4" fill="#5b1a28"/><ellipse cx="0" cy="-42.8" rx="2.6" ry="1.4" fill="#ff7a8f"/><path d="M-3.4 -46.8H3.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g>`);
+    hd.push(`<g class="hv-crumbs"><circle cx="-9" cy="-42" r="1.3" fill="#ffd447"/><circle cx="9.5" cy="-41.5" r="1.2" fill="#e59a3c"/><circle cx="-6" cy="-38" r="1" fill="#36cc4c"/><circle cx="7" cy="-38.5" r="1.1" fill="#ffcc29"/></g>`);
+  }
   if (sick) hd.push("HVSKH");
   if (hair && hair !== "chauve") hd.push(hvHair(C, hair === "pony" ? "pony" : hair, flat ? "flat" : "full", T, hcol, hhl, "f"));
   if (blond) hd.push(hvHair(C, "blond", flat ? "flat" : "full", T, hcol, hhl, "f"));
   if (eq.face) hd.push(hvFace(C, eq.face, rob));
   if (hat) hd.push(hvHat(C, hat, rob, T));
-  /* assemblage */
-  p.push(`<g transform="translate(0 ${-HV_LIFT})"><g class="hv-br">${upA}</g>${hip}<g class="hv-br">${up2.join("")}<g transform="translate(0 -38) scale(${HV_HS}) translate(0 38)"><g class="hv-hd" style="transform-origin:0px -40px">${hd.join("")}</g></g></g></g>`);
+  const hdTilt = ep === 1 || ep === 2 || ep === 3 ? (fat === 3 ? -5 : 5) : ep === 4 || ep === 5 ? 5 : 0;
+  /* assemblage : quand il mange (fat >= 2), les bras passent DEVANT le visage pour qu'on voie le tacos et le burger entrer dans la bouche ! */
+  const hipShift = fat > 0 ? `<g transform="translate(0 ${hvR(fat * 2.1)})">${hip}</g>` : hip;
+  const bellyOver = fat >= 2 && !top && !rob ? `<path d="${hvD`M${-g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 3.5} ${g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 2.2} ${-g.W * .72} ${g.y1 + fat * 1.4}Z`}" fill="${skin}" ${SK}/>` : "";
+  const headGrp = `<g transform="translate(0 -38) scale(${HV_HS}) translate(0 38)"><g class="hv-hd" style="transform-origin:0px -40px"${hdTilt ? ` transform="rotate(${hdTilt} 0 -40)"` : ""}>${hd.join("")}</g></g>`;
+  p.push(`<g transform="translate(0 ${-HV_LIFT})"><g class="hv-br">${upA}</g>${hipShift}${bellyOver}<g class="hv-br">${up2.join("")}${eating ? headGrp + arms.join("") : arms.join("") + headGrp}</g></g>`);
   /* quand il a froid, il pose son objet par terre pour se frotter les bras */
   if (eq.hand && hvHand(C, eq.hand) && (dyn || m === "c")) { const dp = { haltere: [19, -20.6], haltereor: [19, -22], kettle: [19, -27.8], shaker: [19, -29.2] }[eq.hand] || [19, -21];
     p.push(`<g class="hv-drop"${dyn ? "" : ' style="display:inline"'}><g transform="translate(${dp[0]} ${dp[1]})">${hvHand(C, eq.hand)}</g></g>`); }
@@ -541,8 +679,8 @@ function hvBuild(eq, o, LGd, LX, lv, cls, etat) {
   if (etat === "pause") p.push("HVSKF");   /* flocons, devant */
   if (!lite && !st) p.push(`<g class="hv-zz" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M16 -76h3.6l-3.6 4h3.6"/><path d="M22 -84h4.6l-4.6 5h4.6"/></g><g class="hv-puff" fill="#e8f6ff"><circle cx="7" cy="-44" r="1.8"/><circle cx="10" cy="-45.6" r="2.4"/><circle cx="13.6" cy="-44.6" r="1.6"/></g>`);
   p.push(`</g>`);
-  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "";
-  let svg = `<svg class="hh ${cls}${lite ? " hv-lite" : ""}${ek}"${etat ? ` data-et="hv-${etat}"` : ""} viewBox="${vb}"${st ? ` xmlns="http://www.w3.org/2000/svg" width="${o.w || 400}" height="${o.h || 490}"` : ""} style="--hug:${g.hug}deg;--dl:-HVDLs" aria-hidden="true">${C.defs.length ? `<defs>${C.defs.join("")}</defs>` : ""}${p.join("")}</svg>`;
+  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "", eatCls = eating && ep == null ? " hv-eat" + (fat === 2 ? " hv-eat1" : "") : "";
+  let svg = `<svg class="hh ${cls}${eatCls}${lite ? " hv-lite" : ""}${ek}"${etat ? ` data-et="hv-${etat}"` : ""} viewBox="${vb}"${st ? ` xmlns="http://www.w3.org/2000/svg" width="${o.w || 400}" height="${o.h || 490}"` : ""} style="--hug:${g.hug}deg;--dl:-HVDLs" aria-hidden="true">${C.defs.length ? `<defs>${C.defs.join("")}</defs>` : ""}${p.join("")}</svg>`;
   if (etat) { /* couleurs passées, puis les accessoires d'état en couleurs franches */
     const A = hvCtx(true, HV_TOK);
     svg = hvDesat(svg, HV_ETATS[etat], HV_VOILE[etat]).replace("HVSKH", () => hvSickHead(rob)).replace("HVSKB", () => hvBlanket(g))
@@ -678,14 +816,14 @@ function hcRenderStage(anim) {
   const gc = it ? HV_RAR[it.r] : lg ? HV_RAR.L : S ? S.c : null;
   if (gc) { st.style.setProperty("--gc", gc); st.style.setProperty("--gca", hvA(gc, .26)); st.style.setProperty("--gcb", hvA(gc, .42)); }
   else ["--gc", "--gca", "--gcb"].forEach(v => st.style.removeProperty(v));
-  const lv = heroLvAff(), eq = hcEq(), d = gDays(), real = hvSafe(() => gmHeroLv()) || 0, M = GM_MUS[lv], N = GM_MUS[real + 1], sick = window.HMG_HEROS_ETAT === "malade";
+  const lv = heroLvAff(), fLv = lg ? 0 : heroFatLv(), pNom = lg ? GM_MUS[lv].n : heroPhysNom(), eq = hcEq(), d = gDays(), real = hvSafe(() => gmHeroLv()) || 0, M = GM_MUS[lv], N = GM_MUS[real + 1], sick = window.HMG_HEROS_ETAT === "malade";
   const hr = hcQ(".hc-hero");
-  hr.innerHTML = drawHero(eq, { mus: lv, cls: HC.cheer ? "happy cheer" : sel && !(it && !gmOwn(sel)) ? "happy idle" : "idle", pad: true, etat: "" });
+  hr.innerHTML = drawHero(eq, { mus: lv, fat: fLv, cls: HC.cheer ? "happy cheer" : sel && !(it && !gmOwn(sel)) ? "happy idle" : "idle", pad: true, etat: "" });
   hr.setAttribute("aria-label", hcDescribe(eq, lv));
   if (anim) { hr.classList.remove("pop"); void hr.offsetWidth; hr.classList.add("pop"); }
   const ns = hcQ(".hc-tt small"); if (ns) ns.textContent = `Aventure HMG · ${d} séance${d > 1 ? "s" : ""}`;
   const pct = N ? Math.max(0, Math.min(100, Math.round((d - GM_MUS[real].d) / (N.d - GM_MUS[real].d) * 100))) : 100;
-  hcQ(".hc-chip").innerHTML = `<b><span aria-hidden="true">💪</span> ${hvE(M.n)}</b><small>${sick ? "Un peu malade" : N ? `${hvE(N.n)} à ${N.d} séances` : "Niveau max atteint"}</small><div class="pb"><i style="width:${pct}%"></i></div>`;
+  hcQ(".hc-chip").innerHTML = `<b><span aria-hidden="true">${fLv >= 2 ? "🍔" : "💪"}</span> ${hvE(pNom)}</b><small>${fLv >= 2 ? "Va à la salle pour fondre !" : sick ? "Un peu malade" : N ? `${hvE(N.n)} à ${N.d} séances` : "Niveau max atteint"}</small><div class="pb"><i style="width:${pct}%"></i></div>`;
   hcQ(".hc-chip").setAttribute("aria-label", `Physique : ${M.n}${N && !sick ? `, ${N.n} à ${N.d} séances` : ""}`);
   const n = gmS.items.filter(id => GM_IT[id]).length, rg = hcQ(".hc-ring");
   rg.style.setProperty("--p", Math.round(n / GM_TOTAL * 100)); rg.innerHTML = `<span><b>${n}</b><small>/ ${GM_TOTAL}</small></span>`; rg.setAttribute("aria-label", `${n} objet${n > 1 ? "s" : ""} sur ${GM_TOTAL}`);
@@ -846,11 +984,11 @@ async function hcAct(k) {
    « CHOISIS TON HÉROS » : le contenu de la fenêtre (la logique, qui ne bloque jamais, reste dans gmPickHero)
    ===================================================================================== */
 function heroPickHtml(first, hero, tone) {
-  const lv = heroLvAff(), T = gmTones(hero), tn = T.find(t => t.k === tone) || T[0], eq = GM_LG[gmS.eq.hero] ? { ...gmS.eq, ...(gmS.legPrev || {}), hero: null } : gmS.eq;
+  const lv = heroLvAff(), pickFat = first ? 3 : heroFatLv(), T = gmTones(hero), tn = T.find(t => t.k === tone) || T[0], eq = GM_LG[gmS.eq.hero] ? { ...gmS.eq, ...(gmS.legPrev || {}), hero: null } : gmS.eq;
   return `<div class="card glass hv-pick" role="dialog" aria-modal="true" aria-label="${first ? "Choisis ton héros" : "Change de héros"}">${first ? "" : `<button class="x" data-k="x" aria-label="Fermer">${HC_IC.x}</button>`}
-    <div class="kick">L'Aventure HMG</div><h2>${first ? "Choisis ton héros" : "Change de héros"}</h2>
-    <p>${first ? `Il démarre en <b>caleçon</b>. Chaque séance validée à la salle le fait avancer d'un pas et grossir ses muscles. Les <b>coffres</b> l'habillent, à ton rythme.` : "Ta collection et ta progression restent les mêmes."}</p>
-    <div class="gm-pick hv-pick-h">${GM_HEROES.map(h => `<button data-hero="${h.k}" aria-pressed="${h.k === hero}" aria-label="${hvE(h.n)}, ${hvE(h.s.toLowerCase())}">${drawHero({ ...eq, hero: h.k, tone }, { mus: lv, cls: h.k === hero ? "happy idle" : "idle", pad: h.k === hero, etat: "" })}<b>${hvE(h.n)}</b><small>${hvE(h.s)}</small></button>`).join("")}</div>
+    <div class="kick">L'Aventure HMG</div><h2>${first ? "Sauve ton héros du fast-food !" : "Change de héros"}</h2>
+    <p>${first ? `Il s'est gavé de <b>tacos et de burgers</b>… Emmène-le à la salle : à chaque séance il <b>fond et prend du muscle</b>. Si tu lâches la salle des semaines, il regrossit !` : "Ta collection et ta progression restent les mêmes."}</p>
+    <div class="gm-pick hv-pick-h">${GM_HEROES.map(h => `<button data-hero="${h.k}" aria-pressed="${h.k === hero}" aria-label="${hvE(h.n)}, ${hvE(h.s.toLowerCase())}">${drawHero({ ...eq, hero: h.k, tone, hand: null }, { mus: lv, fat: pickFat, cls: h.k === hero ? "happy idle" : "idle", pad: h.k === hero, etat: "" })}<b>${hvE(h.n)}</b><small>${hvE(h.s)}</small></button>`).join("")}</div>
     <div class="hv-tones" role="radiogroup" aria-label="${hero === "robot" ? "Finition du robot" : "Couleur de peau"}">${T.map(t => `<button type="button" role="radio" data-tone="${t.k}" aria-checked="${t.k === tone}" aria-label="${hvE(t.n)}" style="--sw:${t.c}"><i aria-hidden="true"></i></button>`).join("")}</div>
     <div class="hv-tone-n" aria-hidden="true">${hvE(tn.n)}</div>
     <button class="cy gm-go" style="width:100%" data-k="ok">${hero === "femme" ? "C'est elle !" : hero === "robot" ? "C'est mon robot !" : "C'est lui !"}</button>

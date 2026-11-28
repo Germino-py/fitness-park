@@ -105,6 +105,22 @@
 .hh .hv-flk:nth-child(2){animation-delay:-1.5s}.hh .hv-flk:nth-child(3){animation-delay:-3s}.hh .hv-flk:nth-child(4){animation-delay:-4.5s}
 @keyframes hvFlk{0%,100%{transform:translateY(0) rotate(0);opacity:.95}50%{transform:translateY(-2.2px) rotate(60deg);opacity:.6}}
 
+/* mode Tacos & Burger : ses bras montent vraiment à la bouche en alternance et il engloutit ! */
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-arml{animation:hvEatL 2.8s ease-in-out infinite var(--dl,0s)}
+.hh.hv-eat.hv-eat1:not(.walk):not(.cheer):not(.sleep) .hv-arml{animation:none;transform:rotate(24deg)}
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-armr{animation:hvEatR 2.8s ease-in-out infinite var(--dl,0s)}
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-hd{animation:hvEatHd 2.8s ease-in-out infinite var(--dl,0s)}
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-br{animation:hvEatBelly .46s ease-in-out infinite}
+.hh .hv-jaw,.hh .hv-crumbs{opacity:0}
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-jaw{animation:hvChomp 2.8s ease-in-out infinite var(--dl,0s)}
+.hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-crumbs{animation:hvCrumbs 2.8s ease-out infinite var(--dl,0s)}
+@keyframes hvEatL{0%,46%,100%{transform:rotate(-24deg)}12%,22%,34%{transform:rotate(-98deg)}17%,28%{transform:rotate(-84deg)}}
+@keyframes hvEatR{0%,48%,98%,100%{transform:rotate(24deg)}62%,72%,84%{transform:rotate(98deg)}67%,78%{transform:rotate(84deg)}}
+@keyframes hvEatHd{0%,46%,52%,96%,100%{transform:rotate(0) translateY(0)}14%,34%{transform:rotate(-6deg) translateY(1.4px)}20%,28%{transform:rotate(-3deg) translateY(.4px)}64%,84%{transform:rotate(6deg) translateY(1.4px)}70%,78%{transform:rotate(3deg) translateY(.4px)}}
+@keyframes hvEatBelly{0%,100%{transform:translateY(0) scaleX(1)}50%{transform:translateY(-.9px) scaleX(1.018)}}
+@keyframes hvChomp{0%,9%,42%,59%,92%,100%{opacity:0;transform:scaleY(.2)}13%,23%,33%,63%,73%,83%{opacity:1;transform:scaleY(1.18)}18%,28%,68%,78%{opacity:1;transform:scaleY(.32)}}
+@keyframes hvCrumbs{0%,11%,42%,61%,92%,100%{opacity:0;transform:translateY(0) scale(.5)}18%,30%,68%,80%{opacity:1;transform:translateY(2.8px) scale(1.15)}38%,88%{opacity:0;transform:translateY(6px) scale(.7)}}
+
 /* héros fantômes (lite) : figés, pour ne rien coûter au défilement de la carte */
 .hh.hv-lite *{animation:none!important;transition:none!important}
 

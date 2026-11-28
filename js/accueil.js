@@ -48,20 +48,20 @@ function onbAff(){
   const f=o.querySelector("[data-focus]"); if(f) setTimeout(()=>{ try{ f.focus({preventScroll:true}); }catch(e){} }, TOUCH_DEV?380:60);
   if(ONB_APRES[n]) ONB_APRES[n](o);
 }
-const onbHeros = (eq,cls) => { try{ return gmBot(eq,{cls}); }catch(e){ return ""; } };
+const onbHeros = (eq,cls,fat) => { try{ return gmBot(eq,{cls,fat}); }catch(e){ return ""; } };
 const onbTons = h => { try{ if(typeof gmTones==="function"){ const t=gmTones(h); if(Array.isArray(t)&&t.length) return t; } }catch(e){}
   const tc=GM_TONE[h==="robot"?"robot":"human"]; return [["clair",h==="robot"?"Blanc":"Peau claire"],["fonce",h==="robot"?"Noir":"Peau foncée"]].map(([k,n])=>({k,n,c:tc[k].s})); };
 const ONB_CHOIX = { hero:null, tone:null, obj:null, gym:null, pos:null, ps:"" };
 
 const ONB = {
-  1:()=>`<div class="onb-scene">${onbHeros({...GM_EQ0,hero:gmS.eq.hero||"homme",tone:gmS.eq.tone||"clair"},"idle")}<div class="onb-chemin"></div></div>
-    <small class="onb-kick">HMG FITNESS</small><h1>Ton héros t'attend.</h1>
-    <p>Chaque séance à la salle le fait avancer, grossir ses muscles et ouvrir des coffres.</p>
-    <div class="onb-bas"><button class="cq-btn" data-o="go">C'est parti</button>${HMGA.revoir?"":`<button class="cq-link" data-o="compte">J'ai déjà un compte</button>`}</div>`,
+  1:()=>`<div class="onb-scene">${onbHeros({...GM_EQ0,hero:gmS.eq.hero||"homme",tone:gmS.eq.tone||"clair",hand:null},"happy idle",3)}<div class="onb-chemin"></div></div>
+    <small class="onb-kick">HMG FITNESS</small><h1>Il a abusé sur les tacos…</h1>
+    <p>Chaque séance à la salle le fait fondre, prendre du muscle et ouvrir des coffres. Tu lâches la salle des semaines ? Il regrossit !</p>
+    <div class="onb-bas"><button class="cq-btn" data-o="go">Je vais le sauver</button>${HMGA.revoir?"":`<button class="cq-link" data-o="compte">J'ai déjà un compte</button>`}</div>`,
   2:()=>{ const h=ONB_CHOIX.hero||gmS.eq.hero||"homme", tons=onbTons(h), t=tons.some(x=>x.k===ONB_CHOIX.tone)?ONB_CHOIX.tone:(tons.some(x=>x.k===gmS.eq.tone)?gmS.eq.tone:tons[0].k);
     ONB_CHOIX.hero=h; ONB_CHOIX.tone=t;
-    return `<h1>Choisis ton héros</h1><p>Il démarre en caleçon. À toi de l'habiller.</p>
-    <div class="onb-heros" role="radiogroup">${GM_HEROES.map(x=>`<button role="radio" data-hero="${x.k}" aria-checked="${x.k===h}">${onbHeros({...GM_EQ0,hero:x.k,tone:x.k===h?t:(onbTons(x.k)[0]||{}).k},x.k===h?"happy idle":"idle")}<b>${esc(x.n)}</b><small>${esc(x.s)}</small></button>`).join("")}</div>
+    return `<h1>Qui tu remets en forme ?</h1><p>En plein carnage tacos-burger. À toi de l'emmener à la salle pour le transformer !</p>
+    <div class="onb-heros" role="radiogroup">${GM_HEROES.map(x=>`<button role="radio" data-hero="${x.k}" aria-checked="${x.k===h}">${onbHeros({...GM_EQ0,hero:x.k,tone:x.k===h?t:(onbTons(x.k)[0]||{}).k,hand:null},x.k===h?"happy idle":"idle",3)}<b>${esc(x.n)}</b><small>${esc(x.s)}</small></button>`).join("")}</div>
     <div class="onb-tons" role="radiogroup" aria-label="Teinte">${tons.map(x=>`<button role="radio" data-tone="${esc(x.k)}" aria-checked="${x.k===t}" aria-label="${esc(x.n)}"><i style="background:${esc(x.c)}"></i></button>`).join("")}</div>
     <div class="onb-bas"><button class="cq-btn" data-o="heros">${h==="femme"?"C'est elle !":h==="robot"?"C'est mon robot !":"C'est lui !"}</button><p class="onb-mini">Tu pourras changer de héros quand tu veux, ta progression reste.</p></div>`; },
   3:()=>{ const v=ONB_CHOIX.obj||store.get("hmg-objectif",3);

@@ -685,27 +685,84 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return makeShadow(g, true, true);
   }
 
-  /* ---------- PNJ sportifs animés sur stations d'entraînement 3D ---------- */
+  /* ---------- PNJ sportifs animés avec vrais bras 3D articulés (IK) ---------- */
   const NPC_ROSTER = [
-    { name: "Max", eq: { hero: "homme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 3 },
-    { name: "Léa", eq: { hero: "femme", tone: "clair", skin: "ocean", legs: "legging", feet: "baskets_bl" }, mus: 2 },
-    { name: "Karim", eq: { hero: "homme", tone: "brun", skin: "braise", legs: "short_noir", feet: "montantes" }, mus: 4 },
-    { name: "Titan-Bot", eq: { hero: "robot", tone: "hale", skin: "volt", legs: "short_volt", feet: "baskets" }, mus: 3 },
-    { name: "Inès", eq: { hero: "femme", tone: "fonce", skin: "or", legs: "short_or", feet: "baskets_or" }, mus: 3 },
-    { name: "Yanis", eq: { hero: "homme", tone: "clair", skin: "galaxie", legs: "jogging", feet: "baskets", hand: "haltereor" }, mus: 3 },
-    { name: "Chloé", eq: { hero: "femme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 2 },
-    { name: "Colosse", eq: { hero: "homme", tone: "fonce", skin: "chrome", legs: "short_volt", feet: "baskets_volt" }, mus: 4 },
+    { name: "Max", eq: { hero: "homme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 3, sk: "#dfa278", sl: "#c8ff1e" },
+    { name: "Léa", eq: { hero: "femme", tone: "clair", skin: "ocean", legs: "legging", feet: "baskets_bl" }, mus: 2, sk: "#f5c2a2", sl: "#3fd8ff" },
+    { name: "Karim", eq: { hero: "homme", tone: "brun", skin: "braise", legs: "short_noir", feet: "montantes" }, mus: 4, sk: "#ae7249", sl: "#ff7a3d" },
+    { name: "Titan-Bot", eq: { hero: "robot", tone: "hale", skin: "volt", legs: "short_volt", feet: "baskets" }, mus: 3, sk: "#9ba7b9", sl: "#c8ff1e" },
+    { name: "Inès", eq: { hero: "femme", tone: "fonce", skin: "or", legs: "short_or", feet: "baskets_or" }, mus: 3, sk: "#77482b", sl: "#ffd166" },
+    { name: "Yanis", eq: { hero: "homme", tone: "clair", skin: "galaxie", legs: "jogging", feet: "baskets" }, mus: 3, sk: "#f5c2a2", sl: "#7b5cff" },
+    { name: "Chloé", eq: { hero: "femme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 2, sk: "#dfa278", sl: "#c8ff1e" },
+    { name: "Colosse", eq: { hero: "homme", tone: "fonce", skin: "chrome", legs: "short_volt", feet: "baskets_volt" }, mus: 4, sk: "#77482b", sl: "#30384a" },
   ];
   const npcTexCache = new Map();
-  function getNpcTex(idx, handOv) {
+  function getNpcTex(idx, armless) {
     const p = NPC_ROSTER[idx % NPC_ROSTER.length];
-    const eq = Object.assign({}, p.eq, handOv ? { hand: handOv } : {});
-    const k = idx + "|" + (handOv || "");
+    const k = idx + "|" + (armless ? "noarm" : "full");
     if (npcTexCache.has(k)) return npcTexCache.get(k);
-    const svg = drawHero(eq, { cls: "happy cheer", mus: p.mus, static: true, etat: "", w: 240, h: 294 });
+    let svg = drawHero(p.eq, { cls: "happy cheer", mus: p.mus, fat: 0, static: true, etat: "", w: 240, h: 294 });
+    if (armless) svg = svg.replace("</svg>", "<style>.hv-arm{display:none !important}</style></svg>");
     const tex = svgToCanvasTex(svg, 240, 294);
     npcTexCache.set(k, tex);
     return tex;
+  }
+  const UP_AXIS = new T.Vector3(0, 1, 0);
+  function createArm3D(parent, skinHex, sleeveHex, gloveHex, L1, L2) {
+    const skM = mStd(skinHex, { r: 0.62, m: 0.08 });
+    const slM = mStd(sleeveHex, { r: 0.52, m: 0.12 });
+    const shoulder = new T.Mesh(new T.SphereGeometry(0.105, 10, 8), slM);
+    const upper = new T.Mesh(new T.CylinderGeometry(0.076, 0.068, 1, 8), skM);
+    const cuff = new T.Mesh(new T.CylinderGeometry(0.092, 0.085, 1, 8), slM);
+    const elbow = new T.Mesh(new T.SphereGeometry(0.066, 8, 8), skM);
+    const fore = new T.Mesh(new T.CylinderGeometry(0.068, 0.058, 1, 8), skM);
+    let hand;
+    if (gloveHex) {
+      hand = new T.Group();
+      const gl = new T.Mesh(new T.SphereGeometry(0.145, 10, 10), mStd(gloveHex, { r: 0.35, m: 0.15 }));
+      gl.scale.set(0.95, 1.18, 0.92);
+      gl.position.y = 0.03;
+      const strap = new T.Mesh(new T.CylinderGeometry(0.078, 0.075, 0.08, 8), mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.55 }));
+      strap.position.y = -0.08;
+      hand.add(gl); hand.add(strap);
+    } else {
+      hand = new T.Mesh(new T.SphereGeometry(0.092, 10, 8), skM);
+    }
+    parent.add(shoulder, upper, cuff, elbow, fore, hand);
+    return { shoulder, upper, cuff, elbow, fore, hand, L1: L1 || 0.48, L2: L2 || 0.48 };
+  }
+  function poseArm3D(arm, A, B, pole) {
+    const diff = new T.Vector3().subVectors(B, A);
+    const rawD = diff.length();
+    const maxR = arm.L1 + arm.L2 - 0.006;
+    const d = Math.max(0.08, Math.min(maxR, rawD));
+    const dir = rawD > 1e-4 ? diff.clone().divideScalar(rawD) : new T.Vector3(0, 1, 0);
+    const H = rawD > maxR ? A.clone().addScaledVector(dir, maxR) : B;
+    const cosA = Math.max(-1, Math.min(1, (arm.L1 * arm.L1 + d * d - arm.L2 * arm.L2) / (2 * arm.L1 * d)));
+    const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    const perp = pole.clone().addScaledVector(dir, -pole.dot(dir));
+    if (perp.lengthSq() < 1e-5) perp.set(0, 0, 1);
+    perp.normalize();
+    const E = A.clone().addScaledVector(dir, arm.L1 * cosA).addScaledVector(perp, arm.L1 * sinA);
+
+    arm.shoulder.position.copy(A);
+    const uV = new T.Vector3().subVectors(E, A), uL = uV.length() || 0.001;
+    arm.upper.position.copy(A).addScaledVector(uV, 0.5);
+    arm.upper.scale.set(1, uL, 1);
+    arm.upper.quaternion.setFromUnitVectors(UP_AXIS, uV.clone().divideScalar(uL));
+
+    arm.cuff.position.copy(A).addScaledVector(uV, 0.22);
+    arm.cuff.scale.set(1, uL * 0.44, 1);
+    arm.cuff.quaternion.copy(arm.upper.quaternion);
+
+    arm.elbow.position.copy(E);
+    const fV = new T.Vector3().subVectors(H, E), fL = fV.length() || 0.001;
+    arm.fore.position.copy(E).addScaledVector(fV, 0.5);
+    arm.fore.scale.set(1, fL, 1);
+    arm.fore.quaternion.setFromUnitVectors(UP_AXIS, fV.clone().divideScalar(fL));
+
+    arm.hand.position.copy(H);
+    arm.hand.quaternion.copy(arm.fore.quaternion);
   }
   function makeBarbell3D(wCol) {
     const b = new T.Group();
@@ -728,99 +785,172 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const athlete = NPC_ROSTER[rosterIdx];
     const ph = stepIdx * 1.37;
 
-    // Dalle caoutchouc de salle + liseré néon
-    const isWide = slot === 1 || slot === 4;
-    placeMesh(g, new T.Mesh(new T.CylinderGeometry(isWide ? 1.38 : 1.15, isWide ? 1.52 : 1.28, 0.16, 12), mStd("#12192b", { r: 0.55, m: 0.4, fs: true })), 0, 0.08, 0);
-    placeMesh(g, new T.Mesh(new T.TorusGeometry(isWide ? 1.34 : 1.11, 0.04, 6, 24), mStd(wCol, { em: wCol, ei: 0.95 })), 0, 0.16, 0, Math.PI / 2, 0, 0);
-
-    const tex = getNpcTex(rosterIdx, slot === 4 ? "haltereor" : null);
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sp.scale.set(1.88, 2.3, 1);
-    sp.position.set(0, 1.3, 0.06);
-    g.add(sp);
+    const isWide = slot === 0 || slot === 1;
+    placeMesh(g, new T.Mesh(new T.CylinderGeometry(isWide ? 1.42 : 1.18, isWide ? 1.56 : 1.32, 0.16, 12), mStd("#12192b", { r: 0.55, m: 0.4, fs: true })), 0, 0.08, 0);
+    placeMesh(g, new T.Mesh(new T.TorusGeometry(isWide ? 1.38 : 1.14, 0.04, 6, 24), mStd(wCol, { em: wCol, ei: 0.95 })), 0, 0.16, 0, Math.PI / 2, 0, 0);
 
     let quote = "";
     if (slot === 0) {
-      // 1) Développé militaire barre olympique
-      quote = `${athlete.name} · Développé militaire : « Pousse fort au-dessus de la tête ! 💪 »`;
+      // 1) VRAI DÉVELOPPÉ COUCHÉ SUR BANC 3D : athlète allongé + deux bras 3D collés sur la barre olympique !
+      quote = `${athlete.name} · Développé couché : « Contrôle la descente sur les pecs et explose en haut ! 💪 »`;
+      const benchM = mStd("#1e2940", { r: 0.42, m: 0.65 }), padM = mStd("#263554", { r: 0.65 });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.54, 0.12, 1.48), padM), 0, 0.54, 0.02);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.12, 0.38, 0.12), benchM), 0, 0.34, -0.52);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.12, 0.38, 0.12), benchM), 0, 0.34, 0.56);
+      [-0.54, 0.54].forEach(rx => placeMesh(g, new T.Mesh(new T.BoxGeometry(0.09, 1.32, 0.09), benchM), rx, 0.82, -0.34));
+
+      const skM = mStd(athlete.sk, { r: 0.62 }), slM = mStd(athlete.sl, { r: 0.5 }), shM = mStd("#1a2234", { r: 0.65 });
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.24, 0.21, 0.66, 10), slM), 0, 0.72, -0.02, Math.PI / 2, 0, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.21, 0.19, 0.32, 10), shM), 0, 0.7, 0.42, Math.PI / 2, 0, 0);
+      [-0.16, 0.16].forEach(lx => {
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.075, 0.068, 0.46, 8), skM), lx, 0.44, 0.66, -0.25, 0, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.15, 0.1, 0.24), slM), lx, 0.2, 0.76);
+      });
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.27, 12, 10), skM), 0, 0.8, -0.52);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.275, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), mStd("#261810", { r: 0.75 })), 0, 0.82, -0.54, -0.35, 0, 0);
+
       const bar = makeBarbell3D(wCol);
-      bar.position.set(0, 1.4, 0.18);
+      bar.position.set(0, 1.15, -0.2);
       g.add(bar);
+
+      const armL = createArm3D(g, athlete.sk, athlete.sl, null, 0.42, 0.42);
+      const armR = createArm3D(g, athlete.sk, athlete.sl, null, 0.42, 0.42);
+      const sL = new T.Vector3(-0.26, 0.76, -0.2), sR = new T.Vector3(0.26, 0.76, -0.2);
+      const pL = new T.Vector3(-1, -0.25, 0.45), pR = new T.Vector3(1, -0.25, 0.45);
       S.animList.push(t => {
-        const s = 0.5 - 0.5 * Math.cos(t * 3.4 + ph);
+        const s = 0.5 - 0.5 * Math.cos(t * 3.1 + ph);
         const lift = s * s * (3 - 2 * s);
-        bar.position.y = 1.18 + lift * 0.98;
-        sp.scale.y = 2.24 + lift * 0.14;
-        sp.position.y = 1.27 + lift * 0.07;
-      });
-    } else if (slot === 1) {
-      // 2) Boxe au sac de frappe lourd (cadré côté route pour rester 100 % visible sur mobile)
-      quote = `${athlete.name} · Sac de frappe : « Gauche-droite, garde haute ! 🥊 »`;
-      const dir = side > 0 ? -1 : 1;
-      sp.position.x = -dir * 0.42;
-      const frameM = mStd("#26324d", { r: 0.35, m: 0.75 });
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 2.65, 8), frameM), dir * 0.78, 1.4, -0.15);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.08), frameM), dir * 0.52, 2.7, -0.05);
-      const bagPivot = new T.Group();
-      bagPivot.position.set(dir * 0.3, 2.68, 0.04);
-      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.42, 6), mStd("#9aa8c7", { m: 0.8 })), 0, -0.2, 0);
-      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.31, 0.33, 1.32, 12), mStd("#c92a42", { r: 0.55 })), 0, -0.98, 0);
-      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.335, 0.335, 0.16, 12), mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 })), 0, -0.82, 0);
-      g.add(bagPivot);
-      S.animList.push(t => {
-        const hit = Math.max(0, Math.sin(t * 6.5 + ph));
-        sp.position.x = -dir * 0.44 + dir * Math.pow(hit, 3) * 0.22;
-        bagPivot.rotation.z = dir * (0.06 + Math.pow(hit, 2) * 0.28);
-      });
-    } else if (slot === 2) {
-      // 3) Rack à Squat 3D + barre lourde
-      quote = `${athlete.name} · Squat lourd : « Descends bien bas et remonte explosif ! 🔥 »`;
-      const rackM = mStd("#24304a", { r: 0.38, m: 0.7 });
-      [-0.68, 0.68].forEach(rx => {
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 2.45, 0.1), rackM), rx, 1.3, -0.34);
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.75), rackM), rx, 0.2, -0.15);
-      });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(1.48, 0.1, 0.1), rackM), 0, 2.48, -0.34);
-      const bar = makeBarbell3D(wCol);
-      bar.position.set(0, 1.45, 0.12);
-      g.add(bar);
-      S.animList.push(t => {
-        const sq = Math.pow(0.5 - 0.5 * Math.cos(t * 2.9 + ph), 1.4);
-        const drop = sq * 0.42;
-        bar.position.y = 1.48 - drop;
-        sp.scale.y = 2.32 - sq * 0.42;
-        sp.scale.x = 1.88 + sq * 0.14;
-        sp.position.y = 1.31 - drop * 0.55;
-      });
-    } else if (slot === 3) {
-      // 4) Corde à sauter lumineuse 360°
-      quote = `${athlete.name} · Corde à sauter : « Rythme cardio à fond, zéro pause ! ⚡ »`;
-      const ropePivot = new T.Group();
-      ropePivot.position.set(0, 1.12, 0.06);
-      const rope = new T.Mesh(new T.TorusGeometry(0.98, 0.032, 6, 24, Math.PI), mStd("#c8ff1e", { em: "#c8ff1e", ei: 1.45 }));
-      ropePivot.add(rope);
-      g.add(ropePivot);
-      S.animList.push(t => {
-        const ang = t * 6.4 + ph;
-        ropePivot.rotation.x = ang;
-        // Quand la corde passe sous les pieds (sin(ang) < 0), le PNJ saute par-dessus !
-        const hop = Math.max(0, -Math.sin(ang)) * 0.36;
-        sp.position.y = 1.3 + hop;
+        const by = 0.96 + lift * 0.56;
+        bar.position.y = by;
+        poseArm3D(armL, sL, new T.Vector3(-0.46, by, -0.2), pL);
+        poseArm3D(armR, sR, new T.Vector3(0.46, by, -0.2), pR);
       });
     } else {
-      // 5) Banc de muscu + Curls haltères d'or
-      quote = `${athlete.name} · Biceps & Haltères : « Chaque répétition rapproche du prochain coffre ! 🏆 »`;
-      const bDir = side > 0 ? 1 : -1;
-      sp.position.x = -bDir * 0.36;
-      const benchM = mStd("#1f2940", { r: 0.5, m: 0.45 }), padM = mStd("#2b3959", { r: 0.65 });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.46, 0.12, 1.18), padM), bDir * 0.52, 0.54, 0);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.42, 0.1), benchM), bDir * 0.52, 0.32, -0.42);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.42, 0.1), benchM), bDir * 0.52, 0.32, 0.42);
-      S.animList.push(t => {
-        const pump = Math.abs(Math.sin(t * 3.8 + ph));
-        sp.position.y = 1.3 + pump * 0.12;
-        sp.material.rotation = Math.sin(t * 3.8 + ph) * 0.06;
-      });
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: getNpcTex(rosterIdx, true), transparent: true, depthWrite: false }));
+      sp.scale.set(1.88, 2.3, 1);
+      sp.position.set(0, 1.3, 0.06);
+      g.add(sp);
+
+      if (slot === 1) {
+        // 2) BOXE AU SAC DE FRAPPE : gants 3D qui frappent physiquement la surface du sac + onde d'impact !
+        quote = `${athlete.name} · Sac de frappe : « Gauche-droite en pleine cible, garde haute ! 🥊 »`;
+        const dir = side > 0 ? -1 : 1;
+        const bx = -dir * 0.44;
+        sp.position.x = bx;
+
+        const frameM = mStd("#26324d", { r: 0.35, m: 0.75 });
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 2.68, 8), frameM), dir * 0.78, 1.42, -0.14);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.6, 0.08, 0.08), frameM), dir * 0.53, 2.72, -0.04);
+        const bagPivot = new T.Group();
+        bagPivot.position.set(dir * 0.32, 2.7, 0.08);
+        placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.62, 6), mStd("#9aa8c7", { m: 0.8 })), 0, -0.3, 0);
+        placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.31, 0.33, 1.38, 12), mStd("#c92a42", { r: 0.52 })), 0, -1.26, 0);
+        placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.335, 0.335, 0.18, 12), mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 })), 0, -1.32, 0);
+        g.add(bagPivot);
+
+        const armL = createArm3D(g, athlete.sk, athlete.sl, "#e62646", 0.48, 0.48);
+        const armR = createArm3D(g, athlete.sk, athlete.sl, "#e62646", 0.48, 0.48);
+        const hitSpark = addGlowSprite(g, "#ffd166", 0, 1.38, 0.22, 1.15, 0);
+        const poleL = new T.Vector3(0, -0.6, 0.8), poleR = new T.Vector3(0, -0.6, -0.4);
+
+        S.animList.push(t => {
+          const cyc = (t * 2.1 + ph) % 2;
+          const isRight = cyc >= 1;
+          const beat = cyc % 1;
+          const ext = beat < 0.22 ? Math.sin((beat / 0.22) * (Math.PI / 2))
+            : beat < 0.58 ? Math.cos(((beat - 0.22) / 0.36) * (Math.PI / 2)) : 0;
+          const impT = beat >= 0.18 ? beat - 0.18 : beat + 0.82;
+          const bagAng = Math.exp(-impT * 4.5) * Math.sin(Math.min(1, impT * 5.2) * Math.PI * 0.88) * 0.34;
+          bagPivot.rotation.z = dir * bagAng;
+
+          const curBx = bx + dir * ext * 0.12;
+          sp.position.x = curBx;
+          const sL = new T.Vector3(curBx - 0.23, 1.09, 0.11);
+          const sR = new T.Vector3(curBx + 0.23, 1.09, 0.09);
+
+          const bagSurfX = dir * (0.32 + 1.32 * Math.sin(bagAng) - 0.36);
+          const gL = new T.Vector3(curBx + dir * 0.24, 1.25, 0.22);
+          const gR = new T.Vector3(curBx + dir * 0.2, 1.22, 0.06);
+          const strike = new T.Vector3(bagSurfX, 1.38, 0.12);
+
+          const hL = isRight ? gL : gL.clone().lerp(strike, ext);
+          const hR = isRight ? gR.clone().lerp(strike, ext) : gR;
+          poseArm3D(armL, sL, hL, poleL);
+          poseArm3D(armR, sR, hR, poleR);
+
+          const flash = beat >= 0.16 && beat < 0.32 ? Math.sin(((beat - 0.16) / 0.16) * Math.PI) : 0;
+          hitSpark.position.set(bagSurfX, 1.38, 0.26);
+          hitSpark.material.opacity = flash * 0.92;
+          hitSpark.scale.set(0.6 + flash * 0.95, 0.6 + flash * 0.95, 1);
+        });
+      } else if (slot === 2) {
+        quote = `${athlete.name} · Squat lourd : « Descends bien bas et remonte explosif ! 🔥 »`;
+        const rackM = mStd("#24304a", { r: 0.38, m: 0.7 });
+        [-0.68, 0.68].forEach(rx => {
+          placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 2.45, 0.1), rackM), rx, 1.3, -0.34);
+          placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.75), rackM), rx, 0.2, -0.15);
+        });
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(1.48, 0.1, 0.1), rackM), 0, 2.48, -0.34);
+        const bar = makeBarbell3D(wCol);
+        bar.position.set(0, 1.22, 0.14);
+        g.add(bar);
+        const armL = createArm3D(g, athlete.sk, athlete.sl, null, 0.42, 0.42);
+        const armR = createArm3D(g, athlete.sk, athlete.sl, null, 0.42, 0.42);
+        const pL = new T.Vector3(-1, -0.8, 0.3), pR = new T.Vector3(1, -0.8, 0.3);
+        S.animList.push(t => {
+          const sq = Math.pow(0.5 - 0.5 * Math.cos(t * 2.9 + ph), 1.4);
+          const drop = sq * 0.38;
+          sp.scale.y = 2.3 - sq * 0.38;
+          sp.scale.x = 1.88 + sq * 0.14;
+          sp.position.y = 1.3 - drop * 0.55;
+          const shY = (sp.position.y - sp.scale.y * 0.5) + sp.scale.y * 0.405;
+          const by = shY + 0.08;
+          bar.position.y = by;
+          poseArm3D(armL, new T.Vector3(-0.26, shY, 0.1), new T.Vector3(-0.52, by, 0.14), pL);
+          poseArm3D(armR, new T.Vector3(0.26, shY, 0.1), new T.Vector3(0.52, by, 0.14), pR);
+        });
+      } else if (slot === 3) {
+        quote = `${athlete.name} · Corde à sauter : « Rythme cardio à fond, zéro pause ! ⚡ »`;
+        const ropePivot = new T.Group();
+        ropePivot.position.set(0, 1.0, 0.12);
+        const rope = new T.Mesh(new T.TorusGeometry(1.0, 0.035, 6, 26, Math.PI), mStd("#c8ff1e", { em: "#c8ff1e", ei: 1.45 }));
+        rope.scale.set(0.5, 1.12, 1);
+        ropePivot.add(rope);
+        g.add(ropePivot);
+        const armL = createArm3D(g, athlete.sk, athlete.sl, null, 0.38, 0.38);
+        const armR = createArm3D(g, athlete.sk, athlete.sl, null, 0.38, 0.38);
+        const pL = new T.Vector3(-1, -0.4, 0.3), pR = new T.Vector3(1, -0.4, 0.3);
+        S.animList.push(t => {
+          const ang = t * 6.4 + ph;
+          const hop = Math.max(0, -Math.sin(ang)) * 0.34;
+          sp.position.y = 1.3 + hop;
+          const handY = 0.98 + hop;
+          ropePivot.position.y = handY;
+          ropePivot.rotation.x = ang;
+          const shY = 1.08 + hop;
+          poseArm3D(armL, new T.Vector3(-0.25, shY, 0.1), new T.Vector3(-0.5, handY, 0.12), pL);
+          poseArm3D(armR, new T.Vector3(0.25, shY, 0.1), new T.Vector3(0.5, handY, 0.12), pR);
+        });
+      } else {
+        quote = `${athlete.name} · Développé militaire : « Bras verrouillés en haut à chaque rep ! 🏆 »`;
+        const bar = makeBarbell3D(wCol);
+        bar.position.set(0, 1.4, 0.18);
+        g.add(bar);
+        const armL = createArm3D(g, athlete.sk, athlete.sl, null, 0.46, 0.46);
+        const armR = createArm3D(g, athlete.sk, athlete.sl, null, 0.46, 0.46);
+        const pL = new T.Vector3(-1, -0.35, 0.45), pR = new T.Vector3(1, -0.35, 0.45);
+        S.animList.push(t => {
+          const s = 0.5 - 0.5 * Math.cos(t * 3.3 + ph);
+          const lift = s * s * (3 - 2 * s);
+          const by = 1.14 + lift * 0.74;
+          bar.position.y = by;
+          sp.scale.y = 2.26 + lift * 0.1;
+          sp.position.y = 1.28 + lift * 0.05;
+          const shY = 1.08 + lift * 0.05;
+          poseArm3D(armL, new T.Vector3(-0.26, shY, 0.1), new T.Vector3(-0.46, by, 0.18), pL);
+          poseArm3D(armR, new T.Vector3(0.26, shY, 0.1), new T.Vector3(0.46, by, 0.18), pR);
+        });
+      }
     }
 
     g.traverse(o => { o.userData = { npc: quote }; });
@@ -1272,11 +1402,33 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (!S.scene || typeof drawHero !== "function") return;
     ensureHero();
     const mood = cls || (typeof gmMood === "function" ? gmMood() : "idle");
-    const svg = drawHero(gmS.eq, { cls: mood, dyn: false, static: true, w: 320, h: 392 });
-    const key = mood + "|" + JSON.stringify(gmS.eq) + "|" + (W.HMG_HEROS_ETAT || "") + "|" + (typeof gDays === "function" ? gDays() : 0);
+    const fat = typeof heroFatLv === "function" ? heroFatLv() : 0;
+    const key = mood + "|" + JSON.stringify(gmS.eq) + "|" + (W.HMG_HEROS_ETAT || "") + "|" + (typeof gDays === "function" ? gDays() : 0) + "|" + fat;
     if (S.heroKey === key) return;
     S.heroKey = key;
     S.heroMood = mood;
+    if (S.heroEatFrames) {
+      S.heroEatFrames.forEach(tx => { if (tx && tx !== S.heroTex) tx.dispose(); });
+      S.heroEatFrames = null;
+    }
+    if (fat >= 2 && !gmS.eq.hand && mood !== "walk" && mood !== "sleep") {
+      const frames = new Array(6).fill(null);
+      S.heroEatFrames = frames;
+      for (let f = 0; f < 6; f++) {
+        const fSvg = drawHero(gmS.eq, { cls: mood, dyn: false, static: true, eatPose: f, w: 320, h: 392 });
+        svgToCanvasTex(fSvg, 384, 470, tex => {
+          frames[f] = tex;
+          if (f === 0) {
+            if (S.heroTex && S.heroTex !== tex) S.heroTex.dispose();
+            S.heroTex = tex;
+            S.heroSprite.material.map = tex;
+            S.heroSprite.material.needsUpdate = true;
+          }
+        });
+      }
+      return;
+    }
+    const svg = drawHero(gmS.eq, { cls: mood, dyn: false, static: true, w: 320, h: 392 });
     svgToCanvasTex(svg, 384, 470, tex => {
       if (S.heroTex && S.heroTex !== tex) S.heroTex.dispose();
       S.heroTex = tex;
@@ -1400,6 +1552,14 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       S.heroGroup.position.set(basePt.x, basePt.y + 0.36 + jy, basePt.z);
       S.heroSprite.position.y = 1.72 + walkBob;
       S.heroSprite.material.rotation = S.heroMood === "walk" ? Math.sin(t * 15) * 0.08 : 0;
+      if (S.heroEatFrames && S.heroMood !== "walk") {
+        const idx = Math.floor(t * 3.6) % S.heroEatFrames.length;
+        const ft = S.heroEatFrames[idx];
+        if (ft && S.heroSprite.material.map !== ft) {
+          S.heroSprite.material.map = ft;
+          S.heroSprite.material.needsUpdate = true;
+        }
+      }
       if (S.heroRing) {
         const sc = 1 + Math.sin(t * 3) * 0.06;
         S.heroRing.scale.set(sc, sc, 1);
