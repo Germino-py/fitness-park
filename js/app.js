@@ -1810,8 +1810,8 @@ GM_CATS.forEach(([c])=>{ if(gmS.eq[c]&&!gmOwn(gmS.eq[c])) gmS.eq[c]=null; });
 const gmTest=()=>isAdmin()?(store.get("hmg-game-test",0)|0):0;
 const gDays=()=>Math.max(0,(score.days||0)+gmTest());
 /* physique : les muscles grossissent avec les séances */
-const GM_MUS=[{d:0,n:"Crevette",w:.9,t:"Tout commence ici"},{d:5,n:"Affûté",w:1,t:"Les premiers muscles pointent le bout de leur nez"},{d:15,n:"Costaud",w:1.1,t:"Le t-shirt commence à serrer"},
-  {d:30,n:"Massif",w:1.2,t:"Les portes deviennent étroites"},{d:50,n:"Titan",w:1.3,t:"La salle tremble à ton arrivée"},{d:80,n:"Colosse",w:1.4,t:"Une légende vivante"}];
+const GM_MUS=[{d:0,n:"Mode Tacos XL",w:.9,t:"En plein carnage fast-food : direction la salle !"},{d:9,n:"Gros bidou",w:.95,t:"Adieu les burgers, la fonte commence vraiment !"},{d:18,n:"Petit bidou",w:1,t:"La moitié du ventre a fondu, lâche rien !"},
+  {d:30,n:"Sec & Affûté",w:1.15,t:"Ventre plat et premiers abdos visibles !"},{d:50,n:"Massif",w:1.28,t:"Les portes deviennent étroites"},{d:80,n:"Colosse",w:1.4,t:"Une légende vivante"}];
 const gmMusLv=d=>{ let l=0; GM_MUS.forEach((m,i)=>{ if(d>=m.d) l=i; }); return l; };
 const gmHeroLv=()=>gmMusLv(gmS.seen==null?gDays():Math.min(gmS.seen,gDays()));
 /* saisons : l'aventure suit la vraie date (hiver dès le 15 novembre, comme le ressenti en France) */

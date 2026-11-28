@@ -114,7 +114,7 @@ function hvCtx(lite, u) {
 }
 
 function hvGeo(hero, lv, fat = 0) {
-  const G = HV_MUS[lv], g = { ...G, fat: fat | 0 };
+  const G = HV_MUS[lv], g = { ...G, fat: Math.max(0, Math.round((+fat || 0) * 10) / 10) };
   if (hero === "femme") { g.S = G.S * .9; g.W = G.W * .92; g.A = G.A * .88; g.B = G.B * .72; g.L = G.L * .95; g.T = G.T * .45; }
   if (g.fat > 0) {
     const f = g.fat;
@@ -400,16 +400,19 @@ function hvRepeint() {
   try { Object.defineProperty(window, "HMG_HEROS_ETAT", { configurable: true, enumerable: true, get: () => v,
     set: n => { n = n == null || n === "" ? null : n; if (n === v) return; v = n; clearTimeout(t); t = setTimeout(hvRepeint, 0); } }); } catch (e) { }
 })();
-/* corpulence dynamique « abusée » (0 = sec/musclé, 1 = petit bidou, 2 = gros bidou + burger, 3 = ÉNORME tacos + burger) :
-   - Départ à 0-1 séance : niveau 3 (énorme, tacos + burger en main)
-   - Fond à vue d'œil avec les séances : 2-3 séances -> 2, 4 séances -> 1, 5+ séances -> 0 (muscles !)
-   - Rechute réaliste si absent de la salle pendant des semaines (ou 0 cœur) : il regrossit ! */
+/* corpulence progressive réaliste sur 30 séances (~2,5 mois réguliers à 3×/semaine) :
+   - 0 à 4 séances  : 3.0 → 2.6 (Mode Tacos XL : tacos + burger)
+   - 5 à 8 séances  : 2.5 → 2.1 (En sevrage : lâche le tacos, garde encore le burger, toujours très rond)
+   - 9 à 17 séances : 2.0 → 1.1 (Gros bidou : fini les burgers, perte de ventre régulière à chaque séance)
+   - 18 à 29 séances: 1.0 → 0.1 (Petit bidou → Presque sec : derniers centimètres de ventre)
+   - 30+ séances    : 0.0 (Sec & Affûté → Massif → Colosse !)
+   - Inactivité (hors pause) : reprend progressivement +0.2 à +3.0 au fil des semaines sans salle ! */
 function heroFatLv(dOv) {
   const admT = hvSafe(() => (typeof isAdmin === "function" && isAdmin() ? store.get("hmg-fat-test", "") : ""));
   if (admT === "3" || admT === "2" || admT === "1" || admT === "0") return +admT;
   const d = dOv != null ? +dOv : (hvSafe(() => (gmS.seen == null ? gDays() : Math.min(gmS.seen, gDays()))) ?? 0);
-  const base = d <= 1 ? 3 : d <= 3 ? 2 : d === 4 ? 1 : 0;
-  let relapse = 0;
+  const base = d >= 30 ? 0 : Math.round(3 * Math.pow(1 - d / 30, 1.12) * 10) / 10;
+  let add = 0;
   const st = typeof window !== "undefined" && window.HMGC && HMGC.etat;
   if (st && !st.pause) {
     let idleDays = 0;
@@ -417,23 +420,25 @@ function heroFatLv(dOv) {
       const ms = Date.now() - Date.parse(st.last_day + "T12:00:00");
       if (ms > 0) idleDays = Math.floor(ms / 86400000);
     }
-    if (st.sick || idleDays >= 21) relapse = 3;
-    else if (idleDays >= 14 || (!st.soft_mode && st.hearts === 1 && d >= 2)) relapse = 2;
-    else if (idleDays >= 7) relapse = 1;
+    if (st.sick || idleDays >= 28) add = 3;
+    else if (idleDays >= 7) add = Math.round(((idleDays - 5) / 23) * 2.6 * 10) / 10;
+    else if (!st.soft_mode && st.hearts === 1 && d >= 9) add = 1.2;
   } else if (typeof window !== "undefined" && window.HMG_HEROS_ETAT === "malade") {
-    relapse = 3;
+    add = 3;
   }
-  return Math.max(base, relapse);
+  return Math.min(3, Math.round((base + add) * 10) / 10);
 }
 window.heroFatLv = heroFatLv;
 /* palier de muscles AFFICHÉ (un de moins quand le héros est malade) : pour le HUD, l'onglet Moi, la collection */
 const heroLvAff = () => { const l = hvSafe(() => gmHeroLv()); return Math.max(0, (l == null ? 1 : l) - (window.HMG_HEROS_ETAT === "malade" ? 1 : 0)); };
 const heroPhysNom = () => {
   const f = heroFatLv();
-  if (f >= 3) return "Mode Tacos XL";
-  if (f === 2) return "Gros bidou";
-  if (f === 1) return "Petit bidou";
-  return (hvSafe(() => GM_MUS[heroLvAff()].n)) || "Affûté";
+  if (f >= 2.55) return "Mode Tacos XL";
+  if (f >= 2.05) return "En sevrage";
+  if (f >= 1.15) return "Gros bidou";
+  if (f >= 0.45) return "Petit bidou";
+  if (f > 0) return "Presque sec";
+  return (hvSafe(() => GM_MUS[heroLvAff()].n)) || "Sec & Affûté";
 };
 window.heroPhysNom = heroPhysNom;
 function hvDesat(svg, k, voile) {
@@ -478,8 +483,9 @@ function drawHero(eq, o = {}) {
   if (lv == null || isNaN(lv)) lv = 1;
   if (etat === "malade") lv -= 1;
   lv = Math.max(0, Math.min(5, lv | 0));
-  const fat = LGd ? 0 : o.fat != null ? Math.max(0, Math.min(3, o.fat | 0)) : o.lite ? 0 : (hvSafe(() => eq === gmS.eq) ? heroFatLv() : 0);
-  if (fat > 0) lv = 0;
+  const fat = LGd ? 0 : o.fat != null ? Math.max(0, Math.min(3, Math.round((+o.fat || 0) * 10) / 10)) : o.lite ? 0 : (hvSafe(() => eq === gmS.eq) ? heroFatLv() : 0);
+  if (fat > 0.25) lv = 0;
+  else if (fat > 0) lv = Math.min(lv, 1);
   const ep = o.eatPose != null ? String(o.eatPose) : "";
   const cls = String(o.cls != null ? o.cls : (o.mood || "idle")).trim();
   const key = [eq.hero, eq.tone, eq.skin, eq.legs, eq.feet, eq.hat, eq.neck, eq.face, eq.back, eq.hand, eq.aura, lv, fat, ep, cls, etat,
@@ -585,7 +591,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   const up2 = [];
   if (top) {
     up2.push(hvTee(C, g, top, rob, fem, T));
-    if (fat === 3 && !rob) {
+    if (fat >= 2.4 && !rob) {
       /* le t-shirt est tellement tendu que le bas du gros bidou dépasse ! */
       const bDrop = g.y1 + fat * 2.6, bW = g.W * .82;
       up2.push(`<path d="${hvD`M${-bW} ${bDrop - 4.2}Q0 ${bDrop + 2.8} ${bW} ${bDrop - 4.2}Q0 ${bDrop - 1.2} ${-bW} ${bDrop - 4.2}Z`}" fill="${skin}" ${SK}/>`);
@@ -594,10 +600,11 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (eq.neck) up2.push(hvNeck(C, eq.neck, g));
   else if (conva) up2.push("HVSKN");
   if (back) up2.push(hvBack(C, back, g, "f"));
+  const hasBurger = fat >= 2.05, hasTacos = fat >= 2.55;
   const arms = [];
   [-1, 1].forEach(sx => { const flip = sx < 0, a = g.A / 2, b = g.B, q = [];
     const hyT = `translate(0 ${hvR(g.hy - 15.6)})`;
-    const snack = !eq.hand && ((sx > 0 && fat >= 2) ? hvBurger(C) : (sx < 0 && fat >= 3) ? hvTacos(C) : "");
+    const snack = !eq.hand && ((sx > 0 && hasBurger) ? hvBurger(C) : (sx < 0 && hasTacos) ? hvTacos(C) : "");
     const hit = sx > 0 && eq.hand && hvHand(C, eq.hand) && (dyn || m !== "c") ? `<g class="hv-hit" transform="${hyT}">${hvHand(C, eq.hand)}</g>` : snack ? `<g class="hv-hit" transform="${hyT}">${snack}</g>` : "";
     if (rob && !top) q.push(`<ellipse cx="0" cy="-.6" rx="${hvR(a + 1.6 + lv * .25)}" ry="${hvR(a * .9 + .8)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     q.push(`<path d="${hvArmD(g)}" fill="${flip ? skinB : skin}" ${SK}/>`);
@@ -615,7 +622,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
     if (snack) {
       if (ep != null) {
         if (sx < 0) eatAng = ep === 1 ? -98 : ep === 2 ? -86 : ep === 3 ? -100 : -24;
-        else eatAng = fat === 2 ? (ep === 1 || ep === 4 ? 98 : ep === 2 || ep === 5 ? 86 : 24) : (ep === 4 ? 98 : ep === 5 ? 86 : 24);
+        else eatAng = !hasTacos ? (ep === 1 || ep === 4 ? 98 : ep === 2 || ep === 5 ? 86 : 24) : (ep === 4 ? 98 : ep === 5 ? 86 : 24);
       } else {
         eatAng = 0; /* animé en continu DEVANT la bouche par CSS (.hv-eat .hv-arml / .hv-armr) ! */
       }
@@ -636,12 +643,12 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
     hd.push(`<ellipse cx="-12.4" cy="-43.6" rx="2.6" ry="1.4" fill="#ff7aa0" opacity=".5"/><ellipse cx="12.4" cy="-43.6" rx="2.6" ry="1.4" fill="#ff7aa0" opacity=".5"/>`);
   } else {
     [-1, 1].forEach(sv => hd.push(`<ellipse cx="${sv * (18.6 + fat * 1.4)}" cy="-54.6" rx="3.3" ry="4.1" fill="${T.m}" ${C.sk(1.2)}/><path d="${hvD`M${sv * (18.4 + fat * 1.4)} -56.4q${sv * 1.2} 1.6 0 3.2`}" stroke="${T.d}" stroke-width=".8" fill="none"/>`));
-    if (fat >= 1) {
+    if (fat >= 0.7) {
       /* grosses joues gonflées + double menton dodu */
       hd.push(`<ellipse cx="0" cy="${hvR(-42.5 + fat * 1.1)}" rx="${hvR(11 + fat * 2.6)}" ry="${hvR(4.2 + fat * 1.2)}" fill="${T.m}" ${SK}/>`);
     }
     hd.push(`<ellipse cx="0" cy="-57" rx="${hvR(19 + fat * 1.6)}" ry="${hvR(17.6 + fat * .6)}" fill="${headF}" ${SK}/>`);
-    if (fat >= 2) {
+    if (hasBurger) {
       /* joues pleines en train de mâcher + goutte de sauce fromagère / miettes */
       hd.push(`<path d="M-15.5 -46.5Q-19.5 -43 -14 -40.5M15.5 -46.5Q19.5 -43 14 -40.5" stroke="${T.ln}" stroke-width="1" fill="none" opacity=".65" stroke-linecap="round"/>`);
       hd.push(`<circle cx="5.6" cy="-44.2" r="1.35" fill="#ffcc29"/><circle cx="-5.8" cy="-45.2" r=".85" fill="#d98a2b"/><circle cx="7.8" cy="-46.2" r=".7" fill="#fff3c4"/>`);
@@ -655,7 +662,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   const hc = rob ? null : hcol;
   if (dyn) ["n", "h", "x", "s", "c"].forEach(k => hd.push(`<g class="hv-fx hv-fx-${k}">${hvExpr(C, k, rob, fem, T, hc, etat)}</g>`));
   else hd.push(hvExpr(C, m, rob, fem, T, hc, etat));
-  const eating = fat >= 2 && !eq.hand && !lite;
+  const eating = hasBurger && !eq.hand && !lite;
   if (eating && (ep == null || ep >= 1)) {
     /* bouche qui mâche goulûment + miettes de tacos/burger qui volent ! */
     hd.push(`<g class="hv-jaw" style="transform-origin:0px -45px"><ellipse cx="0" cy="-44.5" rx="4.4" ry="3.4" fill="#5b1a28"/><ellipse cx="0" cy="-42.8" rx="2.6" ry="1.4" fill="#ff7a8f"/><path d="M-3.4 -46.8H3.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g>`);
@@ -666,10 +673,10 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (blond) hd.push(hvHair(C, "blond", flat ? "flat" : "full", T, hcol, hhl, "f"));
   if (eq.face) hd.push(hvFace(C, eq.face, rob));
   if (hat) hd.push(hvHat(C, hat, rob, T));
-  const hdTilt = ep === 1 || ep === 2 || ep === 3 ? (fat === 3 ? -5 : 5) : ep === 4 || ep === 5 ? 5 : 0;
-  /* assemblage : quand il mange (fat >= 2), les bras passent DEVANT le visage pour qu'on voie le tacos et le burger entrer dans la bouche ! */
+  const hdTilt = ep === 1 || ep === 2 || ep === 3 ? (hasTacos ? -5 : 5) : ep === 4 || ep === 5 ? 5 : 0;
+  /* assemblage : quand il mange (hasBurger), les bras passent DEVANT le visage pour qu'on voie le tacos et le burger entrer dans la bouche ! */
   const hipShift = fat > 0 ? `<g transform="translate(0 ${hvR(fat * 2.1)})">${hip}</g>` : hip;
-  const bellyOver = fat >= 2 && !top && !rob ? `<path d="${hvD`M${-g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 3.5} ${g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 2.2} ${-g.W * .72} ${g.y1 + fat * 1.4}Z`}" fill="${skin}" ${SK}/>` : "";
+  const bellyOver = fat >= 0.8 && !top && !rob ? `<path d="${hvD`M${-g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 3.5} ${g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 2.2} ${-g.W * .72} ${g.y1 + fat * 1.4}Z`}" fill="${skin}" ${SK}/>` : "";
   const headGrp = `<g transform="translate(0 -38) scale(${HV_HS}) translate(0 38)"><g class="hv-hd" style="transform-origin:0px -40px"${hdTilt ? ` transform="rotate(${hdTilt} 0 -40)"` : ""}>${hd.join("")}</g></g>`;
   p.push(`<g transform="translate(0 ${-HV_LIFT})"><g class="hv-br">${upA}</g>${hipShift}${bellyOver}<g class="hv-br">${up2.join("")}${eating ? headGrp + arms.join("") : arms.join("") + headGrp}</g></g>`);
   /* quand il a froid, il pose son objet par terre pour se frotter les bras */
@@ -679,7 +686,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (etat === "pause") p.push("HVSKF");   /* flocons, devant */
   if (!lite && !st) p.push(`<g class="hv-zz" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M16 -76h3.6l-3.6 4h3.6"/><path d="M22 -84h4.6l-4.6 5h4.6"/></g><g class="hv-puff" fill="#e8f6ff"><circle cx="7" cy="-44" r="1.8"/><circle cx="10" cy="-45.6" r="2.4"/><circle cx="13.6" cy="-44.6" r="1.6"/></g>`);
   p.push(`</g>`);
-  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "", eatCls = eating && ep == null ? " hv-eat" + (fat === 2 ? " hv-eat1" : "") : "";
+  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "", eatCls = eating && ep == null ? " hv-eat" + (!hasTacos ? " hv-eat1" : "") : "";
   let svg = `<svg class="hh ${cls}${eatCls}${lite ? " hv-lite" : ""}${ek}"${etat ? ` data-et="hv-${etat}"` : ""} viewBox="${vb}"${st ? ` xmlns="http://www.w3.org/2000/svg" width="${o.w || 400}" height="${o.h || 490}"` : ""} style="--hug:${g.hug}deg;--dl:-HVDLs" aria-hidden="true">${C.defs.length ? `<defs>${C.defs.join("")}</defs>` : ""}${p.join("")}</svg>`;
   if (etat) { /* couleurs passées, puis les accessoires d'état en couleurs franches */
     const A = hvCtx(true, HV_TOK);
