@@ -1975,7 +1975,9 @@ function gmPathD(L,a,b,tEnd){ if(b<=a&&!tEnd) return ""; const s0=L.P(a); let d=
   if(tEnd){ const s=gmSeg(L,b), N=12; for(let k=1;k<=N;k++){ const q=gmBez(s,tEnd*k/N); d+=` L${q.x.toFixed(1)} ${q.y.toFixed(1)}`; } }
   return d; }
 
+const gm3d = () => !!(window.HMG3D && HMG3D.isActive());
 function gmBuild(pos){
+  if(gm3d()){ HMG3D.sync(pos); gmGhosts(); return; }
   const g=$("game"), L=GM.lay=gmLayout(pos,gDays()), d=gDays(), wcur=Math.floor(d/GM_PER), h=[];
   for(let w=L.w0;w<=L.w1;w++){ const W=gmWorld(w), top=w===L.w1?0:L.P((w+1)*GM_PER).y, bot=w===L.w0?L.H:L.P(w*GM_PER).y, bh=bot-top, nx=gmWorld(w+1);
     h.push(`<div class="gm-band${w>wcur?" lock":""}" style="top:${top}px;height:${bh}px;background:linear-gradient(${W.c[1]},${W.c[0]} 55%,${W.c[1]})">${gmDeco(w,bh)}<div class="gm-tint"></div><div style="position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(${nx.c[1]},transparent)"></div>`);
@@ -2000,18 +2002,18 @@ function gmBuild(pos){
   g.querySelector(".gm-world").style.height=L.H+"px"; g.querySelector(".gm-world").innerHTML=h.join("");
   gmPaintHero(); gmMark(pos); gmPlace(pos,0); gmGhosts();
 }
-function gmMark(pos){ const L=GM.lay; if(!L) return; const d=Math.floor(pos);
+function gmMark(pos){ if(gm3d()){ HMG3D.mark(pos); return; } const L=GM.lay; if(!L) return; const d=Math.floor(pos);
   $("game").querySelectorAll(".gm-node[data-n]").forEach(el=>{ const n=+el.dataset.n; el.classList.toggle("done",n<=d); el.classList.toggle("next",n===d+1); });
   $("game").querySelectorAll(".gm-node[data-chest]").forEach(el=>{ const n=+el.dataset.chest, k=gmKind(n), op=gmS.open.includes(n), rd=!op&&n<=d;
     const st=(op?"o":"c")+(rd?"r":""); if(el.dataset.st!==st){ el.dataset.st=st; el.innerHTML=gmChestSvg(gmChestCol(k),op,k==="g"); }
     el.classList.toggle("opened",op); el.classList.toggle("ready",rd); el.classList.toggle("far",!op&&!rd); });
   const done=gmPathD(L,L.i0,Math.max(L.i0,Math.floor(pos)),pos%1||0); $("gmDone").setAttribute("d",done); $("gmDoneG").setAttribute("d",done); }
 function gmPoint(pos){ const L=GM.lay, i=Math.floor(pos), t=pos-i; if(t<.001||i>=L.i1) return L.P(Math.min(i,L.i1)); return gmBez(gmSeg(L,i),t); }
-function gmPlace(pos,scroll){ const p=gmPoint(pos), hr=$("gmHero"); if(!hr) return; hr.style.left=p.x+"px"; hr.style.top=p.y+"px"; GM.pos=pos;
+function gmPlace(pos,scroll){ GM.pos=pos; if(gm3d()){ HMG3D.place(pos,scroll); return; } const p=gmPoint(pos), hr=$("gmHero"); if(!hr) return; hr.style.left=p.x+"px"; hr.style.top=p.y+"px";
   if(scroll!==false){ const sc=$("game").querySelector(".gm-scroll"); const target=p.y-sc.clientHeight*.56, tx=(sc.scrollWidth-sc.clientWidth)/2+p.x*.55;
     sc.scrollTop=scroll===0?target:sc.scrollTop+(target-sc.scrollTop)*.14; sc.scrollLeft=scroll===0?tx:sc.scrollLeft+(tx-sc.scrollLeft)*.14; } }
 function gmMood(){ const hh=new Date().getHours(); return score.today?"happy idle":(hh>=23||hh<6)?"sleep":"idle"; }
-function gmPaintHero(cls){ const hr=$("gmHero"); if(!hr) return; hr.innerHTML=drawHero(gmS.eq,{cls:cls||gmMood(),dyn:true}); /* [heros] dyn : les humeurs changent par simple classe (gmHeroCls) ; suit window.HMG_HEROS_ETAT */ hr.classList.toggle("cold",gmSeason()==="hiver"&&!gmS.eq.skin&&!GM_LG[gmS.eq.hero]); }
+function gmPaintHero(cls){ if(gm3d()){ HMG3D.paintHero(cls); return; } const hr=$("gmHero"); if(!hr) return; hr.innerHTML=drawHero(gmS.eq,{cls:cls||gmMood(),dyn:true}); /* [heros] dyn : les humeurs changent par simple classe (gmHeroCls) ; suit window.HMG_HEROS_ETAT */ hr.classList.toggle("cold",gmSeason()==="hiver"&&!gmS.eq.skin&&!GM_LG[gmS.eq.hero]); }
 function gmSky(){ const g=$("game"); if(!g) return; const s=gmSeason(); g.dataset.ssn=s; let k=g.querySelector(".gm-sky");
   if(!k){ k=document.createElement("div"); k.className="gm-sky"; k.setAttribute("aria-hidden","true"); g.querySelector(".gm-scroll").after(k); }
   if(k.dataset.s===s) return; k.dataset.s=s; const r=gmRng(gmHash("sky"+s)), o=[], N={hiver:48,printemps:26,ete:18,automne:24}[s];
@@ -2023,12 +2025,13 @@ function gmSky(){ const g=$("game"); if(!g) return; const s=gmSeason(); g.datase
 function gmSsnBanner(s){ return new Promise(res=>{ const S=GM_SSN[s], b=document.createElement("div"); b.className="gm-banner glass ssn"; b.style.setProperty("--wc",{hiver:"#bfe6ff",printemps:"#ff9ad5",ete:"#ffd166",automne:"#ff9a3d"}[s]);
   b.innerHTML=`<b>${esc(S.h)}</b><span>${S.e} ${esc(S.n)}</span><small>${esc(S.t)}</small>`; document.body.appendChild(b); gmSnd("magic");
   setTimeout(()=>{ b.remove(); res(); },3200); }); }
-function gmHeroCls(c){ const s=$("gmHero")&&$("gmHero").querySelector(".hh"); if(s) s.setAttribute("class","hh "+c+(s.dataset.et?" "+s.dataset.et:"")); } /* [heros] garde l'état (hv-malade…) */
+function gmHeroCls(c){ if(gm3d()){ HMG3D.setHeroMood(c); return; } const s=$("gmHero")&&$("gmHero").querySelector(".hh"); if(s) s.setAttribute("class","hh "+c+(s.dataset.et?" "+s.dataset.et:"")); } /* [heros] garde l'état (hv-malade…) */
 
 /* ---------- les autres sportifs (classement) en petits fantômes sur le chemin */
 async function gmGhosts(){
-  if(!LIVE||!GM.lay) return;
+  if(!LIVE||(!GM.lay&&!gm3d())) return;
   if(GM.ghosts===null){ GM.ghosts=[]; try{ GM.ghosts=(await rpc("leaderboard",{p_period:"all",p_voter:voterId}))||[]; }catch(e){ GM.ghosts=[]; } }
+  if(gm3d()){ HMG3D.setGhosts(GM.ghosts); return; }
   const col=$("gmCol"); if(!col) return; col.querySelectorAll(".gm-ghost").forEach(x=>x.remove());
   const L=GM.lay, per={}; let k=0;
   for(const r of GM.ghosts){ if(r.me) continue; const d=Math.round((r.points||0)/10); if(d<L.i0||d>L.i1||k>=24) continue; const j=per[d]=(per[d]||0)+1; if(j>3) continue; k++;
@@ -2055,7 +2058,15 @@ function gmHud(){
     t.innerHTML=`<small>TEST ADMIN</small><button class="mini" data-gm="t1">+1 séance</button><button class="mini" data-gm="t5">+5</button><button class="mini" data-gm="t0">Remise à zéro</button><button class="mini" data-gm="ts">${(()=>{ const t=store.get("hmg-season-test",""); return GM_SSN[t]?GM_SSN[t].e+" "+GM_SSN[t].n:"Saison : auto"; })()}</button><button class="mini ghost" data-gm="th">Masquer</button>`; } else if(t) t.remove();
 }
 function gmPending(){ const d=gDays(), o=[]; for(let n=0;n<=d;n++) if(gmKind(n)&&!gmS.open.includes(n)) o.push(n); return o; }
-function gmSay(html,ms){ const col=$("gmCol"), hr=$("gmHero"); if(!col||!hr) return; col.querySelectorAll(".gm-say").forEach(x=>x.remove());
+function gmSay(html,ms){
+  if(gm3d()){
+    const ui=HMG3D.uiEl(), pt=HMG3D.heroScreenPos(); if(!ui||!pt) return;
+    ui.querySelectorAll(".gm-say").forEach(x=>x.remove());
+    const s=document.createElement("div"); s.className="gm-say"; s.innerHTML=html;
+    s.style.left=Math.max(120,Math.min(ui.clientWidth-120,pt.x))+"px"; s.style.top=Math.max(90,pt.y)+"px";
+    ui.appendChild(s); clearTimeout(GM.sayT); GM.sayT=setTimeout(()=>s.remove(),ms||3200); return;
+  }
+  const col=$("gmCol"), hr=$("gmHero"); if(!col||!hr) return; col.querySelectorAll(".gm-say").forEach(x=>x.remove());
   const s=document.createElement("div"); s.className="gm-say"; s.innerHTML=html; s.style.left=hr.style.left; s.style.top=(parseFloat(hr.style.top)+(parseFloat(getComputedStyle(hr).marginTop)||-108)-4)+"px"; col.appendChild(s);
   const g=$("game"), vw=g.clientWidth, cx=col.getBoundingClientRect().left-g.getBoundingClientRect().left+parseFloat(hr.style.left), bw=s.offsetWidth, m=10;
   let sx=0; if(cx+bw/2>vw-m) sx=vw-m-(cx+bw/2); if(cx-bw/2+sx<m) sx=m-(cx-bw/2);
@@ -2090,11 +2101,15 @@ async function gmSync0(){
   if(gmS.seen===null||gmS.seen>d){ gmS.seen=Math.max(0,d-1); gmSave(); }
   if(!gmS.eq.hero){ await gmPickHero(true); }
   if(gmS.ssn!==gmSeason()&&!GM.busy){ gmS.ssn=gmSeason(); gmSave(); GM.busy=true; gmPaintHero("happy cheer"); await gmSsnBanner(gmS.ssn); gmPaintHero(); GM.busy=false; }
-  if(d>gmS.seen){ GM.busy=true; const from=Math.max(gmS.seen,d-6); if(!GM.lay||Math.floor(d/GM_PER)+1>GM.lay.w1) gmBuild(from); gmPlace(from,0);
+  if(d>gmS.seen){ GM.busy=true; const from=Math.max(gmS.seen,d-6);
+    const needRebuild=gm3d()?(!HMG3D.range()||Math.floor(d/GM_PER)+1>HMG3D.range().w1):(!GM.lay||Math.floor(d/GM_PER)+1>GM.lay.w1);
+    if(needRebuild) gmBuild(from); gmPlace(from,0);
     await gmSleep(500); gmHeroCls("walk");
     for(let i=from;i<d;i++){ const t0=performance.now(), dur=640;
       await new Promise(res=>{ (function f(t){ const k=Math.min(1,(t-t0)/dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; gmPlace(i+e,true); gmMark(i+e); if(k<1) requestAnimationFrame(f); else res(); })(t0); });
-      gmStepSnd(i); const p=GM.lay.P(i+1), pl=document.createElement("div"); pl.className="gm-plus"; pl.textContent="+1"; pl.style.left=p.x+"px"; pl.style.top=(p.y-100)+"px"; $("gmCol").appendChild(pl); setTimeout(()=>pl.remove(),1700);
+      gmStepSnd(i);
+      if(gm3d()) HMG3D.popPlus(i+1);
+      else { const p=GM.lay.P(i+1), pl=document.createElement("div"); pl.className="gm-plus"; pl.textContent="+1"; pl.style.left=p.x+"px"; pl.style.top=(p.y-100)+"px"; $("gmCol").appendChild(pl); setTimeout(()=>pl.remove(),1700); }
       gmS.seen=i+1; gmSave();
       if(gmMusLv(i+1)>gmMusLv(i)){ gmPaintHero("happy cheer"); await gmLvBanner(gmMusLv(i+1)); gmPaintHero("walk"); }
       if(gmKind(i+1)){ gmHeroCls("happy cheer"); await gmSleep(380); await gmOpenChest(i+1); gmHeroCls("walk"); }
@@ -2212,9 +2227,10 @@ function gmSet(on,silent){
   const sw=$("modeSw"); sw.classList.toggle("game",on); sw.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.mode==="game")===on)));
   if(on){ if(!silent){ SND.want=true; SND.unlock(); } closeSheet(); closeMe();
     if(!$("game")){ const g=document.createElement("div"); g.id="game"; g.innerHTML=`<div class="gm-scroll"><div class="gm-world"></div></div><div class="gm-hud glass"></div><div class="gm-cta"></div>`; document.body.appendChild(g); gmBind(g); }
+    if(window.HMG3D&&HMG3D.supported()){ HMG3D.mount($("game")); HMG3D.pause(false); }
     gmSky();
     GM.ghosts=null; gmBuild(gmS.seen==null?Math.max(0,gDays()-1):Math.min(gmS.seen,gDays())); gmHud(); setTimeout(gmSync,silent?900:450); }
-  else { SND.want=false; }
+  else { SND.want=false; if(window.HMG3D) HMG3D.pause(true); }
 }
 function gmBind(g){
   const sc=g.querySelector(".gm-scroll"); let dr=null, raf=0;
