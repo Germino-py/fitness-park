@@ -2,7 +2,7 @@
    Fichiers du site (pages, css/, js/) : réseau d'abord, copie de secours hors connexion.
    Les css/ et js/ sont appelés avec ?v=<empreinte> (outils/versions.py) : une mise à jour publiée arrive tout de suite.
    La base (Supabase) et les tuiles de la carte ne sont jamais mises en cache ici. */
-const V = "hmg-v3";
+const V = "hmg-v4";
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
