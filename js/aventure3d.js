@@ -49,6 +49,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     labels: [],                // { pos, el, kind } étiquettes 3D projetées (arches, coffres prêts, étapes)
     nodes: new Map(),
     chests: new Map(),
+    npcs: [],
     ghostMeshes: [],
     curve: null,
     doneMesh: null,
@@ -684,6 +685,148 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return makeShadow(g, true, true);
   }
 
+  /* ---------- PNJ sportifs animés sur stations d'entraînement 3D ---------- */
+  const NPC_ROSTER = [
+    { name: "Max", eq: { hero: "homme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 3 },
+    { name: "Léa", eq: { hero: "femme", tone: "clair", skin: "ocean", legs: "legging", feet: "baskets_bl" }, mus: 2 },
+    { name: "Karim", eq: { hero: "homme", tone: "brun", skin: "braise", legs: "short_noir", feet: "montantes" }, mus: 4 },
+    { name: "Titan-Bot", eq: { hero: "robot", tone: "hale", skin: "volt", legs: "short_volt", feet: "baskets" }, mus: 3 },
+    { name: "Inès", eq: { hero: "femme", tone: "fonce", skin: "or", legs: "short_or", feet: "baskets_or" }, mus: 3 },
+    { name: "Yanis", eq: { hero: "homme", tone: "clair", skin: "galaxie", legs: "jogging", feet: "baskets", hand: "haltereor" }, mus: 3 },
+    { name: "Chloé", eq: { hero: "femme", tone: "hale", skin: "volt", legs: "short_noir", feet: "baskets_volt" }, mus: 2 },
+    { name: "Colosse", eq: { hero: "homme", tone: "fonce", skin: "chrome", legs: "short_volt", feet: "baskets_volt" }, mus: 4 },
+  ];
+  const npcTexCache = new Map();
+  function getNpcTex(idx, handOv) {
+    const p = NPC_ROSTER[idx % NPC_ROSTER.length];
+    const eq = Object.assign({}, p.eq, handOv ? { hand: handOv } : {});
+    const k = idx + "|" + (handOv || "");
+    if (npcTexCache.has(k)) return npcTexCache.get(k);
+    const svg = drawHero(eq, { cls: "happy cheer", mus: p.mus, static: true, etat: "", w: 240, h: 294 });
+    const tex = svgToCanvasTex(svg, 240, 294);
+    npcTexCache.set(k, tex);
+    return tex;
+  }
+  function makeBarbell3D(wCol) {
+    const b = new T.Group();
+    const steel = mStd("#cfd8ea", { r: 0.25, m: 0.85 });
+    const plate = mStd("#182032", { r: 0.5, m: 0.35 });
+    const rim = mStd(wCol || "#c8ff1e", { em: wCol || "#c8ff1e", ei: 0.9 });
+    placeMesh(b, new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 2.05, 8), steel), 0, 0, 0, 0, 0, Math.PI / 2);
+    [-0.78, 0.78].forEach(px => {
+      placeMesh(b, new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.12, 12), plate), px, 0, 0, 0, 0, Math.PI / 2);
+      placeMesh(b, new T.Mesh(new T.TorusGeometry(0.24, 0.025, 6, 16), rim), px + (px < 0 ? -0.065 : 0.065), 0, 0, 0, Math.PI / 2, 0);
+      placeMesh(b, new T.Mesh(new T.CylinderGeometry(0.23, 0.23, 0.09, 10), plate), px + (px < 0 ? -0.13 : 0.13), 0, 0, 0, 0, Math.PI / 2);
+    });
+    return b;
+  }
+  function buildWorkoutNpc3D(stepIdx, side, wCol) {
+    if (typeof drawHero !== "function") return null;
+    const g = new T.Group();
+    const slot = { 1: 0, 2: 1, 4: 2, 7: 3, 9: 4 }[stepIdx % 10] ?? 0;
+    const rosterIdx = (stepIdx * 3 + slot) % NPC_ROSTER.length;
+    const athlete = NPC_ROSTER[rosterIdx];
+    const ph = stepIdx * 1.37;
+
+    // Dalle caoutchouc de salle + liseré néon
+    const isWide = slot === 1 || slot === 4;
+    placeMesh(g, new T.Mesh(new T.CylinderGeometry(isWide ? 1.38 : 1.15, isWide ? 1.52 : 1.28, 0.16, 12), mStd("#12192b", { r: 0.55, m: 0.4, fs: true })), 0, 0.08, 0);
+    placeMesh(g, new T.Mesh(new T.TorusGeometry(isWide ? 1.34 : 1.11, 0.04, 6, 24), mStd(wCol, { em: wCol, ei: 0.95 })), 0, 0.16, 0, Math.PI / 2, 0, 0);
+
+    const tex = getNpcTex(rosterIdx, slot === 4 ? "haltereor" : null);
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(1.88, 2.3, 1);
+    sp.position.set(0, 1.3, 0.06);
+    g.add(sp);
+
+    let quote = "";
+    if (slot === 0) {
+      // 1) Développé militaire barre olympique
+      quote = `${athlete.name} · Développé militaire : « Pousse fort au-dessus de la tête ! 💪 »`;
+      const bar = makeBarbell3D(wCol);
+      bar.position.set(0, 1.4, 0.18);
+      g.add(bar);
+      S.animList.push(t => {
+        const s = 0.5 - 0.5 * Math.cos(t * 3.4 + ph);
+        const lift = s * s * (3 - 2 * s);
+        bar.position.y = 1.18 + lift * 0.98;
+        sp.scale.y = 2.24 + lift * 0.14;
+        sp.position.y = 1.27 + lift * 0.07;
+      });
+    } else if (slot === 1) {
+      // 2) Boxe au sac de frappe lourd (cadré côté route pour rester 100 % visible sur mobile)
+      quote = `${athlete.name} · Sac de frappe : « Gauche-droite, garde haute ! 🥊 »`;
+      const dir = side > 0 ? -1 : 1;
+      sp.position.x = -dir * 0.42;
+      const frameM = mStd("#26324d", { r: 0.35, m: 0.75 });
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 2.65, 8), frameM), dir * 0.78, 1.4, -0.15);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.08), frameM), dir * 0.52, 2.7, -0.05);
+      const bagPivot = new T.Group();
+      bagPivot.position.set(dir * 0.3, 2.68, 0.04);
+      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.42, 6), mStd("#9aa8c7", { m: 0.8 })), 0, -0.2, 0);
+      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.31, 0.33, 1.32, 12), mStd("#c92a42", { r: 0.55 })), 0, -0.98, 0);
+      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.335, 0.335, 0.16, 12), mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 })), 0, -0.82, 0);
+      g.add(bagPivot);
+      S.animList.push(t => {
+        const hit = Math.max(0, Math.sin(t * 6.5 + ph));
+        sp.position.x = -dir * 0.44 + dir * Math.pow(hit, 3) * 0.22;
+        bagPivot.rotation.z = dir * (0.06 + Math.pow(hit, 2) * 0.28);
+      });
+    } else if (slot === 2) {
+      // 3) Rack à Squat 3D + barre lourde
+      quote = `${athlete.name} · Squat lourd : « Descends bien bas et remonte explosif ! 🔥 »`;
+      const rackM = mStd("#24304a", { r: 0.38, m: 0.7 });
+      [-0.68, 0.68].forEach(rx => {
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 2.45, 0.1), rackM), rx, 1.3, -0.34);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.1, 0.75), rackM), rx, 0.2, -0.15);
+      });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(1.48, 0.1, 0.1), rackM), 0, 2.48, -0.34);
+      const bar = makeBarbell3D(wCol);
+      bar.position.set(0, 1.45, 0.12);
+      g.add(bar);
+      S.animList.push(t => {
+        const sq = Math.pow(0.5 - 0.5 * Math.cos(t * 2.9 + ph), 1.4);
+        const drop = sq * 0.42;
+        bar.position.y = 1.48 - drop;
+        sp.scale.y = 2.32 - sq * 0.42;
+        sp.scale.x = 1.88 + sq * 0.14;
+        sp.position.y = 1.31 - drop * 0.55;
+      });
+    } else if (slot === 3) {
+      // 4) Corde à sauter lumineuse 360°
+      quote = `${athlete.name} · Corde à sauter : « Rythme cardio à fond, zéro pause ! ⚡ »`;
+      const ropePivot = new T.Group();
+      ropePivot.position.set(0, 1.12, 0.06);
+      const rope = new T.Mesh(new T.TorusGeometry(0.98, 0.032, 6, 24, Math.PI), mStd("#c8ff1e", { em: "#c8ff1e", ei: 1.45 }));
+      ropePivot.add(rope);
+      g.add(ropePivot);
+      S.animList.push(t => {
+        const ang = t * 6.4 + ph;
+        ropePivot.rotation.x = ang;
+        // Quand la corde passe sous les pieds (sin(ang) < 0), le PNJ saute par-dessus !
+        const hop = Math.max(0, -Math.sin(ang)) * 0.36;
+        sp.position.y = 1.3 + hop;
+      });
+    } else {
+      // 5) Banc de muscu + Curls haltères d'or
+      quote = `${athlete.name} · Biceps & Haltères : « Chaque répétition rapproche du prochain coffre ! 🏆 »`;
+      const bDir = side > 0 ? 1 : -1;
+      sp.position.x = -bDir * 0.36;
+      const benchM = mStd("#1f2940", { r: 0.5, m: 0.45 }), padM = mStd("#2b3959", { r: 0.65 });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.46, 0.12, 1.18), padM), bDir * 0.52, 0.54, 0);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.42, 0.1), benchM), bDir * 0.52, 0.32, -0.42);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.42, 0.1), benchM), bDir * 0.52, 0.32, 0.42);
+      S.animList.push(t => {
+        const pump = Math.abs(Math.sin(t * 3.8 + ph));
+        sp.position.y = 1.3 + pump * 0.12;
+        sp.material.rotation = Math.sin(t * 3.8 + ph) * 0.06;
+      });
+    }
+
+    g.traverse(o => { o.userData = { npc: quote }; });
+    return makeShadow(g, true, true);
+  }
+
   /* ---------- coffre 3D sculpté & animé ---------- */
   function buildChest3D(kind, isBig, opened, ready) {
     const g = new T.Group();
@@ -766,6 +909,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     }
     S.nodes.clear();
     S.chests.clear();
+    S.npcs = [];
     S.waterMats = [];
     S.animList = [];
     S.pulseRings = [];
@@ -936,7 +1080,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       for (let p = 0; p < count; p++) {
         const st = w * GM_PER + rng() * GM_PER;
         const side = rng() < 0.5 ? -1 : 1;
-        const distOut = 3.1 + rng() * 14.5;
+        const distOut = 4.75 + rng() * 13.5;
         const px = pathX(st) + side * distOut;
         const pz = -st * STEP_Z;
         const py = terrainHeight(px, pz);
@@ -1003,6 +1147,18 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
           S.labels.push({ pos: new T.Vector3(cx, cy + (k === "g" ? 2.45 : 1.95), cz), el: badge, kind: "chest", chestN: i });
         }
         S.chests.set(i, Object.assign(ch, { pos: new T.Vector3(cx, cy, cz), kind: k, big: k === "g", badge }));
+      } else if ([1, 2, 4, 7, 9].includes(i % 10)) {
+        // PNJ sportifs qui s'entraînent au bord du parcours
+        const side = i % 2 === 1 ? -1 : 1;
+        const nx = pt.x + side * 3.05;
+        const nz = pt.z;
+        const ny = Math.max(pt.y - 0.08, terrainHeight(nx, nz));
+        const npc = buildWorkoutNpc3D(i, side, gmWorld(worldAt(i)).wc);
+        if (npc) {
+          npc.position.set(nx, ny, nz);
+          wg.add(npc);
+          S.npcs.push(npc);
+        }
       }
     }
 
@@ -1317,6 +1473,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const targets = [];
     if (S.heroSprite) targets.push(S.heroSprite);
     S.chests.forEach(ch => targets.push(ch.group));
+    for (let i = 0; i < S.npcs.length; i++) targets.push(S.npcs[i]);
     if (S.ghostGroup) targets.push(S.ghostGroup);
     S.nodes.forEach(n => targets.push(n.base));
 
@@ -1341,6 +1498,11 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       } else if (typeof toast === "function") {
         toast(gmS.open.includes(n) ? `Coffre #${n} déjà ouvert.` : `Coffre #${n} : encore ${n - d} séance${n - d > 1 ? "s" : ""} !`);
       }
+      return;
+    }
+    if (obj.userData && obj.userData.npc) {
+      if (typeof gmSnd === "function") gmSnd("pop");
+      if (typeof toast === "function") toast(obj.userData.npc);
       return;
     }
     if (obj.userData && obj.userData.ghost) {
