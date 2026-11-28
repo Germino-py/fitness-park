@@ -696,7 +696,7 @@ function loginModal(){
   });
 }
 function applyAdminUi(){ $("adminBar").hidden=!isAdmin(); $("aShowProg").checked=db.settings.show_progress===true; drawStart(); $("bAdmin").textContent=isAdmin()?"Admin connecté":"Admin"; applyFeatures(); }
-async function reloadEverything(){ try{ await loadAll(); }catch(e){ toast("Impossible de charger les avis : "+e.message,1); } computeStats(); refreshMarkers(); updateHeader(); applyAdminUi(); if(isAdmin()&&LIVE) modLoad(true); if(sheetMode==="club") renderClub(); else if(sheetMode==="list") renderList(); else if(sheetMode==="mod") renderMod(); else if(sheetMode==="visits") renderVisits(); else if(sheetMode==="rank") renderRank(); else if(sheetMode==="feat") renderFeat(); refreshScore(); }
+async function reloadEverything(){ try{ await loadAll(); }catch(e){ toast("Impossible de charger les avis : "+e.message,1); } computeStats(); refreshMarkers(); updateHeader(); applyAdminUi(); if(isAdmin()&&LIVE) modLoad(true); if(GM.on){ gmBuild(GM.pos); gmHud(); } if(sheetMode==="club") renderClub(); else if(sheetMode==="list") renderList(); else if(sheetMode==="mod") renderMod(); else if(sheetMode==="visits") renderVisits(); else if(sheetMode==="rank") renderRank(); else if(sheetMode==="feat") renderFeat(); refreshScore(); }
 $("bAdmin").addEventListener("click",()=>isAdmin()?null:loginModal());
 if(EMBARQUE) $("bAdmin").hidden=true; /* [natif] */
 $("aOut").addEventListener("click",async()=>{ session=null; store.set("hmg-session",null); modState={tab:"reports",status:"ouvert",open:null,list:null,suspects:null,err:null,loading:false}; if(routeLine){map.removeLayer(routeLine);routeLine=null;} await reloadEverything(); toast("Déconnecté."); });
@@ -1967,7 +1967,7 @@ function gmMon(k,w){
 
 /* ---------- mise en page : chemin, mondes, cases, coffres */
 function gmLayout(from,to){
-  const wc=Math.floor(to/GM_PER), w0=Math.max(0,Math.floor(Math.min(from,to)/GM_PER)-1), w1=wc+1;
+  const wc=Math.floor(to/GM_PER), w0=Math.max(0,Math.floor(Math.min(from,to)/GM_PER)-1), w1=isAdmin()?Math.max(GM_W.length-1,wc+1):(wc+1);
   const i0=w0*GM_PER, i1=(w1+1)*GM_PER, H=GM_PADT+GM_PADB+(i1-i0)*GM_STEP;
   const A=Math.max(70,Math.min(140,(innerWidth-120)/2));
   const P=i=>({x:Math.round(Math.sin(i*.82+.4)*A*(i===0?0:1)), y:H-GM_PADB-(i-i0)*GM_STEP});
@@ -2061,7 +2061,7 @@ function gmHud(){
   g.querySelector(".gm-cta").innerHTML=`<p>${today?`Séance validée, <b>${nm}</b>. Ton héros a avancé : reviens demain pour le pas suivant.`:pend?`Un coffre t'attend, <b>${nm}</b>. Touche-le pour l'ouvrir.`:nu?`Ton héros est encore en caleçon, <b>${nm}</b>. Chaque séance le fait avancer, les coffres l'habillent.`:`Ton héros t'attend, <b>${nm}</b>. Chaque séance à la salle le fait avancer d'un pas.`}</p>
     <button class="gm-go${today?" done":""}" data-gm="go">${today?ic("check")+" Séance du jour validée":ic("bolt")+` Je suis à la salle <em>+1 pas</em>`}</button>`;
   let t=g.querySelector(".gm-test"); if(isAdmin()&&!GM.hideTest){ if(!t){ t=document.createElement("div"); t.className="gm-test glass"; g.appendChild(t); }
-    t.innerHTML=`<small>TEST ADMIN</small><button class="mini" data-gm="t1">+1 séance</button><button class="mini" data-gm="t5">+5</button><button class="mini" data-gm="t0">Remise à zéro</button><button class="mini" data-gm="ts">${(()=>{ const t=store.get("hmg-season-test",""); return GM_SSN[t]?GM_SSN[t].e+" "+GM_SSN[t].n:"Saison : auto"; })()}</button><button class="mini ghost" data-gm="th">Masquer</button>`; } else if(t) t.remove();
+    t.innerHTML=`<small>TEST ADMIN</small><button class="mini" data-gm="t1">+1 séance</button><button class="mini" data-gm="t5">+5</button><button class="mini" data-gm="t10">+10</button><button class="mini" data-gm="t0">Remise à zéro</button><button class="mini" data-gm="ts">${(()=>{ const t=store.get("hmg-season-test",""); return GM_SSN[t]?GM_SSN[t].e+" "+GM_SSN[t].n:"Saison : auto"; })()}</button><button class="mini ghost" data-gm="th">Masquer</button>`; } else if(t) t.remove();
 }
 function gmPending(){ const d=gDays(), o=[]; for(let n=0;n<=d;n++) if(gmKind(n)&&!gmS.open.includes(n)) o.push(n); return o; }
 function gmSay(html,ms){
@@ -2249,7 +2249,7 @@ function gmBind(g){
     if(b){ const k=b.dataset.gm;
       if(k==="go"){ if(score.today){ gmSay(pickR(["Repos mérité. À demain, champion.","Ton héros récupère. Toi aussi.","Demain, on avance encore !"])); return; } if(!ptsOn()){ toast("Bientôt disponible !"); return; } doCheckin(); }
       else if(k==="coll") gmColl(); else if(k==="share") gmShare();
-      else if(k==="t1"||k==="t5"){ store.set("hmg-game-test",gmTest()+(k==="t1"?1:5)); gmHud(); gmSync(); }
+      else if(k==="t1"||k==="t5"||k==="t10"){ store.set("hmg-game-test",gmTest()+(k==="t1"?1:k==="t5"?5:10)); gmHud(); gmSync(); }
       else if(k==="t0"){ store.set("hmg-game-test",0); Object.assign(gmS,{seen:null,open:[],items:[],stars:0,leg:{}}); gmS.eq={...GM_EQ0}; gmSave(); toast("Test remis à zéro : ton aventure repart du début."); gmSet(true); }
       else if(k==="th"){ GM.hideTest=true; gmHud(); }
       else if(k==="ts"){ const t=store.get("hmg-season-test",""), nx=GM_SSN_T[(GM_SSN_T.indexOf(GM_SSN[t]?t:"")+1)%GM_SSN_T.length]; store.set("hmg-season-test",nx); gmSky(); gmBuild(GM.pos); gmHud(); toast(nx?"Saison de test : "+GM_SSN[nx].n+" (toi seul).":"Saison automatique, selon la date."); }
