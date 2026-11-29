@@ -35,18 +35,28 @@ function onbFini(){
 }
 
 /* ---------- tutoriel interactif en 4 étapes sur l'Aventure 3D */
+const TUTO_SVGS = {
+  morpho:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  coeurs:'<path d="M12 20.6s-7.2-4.3-9.2-8.8C1.4 8.5 3.3 4.8 6.9 4.8c2 0 3.5 1.1 5.1 2.9 1.6-1.8 3.1-2.9 5.1-2.9 3.6 0 5.5 3.7 4.1 7-2 4.5-9.2 8.8-9.2 8.8z"/>',
+  monde:'<path d="m3 18 2-11 5 4 2-6 2 6 5-4 2 11z"/><path d="M4 21h16"/>',
+  salle:'<path d="M12 21.8s-7.2-6-7.2-11.8a7.2 7.2 0 0 1 14.4 0c0 5.8-7.2 11.8-7.2 11.8z"/><circle cx="12" cy="10" r="2.6"/>'
+};
 const TUTO_STEPS = [
-  { k:"morpho", ic:"🌮", t:"30 séances pour tout changer",
-    d:"Ton héros attaque en <b>Mode Tacos XL</b>. Chaque séance validée le fait fondre au dixième près jusqu'aux abdos à la <b>30e séance</b>. Si tu lâches la salle des semaines, il regrossit !",
+  { k:"morpho", col:"#ff9f43", kick:"ÉTAPE 1 · TRANSFORMATION", t:"Chaque séance compte pour de vrai",
+    d:"Ton héros démarre en plein <b>craquage fast-food</b>, comme dans la vraie vie. Séance après séance, sa silhouette s'affine et ton énergie prend le dessus — mais si tu décroches plusieurs semaines, les vieilles habitudes reviennent !",
+    chip:"🔥 La régularité bat toujours la perfection",
     sel:"#game .gm-hud .sub, #game .gm-hud", top:false },
-  { k:"coeurs", ic:"💚", t:"Tes 3 cœurs & ton rythme",
-    d:"Tiens au moins la moitié de ton objectif hebdo pour garder tes <b>3 cœurs</b>. Vacances ou blessure ? Active le <b>Mode pause</b> dans Moi → Réglages.",
+  { k:"coeurs", col:"#5eff9e", kick:"ÉTAPE 2 · CONSTANCE", t:"Protège tes 3 cœurs, à ton rythme",
+    d:"Tiens au moins la moitié de ton objectif hebdo pour garder tes <b>3 cœurs</b> allumés. Vacances, imprévu ou fatigue ? Active le <b>Mode pause</b> dans tes réglages pour préserver ta série sans pression.",
+    chip:"💚 Le repos fait partie de la progression",
     sel:"#game .cv-hearts, #game .cv-sem, #game .gm-hud", top:false },
-  { k:"monde", ic:"🎁", t:"Monde 3D, PNJ & Coffres",
-    d:"Glisse pour explorer les <b>7 mondes 3D</b>, touche les sportifs au bord du chemin pour les écouter s'entraîner, et ouvre tes coffres pour habiller ton héros au <b>Vestiaire</b>.",
+  { k:"monde", col:"#ffd166", kick:"ÉTAPE 3 · AVENTURE & CLANS", t:"Explore, équipe-toi et défie tes amis",
+    d:"Voyage à travers <b>7 mondes 3D</b>, ouvre des coffres pour personnaliser ton héros au <b>Vestiaire</b>, et crée ton <b>Groupe d'amis</b> dans Classement pour vous motiver chaque semaine.",
+    chip:"⚔️ Seul on avance, ensemble on ne lâche rien",
     sel:'#game [data-gm="coll"]', top:false },
-  { k:"salle", ic:"📍", t:"Validation sur place par GPS",
-    d:"Devant n'importe laquelle des <b>4 700+ salles</b> de France, touche <b>Je suis à la salle</b> (1 séance par jour, vérifiée sur place). À toi de jouer !",
+  { k:"salle", col:"#c8ff1e", kick:"ÉTAPE 4 · PASSAGE À L'ACTION", t:"Ta prochaine victoire commence ici",
+    d:"Dès que tu arrives devant l'une des <b>4 700+ salles</b> en France, touche <b>Je suis à la salle</b>. Une présence validée sur place par jour suffit pour écrire ta propre réussite.",
+    chip:"⚡ Le plus dur, c'est juste de franchir la porte",
     sel:"#game .gm-go", top:true }
 ];
 HMGA.tutoriel = function(force){
@@ -55,20 +65,33 @@ HMGA.tutoriel = function(force){
   const old=$("hmgTuto"); if(old) old.remove();
   document.querySelectorAll(".tuto-spot").forEach(x=>x.classList.remove("tuto-spot"));
   let idx=0;
-  const wrap=document.createElement("aside"); wrap.id="hmgTuto"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-label","Guide rapide HMG");
+  const wrap=document.createElement("aside"); wrap.id="hmgTuto"; wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-label","Guide de bienvenue HMG");
   document.body.appendChild(wrap);
   const clearSpot=()=>document.querySelectorAll(".tuto-spot").forEach(x=>x.classList.remove("tuto-spot"));
-  const fin=()=>{ clearSpot(); store.set("hmg-tuto-done",true); wrap.classList.add("out"); setTimeout(()=>wrap.remove(),220); };
+  const fin=()=>{ clearSpot(); store.set("hmg-tuto-done",true); wrap.classList.add("out"); setTimeout(()=>wrap.remove(),240); };
   const render=()=>{
     clearSpot();
-    const s=TUTO_STEPS[idx]; wrap.classList.toggle("top",!!s.top);
+    const s=TUTO_STEPS[idx], last=idx===TUTO_STEPS.length-1;
+    wrap.classList.toggle("top",!!s.top);
+    wrap.style.setProperty("--tc",s.col);
     const el=document.querySelector(s.sel); if(el) el.classList.add("tuto-spot");
     if(idx===0){ try{ if(window.HMG3D&&HMG3D.centerHero) HMG3D.centerHero(); }catch(e){} }
-    wrap.innerHTML=`<div class="tuto-card">
-      <div class="tuto-hd"><span class="tuto-ic" aria-hidden="true">${s.ic}</span><div class="tuto-dots" aria-label="Étape ${idx+1} sur ${TUTO_STEPS.length}">${TUTO_STEPS.map((_,i)=>`<i class="${i===idx?"on":i<idx?"done":""}"></i>`).join("")}</div><button class="tuto-skip" data-tuto="skip">Passer</button></div>
-      <h3>${s.t}</h3><p>${s.d}</p>
-      <div class="tuto-ft">${idx>0?`<button class="tuto-prev" data-tuto="prev">Retour</button>`:`<span>Étape ${idx+1}/${TUTO_STEPS.length}</span>`}
-        <button class="tuto-next" data-tuto="next">${idx===TUTO_STEPS.length-1?"C'est parti !":"Suivant"}</button></div></div>`;
+    wrap.innerHTML=`<div class="tuto-scrim" data-tuto="skip" aria-hidden="true"></div>
+      <div class="tuto-card">
+        <div class="tuto-segs" aria-label="Étape ${idx+1} sur ${TUTO_STEPS.length}">${TUTO_STEPS.map((_,i)=>`<i class="${i===idx?"on":i<idx?"done":""}"></i>`).join("")}</div>
+        <div class="tuto-hd">
+          <span class="tuto-orb" aria-hidden="true"><svg viewBox="0 0 24 24">${TUTO_SVGS[s.k]||TUTO_SVGS.morpho}</svg></span>
+          <span class="tuto-kick">${s.kick}</span>
+          <button class="tuto-skip" data-tuto="skip" aria-label="Passer le guide">Passer</button>
+        </div>
+        <h3>${s.t}</h3>
+        <p>${s.d}</p>
+        <div class="tuto-chip">${s.chip}</div>
+        <div class="tuto-ft">
+          ${idx>0?`<button class="tuto-prev" data-tuto="prev">Retour</button>`:`<span class="tuto-step-lbl">${idx+1} / ${TUTO_STEPS.length}</span>`}
+          <button class="tuto-next" data-tuto="next">${last?"Lancer mon aventure ⚡":"Continuer →"}</button>
+        </div>
+      </div>`;
   };
   wrap.addEventListener("click",e=>{
     const b=e.target.closest("[data-tuto]"); if(!b) return;

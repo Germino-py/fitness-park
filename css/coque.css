@@ -210,26 +210,34 @@ body.cp-bloque>*:not(#cpInvite):not(#toast){visibility:hidden}
 @media (prefers-reduced-motion:reduce){.cp-wait{animation:none}}
 
 /* ---------- tutoriel guidé en 4 étapes (#hmgTuto) */
-.tuto-spot{position:relative;z-index:2150!important;box-shadow:0 0 0 3px #c8ff1e,0 0 28px rgba(200,255,30,.65)!important;border-radius:18px;transition:box-shadow .25s ease}
-#hmgTuto{position:fixed;left:12px;right:12px;bottom:calc(var(--tabbar,60px) + var(--sab,0px) + 90px);z-index:2200;display:flex;justify-content:center;pointer-events:none;animation:cqSheetUp .26s cubic-bezier(.2,.9,.2,1)}
-#hmgTuto.top{bottom:auto;top:calc(var(--sat,0px) + 92px)}
-#hmgTuto.out{opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s}
-#hmgTuto .tuto-card{pointer-events:auto;width:min(420px,100%);padding:16px 18px 15px;border-radius:24px;background:linear-gradient(165deg,rgba(19,26,43,.96),rgba(9,13,22,.97));border:1.5px solid rgba(200,255,30,.45);box-shadow:0 22px 55px rgba(0,0,0,.65),0 0 32px rgba(200,255,30,.15);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#eef3ff}
-#hmgTuto .tuto-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-#hmgTuto .tuto-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:rgba(200,255,30,.14);border:1px solid rgba(200,255,30,.3)}
-#hmgTuto .tuto-dots{display:flex;gap:6px;align-items:center}
-#hmgTuto .tuto-dots i{width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);transition:all .2s}
-#hmgTuto .tuto-dots i.done{background:rgba(200,255,30,.55)}
-#hmgTuto .tuto-dots i.on{width:22px;background:var(--volt);box-shadow:0 0 10px rgba(200,255,30,.6)}
-#hmgTuto .tuto-skip{all:unset;margin-left:auto;cursor:pointer;font:600 13px var(--f-b);color:#9aa6bf;padding:4px 8px;border-radius:8px}
-#hmgTuto .tuto-skip:hover{color:#fff}
-#hmgTuto h3{margin:0 0 5px;font:700 18px/1.2 var(--f-d);color:#fff}
-#hmgTuto p{margin:0 0 13px;font:400 13.8px/1.45 var(--f-b);color:#c2cce0}
+@keyframes tutoPulse{0%,100%{box-shadow:0 0 0 2px #c8ff1e,0 0 22px rgba(200,255,30,.5)}50%{box-shadow:0 0 0 3.5px #e6ff8a,0 0 34px rgba(200,255,30,.82)}}
+@keyframes tutoStepIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.tuto-spot{position:relative;z-index:2150!important;border-radius:18px;animation:tutoPulse 2.2s ease-in-out infinite}
+#hmgTuto{--tc:#c8ff1e;position:fixed;inset:0;z-index:2200;display:flex;align-items:flex-end;justify-content:center;padding:calc(var(--sat,0px) + 86px) 14px calc(var(--tabbar,60px) + var(--sab,0px) + 88px);pointer-events:none}
+#hmgTuto.top{align-items:flex-start}
+#hmgTuto.out{opacity:0;transition:opacity .22s ease}
+#hmgTuto .tuto-scrim{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,rgba(5,8,15,.18),rgba(4,7,14,.58));pointer-events:auto}
+#hmgTuto .tuto-card{position:relative;z-index:2;pointer-events:auto;width:min(430px,100%);padding:18px 20px 17px;border-radius:28px;background:radial-gradient(120% 90% at 15% 0%,color-mix(in srgb,var(--tc) 18%,transparent),transparent 62%),linear-gradient(165deg,rgba(20,28,46,.95),rgba(8,12,22,.98));border:1px solid rgba(255,255,255,.13);box-shadow:0 28px 70px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.14),0 0 40px rgba(0,0,0,.35);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:#eef3ff;overflow:hidden;animation:tutoStepIn .26s cubic-bezier(.2,.9,.2,1)}
+#hmgTuto .tuto-card::before{content:"";position:absolute;top:0;left:12%;right:12%;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,var(--tc),transparent);opacity:.95}
+#hmgTuto .tuto-segs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+#hmgTuto .tuto-segs i{height:4px;border-radius:99px;background:rgba(255,255,255,.12);transition:background .25s,box-shadow .25s}
+#hmgTuto .tuto-segs i.done{background:color-mix(in srgb,var(--tc) 55%,rgba(255,255,255,.2))}
+#hmgTuto .tuto-segs i.on{background:var(--tc);box-shadow:0 0 12px var(--tc)}
+#hmgTuto .tuto-hd{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+#hmgTuto .tuto-orb{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:var(--tc);background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--tc) 42%,rgba(255,255,255,.12));box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.14)}
+#hmgTuto .tuto-orb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hmgTuto .tuto-kick{font:800 10.5px/1.2 var(--f-b);letter-spacing:.14em;text-transform:uppercase;color:var(--tc)}
+#hmgTuto .tuto-skip{all:unset;margin-left:auto;cursor:pointer;font:600 12.5px var(--f-b);color:#8f9cb6;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:color .15s,background .15s}
+#hmgTuto .tuto-skip:hover{color:#fff;background:rgba(255,255,255,.1)}
+#hmgTuto h3{margin:0 0 7px;font:700 20px/1.18 var(--f-d);letter-spacing:-.01em;color:#fff}
+#hmgTuto p{margin:0 0 12px;font:400 14px/1.52 var(--f-b);color:#bdcae0}
 #hmgTuto p b{color:#fff;font-weight:700}
+#hmgTuto .tuto-chip{display:inline-flex;align-items:center;gap:6px;margin-bottom:15px;padding:6px 12px;border-radius:99px;font:600 12.2px/1.3 var(--f-b);color:#e9f1ff;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09)}
 #hmgTuto .tuto-ft{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#hmgTuto .tuto-ft>span{font:600 12px var(--f-b);color:#8b97b0}
-#hmgTuto .tuto-prev{all:unset;cursor:pointer;padding:10px 14px;border-radius:13px;font:700 13.5px var(--f-b);color:#cfd8ea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
-#hmgTuto .tuto-next{all:unset;cursor:pointer;margin-left:auto;padding:10px 18px;border-radius:13px;font:800 14px var(--f-b);color:#0b1200;background:linear-gradient(135deg,#e6ff8a,#c8ff1e 55%,#9fe000);box-shadow:0 8px 22px rgba(200,255,30,.32)}
+#hmgTuto .tuto-step-lbl{font:700 12px var(--f-b);letter-spacing:.06em;color:#7f8da8}
+#hmgTuto .tuto-prev{all:unset;cursor:pointer;padding:11px 16px;border-radius:14px;font:700 13.5px var(--f-b);color:#d5deef;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11)}
+#hmgTuto .tuto-next{all:unset;cursor:pointer;margin-left:auto;padding:11px 20px;border-radius:14px;font:800 14px var(--f-b);color:#0b1200;background:linear-gradient(135deg,#ecff9e,#c8ff1e 55%,#9fe000);box-shadow:0 10px 26px rgba(200,255,30,.32);transition:transform .12s}
+#hmgTuto .tuto-next:active{transform:scale(.97)}
 
 /* ---------- Pass HMG+ (carte Moi + feuille de conversion) */
 .plus-pill{display:inline-flex;align-items:center;vertical-align:middle;margin-left:7px;padding:2px 8px;border-radius:99px;font:800 11px/1.3 var(--f-b);letter-spacing:.06em;color:#1a1100;background:linear-gradient(135deg,#fff2b2,#ffd166 55%,#e09f1f);box-shadow:0 2px 10px rgba(255,209,102,.35)}
