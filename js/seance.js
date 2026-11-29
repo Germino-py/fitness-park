@@ -27,10 +27,32 @@ function seErreurPosition(e){
   ckModal(`<div class="ck-ico bad">${ic("loc")}</div><h2>Position introuvable</h2><p>${e&&e.texte?esc(e.texte):refus?"Tu as refusé la localisation. Autorise-la dans les réglages, puis réessaie.":"Impossible d'obtenir ta position. Vérifie que la localisation est activée, puis réessaie."}</p>
     <div class="row2">${refus&&window.HMGN&&HMGN.peutOuvrirReglages?`<button data-x data-hmgn-reglages>Ouvrir les Réglages</button>`:""}<button class="cy" data-x>OK</button></div>`);
 }
-function seRefus(r,acc){
-  const n=seNom(r), d=r.dist!=null?fmtDist(r.dist):"";
+function seSallePref(uPos,r){
+  const maId=store.get("hmg-ma-salle",null)||(window.HMGC&&HMGC.etat&&HMGC.etat.home_club);
+  const ma=maId&&byId[maId];
+  if(ma){
+    const q=pos(ma), d=(uPos&&q)?Math.round(mDist(uPos,q)):(r&&r.club===ma.id?r.dist:null);
+    return {nom:ma.n,dist:d,ma:true};
+  }
+  if(uPos&&typeof gymBrand==="function"){
+    const br=store.get("hmg-brand","fp");
+    if(br&&br!=="all"){
+      let best=null, bd=1e12;
+      for(const c of CLUBS){ if(c.s||gymBrand(c)!==br) continue; const q=pos(c); if(!q) continue; const dd=mDist(uPos,q); if(dd<bd){ bd=dd; best=c; } }
+      if(best) return {nom:best.n,dist:Math.round(bd),ma:false};
+    }
+  }
+  return {nom:r&&r.club_name?r.club_name:null,dist:r&&r.dist!=null?r.dist:null,ma:false};
+}
+function seRefus(r,acc,uPos){
+  const n=seNom(r), pf=r&&r.why==="loin"?seSallePref(uPos,r):null, dPf=pf&&pf.dist!=null?fmtDist(pf.dist):"";
+  const txtLoin=pf&&pf.nom
+    ?(pf.ma
+      ?`Tu es à ${dPf?`environ <b>${dPf}</b> de `:""}ta salle (<b>${esc(pf.nom)}</b>). Rapproche-toi à moins de 200 m — de ta salle ou de n'importe quelle autre salle — et réessaie.`
+      :`Tu es à ${dPf?`environ <b>${dPf}</b> de `:""}<b>${esc(pf.nom)}</b>. Rapproche-toi à moins de 200 m d'une salle de la carte et réessaie.`)
+    :`Aucune salle de la carte à moins de 200 m.`;
   const t={
-    loin:[ic("loc"),"","Encore un effort",r.club_name?`Tu es à environ ${d} de <b>${n}</b>. Rapproche-toi de l'entrée (moins de 200 m) et réessaie.`:`Aucune salle de la carte à moins de 200 m.${d?` La plus proche est à ${d}.`:""}`],
+    loin:[ic("loc"),"","Tu n'es pas encore à la salle",txtLoin],
     precision:[ic("loc"),"","Position trop imprécise",window.HMGN&&HMGN.textes&&HMGN.textes.positionImprecise?HMGN.textes.positionImprecise(r.acc||acc):`Ton téléphone te situe à ±${r.acc||acc} m près. Active la position exacte, mets-toi près de l'entrée ou d'une fenêtre, puis réessaie.`],
     deja:[ic("check"),"ok","Séance déjà validée","Ta séance du jour est comptée. Reviens demain pour le pas suivant."],
     salle:[ic("loc"),"","Salle pas encore vérifiée",`La position exacte de <b>${n}</b> est en cours de vérification. Réessaie très bientôt.`],
@@ -42,16 +64,21 @@ function seRefus(r,acc){
     introuvable:[ic("x"),"","Séance introuvable","Touche « Je suis à la salle » pour en commencer une nouvelle."],
     autre_salle:[ic("loc"),"","Pas la même salle",`Ta séance a commencé à <b>${n}</b>. Valide-la depuis cette salle.`]
   }[r.why]||[ic("x"),"bad","Oups","Réessaie dans un instant."];
-  ckModal(`<div class="ck-ico ${t[1]}">${t[0]}</div><h2>${t[2]}</h2><p>${t[3]}</p><div class="row2">${r.why==="precision"&&window.HMGN&&HMGN.peutOuvrirReglages?`<button data-x data-hmgn-reglages>Ouvrir les Réglages</button>`:""}<button class="cy" data-x>OK</button></div>`);
+  const m=ckModal(`<div class="ck-ico ${t[1]}">${t[0]}</div><h2>${t[2]}</h2><p>${t[3]}</p><div class="row2">${r.why==="loin"&&typeof cqMaSalle==="function"?`<button data-x data-se-masalle>Changer ma salle</button>`:""}${r.why==="precision"&&window.HMGN&&HMGN.peutOuvrirReglages?`<button data-x data-hmgn-reglages>Ouvrir les Réglages</button>`:""}<button class="cy" data-x>OK</button></div>`);
+  const bm=m&&m.querySelector("[data-se-masalle]");
+  if(bm) bm.addEventListener("click",()=>setTimeout(()=>{ try{ cqMaSalle(); }catch(e){} },120));
 }
 function seReseau(e){
   const vraiReseau=!e||e.hint==="reseau"||(typeof navigator!=="undefined"&&navigator.onLine===false);
-  ckModal(`<div class="ck-ico bad">${ic("x")}</div><h2>${vraiReseau?"Pas de réseau ?":" Service momentanément indisponible"}</h2><p>${vraiReseau?"La séance n'a pas pu être envoyée. Vérifie ta connexion et réessaie, toujours depuis la salle.":esc((e&&e.message)||"La validation n'a pas abouti. Réessaie dans un instant.")}</p><button class="cy" data-x>OK</button>`);
+  ckModal(`<div class="ck-ico bad">${ic("x")}</div><h2>${vraiReseau?"Pas de réseau ?":"Service momentanément indisponible"}</h2><p>${vraiReseau?"La séance n'a pas pu être envoyée. Vérifie ta connexion et réessaie, toujours depuis la salle.":esc((e&&e.message)||"La validation n'a pas abouti. Réessaie dans un instant.")}</p><button class="cy" data-x>OK</button>`);
 }
 
 /* ---------- 1. « Je suis à la salle » */
 async function seDebut(){
   let p; try{ p=await sePosition(); }catch(e){ return seErreurPosition(e); }
+  store.set("hmg-last-pos",{lat:p.lat,lon:p.lon});
+  const maClub=store.get("hmg-ma-salle",null)||(window.HMGC&&HMGC.etat&&HMGC.etat.home_club);
+  if(maClub) p.club=maClub;
   let r;
   try{ r=await HMGS.seanceDebut(p); }
   catch(e){
@@ -80,7 +107,7 @@ async function seDebut(){
   }
   if(r&&r.why==="en_cours") return seFin(seOuverte(await seEtat(true)));
   if(r&&r.why==="objectif"){ const m=$("ckModal"); if(m) m.remove(); toast("Choisis d'abord ton objectif de la semaine."); return cqObjectif(); }
-  seRefus(r||{},p.acc);
+  seRefus(r||{},p.acc,p);
 }
 
 /* ---------- 2. « J'ai fini » */

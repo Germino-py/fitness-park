@@ -349,18 +349,24 @@ function cqObjectif(){
     f.fermer(); cqVib("succes"); toast(`Objectif : ${v} séances par semaine${premier?"":", à partir de lundi"}.`); if(window.HMGC&&HMGC.rafraichir) HMGC.rafraichir(); if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); });
 }
 
-/* ---------- ma salle : les plus proches, ou une recherche */
-function cqSallesProches(p,n=3){ return CLUBS.filter(c=>!c.s).map(c=>{ const q=pos(c); return q?{c,d:mDist(p,q)}:null; }).filter(Boolean).sort((a,b)=>a.d-b.d).slice(0,n); }
+/* ---------- ma salle : les plus proches (enseigne choisie d'abord dans un rayon de 5 km), ou une recherche */
+function cqSallesProches(p,n=6){
+  const br=typeof gymBrand==="function"?store.get("hmg-brand","fp"):"all";
+  const all=CLUBS.filter(c=>!c.s).map(c=>{ const q=pos(c); return q?{c,d:mDist(p,q),fav:br!=="all"&&gymBrand(c)===br&&mDist(p,q)<=5000}:null; }).filter(Boolean);
+  all.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||a.d-b.d);
+  return all.slice(0,n);
+}
 function cqChercher(q,n=8){ const f=fold(q.trim()); if(f.length<2) return []; return CLUBS.filter(c=>fold([c.n,c.c,c.cp,c.a].join(" ")).includes(f)).slice(0,n).map(c=>({c})); }
 const cqGymsHtml = (L,sel) => L.map(({c,d})=>`<button role="radio" data-gym="${esc(c.id)}" aria-checked="${c.id===sel}"><span class="pin">${cqI("pin")}</span><span style="min-width:0"><b>${esc(c.n)}</b><small>${esc([c.cp,c.c].filter(Boolean).join(" "))}${c.s?" · ouverture prochaine":""}</small></span>${d!=null?`<em>${fmtDist(d)}</em>`:""}</button>`).join("");
 function cqMaSalle(){
   let sel=store.get("hmg-ma-salle",null), here=store.get("hmg-last-pos",null);
   const f=cqFeuille(`<h2>C'est où, ta salle ?</h2><p>On la garde en favori. Tu peux quand même valider tes séances dans toutes les salles de la carte.</p>
-    <input class="cq-field" id="cqGymQ" type="search" placeholder="Ville, code postal ou nom de la salle" autocomplete="off" enterkeyhint="search">
+    <input class="cq-field" id="cqGymQ" type="search" placeholder="Ex : Fitness Park Lognes, ville ou CP…" autocomplete="off" enterkeyhint="search">
     <div class="cq-gyms" id="cqGymL" role="radiogroup"></div><button class="cq-btn" data-ok ${sel?"":"disabled"}>C'est ma salle</button>`);
   const L=f.el.querySelector("#cqGymL"), Q=f.el.querySelector("#cqGymQ"), ok=f.el.querySelector("[data-ok]");
-  const draw=()=>{ const r=Q.value.trim()?cqChercher(Q.value):here?cqSallesProches(here,4):(sel&&byId[sel]?[{c:byId[sel]}]:[]); L.innerHTML=r.length?cqGymsHtml(r,sel):`<div class="cq-empty" style="padding:14px">${Q.value.trim()?"Aucune salle trouvée. Essaie une ville ou un code postal.":"Tape ta ville ou le nom de ta salle."}</div>`; };
+  const draw=()=>{ const r=Q.value.trim()?cqChercher(Q.value):here?cqSallesProches(here,6):(sel&&byId[sel]?[{c:byId[sel]}]:[]); L.innerHTML=r.length?cqGymsHtml(r,sel):`<div class="cq-empty" style="padding:14px">${Q.value.trim()?"Aucune salle trouvée. Essaie une ville ou un code postal.":"Tape ta ville ou le nom de ta salle."}</div>`; };
   Q.addEventListener("input",draw); draw();
+  if(typeof loadGyms==="function"&&typeof gymsLoaded!=="undefined"&&!gymsLoaded){ try{ loadGyms().then(draw); }catch(e){} }
   L.addEventListener("click",e=>{ const b=e.target.closest("[data-gym]"); if(!b) return; sel=b.dataset.gym; ok.disabled=false; L.querySelectorAll("[data-gym]").forEach(x=>x.setAttribute("aria-checked",String(x===b))); cqVib("choix"); });
   ok.addEventListener("click",()=>{ if(!sel) return; store.set("hmg-ma-salle",sel); try{ if(window.HMGS&&HMGS.maSalle) HMGS.maSalle(sel); }catch(e){} try{ if(typeof setBrand==="function"&&byId[sel]) setBrand(gymBrand(byId[sel]),true); }catch(e){} f.fermer(); cqVib("succes"); toast(`${byId[sel].n} est ta salle.`); try{ drawMarker(byId[sel]); }catch(e){} if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi(); });
 }
