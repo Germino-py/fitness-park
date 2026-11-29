@@ -604,7 +604,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   const arms = [];
   [-1, 1].forEach(sx => { const flip = sx < 0, a = g.A / 2, b = g.B, q = [];
     const hyT = `translate(0 ${hvR(g.hy - 15.6)})`;
-    const snack = !eq.hand && ((sx > 0 && hasBurger) ? hvBurger(C) : (sx < 0 && hasTacos) ? hvTacos(C) : "");
+    const snack = (sx > 0 && !eq.hand && hasBurger) ? hvBurger(C) : (sx < 0 && hasTacos) ? hvTacos(C) : "";
     const hit = sx > 0 && eq.hand && hvHand(C, eq.hand) && (dyn || m !== "c") ? `<g class="hv-hit" transform="${hyT}">${hvHand(C, eq.hand)}</g>` : snack ? `<g class="hv-hit" transform="${hyT}">${snack}</g>` : "";
     if (rob && !top) q.push(`<ellipse cx="0" cy="-.6" rx="${hvR(a + 1.6 + lv * .25)}" ry="${hvR(a * .9 + .8)}" fill="${flip ? skinB : skin}" ${SK}/>`);
     q.push(`<path d="${hvArmD(g)}" fill="${flip ? skinB : skin}" ${SK}/>`);
@@ -662,8 +662,9 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   const hc = rob ? null : hcol;
   if (dyn) ["n", "h", "x", "s", "c"].forEach(k => hd.push(`<g class="hv-fx hv-fx-${k}">${hvExpr(C, k, rob, fem, T, hc, etat)}</g>`));
   else hd.push(hvExpr(C, m, rob, fem, T, hc, etat));
-  const eating = hasBurger && !eq.hand && !lite;
-  if (eating && (ep == null || ep >= 1)) {
+  const eating = ((hasBurger && !eq.hand) || hasTacos) && !lite;
+  const onlyLeftSnack = !!(eq.hand && hasTacos);
+  if (eating && (ep == null || (onlyLeftSnack ? (ep >= 1 && ep <= 3) : ep >= 1))) {
     /* bouche qui mâche goulûment + miettes de tacos/burger qui volent ! */
     hd.push(`<g class="hv-jaw" style="transform-origin:0px -45px"><ellipse cx="0" cy="-44.5" rx="4.4" ry="3.4" fill="#5b1a28"/><ellipse cx="0" cy="-42.8" rx="2.6" ry="1.4" fill="#ff7a8f"/><path d="M-3.4 -46.8H3.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g>`);
     hd.push(`<g class="hv-crumbs"><circle cx="-9" cy="-42" r="1.3" fill="#ffd447"/><circle cx="9.5" cy="-41.5" r="1.2" fill="#e59a3c"/><circle cx="-6" cy="-38" r="1" fill="#36cc4c"/><circle cx="7" cy="-38.5" r="1.1" fill="#ffcc29"/></g>`);
@@ -673,7 +674,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (blond) hd.push(hvHair(C, "blond", flat ? "flat" : "full", T, hcol, hhl, "f"));
   if (eq.face) hd.push(hvFace(C, eq.face, rob));
   if (hat) hd.push(hvHat(C, hat, rob, T));
-  const hdTilt = ep === 1 || ep === 2 || ep === 3 ? (hasTacos ? -5 : 5) : ep === 4 || ep === 5 ? 5 : 0;
+  const hdTilt = ep === 1 || ep === 2 || ep === 3 ? (hasTacos ? -5 : 5) : (!onlyLeftSnack && (ep === 4 || ep === 5)) ? 5 : 0;
   /* assemblage : quand il mange (hasBurger), les bras passent DEVANT le visage pour qu'on voie le tacos et le burger entrer dans la bouche ! */
   const hipShift = fat > 0 ? `<g transform="translate(0 ${hvR(fat * 2.1)})">${hip}</g>` : hip;
   const bellyOver = fat >= 0.8 && !top && !rob ? `<path d="${hvD`M${-g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 3.5} ${g.W * .72} ${g.y1 + fat * 1.4}Q0 ${g.y1 + fat * 2.2} ${-g.W * .72} ${g.y1 + fat * 1.4}Z`}" fill="${skin}" ${SK}/>` : "";
@@ -686,7 +687,7 @@ function hvBuild(eq, o, LGd, LX, lv, fat, cls, etat) {
   if (etat === "pause") p.push("HVSKF");   /* flocons, devant */
   if (!lite && !st) p.push(`<g class="hv-zz" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M16 -76h3.6l-3.6 4h3.6"/><path d="M22 -84h4.6l-4.6 5h4.6"/></g><g class="hv-puff" fill="#e8f6ff"><circle cx="7" cy="-44" r="1.8"/><circle cx="10" cy="-45.6" r="2.4"/><circle cx="13.6" cy="-44.6" r="1.6"/></g>`);
   p.push(`</g>`);
-  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "", eatCls = eating && ep == null ? " hv-eat" + (!hasTacos ? " hv-eat1" : "") : "";
+  const vb = o.vb || "-40 -94 80 98", ek = etat ? " hv-" + etat : "", eatCls = eating && ep == null ? " hv-eat" + (!hasTacos ? " hv-eat1" : onlyLeftSnack ? " hv-eatL" : "") : "";
   let svg = `<svg class="hh ${cls}${eatCls}${lite ? " hv-lite" : ""}${ek}"${etat ? ` data-et="hv-${etat}"` : ""} viewBox="${vb}"${st ? ` xmlns="http://www.w3.org/2000/svg" width="${o.w || 400}" height="${o.h || 490}"` : ""} style="--hug:${g.hug}deg;--dl:-HVDLs" aria-hidden="true">${C.defs.length ? `<defs>${C.defs.join("")}</defs>` : ""}${p.join("")}</svg>`;
   if (etat) { /* couleurs passées, puis les accessoires d'état en couleurs franches */
     const A = hvCtx(true, HV_TOK);

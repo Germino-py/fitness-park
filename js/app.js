@@ -2190,11 +2190,11 @@ function gmOpenChest(n){ return new Promise(res=>{
     ov.style.setProperty("--rc",rc); ov.classList.add("open"); gmSnd("magic"); setTimeout(()=>gmSnd(leg||(item&&item.r==="L")?"crown":"fanfare"),650);
     const cols=[rc,"#ffffff",ACC,rc,ACC1]; for(let j=0;j<46;j++){ const a=Math.PI*2*j/46+Math.random()*.3, dd=160+Math.random()*260, c=document.createElement("i"); c.className="cf";
       c.style.cssText=`background:${cols[j%cols.length]};--x:${Math.round(Math.cos(a)*dd)}px;--y:${Math.round(Math.sin(a)*dd-60)}px;--r:${Math.round(Math.random()*900-450)}deg;animation-delay:${Math.round(Math.random()*150)}ms`; ov.appendChild(c); setTimeout(()=>c.remove(),2000); }
-    const pv=item?{...gmS.eq,[item.cat]:item.id}:gmS.eq, worn=item&&gmS.eq[item.cat]===item.id;
+    const pv=item?{...gmS.eq,[item.cat]:item.id}:gmS.eq, worn=item&&gmS.eq[item.cat]===item.id, pvFat=typeof heroFatLv==="function"?heroFatLv():0;
     ov.querySelector(".loot").innerHTML=leg?`<span class="rar">Légende débloquée</span>${drawHero({...gmS.eq,hero:leg.k,hat:null,aura:null,skin:null,legs:null,feet:null},{cls:"happy cheer",pad:true}).replace('class="hh','class="pv hh') /* [heros] */}<h3>${esc(leg.n)}</h3>
       <p>${esc(leg.s)}.</p><div class="pwr"><b>Pouvoir · ${esc(leg.pw)}</b>${esc(leg.pd)} Actif dès maintenant.</div>
       <div class="row2"><button data-k="later">Plus tard</button><button class="cy" data-k="leg">Jouer avec</button></div>`
-      :item?`<span class="rar">${GM_RAR[item.r].t}</span>${drawHero(pv,{cls:"happy idle",pad:true}).replace('class="hh','class="pv hh') /* [heros] */}<h3>${esc(item.n)}</h3>
+      :item?`<span class="rar">${GM_RAR[item.r].t}</span>${drawHero(pv,{cls:"happy idle",pad:true,fat:pvFat}).replace('class="hh','class="pv hh') /* [heros] */}<h3>${esc(item.n)}</h3>
       <p>${item.say?esc(item.say):pickR(["Il te va à merveille.","Avec ça, la salle va trembler.","Style de champion, ","Les autres vont être jaloux."]).replace(/, $/,`, <b>${esc(myName())}</b>.`)}</p>
       ${item2?`<div class="pwr"><b>Pose classique · 2e objet</b>${esc(item2.n)} (${GM_RAR[item2.r].t.toLowerCase()}) rejoint ta collection.</div>`:""}
       ${item3?`<div class="pwr"><b>Midas · objet en plus</b>${esc(item3.n)} (${GM_RAR[item3.r].t.toLowerCase()}) rejoint ta collection.</div>`:""}
@@ -2241,7 +2241,7 @@ async function gmShare(){
     x.textAlign="center"; x.fillStyle=W.wc; x.font="700 34px 'Space Grotesk',sans-serif"; x.fillText(("MONDE "+(w+1)+" · "+W.n).toUpperCase(),540,250);
     x.fillStyle="#fff"; x.font="700 84px 'Space Grotesk',sans-serif"; x.fillText(myName(),540,350);
     x.font="700 60px 'Space Grotesk',sans-serif"; x.fillText(d+" séance"+(d>1?"s":"")+" à la salle",540,1470);
-    x.fillStyle="#c9d3e6"; x.font="500 40px Inter,sans-serif"; x.fillText("💪 "+GM_MUS[gmHeroLv()].n+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
+    x.fillStyle="#c9d3e6"; x.font="500 40px Inter,sans-serif"; x.fillText(((typeof heroFatLv==="function"&&heroFatLv()>=2.05)?"🍔 ":"💪 ")+(typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[gmHeroLv()].n)+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
     x.fillStyle=ACC; x.font="700 54px 'Space Grotesk',sans-serif"; x.fillText("hmgfitness.fr",540,1760); x.fillStyle="#93a0b8"; x.font="500 34px Inter,sans-serif"; x.fillText("Explore. Note. Conquiers.",540,1815);
     const blob=await new Promise(r=>cv.toBlob(r,"image/png")), f=new File([blob],"mon-heros-hmg.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Mon héros HMG",text:"Mon héros avance à chaque séance 💪 hmgfitness.fr"}); }

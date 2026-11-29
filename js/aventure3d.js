@@ -1412,7 +1412,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       S.heroEatFrames.forEach(tx => { if (tx && tx !== S.heroTex) tx.dispose(); });
       S.heroEatFrames = null;
     }
-    if (fat >= 2.05 && !gmS.eq.hand && mood !== "walk" && mood !== "sleep") {
+    if (((fat >= 2.05 && !gmS.eq.hand) || fat >= 2.55) && mood !== "walk" && mood !== "sleep") {
       const frames = new Array(6).fill(null);
       S.heroEatFrames = frames;
       for (let f = 0; f < 6; f++) {

@@ -109,6 +109,7 @@
 .hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-arml{animation:hvEatL 2.8s ease-in-out infinite var(--dl,0s)}
 .hh.hv-eat.hv-eat1:not(.walk):not(.cheer):not(.sleep) .hv-arml{animation:none;transform:rotate(24deg)}
 .hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-armr{animation:hvEatR 2.8s ease-in-out infinite var(--dl,0s)}
+.hh.hv-eat.hv-eatL:not(.walk):not(.cheer):not(.sleep) .hv-armr{animation:none;transform:rotate(0deg)}
 .hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-hd{animation:hvEatHd 2.8s ease-in-out infinite var(--dl,0s)}
 .hh.hv-eat:not(.walk):not(.cheer):not(.sleep) .hv-br{animation:hvEatBelly .46s ease-in-out infinite}
 .hh .hv-jaw,.hh .hv-crumbs{opacity:0}
