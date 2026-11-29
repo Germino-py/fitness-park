@@ -51,6 +51,14 @@ async function cpDemarrer(){
   try{ await HMGS.pret(); }catch(e){}
   if(!cpSrv()) return;
   let st=null; try{ st=await HMGS.etat(); }catch(e){}
+  if(!st&&!window.HMG_PRIVE){ try{ const ri=await HMGS.invitation("hmg1"); if(ri&&ri.ok) st=await HMGS.etat({frais:true}); }catch(e){} }
+  if(st&&!st.onboarded&&(store.get("hmg-onb",{}).done)){
+    const g0=+store.get("hmg-objectif",0);
+    if(g0>=2&&g0<=5){ try{ const ro=await HMGS.objectif(g0,{inscription:true}); if(ro&&ro.state) st=ro.state; }catch(e){} }
+    const ms=store.get("hmg-ma-salle",null); if(ms){ try{ await HMGS.maSalle(ms); }catch(e){} }
+    const ps=store.get("hmg-pseudo",null); if(ps&&!st.pseudo){ try{ await HMGS.pseudo(ps); }catch(e){} }
+    try{ if(window.HMGC&&HMGC.rafraichir) HMGC.rafraichir(); }catch(e){}
+  }
   if(!st||!st.player){ CP.pret=true; return; }
   const d=await cpCharger();
   if(d===null&&CP.ver===undefined&&!navigator.onLine) return;   // pas de réseau : on réessaiera au prochain lancement

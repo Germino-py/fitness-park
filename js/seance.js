@@ -45,13 +45,28 @@ function seRefus(r,acc){
   ckModal(`<div class="ck-ico ${t[1]}">${t[0]}</div><h2>${t[2]}</h2><p>${t[3]}</p><div class="row2">${r.why==="precision"&&window.HMGN&&HMGN.peutOuvrirReglages?`<button data-x data-hmgn-reglages>Ouvrir les Réglages</button>`:""}<button class="cy" data-x>OK</button></div>`);
 }
 function seReseau(e){
-  ckModal(`<div class="ck-ico bad">${ic("x")}</div><h2>Pas de réseau ?</h2><p>La séance n'a pas pu être envoyée. Vérifie ta connexion et réessaie, toujours depuis la salle.</p><button class="cy" data-x>OK</button>`);
+  const vraiReseau=!e||e.hint==="reseau"||(typeof navigator!=="undefined"&&navigator.onLine===false);
+  ckModal(`<div class="ck-ico bad">${ic("x")}</div><h2>${vraiReseau?"Pas de réseau ?":" Service momentanément indisponible"}</h2><p>${vraiReseau?"La séance n'a pas pu être envoyée. Vérifie ta connexion et réessaie, toujours depuis la salle.":esc((e&&e.message)||"La validation n'a pas abouti. Réessaie dans un instant.")}</p><button class="cy" data-x>OK</button>`);
 }
 
 /* ---------- 1. « Je suis à la salle » */
 async function seDebut(){
   let p; try{ p=await sePosition(); }catch(e){ return seErreurPosition(e); }
-  let r; try{ r=await HMGS.seanceDebut(p); }catch(e){ if(e&&e.hint==="ancien") return seAncien(); return seReseau(e); }
+  let r;
+  try{ r=await HMGS.seanceDebut(p); }
+  catch(e){
+    if(e&&e.hint==="ancien") return seAncien();
+    if(e&&e.hint==="invite"&&!window.HMG_PRIVE){
+      try{ const ri=await HMGS.invitation("hmg1"); if(ri&&ri.ok) r=await HMGS.seanceDebut(p); else return seAncien(); }
+      catch(e2){ return seReseau(e2); }
+    } else return seReseau(e);
+  }
+  if(r&&r.why==="objectif"){
+    const g0=+store.get("hmg-objectif",0);
+    if(g0>=2&&g0<=5){
+      try{ await HMGS.objectif(g0,{inscription:true}); r=await HMGS.seanceDebut(p); }catch(e){}
+    }
+  }
   seRecalage(r&&r.state);
   if(r&&r.ok){
     const s=seOuverte(r.state)||{club_name:r.club_name,club:r.club,confirm_from:new Date(seNow()+20*60000).toISOString()};
