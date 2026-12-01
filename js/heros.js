@@ -46,7 +46,7 @@ if(window.HMG_PRIVE) throw new Error("HMG : accès privé (test avant la sortie 
    heroVibre(kind)  -> petite vibration (pont natif HMGN, sinon Capacitor Haptics, sinon navigator.vibrate)
    heroIncarne(k) / heroQuitte() -> incarner une légende / revenir à son héros (gmS.eq.base, tenue gardée dans gmS.legPrev)
    ===================================================================================== */
-const HV_INK = "#0d1322", HV_VOLT = "#c8ff1e";
+const HV_INK = "#0d1322", HV_VOLT = "#ed4c30";
 const HV_TONE = {
   human: {
     clair: { s: "#ffe1cd", m: "#f5c2a2", d: "#dc9b7c", ln: "#c47b5c", h: "#4b2c1b", hl: "#8f5f3d", ir: "#8a5a3c", bl: "#ff8fa6" },
@@ -73,14 +73,14 @@ function gmTones(hero) {
 }
 
 /* palettes des objets : [clair, moyen, sombre] */
-const HV_TEE = { blanc: ["#ffffff", "#e9eef7", "#b3bed3"], volt: ["#f4ffc4", "#c8ff1e", "#86b800"], braise: ["#ffd5bb", "#ff7a3d", "#c4400f"],
+const HV_TEE = { blanc: ["#ffffff", "#e9eef7", "#b3bed3"], volt: ["#f9c2b9", "#ed4c30", "#a9260f"], braise: ["#ffd5bb", "#ff7a3d", "#c4400f"],
   ocean: ["#d6f7ff", "#3fd8ff", "#1675a8"], chrome: ["#7d879d", "#30384a", "#10141e"], or: ["#fff6c2", "#ffd166", "#c08600"], galaxie: ["#e2caff", "#7b5cff", "#2a1670"] };
 const HV_LOGO = { blanc: HV_VOLT, volt: "#121a06", braise: "#fff3e6", ocean: "#ffffff", chrome: HV_VOLT, or: "#6b4700", galaxie: "#ffffff" };
 const HV_BOT = { short_noir: { c: ["#56617a", "#262e40", "#121722"], s: HV_VOLT }, jogging: { c: ["#b2bacb", "#848ea3", "#565f74"], s: "#454d61", long: 1 },
-  short_volt: { c: ["#f0ffb4", "#c8ff1e", "#86b800"], s: "#121a06" }, legging: { c: ["#ff86e4", "#c34fe6", "#5f35d0"], s: "#ffc2f3", long: 1 },
+  short_volt: { c: ["#f9c2b9", "#ed4c30", "#a9260f"], s: "#121a06" }, legging: { c: ["#ff86e4", "#c34fe6", "#5f35d0"], s: "#ffc2f3", long: 1 },
   short_or: { c: ["#fff4b8", "#ffd166", "#c08600"], s: "#fff8d6" } };
 const HV_SHOE = { baskets: { u: ["#4a5468", "#1d2332"], so: "#eef2fa", a: HV_VOLT }, baskets_bl: { u: ["#ffffff", "#dde3ee"], so: "#c4ccdc", a: "#1d2332" },
-  baskets_volt: { u: ["#f0ffb4", "#c8ff1e"], so: "#16200a", a: "#16200a" }, montantes: { u: ["#ff7a8c", "#e0264a"], so: "#ffffff", a: "#ffffff", hi: 1 },
+  baskets_volt: { u: ["#f9c2b9", "#ed4c30"], so: "#16200a", a: "#16200a" }, montantes: { u: ["#ff7a8c", "#e0264a"], so: "#ffffff", a: "#ffffff", hi: 1 },
   baskets_or: { u: ["#fff4b8", "#ffc94d"], so: "#a87400", a: "#ffffff" } };
 /* paliers de muscles : épaules S, taille W, bras A, biceps B, jambes L, trapèzes T */
 const HV_MUS = [{ S: 9.6, W: 8.2, A: 4.2, B: 0, L: 4.6, T: 0 }, { S: 11, W: 8.8, A: 5, B: .6, L: 5.1, T: .3 }, { S: 12.6, W: 9.4, A: 5.9, B: 1.2, L: 5.7, T: .9 },
@@ -245,7 +245,7 @@ function hvHat(C, id, rob, tone) {
     p.push(`<g class="hv-tail" style="transform-origin:19px -57px"><path d="M18.8 -58.6C23.2 -59.8 26.4 -58 27.8 -54.4C25.2 -55.4 22.2 -55.2 19.6 -55.8Z" fill="#e8264a" ${C.sk(1)}/><path d="M18.8 -57C22 -54.6 23.8 -51.4 23.2 -47.8C21.6 -50.8 20.2 -52.8 18.6 -54.4Z" fill="#c81a3c" ${C.sk(1)}/></g>`); }
   if (id === "casquette") { p.push(`<path d="M-19.9 -59.4C-20.4 -72.6 -11 -78.6 0 -78.6C11 -78.6 20.4 -72.6 19.9 -59.4Z" fill="${C.lg("hc", [[0, "#3a4458"], [1, "#151b29"]])}" ${C.sk()}/><path d="M0 -78.6Q-1.6 -69 -.6 -59.6" stroke="#000" stroke-opacity=".35" stroke-width=".9" fill="none"/>${hvBolt(-7.4, -68.4, 1.4, HV_VOLT)}<circle cx="0" cy="-78.6" r="1.6" fill="${HV_VOLT}" ${C.sk(.9)}/><path d="M6 -60.4Q19 -64.2 27.6 -60.4Q27.2 -57.4 20.6 -57.2Q13 -57.2 6 -58.2Z" fill="${C.lg("hcb", [[0, "#2a3244"], [1, "#0d111b"]])}" ${C.sk(1.2)}/><path d="M9.4 -59.4Q19 -61.8 25.8 -59.6" stroke="${HV_VOLT}" stroke-width=".8" fill="none" opacity=".8"/>`); }
   if (id === "bonnet" || id === "bonnet_hmg" || id === "bonnet_volt") {
-    const A = id === "bonnet" ? ["#8eeaff", "#3fd8ff", "#1786b8"] : id === "bonnet_hmg" ? ["#3c4559", "#171c29", "#0a0d15"] : ["#f2ffc0", "#c8ff1e", "#86b800"];
+    const A = id === "bonnet" ? ["#8eeaff", "#3fd8ff", "#1786b8"] : id === "bonnet_hmg" ? ["#3c4559", "#171c29", "#0a0d15"] : ["#f9c2b9", "#ed4c30", "#a9260f"];
     const band = id === "bonnet" ? "#1f9fd0" : id === "bonnet_hmg" ? HV_VOLT : "#121a06", pom = id === "bonnet" ? "#ffffff" : id === "bonnet_hmg" ? HV_VOLT : "#121a06";
     p.push(`<circle cx="0" cy="-83.2" r="4.8" fill="${pom}" ${C.sk(1.2)}/>${C.lite ? "" : `<circle cx="-1.4" cy="-84.8" r="1.5" fill="#fff" opacity=".5"/>`}<path d="${dome(-59)}" fill="${C.mat("hbn", A)}" ${C.sk()}/><path d="M-9.4 -79.4V-64M0 -81.6V-64M9.4 -79.4V-64" stroke="#000" stroke-opacity=".18" stroke-width="1.3"/><rect x="-21" y="-65.4" width="42" height="8" rx="4" fill="${band}" ${C.sk(1.2)}/>`);
     if (id !== "bonnet") p.push(`<text x="0" y="-59.3" text-anchor="middle" font-family="'Space Grotesk','Arial Black',Arial,sans-serif" font-weight="800" font-size="6" letter-spacing=".6" fill="${id === "bonnet_hmg" ? "#121a06" : HV_VOLT}">HMG</text>`);
@@ -296,7 +296,7 @@ function hvHand(C, id) {
   if (id === "haltere") return `<path d="M-6.6 15.6H9.8" stroke="${HV_INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M-6.6 15.6H9.8" stroke="#d5dceb" stroke-width="1.8" stroke-linecap="round"/><rect x="-9.4" y="10.6" width="3.8" height="10" rx="1.5" fill="#2a3142" ${C.sk(1.1)}/><rect x="7.2" y="10.6" width="3.8" height="10" rx="1.5" fill="#2a3142" ${C.sk(1.1)}/><rect x="-9.4" y="14.6" width="3.8" height="2" fill="${HV_VOLT}"/><rect x="7.2" y="14.6" width="3.8" height="2" fill="${HV_VOLT}"/>`;
   if (id === "haltereor") return `<path d="M-7.6 15.6H10.8" stroke="${HV_INK}" stroke-width="3.8" stroke-linecap="round"/><path d="M-7.6 15.6H10.8" stroke="#fff4c4" stroke-width="2.2" stroke-linecap="round"/><rect x="-11.2" y="9.2" width="4.8" height="12.8" rx="1.8" fill="${C.lg("hdo", [[0, "#fff4b8"], [.5, "#ffd166"], [1, "#c48a00"]], 0, 0, 1, 0)}" ${C.sk(1.1)}/><rect x="7.8" y="9.2" width="4.8" height="12.8" rx="1.8" fill="${C.lg("hdo", [[0, "#fff4b8"], [.5, "#ffd166"], [1, "#c48a00"]], 0, 0, 1, 0)}" ${C.sk(1.1)}/>${hvStar(12.4, 8.4, 2.4, "#fff")}`;
   if (id === "kettle") return `<path d="M-3.6 15.4Q-4 9.2 0 9.2Q4 9.2 3.6 15.4" stroke="${HV_INK}" stroke-width="3.6" fill="none"/><path d="M-3.6 15.4Q-4 9.2 0 9.2Q4 9.2 3.6 15.4" stroke="#39425a" stroke-width="2" fill="none"/><circle cx="0" cy="22" r="5.8" fill="${C.rg("kb", [[0, "#5b6579"], [1, "#1b2130"]], .35, .3, .8)}" ${C.sk(1.2)}/><path d="M-4.6 23.4Q0 25.2 4.6 23.4" stroke="${HV_VOLT}" stroke-width="1.3" fill="none"/>${C.lite ? "" : `<ellipse cx="-2.2" cy="20.2" rx="1.6" ry="1" fill="#fff" opacity=".35"/>`}`;
-  if (id === "shaker") return `<g transform="translate(0 6.4)"><rect x="-3.6" y="7.4" width="7.2" height="15.4" rx="2.4" fill="${C.lg("shk", [[0, "#efffb0", .95], [1, "#9fd400", .95]], 0, 0, 1, 0)}" ${C.sk(1.2)}/><rect x="-3.6" y="15" width="7.2" height="7.8" rx="2.4" fill="#e8d9c4" opacity=".75"/><rect x="-4.2" y="4.4" width="8.4" height="4" rx="1.4" fill="#1d2332" ${C.sk(1.1)}/><rect x="-1" y="2.6" width="2" height="2" rx=".6" fill="#1d2332"/>${C.lite ? "" : `<path d="M-2 9.4V13" stroke="#fff" stroke-width=".9" opacity=".7" stroke-linecap="round"/>`}</g>`;
+  if (id === "shaker") return `<g transform="translate(0 6.4)"><rect x="-3.6" y="7.4" width="7.2" height="15.4" rx="2.4" fill="${C.lg("shk", [[0, "#f9c0b6", .95], [1, "#c32c11", .95]], 0, 0, 1, 0)}" ${C.sk(1.2)}/><rect x="-3.6" y="15" width="7.2" height="7.8" rx="2.4" fill="#e8d9c4" opacity=".75"/><rect x="-4.2" y="4.4" width="8.4" height="4" rx="1.4" fill="#1d2332" ${C.sk(1.1)}/><rect x="-1" y="2.6" width="2" height="2" rx=".6" fill="#1d2332"/>${C.lite ? "" : `<path d="M-2 9.4V13" stroke="#fff" stroke-width=".9" opacity=".7" stroke-linecap="round"/>`}</g>`;
   return "";
 }
 function hvAura(C, id, layer) {
@@ -786,7 +786,7 @@ const HC_CAT = { skin: "Hauts", legs: "Bas", feet: "Chaussures", hat: "Tête", n
 /* ensembles : des objets qui vont bien ensemble, « Tout porter » les enfile d'un coup ; complet = un pouvoir de jeu (GM_SET_PW dans app.js) */
 const HV_SETS = [
   { k: "recrue", n: "Recrue HMG", c: "#c3cddf", ids: ["blanc", "short_noir", "baskets", "haltere"] },
-  { k: "volt", n: "Full Volt", c: "#c8ff1e", ids: ["volt", "short_volt", "baskets_volt", "bonnet_volt", "eclairs"] },
+  { k: "volt", n: "Full Volt", c: "#ed4c30", ids: ["volt", "short_volt", "baskets_volt", "bonnet_volt", "eclairs"] },
   { k: "hiver", n: "Hiver HMG", c: "#3fd8ff", ids: ["bonnet_hmg", "echarpe_hmg", "jogging", "montantes"] },
   { k: "cyber", n: "Cyber Nuit", c: "#c08cff", ids: ["chrome", "cyber", "legging", "jetpack"] },
   { k: "ange", n: "Petit ange", c: "#ffb3e6", ids: ["ailes", "aureole", "coeur", "baskets_bl"] },

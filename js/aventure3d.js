@@ -450,10 +450,10 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.18, 0.25, 2.6, 8), mStd("#d4d8df", { r: 0.78 })), 0, 6.0, -0.3);
       placeMesh(g, new T.Mesh(new T.SphereGeometry(0.24, 10, 8), mStd("#c94c4c", { r: 0.8 })), 0, 7.35, -0.3);
     } else if (kind === "ariane") {
-      const body = mStd("#ebeef2", { r: 0.75 }), volt = mStd("#bfe629", { r: 0.8 });
+      const body = mStd("#f3efe7", { r: 0.78 }), band = mStd("#ed492c", { r: 0.82 });
       placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.56, 0.62, 5.9, 14), body), 0, 3.1, 0);
       placeMesh(g, new T.Mesh(new T.ConeGeometry(0.58, 1.45, 14), body), 0, 6.75, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.38, 14), volt), 0, 4.35, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.38, 14), band), 0, 4.35, 0);
       [-0.86, 0.86].forEach(bx => {
         placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.28, 0.32, 3.25, 10), body), bx, 1.75, 0);
         placeMesh(g, new T.Mesh(new T.ConeGeometry(0.28, 0.75, 10), body), bx, 3.75, 0);
@@ -494,14 +494,14 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 
   function buildGymHall3D() {
     const g = new T.Group();
-    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.6, 3.1, 3.6), mStd("#363d48", { r: 0.86 })), 0, 1.55, 0);
-    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.8, 0.34, 3.8), mStd("#242933", { r: 0.88 })), 0, 3.25, 0);
-    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.72, 0.24, 3.72), mStd("#bfe629", { r: 0.82 })), 0, 2.86, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.6, 3.1, 3.6), mStd("#36312d", { r: 0.86 })), 0, 1.55, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.8, 0.34, 3.8), mStd("#24201d", { r: 0.88 })), 0, 3.25, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.72, 0.24, 3.72), mStd("#ed492c", { r: 0.82 })), 0, 2.86, 0);
     // Grande baie vitrée bleu-gris mate
     placeMesh(g, new T.Mesh(new T.BoxGeometry(3.8, 1.85, 0.14), mStd("#7ba8bf", { r: 0.62 })), 0, 1.05, 1.8);
-    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2b313d", { r: 0.85 })), -0.65, 1.05, 1.82);
-    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2b313d", { r: 0.85 })), 0.65, 1.05, 1.82);
-    const signM = new T.MeshStandardMaterial({ map: makeSignTex(["LA SALLE HMG"], "#242933", "#c8ff1a", "#bfe629"), roughness: 0.84 });
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2a2521", { r: 0.85 })), -0.65, 1.05, 1.82);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2a2521", { r: 0.85 })), 0.65, 1.05, 1.82);
+    const signM = new T.MeshStandardMaterial({ map: makeSignTex(["LA SALLE HMG"], "#1c1916", "#f5efe6", "#ed492c"), roughness: 0.84 });
     placeMesh(g, new T.Mesh(new T.BoxGeometry(3.2, 0.72, 0.14), signM), 0, 3.68, 1.84);
     return makeShadow(g, true, true);
   }
@@ -513,7 +513,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     [-0.72, 0.72].forEach(px => placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.065, 0.08, 1.55, 8), postM), px, 0.77, 0));
     const lines = lock ? [`Monde ${wIdx + 1}`, name, `À ${wIdx * GM_PER} séances`] : [`Monde ${wIdx + 1}`, name];
     const faceM = new T.MeshStandardMaterial({
-      map: makeSignTex(lines, lock ? "#e3dfd6" : "#f5f2eb", "#1b212c", lock ? "#7b8494" : "#567d1b"),
+      map: makeSignTex(lines, lock ? "#e3dfd6" : "#f5f2eb", "#1b212c", lock ? "#7b8494" : "#b83820"),
       roughness: 0.86,
     });
     const backM = mStd("#d4cec2", { r: 0.88 });
@@ -604,7 +604,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       // La Salle du Futur : arche architecturale claire mate + haltère géant mat
       if (r() < 0.5) {
         placeMesh(g, new T.Mesh(new T.BoxGeometry(2.2, 2.8, 1.8), mStd("#e2e7ed", { r: 0.82 })), 0, 1.4, 0);
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 0.2, 1.9), mStd("#bfe629", { r: 0.82 })), 0, 2.65, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 0.2, 1.9), mStd("#ed492c", { r: 0.82 })), 0, 2.65, 0);
       } else {
         const bar = mStd("#95a0b0", { r: 0.65 }), disc = mStd("#39414f", { r: 0.84 });
         placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 2.2, 10), bar), 0, 1.0, 0, 0, 0, 0.22);
@@ -630,7 +630,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const b = new T.Group();
     const steel = mStd("#9aa4b2", { r: 0.48, m: 0.28 });
     const plate = mStd("#2d3440", { r: 0.82, m: 0.05 });
-    const rim = mStd("#bfe629", { r: 0.82, m: 0 });
+    const rim = mStd("#ed492c", { r: 0.82, m: 0 });
     placeMesh(b, new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 1.85, 8), steel), 0, 0, 0, 0, 0, Math.PI / 2);
     [-0.7, 0.7].forEach(px => {
       placeMesh(b, new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.11, 14), plate), px, 0, 0, 0, 0, Math.PI / 2);
@@ -713,7 +713,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       bagPivot.position.set(dir * 0.3, 2.62, 0);
       placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.58, 6), mStd("#8b94a3", { r: 0.65 })), 0, -0.28, 0);
       placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.29, 0.31, 1.32, 14), mStd("#bf3947", { r: 0.84 })), 0, -1.2, 0);
-      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.315, 0.315, 0.16, 14), mStd("#bfe629", { r: 0.82 })), 0, -1.26, 0);
+      placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.315, 0.315, 0.16, 14), mStd("#f2ece1", { r: 0.82 })), 0, -1.26, 0);
       g.add(bagPivot);
 
       S.animList.push(t => {
@@ -758,7 +758,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       quote = `${athlete.name} · Corde à sauter : « Rythme cardio à fond, zéro pause ! »`;
       const ropePivot = new T.Group();
       ropePivot.position.set(0, 0.96, 0.06);
-      const rope = new T.Mesh(new T.TorusGeometry(0.95, 0.032, 6, 26, Math.PI), mStd("#bfe629", { r: 0.82 }));
+      const rope = new T.Mesh(new T.TorusGeometry(0.95, 0.032, 6, 26, Math.PI), mStd("#ed492c", { r: 0.82 }));
       rope.scale.set(0.52, 1.08, 1);
       ropePivot.add(rope);
       g.add(ropePivot);
@@ -815,7 +815,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.96), bandMat), 0, 0.68, 0);
     placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.36, 0.09, 0.95), bandMat), 0, 0.06, 0);
     [-0.4, 0.4].forEach(sx => placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.11, 0.68, 0.98), bandMat), sx, 0.36, 0));
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.26, 0.26, 0.09), mStd(isParcel ? "#bfe629" : bandHex, { r: 0.78 })), 0, 0.56, 0.47);
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.26, 0.26, 0.09), mStd(isParcel ? "#ed492c" : bandHex, { r: 0.78 })), 0, 0.56, 0.47);
 
     const lidPivot = new T.Group();
     lidPivot.position.set(0, 0.72, -0.46);
@@ -1156,11 +1156,11 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     S.pulseRings = [];
     S.nodes.forEach((n, i) => {
       const done = i <= d, next = i === d + 1;
-      n.topMat.color.set(done ? "#7ea822" : next ? "#4b8cb5" : "#808996").convertSRGBToLinear();
+      n.topMat.color.set(done ? "#b53720" : next ? "#4b8cb5" : "#88837c").convertSRGBToLinear();
       if (n.inlayMat) {
-        n.inlayMat.color.set(done ? "#bfe629" : next ? "#7bbbe0" : "#cdd3dc").convertSRGBToLinear();
+        n.inlayMat.color.set(done ? "#ed492c" : next ? "#7bbbe0" : "#d4cfc6").convertSRGBToLinear();
       }
-      n.ringMat.color.set(done ? "#bfe629" : next ? "#5ea8d6" : "#67707d").convertSRGBToLinear();
+      n.ringMat.color.set(done ? "#ed492c" : next ? "#5ea8d6" : "#6e6963").convertSRGBToLinear();
       if (next) S.pulseRings.push(n.ring);
       if (n.sBadge) { n.sBadge.classList.toggle("done", done); n.sBadge.classList.toggle("next", next); }
     });
@@ -1182,7 +1182,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       if (frac > 0.01 && whole < S.range.i1) dPts.push(pathPoint(clamped).add(new T.Vector3(0, 0.11, 0)));
       if (dPts.length >= 2) {
         const dc = new T.CatmullRomCurve3(dPts);
-        S.doneMesh = new T.Mesh(new T.TubeGeometry(dc, Math.max(16, dPts.length * 6), 0.15, 6, false), mStd("#bfe629", { r: 0.82 }));
+        S.doneMesh = new T.Mesh(new T.TubeGeometry(dc, Math.max(16, dPts.length * 6), 0.15, 6, false), mStd("#ed492c", { r: 0.82 }));
         S.worldGroup.add(S.doneMesh);
       }
     }
@@ -1201,9 +1201,9 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
   function ensureHero() {
     if (S.heroGroup) return;
     const g = new T.Group();
-    const ped = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.76, 0.88, 0.16, 20), mStd("#353c47", { r: 0.86, m: 0 })), 0, 0.08, 0);
+    const ped = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.76, 0.88, 0.16, 20), mStd("#332d28", { r: 0.86, m: 0 })), 0, 0.08, 0);
     ped.receiveShadow = true; ped.castShadow = true;
-    S.heroRing = placeMesh(g, new T.Mesh(new T.TorusGeometry(0.8, 0.045, 8, 28), mStd("#c8ff1a", { r: 0.78, m: 0 })), 0, 0.165, 0, Math.PI / 2, 0, 0);
+    S.heroRing = placeMesh(g, new T.Mesh(new T.TorusGeometry(0.8, 0.045, 8, 28), mStd("#ed492c", { r: 0.78, m: 0 })), 0, 0.165, 0, Math.PI / 2, 0, 0);
     S.heroGroup = g;
     S.scene.add(g);
   }

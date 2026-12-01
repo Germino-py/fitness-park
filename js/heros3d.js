@@ -34,25 +34,25 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 
   // Couleurs mates des tenues (alignées sur GM_ITEMS)
   const TEE_COL = {
-    blanc: { c: "#f2efe9", acc: "#c8ff1a" },
-    volt: { c: "#bfe629", acc: "#1c240c" },
+    blanc: { c: "#f2efe9", acc: "#ed492c" },
+    volt: { c: "#ed492c", acc: "#1f1816" },
     braise: { c: "#de6d3f", acc: "#f5efe6" },
     ocean: { c: "#3f9ec2", acc: "#f2f6f8" },
-    chrome: { c: "#343b48", acc: "#c8ff1a", m: 0.18, r: 0.52 },
+    chrome: { c: "#343b48", acc: "#ed492c", m: 0.18, r: 0.52 },
     or: { c: "#dfb44e", acc: "#664810", m: 0.22, r: 0.48 },
     galaxie: { c: "#6c56b8", acc: "#e7e1f7" },
   };
   const BOT_COL = {
-    short_noir: { c: "#2b313d", s: "#c8ff1a", long: false },
+    short_noir: { c: "#2b313d", s: "#ed492c", long: false },
     jogging: { c: "#88919e", s: "#575f6e", long: true },
-    short_volt: { c: "#bfe629", s: "#1c240c", long: false },
+    short_volt: { c: "#ed492c", s: "#1f1816", long: false },
     legging: { c: "#9c52b8", s: "#e0b3f0", long: true },
     short_or: { c: "#dfb44e", s: "#755414", long: false },
   };
   const SHOE_COL = {
-    baskets: { u: "#313845", so: "#edeae4", a: "#c8ff1a", hi: false },
+    baskets: { u: "#313845", so: "#edeae4", a: "#ed492c", hi: false },
     baskets_bl: { u: "#f2efe9", so: "#c9c4ba", a: "#2b313d", hi: false },
-    baskets_volt: { u: "#bfe629", so: "#232a12", a: "#232a12", hi: false },
+    baskets_volt: { u: "#ed492c", so: "#1f1816", a: "#1f1816", hi: false },
     montantes: { u: "#c93b4b", so: "#f2efe9", a: "#f2efe9", hi: true },
     baskets_or: { u: "#dfb44e", so: "#8c6618", a: "#f5efe6", hi: false },
   };
@@ -194,7 +194,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     } else if (id === "shaker") {
       g.add(mesh(CYL12, M("#e6e9ef", 0.65), 0, 0.02, 0, 0.068, 0.22, 0.068));
       g.add(mesh(CYL12, M("#262d38", 0.75), 0, 0.14, 0, 0.072, 0.045, 0.072));
-      g.add(mesh(CYL12, M("#bfe629", 0.8), 0, 0.04, 0, 0.07, 0.04, 0.07));
+      g.add(mesh(CYL12, M("#ed492c", 0.8), 0, 0.04, 0, 0.07, 0.04, 0.07));
     }
     return g;
   }
@@ -221,15 +221,15 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const g = new T.Group();
     const yBase = robot ? 0.23 : 0.25;
     if (id === "bandeau") {
-      const b = mesh(TOR, M("#bfe629", 0.86), 0, robot ? 0.13 : 0.12, 0, robot ? 0.29 : 0.305, robot ? 0.27 : 0.305, 0.22);
+      const b = mesh(TOR, M("#ed492c", 0.86), 0, robot ? 0.13 : 0.12, 0, robot ? 0.29 : 0.305, robot ? 0.27 : 0.305, 0.22);
       b.rotation.x = Math.PI / 2; g.add(b);
     } else if (id === "casquette") {
       g.add(mesh(HAIR_CAP, M("#2c3442", 0.85), 0, yBase - 0.18, 0, 0.335, 0.29, 0.335));
       g.add(mesh(roundBox(0.32, 0.035, 0.22, 0.015), M("#232934", 0.85), 0, yBase - 0.12, 0.24));
-      g.add(mesh(SPH_LO, M("#bfe629", 0.82), 0, yBase + 0.07, 0, 0.04));
+      g.add(mesh(SPH_LO, M("#ed492c", 0.82), 0, yBase + 0.07, 0, 0.04));
     } else if (id === "bonnet" || id === "bonnet_hmg" || id === "bonnet_volt") {
-      const c = id === "bonnet_volt" ? "#bfe629" : id === "bonnet_hmg" ? "#2e3545" : "#c7534a";
-      const band = id === "bonnet_volt" ? "#1c240c" : id === "bonnet_hmg" ? "#bfe629" : "#9c3b34";
+      const c = id === "bonnet_volt" ? "#ed492c" : id === "bonnet_hmg" ? "#2e3545" : "#c7534a";
+      const band = id === "bonnet_volt" ? "#1f1816" : id === "bonnet_hmg" ? "#ed492c" : "#9c3b34";
       g.add(mesh(HAIR_CAP, M(c, 0.92), 0, yBase - 0.16, 0, 0.34, 0.34, 0.33));
       const rib = mesh(TOR, M(band, 0.9), 0, yBase - 0.14, 0, 0.31, 0.31, 0.24); rib.rotation.x = Math.PI / 2; g.add(rib);
       g.add(mesh(SPH_LO, M(band, 0.9), 0, yBase + 0.16, 0, 0.07));
@@ -238,7 +238,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       g.add(arc);
       [-1, 1].forEach(s => {
         const cup = mesh(CYL12, M("#2c3340", 0.75), s * 0.34, 0.02, 0, 0.09, 0.06, 0.09); cup.rotation.z = Math.PI / 2; g.add(cup);
-        const pad = mesh(CYL12, M("#bfe629", 0.84), s * 0.365, 0.02, 0, 0.055, 0.02, 0.055); pad.rotation.z = Math.PI / 2; g.add(pad);
+        const pad = mesh(CYL12, M("#ed492c", 0.84), s * 0.365, 0.02, 0, 0.055, 0.02, 0.055); pad.rotation.z = Math.PI / 2; g.add(pad);
       });
     } else if (id === "crete") {
       for (let i = 0; i < 4; i++) {
@@ -279,7 +279,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (id === "sac") {
       g.add(mesh(roundBox(0.38, 0.44, 0.2, 0.06), M("#3d4a5e", 0.88), 0, 0, -0.06));
       g.add(mesh(roundBox(0.28, 0.18, 0.08, 0.03), M("#2b3444", 0.88), 0, -0.08, -0.15));
-      g.add(mesh(BOX, M("#bfe629", 0.85), 0, 0.08, -0.165, 0.24, 0.035, 0.02));
+      g.add(mesh(BOX, M("#ed492c", 0.85), 0, 0.08, -0.165, 0.24, 0.035, 0.02));
     } else if (id === "cape") {
       const c = mesh(roundBox(0.54, 0.82, 0.06, 0.02), M("#b83939", 0.9), 0, -0.22, -0.08);
       c.rotation.x = 0.18; g.add(c);
@@ -305,7 +305,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
   function buildAuraDecor(id, M) {
     // Aucune lueur : des petites pièces mates (socle / particules géométriques) qui tournent doucement
     const g = new T.Group();
-    const col = id === "flammes" ? "#de6b3b" : id === "eclairs" ? "#bfe629" : "#e2ba52";
+    const col = id === "flammes" ? "#de6b3b" : id === "eclairs" ? "#ed492c" : "#e2ba52";
     const m = M(col, 0.82);
     const ring = mesh(TOR, m, 0, 0.03, 0, 0.56, 0.56, 0.08);
     ring.rotation.x = Math.PI / 2;
@@ -440,7 +440,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       neckGroup = new T.Group();
       neckGroup.position.set(0, 1.48, 0.02);
       const scCol = scarfId === "echarpe_or" ? "#dfb44e" : "#2e3a4e";
-      const scAcc = scarfId === "echarpe_or" ? "#f5efe6" : "#bfe629";
+      const scAcc = scarfId === "echarpe_or" ? "#f5efe6" : "#ed492c";
       const wrap = mesh(TOR, M(scCol, 0.92), 0, 0, 0, 0.22, 0.22, 0.24);
       wrap.rotation.x = Math.PI / 2;
       neckGroup.add(wrap);
@@ -518,14 +518,14 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (robot) {
       head.add(mesh(roundBox(0.56, 0.46, 0.48, 0.14), skin, 0, 0, 0));
       head.add(mesh(roundBox(0.44, 0.24, 0.05, 0.08), dark, 0, 0.01, 0.23));
-      const eyeM = M("#c8ff1a", 0.55);
+      const eyeM = M("#ed492c", 0.55);
       [-1, 1].forEach(s => {
         const ey = mesh(CAP(0.036, 0.065), eyeM, s * 0.095, 0.02, 0.265);
         ey.userData.baseSy = 1;
         head.add(ey); face.eyes.push(ey);
       });
       head.add(mesh(CAP(0.02, 0.14), joint, 0, 0.31, 0));
-      head.add(mesh(SPH_LO, M("#c8ff1a", 0.65), 0, 0.42, 0, 0.046));
+      head.add(mesh(SPH_LO, M("#ed492c", 0.65), 0, 0.42, 0, 0.046));
     } else {
       const skull = mesh(SPH, skin, 0, 0, 0);
       head.add(skull);
@@ -909,8 +909,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     PR.slot.add(hero);
 
     if (pad) {
-      const base = mesh(CYL, mat("#252d3c", 0.86), 0, -0.05, 0, 0.68, 0.1, 0.68);
-      const rim = mesh(TOR, mat("#bfe629", 0.8), 0, 0.01, 0, 0.66, 0.66, 0.07);
+      const base = mesh(CYL, mat("#292420", 0.86), 0, -0.05, 0, 0.68, 0.1, 0.68);
+      const rim = mesh(TOR, mat("#ed492c", 0.8), 0, 0.01, 0, 0.66, 0.66, 0.07);
       rim.rotation.x = Math.PI / 2;
       PR.slot.add(base, rim);
     }
