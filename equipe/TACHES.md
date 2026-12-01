@@ -42,7 +42,8 @@ Modèle conseillé : Gemini 4 Neon High.
    `athlete.eq.hero` : femme → `pnj-sportive`, sinon `pnj-debardeur` / `pnj-casual` / `pnj-ouvrier` en alternance).
    Mettre à l'échelle comme `poser()` dans `js/assets3d.js` (hauteur ~2 unités, utiliser la même fonction `boite`
    si besoin : l'exporter dans `HMGAssets`). Garder le tapis, la barre, le sac et la citation ; animations :
-   sac de frappe → alterner `Punch_Left` / `Punch_Right` (`HMGAssets.play`), les autres → `Interact` ou `Idle`.
+   animations de sport présentes dans chaque fichier : `Bench_Press` (dos prévu pour un banc à 0,46 m à l'échelle du
+   modèle, tête vers -Z), `Bag_Punch` (coups vers +Z), `Curl`, `Squat`, `Cheer` ; ajuster banc/barre/sac à l'échelle choisie.
    Pas de bras IK ni de pose manuelle sur le GLB. Ne pas toucher au code des autres mondes.
 2. `setGhosts` : même chose pour les fantômes de la Zone Industrielle (fichier selon le héros, `Idle`, matériau
    cloné semi-transparent gris-bleu mat, `opacity .45`, sans lueur ; les amis gardent leur anneau doré).
