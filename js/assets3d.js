@@ -17,6 +17,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 (function (W) {
   const T = W.THREE;
   const CLE = "hmg-decor";
+  // Version des modèles : à changer à chaque mise à jour de assets/ (le site garde les .glb en cache)
+  const V_MODELES = "3b";
   const VENDOR = ["js/vendor/GLTFLoader.js", "js/vendor/meshopt_decoder.js", "js/vendor/SkeletonUtils.js"];
 
   /* ---------- drapeau ---------- */
@@ -75,7 +77,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const p = ready().then(() => new Promise((ok, ko) => {
         const l = new T.GLTFLoader();
         l.setMeshoptDecoder(W.MeshoptDecoder);
-        l.load(url, g => { preparer(g.scene); ok(g); }, undefined, ko);
+        l.load(url + (url.indexOf("?") < 0 ? "?v=" + V_MODELES : ""), g => { preparer(g.scene); ok(g); }, undefined, ko);
       }));
       p.catch(e => { cache.delete(url); console.warn("HMG GLB :", url, e && e.message || e); });
       cache.set(url, p);
@@ -204,7 +206,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
      ===================================================================================== */
   const PALIERS = ["tacos", "gros", "petit", "sec", "massif", "colosse"];
   function heroUrl(hero, lv) {
-    if (hero === "femme" || hero === "elle") return C + "heros-femme.glb";
+    if (hero === "femme" || hero === "elle") return C + (lv >= 5 ? "heros-femme-brassiere.glb" : "heros-femme.glb");
     if (hero === "homme" || hero === "lui" || !hero) return C + (lv >= 5 ? "heros-homme-debardeur.glb" : "heros-homme.glb");
     return null;
   }
@@ -245,9 +247,10 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
   function heroWave(wrap) {
     const u = wrap && wrap.userData;
     if (!u || !u.glb) return;
-    const a = play(u.inner, "Wave", { once: true, fade: 0.2 });
-    u.anim = "Wave";
-    if (a) setTimeout(() => { if (u.anim === "Wave") { u.anim = ""; } }, 1800);
+    const clip = (u.inner.userData.clips || []).some(c => c.name === "Cheer") ? "Cheer" : "Wave";
+    const a = play(u.inner, clip, { once: true, fade: 0.2 });
+    u.anim = clip;
+    if (a) setTimeout(() => { if (u.anim === clip) { u.anim = ""; } }, 1800);
   }
   W.HMGHeroGLB = { on, url: heroUrl, load: heroLoad, update: heroUpdate, wave: heroWave };
 

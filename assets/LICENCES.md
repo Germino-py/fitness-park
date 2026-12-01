@@ -37,4 +37,4 @@ Enseignes : textes convertis en formes 3D à partir de Noto Sans Bold (fichier d
 
 ## Format
 GLB, compressé meshopt (`gltf-transform optimize in.glb out.glb --compress meshopt`), validé à 0 erreur
-(`gltf-validate`), textures 1024 px max. Quand un fichier change, changer son nom (ex. `-v2`) : le site le garde en cache.
+(`gltf-validate`), textures 1024 px max. Quand un fichier change, changer `V_MODELES` dans `js/assets3d.js` (ajouté à l'adresse des .glb) : le site les garde en cache.
