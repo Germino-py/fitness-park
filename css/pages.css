@@ -1,8 +1,8 @@
 /* Pages publiques de HMG Fitness (hors porte d'invitation) : confidentialité, aide, règles, liens universels.
-   Même univers que l'appli : fond #05070d, accent Volt #c8ff1e, verre, Space Grotesk (titres) et Inter (texte). */
+   Même univers que l'appli : fond #0a0d14, cartes unies, accent Volt #c8ff1a. */
 :root{
-  --fond:#05070d; --carte:rgba(255,255,255,.045); --bord:rgba(255,255,255,.09); --texte:#e8edf6; --doux:#a3aec2; --pale:#748099;
-  --volt:#c8ff1e; --volt-sombre:#9fe000; --rouge:#ff6b6b;
+  --fond:#0a0d14; --carte:#121722; --bord:#263044; --texte:#e8edf6; --doux:#a3aec2; --pale:#748099;
+  --volt:#c8ff1a; --volt-sombre:#a6d910; --rouge:#ff6b6b;
   --titres:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --corps:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -10,8 +10,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--fond);color:var(--texte);font:400 16px/1.6 var(--corps);
-  background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(200,255,30,.10),transparent 60%),radial-gradient(40rem 26rem at -10% 30%,rgba(127,227,255,.06),transparent 60%);
-  background-attachment:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 a{color:var(--volt);text-underline-offset:3px}
 a:hover{color:#e6ff8a}
 :focus-visible{outline:2px solid var(--volt);outline-offset:3px;border-radius:6px}
@@ -21,7 +20,7 @@ a:hover{color:#e6ff8a}
 .haut{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 22px;flex-wrap:wrap}
 .marque{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 18px/1 var(--titres);letter-spacing:.2px}
 .marque:hover{color:#fff}
-.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#e6ff8a,var(--volt) 55%,var(--volt-sombre));box-shadow:0 0 22px rgba(200,255,30,.35)}
+.logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--volt);border:1px solid #000}
 .logo svg{width:22px;height:22px;fill:none;stroke:#05070d;stroke-width:2.4;stroke-linecap:round}
 nav.liens{display:flex;gap:4px;flex-wrap:wrap}
 nav.liens a{color:var(--doux);text-decoration:none;font:500 14px/1 var(--corps);padding:9px 11px;border-radius:999px}
@@ -42,11 +41,10 @@ li::marker{color:var(--volt)}
 strong,b{color:#fff;font-weight:600}
 .petit{font-size:14px;color:var(--doux)}
 
-/* cartes en verre */
-.carte{background:var(--carte);border:1px solid var(--bord);border-radius:20px;padding:20px 18px;margin:0 0 14px;
-  -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.carte.volt{border-color:rgba(200,255,30,.35);background:linear-gradient(160deg,rgba(200,255,30,.10),rgba(255,255,255,.03))}
-.carte.alerte{border-color:rgba(255,107,107,.35);background:linear-gradient(160deg,rgba(255,107,107,.10),rgba(255,255,255,.03))}
+/* cartes */
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:20px 18px;margin:0 0 14px}
+.carte.volt{border-color:var(--volt);background:#172013}
+.carte.alerte{border-color:var(--rouge);background:#241317}
 .sommaire{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
 .sommaire li{margin:0}
 .sommaire a{display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid var(--bord);color:var(--texte);text-decoration:none;font-size:14px;background:rgba(255,255,255,.03)}
@@ -70,10 +68,10 @@ details > p:last-child,details > ul:last-child{padding-bottom:8px}
 @media (max-width:520px){ .donnees th,.donnees td{display:block;width:auto;padding:4px 0} .donnees th{padding-top:12px} .donnees tr:first-child th{border-top:0} .donnees td{border-top:0} }
 
 /* boutons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:14px;border:0;cursor:pointer;
-  font:600 16px/1 var(--titres);text-decoration:none;color:#05070d;background:linear-gradient(160deg,#e6ff8a,var(--volt) 55%,var(--volt-sombre));box-shadow:0 8px 26px rgba(200,255,30,.25)}
-.btn:hover{color:#05070d;filter:brightness(1.05)}
-.btn.verre{color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--bord);box-shadow:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:12px;border:1px solid #000;cursor:pointer;
+  font:700 16px/1 var(--titres);text-decoration:none;color:#05070d;background:var(--volt);box-shadow:0 3px 0 #000}
+.btn:hover{color:#05070d;background:#d6ff4d}
+.btn.verre{color:#fff;background:#181f2e;border:1px solid var(--bord);box-shadow:none}
 .boutons{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .boutons .btn{flex:1 1 220px}
 
