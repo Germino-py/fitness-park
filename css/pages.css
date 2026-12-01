@@ -1,8 +1,8 @@
 /* Pages publiques de HMG Fitness (hors porte d'invitation) : confidentialité, aide, règles, liens universels.
-   Même univers que l'appli : fond #0a0d14, cartes unies, accent Volt #c8ff1a. */
+   Même univers que l'appli : fond #110f0e, cartes unies, accent Volt #ed492c. */
 :root{
-  --fond:#0a0d14; --carte:#121722; --bord:#263044; --texte:#e8edf6; --doux:#a3aec2; --pale:#748099;
-  --volt:#c8ff1a; --volt-sombre:#a6d910; --rouge:#ff6b6b;
+  --fond:#110f0e; --carte:#1d1b18; --bord:#3a3632; --texte:#e8edf6; --doux:#b6b4af; --pale:#8b8882;
+  --volt:#ed492c; --volt-sombre:#d63013; --rouge:#ff6b6b;
   --titres:"Archivo Narrow","Avenir Next Condensed",system-ui,sans-serif;
   --corps:"Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;
   color-scheme:dark;
@@ -12,7 +12,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--fond);color:var(--texte);font:400 16px/1.6 var(--corps);
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 a{color:var(--volt);text-underline-offset:3px}
-a:hover{color:#e6ff8a}
+a:hover{color:#f6a293}
 :focus-visible{outline:2px solid var(--volt);outline-offset:3px;border-radius:6px}
 .page{max-width:760px;margin:0 auto;padding:18px 16px 56px}
 
@@ -21,11 +21,11 @@ a:hover{color:#e6ff8a}
 .marque{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 18px/1 var(--titres)}
 .marque:hover{color:#fff}
 .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--volt);border:1px solid #000}
-.logo svg{width:22px;height:22px;fill:none;stroke:#05070d;stroke-width:2.4;stroke-linecap:round}
+.logo svg{width:22px;height:22px;fill:none;stroke:#0a0908;stroke-width:2.4;stroke-linecap:round}
 nav.liens{display:flex;gap:4px;flex-wrap:wrap}
 nav.liens a{color:var(--doux);text-decoration:none;font:500 14px/1 var(--corps);padding:9px 11px;border-radius:999px}
 nav.liens a:hover{color:#fff;background:rgba(255,255,255,.06)}
-nav.liens a[aria-current="page"]{color:#05070d;background:var(--volt)}
+nav.liens a[aria-current="page"]{color:#0a0908;background:var(--volt)}
 
 /* titres et texte */
 .sur{color:var(--volt);font:700 13px/1.2 var(--titres);margin:6px 0 8px}
@@ -48,7 +48,7 @@ strong,b{color:#fff;font-weight:600}
 .sommaire{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
 .sommaire li{margin:0}
 .sommaire a{display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid var(--bord);color:var(--texte);text-decoration:none;font-size:14px;background:rgba(255,255,255,.03)}
-.sommaire a:hover{border-color:rgba(200,255,30,.5);color:#fff}
+.sommaire a:hover{border-color:rgba(238,75,43,.5);color:#fff}
 
 /* questions (aide) */
 details{border-top:1px solid var(--bord);padding:2px 0}
@@ -69,18 +69,18 @@ details > p:last-child,details > ul:last-child{padding-bottom:8px}
 
 /* boutons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:12px;border:1px solid #000;cursor:pointer;
-  font:700 16px/1 var(--titres);text-decoration:none;color:#05070d;background:var(--volt);box-shadow:0 3px 0 #000}
-.btn:hover{color:#05070d;background:#d6ff4d}
-.btn.verre{color:#fff;background:#181f2e;border:1px solid var(--bord);box-shadow:none}
+  font:700 16px/1 var(--titres);text-decoration:none;color:#0a0908;background:var(--volt);box-shadow:0 3px 0 #000}
+.btn:hover{color:#0a0908;background:#f1725b}
+.btn.verre{color:#fff;background:#272421;border:1px solid var(--bord);box-shadow:none}
 .boutons{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .boutons .btn{flex:1 1 220px}
 
 /* code d'invitation */
 .code{font:700 clamp(24px,8vw,34px)/1.1 var(--titres);letter-spacing:3px;color:var(--volt);text-align:center;padding:18px 10px;border-radius:16px;
-  border:1px dashed rgba(200,255,30,.5);background:rgba(200,255,30,.06);word-break:break-all;margin:10px 0 4px;user-select:all;-webkit-user-select:all}
+  border:1px dashed rgba(238,75,43,.5);background:rgba(238,75,43,.06);word-break:break-all;margin:10px 0 4px;user-select:all;-webkit-user-select:all}
 .centre{text-align:center}
 .attente{display:flex;align-items:center;justify-content:center;min-height:60vh;flex-direction:column;gap:16px;text-align:center}
-.rond{width:42px;height:42px;border-radius:50%;border:3px solid rgba(200,255,30,.2);border-top-color:var(--volt);animation:tourne .9s linear infinite}
+.rond{width:42px;height:42px;border-radius:50%;border:3px solid rgba(238,75,43,.2);border-top-color:var(--volt);animation:tourne .9s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){ .rond{animation:none} summary::after{transition:none} }
 

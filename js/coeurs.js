@@ -9,7 +9,7 @@ const HMGC = { etat:null, vu:{}, file:[], occupe:false }; window.HMGC = HMGC;
 
 /* ---------- le dessin du cœur : plein, en danger (fissure), vide, gelé (pause) */
 (function cvDefs(){ const s=document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("width","0"); s.setAttribute("height","0"); s.setAttribute("aria-hidden","true"); s.style.position="absolute";
-  s.innerHTML=`<defs><linearGradient id="cvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ff8a"/><stop offset=".55" stop-color="#c8ff1e"/><stop offset="1" stop-color="#9fe000"/></linearGradient>
+  s.innerHTML=`<defs><linearGradient id="cvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6a293"/><stop offset=".55" stop-color="#ed4c30"/><stop offset="1" stop-color="#ce2e12"/></linearGradient>
     <linearGradient id="cvI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9fbff"/><stop offset="1" stop-color="#7fe3ff"/></linearGradient>
     <clipPath id="cvClip"><path d="M16 28.6C9.6 24.4 2.4 19 2.4 11.2 2.4 6.6 5.8 3 10.2 3c2.6 0 4.6 1.3 5.8 3.2C17.2 4.3 19.2 3 21.8 3c4.4 0 7.8 3.6 7.8 8.2 0 7.8-7.2 13.2-13.6 17.4z"/></clipPath></defs>`;
   (document.body||document.documentElement).appendChild(s); })();
@@ -17,9 +17,9 @@ const CV_P="M16 28.6C9.6 24.4 2.4 19 2.4 11.2 2.4 6.6 5.8 3 10.2 3c2.6 0 4.6 1.3
 function cvCoeur(et,px,cls=""){
   const lbl={plein:"cœur plein",danger:"cœur en danger",vide:"cœur vide",gele:"cœur gelé"}[et]||"";
   const reflet=`<ellipse cx="10" cy="9" rx="4.2" ry="2.6" transform="rotate(-28 10 9)" fill="#fff" opacity=".5"/>`;
-  const corps=et==="vide"?`<path d="${CV_P}" fill="rgba(147,160,184,.08)" stroke="#93a0b8" stroke-width="2"/>`
-    :et==="gele"?`<path d="${CV_P}" fill="url(#cvI)" stroke="#0d1322" stroke-width="1.8"/>${reflet}<path d="M22.5 6.5v6M19.9 8l5.2 3M19.9 11l5.2-3" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`
-    :`<path d="${CV_P}" fill="url(#cvG)" stroke="#0d1322" stroke-width="1.8"/>${reflet}${et==="danger"?`<path class="fis" d="M16.2 6.6 14 12l3.2 2.6-2.6 5 1.4 3.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}`;
+  const corps=et==="vide"?`<path d="${CV_P}" fill="rgba(147,160,184,.08)" stroke="#aaa7a1" stroke-width="2"/>`
+    :et==="gele"?`<path d="${CV_P}" fill="url(#cvI)" stroke="#1b1815" stroke-width="1.8"/>${reflet}<path d="M22.5 6.5v6M19.9 8l5.2 3M19.9 11l5.2-3" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`
+    :`<path d="${CV_P}" fill="url(#cvG)" stroke="#1b1815" stroke-width="1.8"/>${reflet}${et==="danger"?`<path class="fis" d="M16.2 6.6 14 12l3.2 2.6-2.6 5 1.4 3.2" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`:""}`;
   return `<svg class="cv-c ${et} ${cls}" viewBox="0 0 32 30" width="${px}" height="${Math.round(px*30/32)}" role="img" aria-label="${lbl}">${corps}</svg>`;
 }
 /* ---------- la semaine en cours */
@@ -135,7 +135,7 @@ async function cvZero(){
     <div class="z-hero">${(()=>{ try{ return gmBot(gmS.eq,{cls:"sleep"}); }catch(e){ return ""; } })()}</div>
     <h2 class="bl-t">${cv?"Ça va déjà mieux !":"Ton héros a un coup de mou"}</h2>
     <p class="bl-p">${cv?"Une séance de plus, et il se relève avec un cœur.":"Zéro cœur, ça arrive aux meilleurs. Deux séances en 7 jours, et il se relève avec un cœur."}</p>
-    <p class="bl-x" style="color:#9aa6bf">Ses objets et ses mondes, eux, restent à lui.</p>
+    <p class="bl-x" style="color:#b1aea8">Ses objets et ses mondes, eux, restent à lui.</p>
     <button class="cq-btn" data-z="salle">${cqI("bolt")} Je vais à la salle</button>
     <button class="cq-link" data-z="obj">Ajuster mon objectif</button><button class="cq-link" data-z="pause" style="margin-top:0">Mettre en pause (vacances, blessure)</button>`,"zero");
   await new Promise(res=>p.el.addEventListener("click",e=>{ const b=e.target.closest("[data-z]"); if(!b) return; const k=b.dataset.z; p.fermer(); res();
@@ -145,7 +145,7 @@ function cvAllerSalle(){ const id=store.get("hmg-ma-salle",null); cqTab("salles"
 
 /* ---------- « Le retour ! » : la guérison est fêtée plus fort que la chute */
 async function cvRetour(){
-  const p=cvPlein(`<div class="confetti">${Array.from({length:34},(_,i)=>{ const a=Math.PI*2*i/34, d=120+Math.random()*120; return `<i style="background:${["#c8ff1e","#fff","#e6ff8a"][i%3]};--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d+60)}px;--r:${Math.round(Math.random()*720-360)}deg"></i>`; }).join("")}</div>
+  const p=cvPlein(`<div class="confetti">${Array.from({length:34},(_,i)=>{ const a=Math.PI*2*i/34, d=120+Math.random()*120; return `<i style="background:${["#ed4c30","#fff","#f6a293"][i%3]};--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d+60)}px;--r:${Math.round(Math.random()*720-360)}deg"></i>`; }).join("")}</div>
     <div class="bl-hearts">${cvCoeur("plein",72,"gagne")}</div><h2 class="bl-t big">Le retour !</h2>
     <p class="bl-p">Ton héros se relève avec un cœur. Les légendes tombent parfois. Elles se relèvent toujours.</p><button class="cq-btn bl-go">Et c'est reparti</button>`,"retour txt");
   cvSnd("fanfare"); cqVib("succes");

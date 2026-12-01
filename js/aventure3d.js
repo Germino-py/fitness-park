@@ -566,7 +566,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       addGlowSprite(g, "#ff5a36", 0, 5.2, 0, 4.8, 0.65);
       S.animList.push(t => { beacon.material.emissiveIntensity = 0.8 + Math.sin(t * 4) * 0.7; });
     } else if (kind === "ariane") {
-      const body = mStd("#eef3ff", { r: 0.32, m: 0.35 }), volt = mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 });
+      const body = mStd("#f3efe7", { r: 0.32, m: 0.35 }), volt = mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 });
       const rocket = new T.Group();
       placeMesh(rocket, new T.Mesh(new T.CylinderGeometry(0.56, 0.62, 5.9, 12), body), 0, 3.45, 0);
       placeMesh(rocket, new T.Mesh(new T.ConeGeometry(0.58, 1.45, 12), body), 0, 7.1, 0);

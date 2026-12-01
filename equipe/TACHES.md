@@ -14,4 +14,5 @@ Brief : `equipe/brief-antigravity-etape-2-3d.md` — prototype de départ : `out
 Qui : Antigravity, en 4 commits (A héros, B sportifs, C monde, D même héros sur tous les écrans).
 Si les crédits manquent : faire A et C d'abord, Claude se charge de D.
 Modèle conseillé : Gemini 4 Neon High (pas Orchestrator).
+**Couleur (choix de Mino, 01/12)** : la marque passe du Volt au **rouge disque `#ed492c`** sur **fond charbon chaud `#14110f`** (Claude l'a déjà fait pour tout l'habillage, le logo et les icônes). Dans `js/aventure3d.js`, remplace les ~28 Volt restants (`#c8ff1a`, `#c8ff1e`, `200,255,30`…) par ce rouge ou par des couleurs naturelles du décor.
 **À ajouter dans C (vu par Claude au test)** : maintenant que le bandeau est plus petit, on voit au loin un tas de pastilles de numéros qui se chevauchent (1, 8, 10, 11, 15, 19, 20…) et le panneau « Monde 2 » posé dessus. N'afficher que les numéros des ~5 prochains pas (estomper/masquer au-delà selon la distance caméra), et rendre le panneau du monde suivant plus petit, posé au sol dans le décor plutôt que flottant.

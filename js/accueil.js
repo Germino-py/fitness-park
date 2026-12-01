@@ -54,7 +54,7 @@ const TUTO_STEPS = [
     d:"Voyage à travers <b>7 mondes 3D</b>, ouvre des coffres pour personnaliser ton héros au <b>Vestiaire</b>, et crée ton <b>Groupe d'amis</b> dans Classement pour vous motiver chaque semaine.",
     chip:"Seul on avance, ensemble on ne lâche rien",
     sel:'#game [data-gm="coll"]', top:false },
-  { k:"salle", col:"#c8ff1a", kick:"Étape 4 · Passage à l'action", t:"Ta prochaine victoire commence ici",
+  { k:"salle", col:"#ed492c", kick:"Étape 4 · Passage à l'action", t:"Ta prochaine victoire commence ici",
     d:"Dès que tu arrives devant l'une des <b>4 700+ salles</b> en France, touche <b>Je suis à la salle</b>. Une présence validée sur place par jour suffit pour écrire ta propre réussite.",
     chip:"Le plus dur, c'est juste de franchir la porte",
     sel:"#game .gm-go", top:true }

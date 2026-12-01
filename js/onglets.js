@@ -251,7 +251,7 @@ async function cqRang(load=true){
             <em>${mainVal}<small>${mainLbl}</small></em>
             ${m.me?"":`<button class="grp-pk-btn" data-cq="grpPoke" data-gid="${g.id}" data-no="${m.no}" data-nom="${esc(cqNom(m))}" aria-label="Piquer ${esc(cqNom(m))}">${cqI("bolt","gp-ic")} Piquer</button>`}
           </div>`; }).join("")}</div>
-        <div style="text-align:center;margin-top:16px"><button class="cq-link" data-cq="grpQuitter" data-id="${g.id}" data-nom="${esc(g.name)}" style="color:#8b97b0;font-size:13px">Quitter ce groupe</button></div>`;
+        <div style="text-align:center;margin-top:16px"><button class="cq-link" data-cq="grpQuitter" data-id="${g.id}" data-nom="${esc(g.name)}" style="color:#a29f99;font-size:13px">Quitter ce groupe</button></div>`;
     }
     if(load){ await cqChargerGroupes(true); if(CQ.tab==="classement"&&CQ.rgMode==="groupes") cqRang(false); }
     return;
@@ -259,7 +259,7 @@ async function cqRang(load=true){
 
   const mo=CQ.rgP==="month", rows=rankRows[CQ.rgP];
   const sean=r=>Math.round((r.points||0)/10), mine=rows&&rows.findIndex(r=>r.me);
-  const pod=rows&&rows.length?[1,0,2].map(i=>rows[i]?`<div class="pl p${i+1}"><div class="av" style="--c:${["#ffd166","#cfd8ea","#f0a067"][i]}">${esc((cqNom(rows[i])||"?").slice(0,1).toUpperCase())}<i>${i+1}</i></div><b>${esc(cqNom(rows[i]))}${rows[i].me?" (toi)":""}</b><small>${sean(rows[i])} séance${sean(rows[i])>1?"s":""}</small><div class="step" style="--h:${[64,44,30][i]}px"></div></div>`:`<div class="pl"></div>`).join(""):"";
+  const pod=rows&&rows.length?[1,0,2].map(i=>rows[i]?`<div class="pl p${i+1}"><div class="av" style="--c:${["#ffd166","#e0ddd9","#f0a067"][i]}">${esc((cqNom(rows[i])||"?").slice(0,1).toUpperCase())}<i>${i+1}</i></div><b>${esc(cqNom(rows[i]))}${rows[i].me?" (toi)":""}</b><small>${sean(rows[i])} séance${sean(rows[i])>1?"s":""}</small><div class="step" style="--h:${[64,44,30][i]}px"></div></div>`:`<div class="pl"></div>`).join(""):"";
   const lundi=[1,2].includes(new Date().getDay());
   body.innerHTML=topSwitch+`<div class="rg-seg" role="tablist"><button role="tab" data-cq="rgP" data-p="month" aria-selected="${mo}">Ce mois-ci</button><button role="tab" data-cq="rgP" data-p="all" aria-selected="${!mo}">Depuis le début</button></div>
     ${!nbGrp?`<button class="grp-promo" data-cq="rgMode" data-m="groupes"><span>${cqI("users")}</span><div><b>Nouveau : Défis entre potes !</b><small>Crée un groupe privé pour chambrer tes amis sur leurs séances.</small></div><em>Créer</em></button>`:""}
@@ -301,7 +301,7 @@ function cqMoi(){
     <button class="plus-card${plus?" on":""}" data-cq="plus"><span class="plus-ic">${cqI("crown")}</span><span class="plus-tx"><b>${plus?"Pass HMG+ actif":"Pass HMG+ · 7 j offerts"}</b><small>${plus?(plus.plan==="essai"?"Essai Pionnier en cours · Bouclier & avantages actifs":"Membre HMG+ · Bouclier de cœurs & tenues débloqués"):"Bouclier de cœurs, tenues dorées & suivi morpho 30 séances"}</small></span><em class="plus-cta">${plus?"Gérer":"Découvrir"}</em></button>
     <div class="cq-sec">Mon héros</div>
     <div class="moi-acts"><button data-cq="vestiaire">${cqI("sac")}Vestiaire${(()=>{ try{ const n=heroNouveaux().length; return n?`<span class="moi-new" aria-label="${n} nouveau${n>1?"x":""}">${n}</span>`:""; }catch(e){ return ""; } })()}</button><button data-cq="heros">${cqI("swap")}Changer de héros</button><button data-cq="partager">${cqI("share")}Partager</button></div>
-    <div class="cq-list" style="margin-top:10px"><button class="cq-row" data-cq="groupes"><span class="ri" style="background:rgba(200,255,30,.15);color:var(--volt)">${cqI("users")}</span><span class="rt"><b>Mes groupes &amp; défis d'amis</b><small>Crée un clan, invite tes potes et chambre les retardataires</small></span>${cqI("chev","chev")}</button></div>
+    <div class="cq-list" style="margin-top:10px"><button class="cq-row" data-cq="groupes"><span class="ri" style="background:rgba(238,75,43,.15);color:var(--volt)">${cqI("users")}</span><span class="rt"><b>Mes groupes &amp; défis d'amis</b><small>Crée un clan, invite tes potes et chambre les retardataires</small></span>${cqI("chev","chev")}</button></div>
     <div class="cq-sec">Ma semaine</div>
     <div class="cq-card"><button class="cq-row" data-cq="objectif" style="padding:0;min-height:44px"><span class="rt"><b>${cqObj()} séances par semaine</b><small>${esc(CQ_OBJ[cqObj()]||"")} · Modifier</small></span>${cqI("chev","chev")}</button>
       <div class="cal">${["L","M","M","J","V","S","D"].map(x=>`<span class="h">${x}</span>`).join("")}${sem.map(x=>`<span class="${jours.has(x)?"on":""}${x===auj?" today":""}">${+x.slice(8)}</span>`).join("")}</div></div>
@@ -409,7 +409,7 @@ function cqCommentCoeurs(){
     <div class="cq-list" style="margin-bottom:14px">
       <div class="cq-row"><span class="ri">${cqI("heart")}</span><span class="rt">Objectif atteint<small>Un cœur revient (jusqu'à 3)</small></span></div>
       <div class="cq-row"><span class="ri">${cqI("shield")}</span><span class="rt">Au moins la moitié<small>Tes cœurs sont gardés</small></span></div>
-      <div class="cq-row"><span class="ri" style="background:rgba(147,160,184,.15);color:#93a0b8">${cqI("heart")}</span><span class="rt">Moins de la moitié<small>Un cœur s'envole</small></span></div>
+      <div class="cq-row"><span class="ri" style="background:rgba(147,160,184,.15);color:#aaa7a1">${cqI("heart")}</span><span class="rt">Moins de la moitié<small>Un cœur s'envole</small></span></div>
       <div class="cq-row"><span class="ri">${cqI("bolt")}</span><span class="rt">À 0 cœur<small>Ton héros a un coup de mou. 2 séances en 7 jours et il se relève. Il ne perd jamais ses objets ni ses mondes.</small></span></div>
       <div class="cq-row"><span class="ri" style="background:rgba(127,227,255,.14);color:#7fe3ff">${cqI("pause")}</span><span class="rt">Vacances, blessure ?<small>Mets ton héros en pause : tes cœurs sont gelés.</small></span></div></div>
     <p>Le bilan tombe chaque lundi matin. Le repos fait partie de l'entraînement : pas besoin d'y aller tous les jours.</p>
@@ -440,8 +440,8 @@ function cqPlus(){
       <button class="cq-btn" data-sh-x>Continuer l'aventure</button>
       ${cur.plan==="essai"?`<div class="plus-links"><button type="button" data-plus-stop>Désactiver l'essai d'aperçu</button></div>`:""}`
     :`<div class="plus-plans" role="radiogroup" aria-label="Formule Pass HMG+">
-        <button type="button" role="radio" data-plan="annuel" aria-checked="true"><span class="p-bdg">-44 % · 7 j offerts</span><strong>Annuel</strong><b>29,99 €<span style="font-size:12px;font-weight:500;color:#9aa6bf"> /an</span></b><small>Soit 2,49 €/mois · le favori</small></button>
-        <button type="button" role="radio" data-plan="mensuel" aria-checked="false"><strong>Mensuel</strong><b>4,49 €<span style="font-size:12px;font-weight:500;color:#9aa6bf"> /mois</span></b><small>Sans engagement · annulable en 1 clic</small></button>
+        <button type="button" role="radio" data-plan="annuel" aria-checked="true"><span class="p-bdg">-44 % · 7 j offerts</span><strong>Annuel</strong><b>29,99 €<span style="font-size:12px;font-weight:500;color:#b1aea8"> /an</span></b><small>Soit 2,49 €/mois · le favori</small></button>
+        <button type="button" role="radio" data-plan="mensuel" aria-checked="false"><strong>Mensuel</strong><b>4,49 €<span style="font-size:12px;font-weight:500;color:#b1aea8"> /mois</span></b><small>Sans engagement · annulable en 1 clic</small></button>
       </div>
       <button class="cq-btn plus-go" data-plus-go>Démarrer mes 7 jours gratuits</button>
       <div class="plus-links"><button type="button" data-plus-restore>Restaurer mes achats</button><button type="button" data-plus-cond>Conditions</button></div>
@@ -491,7 +491,7 @@ function cqGrpCreer(){
     <div class="cq-choice" role="radiogroup">
       ${Object.entries(GRP_DEFIS).map(([k,v])=>`<button type="button" role="radio" data-defi="${k}" aria-checked="${k===defi}"><div><b>${esc(v.t)}</b><small style="display:block">${esc(v.d)}</small></div></button>`).join("")}
     </div>
-    <div id="grpCibleBox" style="display:none;margin:10px 0"><label style="display:block;font:600 13px var(--f-b);color:#cfd8ea;margin-bottom:6px">Objectif collectif de la semaine : <b id="grpCibleVal" style="color:var(--volt)">10 séances</b></label><input type="range" id="grpCibleRng" min="4" max="30" value="10" style="width:100%;accent-color:#c8ff1e"></div>
+    <div id="grpCibleBox" style="display:none;margin:10px 0"><label style="display:block;font:600 13px var(--f-b);color:#e0ddd9;margin-bottom:6px">Objectif collectif de la semaine : <b id="grpCibleVal" style="color:var(--volt)">10 séances</b></label><input type="range" id="grpCibleRng" min="4" max="30" value="10" style="width:100%;accent-color:#ed4c30"></div>
     <button class="cq-btn" id="grpGo" style="margin-top:10px">Créer le groupe</button>
   </div>`);
   const inp=f.el.querySelector("#grpNom"), go=f.el.querySelector("#grpGo"), cbBox=f.el.querySelector("#grpCibleBox"), cbRng=f.el.querySelector("#grpCibleRng"), cbVal=f.el.querySelector("#grpCibleVal");
