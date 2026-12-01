@@ -10,6 +10,7 @@ Les fichiers sources (packs complets, .blend) restent sur le PC de Mino, dans `~
 | characters/heros-homme.glb | Ultimate Modular Men (Casual_Hoodie), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage, 6 paliers | 01/12/2026 |
 | characters/heros-homme-debardeur.glb | Ultimate Modular Men (Casual_Hoodie + haut de Beach), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : pièces combinées, palette, lissage, 6 paliers | 01/12/2026 |
 | characters/heros-femme.glb | Ultimate Modular Women (Casual), Quaternius, https://quaternius.com/packs/ultimatemodularwomen.html | CC0 1.0 (*) | Oui : fusion, palette, lissage, 6 paliers | 01/12/2026 |
+| characters/heros-femme-brassiere.glb | Ultimate Modular Women (Casual + haut de Formal), Quaternius, https://quaternius.com/packs/ultimatemodularwomen.html | CC0 1.0 (*) | Oui : pièces combinées, haut transformé en brassière, palette, lissage, 6 paliers | 01/12/2026 |
 | characters/pnj-ouvrier.glb | Ultimate Modular Men (Worker), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
 | characters/pnj-casual.glb | Ultimate Modular Men (Casual_2), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
 | characters/pnj-debardeur.glb | Ultimate Modular Men (Beach), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
@@ -19,6 +20,9 @@ Les fichiers sources (packs complets, .blend) restent sur le PC de Mino, dans `~
 | buildings/snack-tacos-2000.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
 | buildings/salle-hmg.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
 | props/parking-4-places.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+
+Animations Squat, Curl, Bench_Press, Bag_Punch et Cheer : créations originales du projet HMG (script Blender), ajoutées aux 8 personnages.
+La position des doigts (poings fermés) vient des animations Punch de Quaternius.
 
 (*) CC0 indiquée sur la page officielle du pack femmes (consultée le 01/12/2026). Les deux License.txt reçus sont identiques et titrés
 « Ultimate Modular Males » : **à revérifier pour le pack femmes avant la sortie**.
