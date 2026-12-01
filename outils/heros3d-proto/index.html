@@ -11,7 +11,7 @@ canvas{display:block;width:100%;height:100%}
 <canvas id="c"></canvas>
 <div class="ui" id="ui"></div>
 <script src="../../js/vendor/three.min.js"></script>
-<script src="heros3d.js"></script>
+<script src="../../js/heros3d.js"></script>
 <script>
 const T=THREE, cv=document.getElementById("c");
 const r=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
@@ -34,8 +34,8 @@ function galerie(){
     const s=new T.Mesh(new T.CylinderGeometry(.55,.6,.08,40),new T.MeshStandardMaterial({color:new T.Color("#e7dcc4").convertSRGBToLinear(),roughness:.9})); s.position.set(h.position.x,-.0,0); s.receiveShadow=true; sc.add(s); });
   cam.position.set(0,2.2,9.6); cam.lookAt(0,1.05,0);
 }
-let cur={hero:"lui",tone:"clair",stage:0};
-function seul(){ clear(); const h=HMGHero3D.buildHero(cur); sc.add(h); heroes.push(h); cam.position.set(0,1.6,5.2); cam.lookAt(0,1.05,0); }
+let cur={hero:P.get("hero")||"lui",tone:P.get("tone")||"clair",stage:Math.max(0,Math.min(5,+(P.get("palier")||0)|0)),eq:P.get("kit")?{skin:"blanc",legs:"short_noir",feet:"baskets",hand:"haltere"}:{}};
+function seul(){ clear(); const h=HMGHero3D.buildHero(cur); h.rotation.y=0.22; sc.add(h); heroes.push(h); const z=innerWidth<innerHeight?7.2:5.1; cam.position.set(0,1.55,z); cam.lookAt(0,0.98,0); }
 function resize(){ const w=innerWidth,h=innerHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
 addEventListener("resize",resize); resize();
 if(mode==="galerie") galerie(); else seul();
@@ -44,8 +44,9 @@ if(mode!=="galerie"){
   const noms=["Tacos XL","Gros bidou","Petit bidou","Sec","Massif","Colosse"];
   const mk=(lab,f,on)=>{const b=document.createElement("button");b.textContent=lab;b.className=on?"on":"";b.onclick=()=>{f();seul();[...ui.children].forEach(x=>x.classList.remove("on"));b.classList.add("on")};ui.appendChild(b)};
   ["lui","elle","robot"].forEach(k=>mk(k,()=>cur.hero=k));
-  noms.forEach((n,i)=>mk(n,()=>cur.stage=i,i===0));
+  noms.forEach((n,i)=>mk(n,()=>cur.stage=i,i===cur.stage));
 }
 let t0=performance.now();
-(function loop(){ const t=(performance.now()-t0)/1000; heroes.forEach((h,i)=>{ HMGHero3D.animateHero(h,t+i); if(mode!=="galerie") h.rotation.y=Math.sin(t*.5)*.5; }); r.render(sc,cam); requestAnimationFrame(loop); })();
+const spin=P.get("fixe")!=="1";
+(function loop(){ const t=(performance.now()-t0)/1000; heroes.forEach((h,i)=>{ HMGHero3D.animateHero(h,t+i,0.016); if(mode!=="galerie"&&spin) h.rotation.y=Math.sin(t*.5)*.45; }); r.render(sc,cam); requestAnimationFrame(loop); })();
 </script></body></html>
