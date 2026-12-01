@@ -145,7 +145,7 @@ function cvAllerSalle(){ const id=store.get("hmg-ma-salle",null); cqTab("salles"
 /* ---------- « Le retour ! » : la guérison est fêtée plus fort que la chute */
 async function cvRetour(){
   const p=cvPlein(`<div class="confetti">${Array.from({length:34},(_,i)=>{ const a=Math.PI*2*i/34, d=120+Math.random()*120; return `<i style="background:${["#c8ff1e","#fff","#e6ff8a"][i%3]};--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d+60)}px;--r:${Math.round(Math.random()*720-360)}deg"></i>`; }).join("")}</div>
-    <div class="bl-hearts">${cvCoeur("plein",72,"gagne")}</div><h2 class="bl-t big">LE RETOUR !</h2>
+    <div class="bl-hearts">${cvCoeur("plein",72,"gagne")}</div><h2 class="bl-t big">Le retour !</h2>
     <p class="bl-p">Ton héros se relève avec un cœur. Les légendes tombent parfois. Elles se relèvent toujours.</p><button class="cq-btn bl-go">Et c'est reparti</button>`,"retour txt");
   cvSnd("fanfare"); cqVib("succes");
   await new Promise(res=>p.el.querySelector(".bl-go").addEventListener("click",()=>{ p.fermer(); res(); },{once:true}));

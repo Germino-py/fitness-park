@@ -412,7 +412,7 @@ function cqPlus(){
   let plan="annuel"; const cur=hmgPlusInfo();
   const fmtFin=ts=>{ try{ return new Date(ts).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}); }catch(e){ return "7 jours"; } };
   const f=cqFeuille(`<div class="plus-sh">
-    <span class="plus-kicker">👑 PASS HMG+</span>
+    <span class="plus-kicker">👑 Pass HMG+</span>
     <h2 style="margin-top:8px">${cur?"Ton Pass HMG+ est actif":"Passe à la vitesse supérieure"}</h2>
     <p>100 % fair-play : tes séances se gagnent toujours à la sueur à la salle, jamais avec la carte bleue.</p>
     <div class="plus-perks">

@@ -308,15 +308,15 @@ html.is-app body :not(input):not(textarea):not([contenteditable]){-webkit-user-s
 .toggle input:checked{background:var(--a2)}
 .toggle input:checked::after{transform:translateX(18px)}
 #adminBar{position:absolute;z-index:1001;left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));top:calc(86px + var(--sa-top,env(safe-area-inset-top,0px)));display:flex;flex-wrap:wrap;gap:6px;padding:6px;align-items:center;max-width:min(620px,calc(100% - 32px))}
-#adminBar .who{font:600 11px var(--f-d);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding:0 8px}
+#adminBar .who{font:700 11.5px var(--f-d);color:var(--gold);padding:0 8px}
 .badge{min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font:700 10.5px/18px var(--f-b);text-align:center;padding:0 5px}
 #toast{position:fixed;z-index:3000;left:50%;bottom:calc(80px + var(--sa-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);padding:11px 16px;font-size:13px;animation:fade .2s;width:max-content;max-width:calc(100% - 32px);text-align:center}
 #intro{position:fixed;inset:0;z-index:4000;background:var(--bg);display:grid;place-items:center;transition:opacity .45s,visibility .45s}
 #intro.out{opacity:0;visibility:hidden}
 #intro .in{text-align:center}
 #intro .logo{width:72px;height:72px;border-radius:22px;margin:0 auto 18px;animation:spin 1.6s cubic-bezier(.6,0,.2,1)}
-#intro h1{margin:0;font:700 28px var(--f-d);letter-spacing:.2em}
-#intro p{margin:8px 0 0;color:var(--muted);letter-spacing:.08em;font-size:13px}
+#intro h1{margin:0;font:700 30px var(--f-d)}
+#intro p{margin:8px 0 0;color:var(--muted);font-size:13.5px}
 @keyframes spin{from{transform:rotate(-180deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
 
 @media (max-width:760px){
@@ -442,8 +442,8 @@ html.t-glace .logo{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* logo plus discret */
 .brand{padding:7px 13px 7px 8px;gap:9px}
 .brand .logo{width:30px;height:30px;border-radius:9px}
-.brand h1{font:700 14px/1.05 var(--f-d);letter-spacing:.03em}
-.brand h1 b{font-weight:500;letter-spacing:.02em}
+.brand h1{font:700 14px/1.05 var(--f-d)}
+.brand h1 b{font-weight:500}
 .brand small{font-size:10.5px;margin-top:1px}
 @media (max-width:760px){ .brand{padding:6px 10px 6px 6px;gap:7px} .brand .logo{width:24px;height:24px;border-radius:8px} .brand h1{font-size:12px} }
 @media (max-width:400px){ #top:has(#meChip:not([hidden])) .brand h1 b{display:none} #top:has(#meChip:not([hidden])) .brand .logo{width:22px;height:22px} #top:has(#meChip:not([hidden])) .brand h1{font-size:12px} }
@@ -719,7 +719,7 @@ body.gm-on #game{opacity:1;visibility:visible}
 #game[data-ssn=automne] .gm-tint{background:linear-gradient(rgba(255,150,60,.08),rgba(255,120,40,.04))}
 #game[data-ssn=printemps] .gm-tint{background:linear-gradient(rgba(255,160,215,.06),transparent)}
 #game[data-ssn=ete] .gm-tint{background:linear-gradient(rgba(255,215,120,.10),transparent 70%)}
-.gm-hud .w .ssn{color:#fff;opacity:.85;letter-spacing:.14em}
+.gm-hud .w .ssn{color:#fff;opacity:.85}
 .gm-hero.cold>svg{animation:gmShiver 3.4s infinite}
 @keyframes gmShiver{0%,76%,100%{transform:none}78%,82%,86%{transform:translateX(-1.3px)}80%,84%,88%{transform:translateX(1.3px)}}
 @media (prefers-reduced-motion:reduce){ .gm-sky i{display:none} .gm-hero.cold>svg{animation:none} }

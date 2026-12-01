@@ -42,19 +42,19 @@ const TUTO_SVGS = {
   salle:'<path d="M12 21.8s-7.2-6-7.2-11.8a7.2 7.2 0 0 1 14.4 0c0 5.8-7.2 11.8-7.2 11.8z"/><circle cx="12" cy="10" r="2.6"/>'
 };
 const TUTO_STEPS = [
-  { k:"morpho", col:"#ff9f43", kick:"ÉTAPE 1 · TRANSFORMATION", t:"Chaque séance compte pour de vrai",
+  { k:"morpho", col:"#ff9f43", kick:"Étape 1 · Transformation", t:"Chaque séance compte pour de vrai",
     d:"Ton héros démarre en plein <b>craquage fast-food</b>, comme dans la vraie vie. Séance après séance, sa silhouette s'affine et ton énergie prend le dessus — mais si tu décroches plusieurs semaines, les vieilles habitudes reviennent !",
     chip:"🔥 La régularité bat toujours la perfection",
     sel:"#game .gm-hud .sub, #game .gm-hud", top:false },
-  { k:"coeurs", col:"#5eff9e", kick:"ÉTAPE 2 · CONSTANCE", t:"Protège tes 3 cœurs, à ton rythme",
+  { k:"coeurs", col:"#5eff9e", kick:"Étape 2 · Constance", t:"Protège tes 3 cœurs, à ton rythme",
     d:"Tiens au moins la moitié de ton objectif hebdo pour garder tes <b>3 cœurs</b> allumés. Vacances, imprévu ou fatigue ? Active le <b>Mode pause</b> dans tes réglages pour préserver ta série sans pression.",
     chip:"💚 Le repos fait partie de la progression",
     sel:"#game .cv-hearts, #game .cv-sem, #game .gm-hud", top:false },
-  { k:"monde", col:"#ffd166", kick:"ÉTAPE 3 · AVENTURE & CLANS", t:"Explore, équipe-toi et défie tes amis",
+  { k:"monde", col:"#ffd166", kick:"Étape 3 · Aventure et groupes", t:"Explore, équipe-toi et défie tes amis",
     d:"Voyage à travers <b>7 mondes 3D</b>, ouvre des coffres pour personnaliser ton héros au <b>Vestiaire</b>, et crée ton <b>Groupe d'amis</b> dans Classement pour vous motiver chaque semaine.",
     chip:"⚔️ Seul on avance, ensemble on ne lâche rien",
     sel:'#game [data-gm="coll"]', top:false },
-  { k:"salle", col:"#c8ff1e", kick:"ÉTAPE 4 · PASSAGE À L'ACTION", t:"Ta prochaine victoire commence ici",
+  { k:"salle", col:"#c8ff1a", kick:"Étape 4 · Passage à l'action", t:"Ta prochaine victoire commence ici",
     d:"Dès que tu arrives devant l'une des <b>4 700+ salles</b> en France, touche <b>Je suis à la salle</b>. Une présence validée sur place par jour suffit pour écrire ta propre réussite.",
     chip:"⚡ Le plus dur, c'est juste de franchir la porte",
     sel:"#game .gm-go", top:true }
@@ -129,7 +129,7 @@ const ONB_CHOIX = { hero:null, tone:null, obj:null, gym:null, pos:null, ps:"" };
 
 const ONB = {
   1:()=>`<div class="onb-scene">${onbHeros({...GM_EQ0,hero:gmS.eq.hero||"homme",tone:gmS.eq.tone||"clair",hand:null},"happy idle",3)}<div class="onb-chemin"></div></div>
-    <small class="onb-kick">HMG FITNESS</small><h1>Il a abusé sur les tacos…</h1>
+    <small class="onb-kick">HMG Fitness</small><h1>Il a abusé sur les tacos…</h1>
     <p>Chaque séance à la salle le fait fondre, prendre du muscle et ouvrir des coffres. Tu lâches la salle des semaines ? Il regrossit !</p>
     <div class="onb-bas"><button class="cq-btn" data-o="go">Je vais le sauver</button>${HMGA.revoir?"":`<button class="cq-link" data-o="compte">J'ai déjà un compte</button>`}</div>`,
   2:()=>{ const h=ONB_CHOIX.hero||gmS.eq.hero||"homme", tons=onbTons(h), t=tons.some(x=>x.k===ONB_CHOIX.tone)?ONB_CHOIX.tone:(tons.some(x=>x.k===gmS.eq.tone)?gmS.eq.tone:tons[0].k);
@@ -161,7 +161,7 @@ const ONB = {
       <div id="onbPsMsg" class="ps-msg" aria-live="polite"></div><div id="onbPsIdeas" class="ps-ideas"></div>
       <div class="onb-bas"><button class="cq-btn" id="onbPsGo" type="submit">C'est mon pseudo</button>
       <p class="onb-mini">En continuant, tu acceptes les <a href="#" data-o="regles">Règles de la communauté</a> et la <a href="#" data-o="politique">Politique de confidentialité</a>.</p></div></form>`; },
-  8:()=>`<div class="onb-coffre"><div class="glow"></div>${(()=>{ try{ return gmChestSvg(gmChestCol("g"),false,true); }catch(e){ return cqI("sac"); } })()}</div><small class="onb-kick">RÉCOMPENSE</small><h1>Ton coffre de bienvenue</h1>
+  8:()=>`<div class="onb-coffre"><div class="glow"></div>${(()=>{ try{ return gmChestSvg(gmChestCol("g"),false,true); }catch(e){ return cqI("sac"); } })()}</div><small class="onb-kick">Récompense</small><h1>Ton coffre de bienvenue</h1>
     <p>Il t'attend au début du chemin. Ouvre-le, et ton aventure commence.</p><div class="onb-bas"><button class="cq-btn" data-o="fin">J'y vais</button></div>`
 };
 const ONB_APRES = {
