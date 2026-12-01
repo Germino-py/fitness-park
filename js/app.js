@@ -1773,19 +1773,19 @@ document.addEventListener("click",async e=>{ const t=e.target;
    La collection (coffres ouverts, objets, tenue portée) reste sur l'appareil, comme les points. */
 const GM_PER=10, GM_STEP=118, GM_PADT=330, GM_PADB=250;
 const GM_W=[
-  {k:"plaine", n:"Plaine Néon",          d:"Là où tout commence",            c:["#0b2b2a","#04120e"], wc:"#2bffa0", mon:[["msm",.42,-100]]},
-  {k:"cite",   n:"Paris Néon",           d:"La ville lumière, version muscle", c:["#2a0a2c","#0b0414"], wc:"#ff4fd8", mon:[["sacre",.1,110],["eiffel",.36,-95],["louvre",.62,95],["arc",.88,-100]]},
-  {k:"desert", n:"Désert des Haltères",  d:"Le sable ne fait pas peur aux machines", c:["#3a1a0c","#1a0b06"], wc:"#ffb547", mon:[["gard",.55,110]]},
-  {k:"glacier",n:"Glacier du Mont-Blanc", d:"La récup' à -30 °C",             c:["#0a2238","#050e1c"], wc:"#7fe3ff", mon:[["blanc",.32,-60]]},
-  {k:"jungle", n:"Jungle Protéine",      d:"Ça pousse, comme tes muscles",    c:["#1d0f33","#0a0718"], wc:"#c77dff"},
-  {k:"volcan", n:"Volcans d'Auvergne",   d:"Là où l'on forge les légendes",   c:["#3a0c06","#140303"], wc:"#ff5a36", mon:[["puy",.55,100]]},
-  {k:"cosmos", n:"Station Orbitale",     d:"Au-delà de tes limites",          c:["#0b0a2a","#020208"], wc:"#c8ff1e", mon:[["ariane",.45,-110]]}];
+  {k:"plaine", n:"La Zone Industrielle",       d:"Là où tout commence, entre le Lidl et la salle", c:["#0b2b2a","#04120e"], wc:"#2bffa0", mon:[["msm",.42,-100]]},
+  {k:"cite",   n:"Paris, Pigalle → Montmartre",d:"La ville lumière, version fonte",                c:["#2a0a2c","#0b0414"], wc:"#ff4fd8", mon:[["sacre",.1,110],["eiffel",.36,-95],["louvre",.62,95],["arc",.88,-100]]},
+  {k:"desert", n:"Les Calanques en plein août",d:"40 °C à l'ombre, zéro excuse",                   c:["#3a1a0c","#1a0b06"], wc:"#ffb547", mon:[["gard",.55,110]]},
+  {k:"glacier",n:"Glacier du Mont-Blanc",      d:"La récup' à -30 °C",                             c:["#0a2238","#050e1c"], wc:"#7fe3ff", mon:[["blanc",.32,-60]]},
+  {k:"jungle", n:"Forêt de Fontainebleau",     d:"Blocs de grès et avant-bras en béton",           c:["#1d0f33","#0a0718"], wc:"#c77dff"},
+  {k:"volcan", n:"Volcans d'Auvergne",         d:"Là où l'on forge les légendes",                  c:["#3a0c06","#140303"], wc:"#ff5a36", mon:[["puy",.55,100]]},
+  {k:"cosmos", n:"La Salle du Futur",          d:"Au-delà de tes limites",                         c:["#0b0a2a","#020208"], wc:"#c8ff1a", mon:[["ariane",.45,-110]]}];
 const GM_RAR={C:{t:"Commun",c:"#c3cddf"},R:{t:"Rare",c:"#3fd8ff"},E:{t:"Épique",c:"#c08cff"},L:{t:"Légendaire",c:"#ffc93d"}}; /* [heros] couleurs de rareté revues (5-avatars-inventaire.md) */
 const GM_CATS=[["skin","Hauts"],["legs","Bas"],["feet","Chaussures"],["hat","Sur la tête"],["neck","Au cou"],["face","Lunettes"],["back","Dans le dos"],["hand","En main"],["aura","Auras"]];
 const GM_ITEMS=[
   {id:"blanc",cat:"skin",n:"T-shirt blanc",r:"C",say:"Enfin un t-shirt ! Ton héros a déjà moins froid."},{id:"volt",cat:"skin",n:"T-shirt Volt",r:"R"},{id:"braise",cat:"skin",n:"T-shirt Braise",r:"R"},{id:"ocean",cat:"skin",n:"T-shirt Océan",r:"R"},
   {id:"chrome",cat:"skin",n:"T-shirt Chrome noir",r:"E"},{id:"or",cat:"skin",n:"T-shirt Or massif",r:"L"},{id:"galaxie",cat:"skin",n:"T-shirt Galaxie",r:"L"},
-  {id:"short_noir",cat:"legs",n:"Short noir",r:"C",say:"Adieu le caleçon, bonjour le short !"},{id:"jogging",cat:"legs",n:"Jogging gris",r:"C"},{id:"short_volt",cat:"legs",n:"Short Volt",r:"R"},{id:"legging",cat:"legs",n:"Legging néon",r:"E"},{id:"short_or",cat:"legs",n:"Short doré",r:"L"},
+  {id:"short_noir",cat:"legs",n:"Short noir",r:"C",say:"Adieu le caleçon, bonjour le short !"},{id:"jogging",cat:"legs",n:"Jogging gris",r:"C"},{id:"short_volt",cat:"legs",n:"Short Volt",r:"R"},{id:"legging",cat:"legs",n:"Legging sport",r:"E"},{id:"short_or",cat:"legs",n:"Short doré",r:"L"},
   {id:"baskets",cat:"feet",n:"Baskets HMG",r:"C",hmg:1,say:"Des baskets ! Fini de marcher pieds nus."},{id:"baskets_bl",cat:"feet",n:"Baskets blanches",r:"C"},{id:"baskets_volt",cat:"feet",n:"Baskets Volt",r:"R"},{id:"montantes",cat:"feet",n:"Baskets montantes",r:"E"},{id:"baskets_or",cat:"feet",n:"Baskets dorées",r:"L"},
   {id:"bandeau",cat:"hat",n:"Bandeau",r:"C"},{id:"casquette",cat:"hat",n:"Casquette",r:"C"},{id:"bonnet",cat:"hat",n:"Bonnet",r:"C"},{id:"casque",cat:"hat",n:"Casque audio",r:"R"},
   {id:"bonnet_hmg",cat:"hat",n:"Bonnet HMG",r:"R",hmg:1},{id:"bonnet_volt",cat:"hat",n:"Bonnet HMG Volt",r:"E",hmg:1},
