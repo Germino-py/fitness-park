@@ -979,8 +979,11 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         S.waterMats.push(wMat);
       }
 
+      // Modèles GLB actifs (?decor=glb) : ils remplacent snack, supermarché et salle de la Zone Industrielle
+      const glbIci = !!(W.HMGDecor && W.HMGDecor.on() && W.HMGDecor.PLACEMENTS[Wd.k] && W.HMGDecor.PLACEMENTS[Wd.k].length);
+
       // Départ Zone Industrielle : Snack Tacos + Supermarché pour raconter l'histoire dès le premier écran
-      if (w === 0) {
+      if (w === 0 && !glbIci) {
         const sx = pathX(0.35) - 5.4, sz = -0.35 * STEP_Z;
         const snack = buildSnackTacos3D();
         snack.position.set(sx, terrainHeight(sx, sz) - 0.05, sz);
@@ -997,10 +1000,12 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       // La Salle HMG au bout de chaque monde !
       const gymStep = w * GM_PER + 9.1;
       const gx = pathX(gymStep) + (w % 2 === 0 ? 5.8 : -5.8), gz = -gymStep * STEP_Z;
-      const gym = buildGymHall3D();
-      gym.position.set(gx, terrainHeight(gx, gz) - 0.05, gz);
-      gym.rotation.y = w % 2 === 0 ? -0.45 : 0.45;
-      wg.add(gym);
+      if (!glbIci) {
+        const gym = buildGymHall3D();
+        gym.position.set(gx, terrainHeight(gx, gz) - 0.05, gz);
+        gym.rotation.y = w % 2 === 0 ? -0.45 : 0.45;
+        wg.add(gym);
+      }
 
       // Panneau du monde suivant : petit, posé au sol dans le décor (ne flotte plus devant le chemin)
       if (w > w0) {
@@ -1035,6 +1040,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         const px = pathX(st) + side * distOut;
         const pz = -st * STEP_Z;
         if (w === 0 && st < 3.6 && Math.abs(px) < 9.5) continue; // laisse respirer le Snack Tacos et le Supermarché
+        if (glbIci && W.HMGDecor.occupe(Wd.k, st - w * GM_PER, side, distOut, STEP_Z)) continue; // place aux bâtiments GLB
         const py = terrainHeight(px, pz);
         if (py < -1.35) continue;
         const prop = buildProp3D(Wd.k, rng);
@@ -1222,6 +1228,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const hasSnack = mp.fat >= 0.65 ? (mp.fat < 0.85 ? "b" : "t") : "";
     const structKey = JSON.stringify(gmS.eq) + "|" + etat + "|" + hasSnack;
     S.heroMood = mood;
+    if (paintHeroGLB(mp)) return;
 
     if (S.heroModel && S.heroStructKey === structKey) {
       W.HMGHero3D.setTargetMorph(S.heroModel, mp.fat, mp.mus);
@@ -1254,9 +1261,37 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     S.heroModel = m;
     S.heroGroup.add(m);
   }
+  /* héros en modèle GLB (js/assets3d.js, drapeau ?decor=glb) : l'ancien héros reste affiché
+     pendant le chargement et revient si le fichier échoue ; robot = ancien modèle */
+  function paintHeroGLB(mp) {
+    const H = W.HMGHeroGLB;
+    if (!H || !H.on() || S.heroGlbEchec) return false;
+    const url = H.url(gmS.eq.hero, mp.lv);
+    if (!url) return false;
+    S.heroGlbLv = mp.lv;
+    const cur = S.heroModel && S.heroModel.userData && S.heroModel.userData.glb;
+    if (cur === url) return true;
+    if (S.heroGlbAttente === url) return !!cur;
+    S.heroGlbAttente = url;
+    H.load(url, mp.lv).then(m => {
+      if (S.heroGlbAttente !== url || !S.heroGroup) return;
+      S.heroGlbAttente = null;
+      if (S.heroModel) {
+        S.heroGroup.remove(S.heroModel);
+        if (!(S.heroModel.userData && S.heroModel.userData.glb) && W.HMGHero3D) W.HMGHero3D.disposeHero(S.heroModel);
+      }
+      m.position.set(0, 0.16, 0);
+      m.rotation.y = S.heroModel ? S.heroModel.rotation.y : 0.14;
+      S.heroModel = m;
+      S.heroStructKey = null;
+      S.heroGroup.add(m);
+    }).catch(() => { S.heroGlbAttente = null; S.heroGlbEchec = true; S.heroStructKey = null; paintHero(); });
+    return !!cur;
+  }
   function setHeroMood(cls) {
     if (!S.heroModel) { paintHero(cls); return; }
     S.heroMood = cls || (typeof gmMood === "function" ? gmMood() : "idle");
+    if (S.heroModel.userData && S.heroModel.userData.glb) { if (/happy|win|joie|open/.test(S.heroMood) && W.HMGHeroGLB) W.HMGHeroGLB.wave(S.heroModel); return; }
     if (W.HMGHero3D) W.HMGHero3D.setMood(S.heroModel, S.heroMood, W.HMG_HEROS_ETAT || "");
   }
   function jumpHero() { S.heroJumpT = performance.now(); }
@@ -1427,7 +1462,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         const targetRotY = walking ? Math.PI : 0.14;
         S.heroModel.rotation.y += (targetRotY - S.heroModel.rotation.y) * Math.min(1, dt * 8);
         const isCold = typeof gmSeason === "function" && gmSeason() === "hiver" && !gmS.eq.skin && !(typeof GM_LG !== "undefined" && GM_LG[gmS.eq.hero]);
-        W.HMGHero3D.animateHero(S.heroModel, t, dt, { cold: isCold });
+        if (S.heroModel.userData && S.heroModel.userData.glb) { if (W.HMGHeroGLB) W.HMGHeroGLB.update(S.heroModel, S.heroGlbLv, walking, dt); }
+        else W.HMGHero3D.animateHero(S.heroModel, t, dt, { cold: isCold });
       }
     }
     for (let i = 0; i < S.pulseRings.length; i++) {
