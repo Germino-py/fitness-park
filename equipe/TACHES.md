@@ -20,7 +20,34 @@ Modèle conseillé : Gemini 4 Neon High (pas Orchestrator).
 - **Reste à faire** : relecture et test simulateur iPhone par Claude.
 - **Fichiers touchés** : `js/heros3d.js`, `js/aventure3d.js`, `js/heros.js`, `js/app.js`, `index.html`, `css/{heros,accueil,coque,app,coeurs}.css`, `sw.js`, `outils/heros3d-proto/{index.html,captures/*.png}`.
 
-## [-] 3. EN ATTENTE — refonte « stylized low-poly premium » avec modèles GLB
-Mino a vu le résultat de la tâche 2 et veut une autre direction (vrais modèles 3D GLB, pas de formes simples).
-Claude a fait l'audit et le plan : https://claude.ai/artifact/XvdskXkrKyPA3epKsCWEez
-**Antigravity : ne commence rien.** Les lots arriveront ici un par un quand Mino aura validé le plan.
+## [x] 3. Refonte GLB : chargeur, modèles et Zone Industrielle (fait par Claude)
+Plan validé par Mino le 01/12 : https://claude.ai/artifact/XvdskXkrKyPA3epKsCWEez
+Tout est sur la **branche `claude/project-thread-vehqji`** (pas sur main), derrière l'interrupteur `?decor=glb`
+(sans lui, l'Aventure ne change pas et aucun fichier 3D n'est chargé ; `?decor=off` pour couper).
+- `js/assets3d.js` : `HMGAssets` (load, instance, play, tick), `HMGDecor.PLACEMENTS` par monde, `HMGHeroGLB`.
+- `js/vendor/` : GLTFLoader, meshopt_decoder, SkeletonUtils de three r147 (chargés seulement avec l'interrupteur).
+- `assets/` : 3 héros (6 paliers en shape keys `tacos gros petit sec massif colosse`), 4 PNJ
+  (`pnj-casual`, `pnj-debardeur`, `pnj-ouvrier`, `pnj-sportive`), 4 bâtiments, parking. Licences : `assets/LICENCES.md`.
+  Animations de chaque personnage : `Idle Walk Run Wave Interact Punch_Left Punch_Right`.
+- Zone Industrielle : bâtiments + 4 PNJ posés ; héros GLB avec transition de palier. Captures :
+  `/mnt/project-files/fitness-park/appli/moins-ia/zone-industrielle-glb-1.png` (côté Claude).
+
+## [ ] 4. Sportifs des étapes et fantômes en modèles GLB (Zone Industrielle)
+**Travaille sur la branche** : `git fetch origin && git checkout claude/project-thread-vehqji && git pull`.
+Pousse sur cette branche (`git push origin claude/project-thread-vehqji`), **pas sur main**.
+Modèle conseillé : Gemini 4 Neon High.
+1. Dans `js/aventure3d.js`, `buildWorkoutNpc3D(stepIdx, side)` : quand `W.HMGDecor && W.HMGDecor.on()` et que le monde
+   est la Zone Industrielle (`gmWorld(worldAt(stepIdx)).k === "plaine"`), remplacer le personnage `HMGHero3D.buildHero`
+   par un PNJ GLB : `W.HMGAssets.instance("assets/characters/pnj-....glb").then(o => …)` (choisir le fichier selon
+   `athlete.eq.hero` : femme → `pnj-sportive`, sinon `pnj-debardeur` / `pnj-casual` / `pnj-ouvrier` en alternance).
+   Mettre à l'échelle comme `poser()` dans `js/assets3d.js` (hauteur ~2 unités, utiliser la même fonction `boite`
+   si besoin : l'exporter dans `HMGAssets`). Garder le tapis, la barre, le sac et la citation ; animations :
+   sac de frappe → alterner `Punch_Left` / `Punch_Right` (`HMGAssets.play`), les autres → `Interact` ou `Idle`.
+   Pas de bras IK ni de pose manuelle sur le GLB. Ne pas toucher au code des autres mondes.
+2. `setGhosts` : même chose pour les fantômes de la Zone Industrielle (fichier selon le héros, `Idle`, matériau
+   cloné semi-transparent gris-bleu mat, `opacity .45`, sans lueur ; les amis gardent leur anneau doré).
+   Attention : les géométries et matériaux GLB sont partagés (`userData.shared`) : cloner le matériau avant de le
+   rendre transparent, et ne jamais `dispose()` une géométrie partagée.
+3. Pendant le chargement, garder l'ancien personnage ; s'il échoue, garder l'ancien (aucune erreur visible).
+4. Tester à 390 × 844 avec `?hmgs=demo&decor=glb` puis **sans** `decor=glb` (rien ne doit changer).
+   `python3 outils/versions.py`, un commit en français, push sur la branche. Cocher ici + 2-3 lignes.
