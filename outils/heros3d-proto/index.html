@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Héros 3D HMG</title>
+<style>
+html,body{margin:0;height:100%;background:#cfe3ea;font-family:system-ui,sans-serif;color:#1b1a18}
+canvas{display:block;width:100%;height:100%}
+.ui{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ui button{border:2px solid #1b1a18;background:#f4f1ea;border-radius:6px;padding:8px 12px;font-weight:700;font-size:14px}
+.ui button.on{background:#c8ff1a}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="ui" id="ui"></div>
+<script src="../../js/vendor/three.min.js"></script>
+<script src="heros3d.js"></script>
+<script>
+const T=THREE, cv=document.getElementById("c");
+const r=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2)); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=1.25; 
+const sc=new T.Scene(); sc.background=new T.Color("#c9dde3").convertSRGBToLinear(); sc.fog=new T.Fog(new T.Color("#c9dde3").convertSRGBToLinear(),25,45);
+const cam=new T.PerspectiveCamera(30,1,.1,100);
+sc.add(new T.HemisphereLight("#fff6e8","#6d7f5a",.9));
+const sun=new T.DirectionalLight("#fff1d6",1.25); sun.position.set(4,8,6); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-8,right:8,top:6,bottom:-3}); sun.shadow.radius=4; sc.add(sun);
+const ground=new T.Mesh(new T.CircleGeometry(30,64),new T.MeshStandardMaterial({color:new T.Color("#b9c79a").convertSRGBToLinear(),roughness:1}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; sc.add(ground);
+// petits socles façon jouet
+const P=new URLSearchParams(location.search), mode=P.get("vue")||"galerie";
+let heroes=[];
+function clear(){ heroes.forEach(h=>sc.remove(h)); heroes=[]; }
+function galerie(){
+  clear(); const L=[{hero:"lui",stage:0},{hero:"lui",stage:2},{hero:"lui",stage:3},{hero:"lui",stage:5},{hero:"elle",tone:"brun",stage:1},{hero:"elle",tone:"hale",stage:4},{hero:"robot",stage:3}];
+  L.forEach((o,i)=>{ const h=HMGHero3D.buildHero(o); h.position.set((i-(L.length-1)/2)*1.45,0,0); h.rotation.y=-.12; sc.add(h); heroes.push(h);
+    const s=new T.Mesh(new T.CylinderGeometry(.55,.6,.08,40),new T.MeshStandardMaterial({color:new T.Color("#e7dcc4").convertSRGBToLinear(),roughness:.9})); s.position.set(h.position.x,-.0,0); s.receiveShadow=true; sc.add(s); });
+  cam.position.set(0,2.2,9.6); cam.lookAt(0,1.05,0);
+}
+let cur={hero:"lui",tone:"clair",stage:0};
+function seul(){ clear(); const h=HMGHero3D.buildHero(cur); sc.add(h); heroes.push(h); cam.position.set(0,1.6,5.2); cam.lookAt(0,1.05,0); }
+function resize(){ const w=innerWidth,h=innerHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+addEventListener("resize",resize); resize();
+if(mode==="galerie") galerie(); else seul();
+const ui=document.getElementById("ui");
+if(mode!=="galerie"){
+  const noms=["Tacos XL","Gros bidou","Petit bidou","Sec","Massif","Colosse"];
+  const mk=(lab,f,on)=>{const b=document.createElement("button");b.textContent=lab;b.className=on?"on":"";b.onclick=()=>{f();seul();[...ui.children].forEach(x=>x.classList.remove("on"));b.classList.add("on")};ui.appendChild(b)};
+  ["lui","elle","robot"].forEach(k=>mk(k,()=>cur.hero=k));
+  noms.forEach((n,i)=>mk(n,()=>cur.stage=i,i===0));
+}
+let t0=performance.now();
+(function loop(){ const t=(performance.now()-t0)/1000; heroes.forEach((h,i)=>{ HMGHero3D.animateHero(h,t+i); if(mode!=="galerie") h.rotation.y=Math.sin(t*.5)*.5; }); r.render(sc,cam); requestAnimationFrame(loop); })();
+</script></body></html>
