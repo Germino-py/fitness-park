@@ -7,6 +7,23 @@ Les fichiers sources (packs complets, .blend) restent sur le PC de Mino, dans `~
 | Fichier | Source (pack, auteur, lien) | Licence | Modifié ? | Ajouté le |
 |---|---|---|---|---|
 | test/caisse-test.glb | Fait par Claude (3 boîtes), fichier de test du chargeur, pas un asset du jeu | CC0 | – | 01/12/2026 |
+| characters/heros-homme.glb | Ultimate Modular Men (Casual_Hoodie), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage, 6 paliers | 01/12/2026 |
+| characters/heros-homme-debardeur.glb | Ultimate Modular Men (Casual_Hoodie + haut de Beach), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : pièces combinées, palette, lissage, 6 paliers | 01/12/2026 |
+| characters/heros-femme.glb | Ultimate Modular Women (Casual), Quaternius, https://quaternius.com/packs/ultimatemodularwomen.html | CC0 1.0 (*) | Oui : fusion, palette, lissage, 6 paliers | 01/12/2026 |
+| characters/pnj-ouvrier.glb | Ultimate Modular Men (Worker), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
+| characters/pnj-casual.glb | Ultimate Modular Men (Casual_2), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
+| characters/pnj-debardeur.glb | Ultimate Modular Men (Beach), Quaternius, https://quaternius.com/packs/ultimatemodularcharacters.html | CC0 1.0 | Oui : fusion, palette, lissage | 01/12/2026 |
+| characters/pnj-sportive.glb | Ultimate Modular Women (Casual + Punk + Soldier), Quaternius, https://quaternius.com/packs/ultimatemodularwomen.html | CC0 1.0 (*) | Oui : pièces combinées, palette, lissage | 01/12/2026 |
+| buildings/entrepot.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| buildings/supermarche-prix-malin.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| buildings/snack-tacos-2000.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| buildings/salle-hmg.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/parking-4-places.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+
+(*) CC0 indiquée sur la page officielle du pack femmes (consultée le 01/12/2026). Les deux License.txt reçus sont identiques et titrés
+« Ultimate Modular Males » : **à revérifier pour le pack femmes avant la sortie**.
+Enseignes : textes convertis en formes 3D à partir de Noto Sans Bold (fichier de police non inclus).
+« Prix Malin » et « Tacos 2000 » : noms inventés, **disponibilité comme marques non vérifiée**.
 
 ## Dossiers
 - `characters/` héros et PNJ (squelette + animations)
