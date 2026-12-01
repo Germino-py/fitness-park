@@ -20,6 +20,19 @@ Les fichiers sources (packs complets, .blend) restent sur le PC de Mino, dans `~
 | buildings/snack-tacos-2000.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
 | buildings/salle-hmg.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
 | props/parking-4-places.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/banc-developpe.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/barre-olympique.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/haltere.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/sac-de-frappe.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/rack-squat.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/coffre-bois.glb | Création originale du projet HMG (script Blender, animation Ouvrir) | Projet HMG | – | 01/12/2026 |
+| props/coffre-carton.glb | Création originale du projet HMG (script Blender, animation Ouvrir) | Projet HMG | – | 01/12/2026 |
+| props/banc-public.glb | Création originale du projet HMG (script Blender) | Projet HMG | – | 01/12/2026 |
+| props/lampadaire.glb | City Kit Roads 2.2 (light-square), Kenney, https://kenney.nl | CC0 1.0 | Oui : couleurs, échelle, orientation | 01/12/2026 |
+| props/barriere.glb | City Kit Roads 2.2 (construction-fence), Kenney, https://kenney.nl | CC0 1.0 | Oui : couleurs, échelle, orientation | 01/12/2026 |
+| props/cone.glb | City Kit Roads 2.2 (construction-cone), Kenney, https://kenney.nl | CC0 1.0 | Oui : couleurs, échelle, orientation | 01/12/2026 |
+| props/benne.glb | City Kit Roads 2.2 (dumpster), Kenney, https://kenney.nl | CC0 1.0 | Oui : couleurs, échelle, orientation | 01/12/2026 |
+| props/panneau-rue.glb | City Kit Roads 2.2 (road-sign-empty + plaque originale), Kenney, https://kenney.nl | CC0 1.0 | Oui : couleurs, échelle, orientation, plaque ajoutée | 01/12/2026 |
 
 Animations Squat, Curl, Bench_Press, Bag_Punch et Cheer : créations originales du projet HMG (script Blender), ajoutées aux 8 personnages.
 La position des doigts (poings fermés) vient des animations Punch de Quaternius.
