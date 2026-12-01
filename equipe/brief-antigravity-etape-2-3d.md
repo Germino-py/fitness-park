@@ -14,7 +14,7 @@ et les couleurs néon des biomes, c'est ce qui fait « IA ». Mino a choisi : **
 Référence de style : figurines en pâte à modeler / jouets en vinyle mat. Formes rondes et simples, matières **mates**,
 lumière de jour douce avec de vraies ombres, couleurs posées et peu nombreuses. Pas de brillance, pas de lueur, pas de néon.
 
-**Un prototype existe déjà** : `outils/heros3d-proto/` (ouvrir `index.html` ; `?vue=seul` pour tourner autour d'un héros
+**Un prototype existe déjà** : `outils/heros3d-proto/` (déjà dans le dépôt) (ouvrir `index.html` ; `?vue=seul` pour tourner autour d'un héros
 et changer de palier). Il contient `heros3d.js` : `HMGHero3D.buildHero({hero, tone, stage})` construit le héros en
 primitives Three.js (sphères, capsules, boîtes arrondies), sans aucun fichier 3D à charger, avec un gras (`fat`) et un muscle
 (`mus`) réglables en continu. **Pars de ce fichier** et améliore-le, ne repars pas de zéro.
