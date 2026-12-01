@@ -639,12 +639,21 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     });
     return b;
   }
+  const PNJ_HOMMES_GLB = ["pnj-debardeur.glb", "pnj-casual.glb", "pnj-ouvrier.glb"];
+  function pnjGlbUrl(hero, idx) {
+    if (hero === "femme" || hero === "elle") return "assets/characters/pnj-sportive.glb";
+    return "assets/characters/" + PNJ_HOMMES_GLB[Math.abs(idx | 0) % PNJ_HOMMES_GLB.length];
+  }
+  const _npcV1 = new T.Vector3(), _npcV2 = new T.Vector3();
+
   function buildWorkoutNpc3D(stepIdx, side) {
     if (!W.HMGHero3D) return null;
     const g = new T.Group();
     const slot = { 1: 0, 2: 1, 4: 2, 7: 3, 9: 4 }[stepIdx % 10] ?? 0;
     const athlete = NPC_ROSTER[(stepIdx * 3 + slot) % NPC_ROSTER.length];
     const ph = stepIdx * 1.37;
+    const isGlbPlaine = !!(W.HMGDecor && W.HMGDecor.on() && W.HMGAssets && typeof gmWorld === "function" && gmWorld(worldAt(stepIdx)).k === "plaine");
+    const glb = { obj: null, act: null, wL: null, wR: null, neck: null, k: 1, benchTopY: 0.58 };
 
     // Tapis / plateforme mate au sol
     const isWide = slot === 0 || slot === 1;
@@ -665,14 +674,17 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const u = npcHero.userData, aL = u.arms[0], aR = u.arms[1];
 
     let quote = "";
+    let benchPad = null, benchLegs = null, benchUprights = null, propBar = null, propBag = null, propRope = null, bagDir = 1;
     if (slot === 0) {
-      // 1) Développé couché : figurine allongée sur banc mat + bras 3D qui poussent la barre
+      // 1) Développé couché : figurine allongée sur banc mat + barre
       quote = `${athlete.name} · Développé couché : « Contrôle la descente sur les pecs et explose en haut ! »`;
       const benchM = mStd("#3d4654", { r: 0.78, m: 0.1 }), padM = mStd("#2c3340", { r: 0.88 });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.54, 0.12, 1.56), padM), 0, 0.52, 0.02);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.11, 0.4, 0.11), benchM), 0, 0.32, -0.52);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.11, 0.4, 0.11), benchM), 0, 0.32, 0.56);
-      [-0.56, 0.56].forEach(rx => placeMesh(g, new T.Mesh(new T.BoxGeometry(0.08, 1.25, 0.08), benchM), rx, 0.76, -0.32));
+      benchPad = placeMesh(g, new T.Mesh(new T.BoxGeometry(0.54, 0.12, 1.56), padM), 0, 0.52, 0.02);
+      benchLegs = [
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.11, 0.4, 0.11), benchM), 0, 0.32, -0.52),
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.11, 0.4, 0.11), benchM), 0, 0.32, 0.56),
+      ];
+      benchUprights = [-0.56, 0.56].map(rx => placeMesh(g, new T.Mesh(new T.BoxGeometry(0.08, 1.25, 0.08), benchM), rx, 0.76, -0.32));
 
       npcHero.rotation.x = Math.PI / 2;
       npcHero.position.set(0, 0.82, 0.94);
@@ -681,8 +693,23 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const bar = makeBarbell3D();
       bar.position.set(0, 1.2, -0.2);
       g.add(bar);
+      propBar = bar;
 
       S.animList.push(t => {
+        if (glb.obj) {
+          if (glb.wL && glb.wR) {
+            glb.obj.updateMatrixWorld(true);
+            glb.wL.getWorldPosition(_npcV1);
+            glb.wR.getWorldPosition(_npcV2);
+            _npcV1.add(_npcV2).multiplyScalar(0.5);
+            g.worldToLocal(_npcV1);
+            bar.position.set(0, _npcV1.y + 0.03 * glb.k, _npcV1.z);
+          } else {
+            const s = 0.5 - 0.5 * Math.cos(t * 3.5 + ph);
+            bar.position.set(0, glb.benchTopY + 0.34 * glb.k + s * 0.38 * glb.k, -0.15 * glb.k);
+          }
+          return;
+        }
         const s = 0.5 - 0.5 * Math.cos(t * 3.0 + ph);
         const lift = s * s * (3 - 2 * s);
         bar.position.y = 1.12 + lift * 0.46;
@@ -696,6 +723,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       // 2) Boxe au sac de frappe mat : vrais gants 3D sur les mains + sac qui oscille
       quote = `${athlete.name} · Sac de frappe : « Gauche-droite en pleine cible, garde haute ! »`;
       const dir = side > 0 ? -1 : 1;
+      bagDir = dir;
       npcHero.position.set(-dir * 0.42, 0.12, 0);
       npcHero.rotation.y = dir * (Math.PI / 2);
 
@@ -715,8 +743,18 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.29, 0.31, 1.32, 14), mStd("#bf3947", { r: 0.84 })), 0, -1.2, 0);
       placeMesh(bagPivot, new T.Mesh(new T.CylinderGeometry(0.315, 0.315, 0.16, 14), mStd("#f2ece1", { r: 0.82 })), 0, -1.26, 0);
       g.add(bagPivot);
+      propBag = bagPivot;
 
       S.animList.push(t => {
+        if (glb.obj) {
+          const dur = (glb.act && glb.act.getClip() && glb.act.getClip().duration) || 1.792;
+          const cyc = glb.act ? ((glb.act.time % dur) / dur) * 2 : (t * 2.1 + ph) % 2;
+          const beat = cyc % 1;
+          const impT = beat >= 0.2 ? beat - 0.2 : beat + 0.8;
+          const bagAng = Math.exp(-impT * 4.2) * Math.sin(Math.min(1, impT * 5.0) * Math.PI * 0.88) * 0.28;
+          bagPivot.rotation.z = dir * bagAng;
+          return;
+        }
         const cyc = (t * 2.1 + ph) % 2;
         const isRight = cyc >= 1;
         const beat = cyc % 1;
@@ -743,7 +781,30 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       placeMesh(g, new T.Mesh(new T.BoxGeometry(1.42, 0.09, 0.09), rackM), 0, 2.38, -0.34);
       const bar = makeBarbell3D();
       g.add(bar);
+      propBar = bar;
       S.animList.push(t => {
+        if (glb.obj) {
+          if (glb.wL && glb.wR && glb.neck) {
+            glb.obj.updateMatrixWorld(true);
+            glb.wL.getWorldPosition(_npcV1);
+            glb.wR.getWorldPosition(_npcV2);
+            _npcV1.add(_npcV2).multiplyScalar(0.5);
+            g.worldToLocal(_npcV1);
+            glb.neck.getWorldPosition(_npcV2);
+            g.worldToLocal(_npcV2);
+            if (Math.abs(_npcV1.z - _npcV2.z) < 0.3 && _npcV1.y > _npcV2.y - 0.25) {
+              bar.position.set(0, _npcV1.y + 0.03 * glb.k, _npcV1.z);
+            } else {
+              bar.position.set(0, _npcV2.y + 0.02 * glb.k, _npcV2.z - 0.09 * glb.k);
+            }
+          } else if (glb.neck) {
+            glb.obj.updateMatrixWorld(true);
+            glb.neck.getWorldPosition(_npcV2);
+            g.worldToLocal(_npcV2);
+            bar.position.set(0, _npcV2.y + 0.02 * glb.k, _npcV2.z - 0.09 * glb.k);
+          }
+          return;
+        }
         const sq = Math.pow(0.5 - 0.5 * Math.cos(t * 2.8 + ph), 1.4);
         npcHero.position.y = 0.12 - sq * 0.28;
         u.body.scale.set(1 + sq * 0.06, 1 - sq * 0.16, 1 + sq * 0.06);
@@ -754,7 +815,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         aR.forePivot.rotation.set(-1.1, 0, 0);
       });
     } else if (slot === 3) {
-      // 4) Corde à sauter mate Volt
+      // 4) Corde à sauter (GLB : Cheer)
       quote = `${athlete.name} · Corde à sauter : « Rythme cardio à fond, zéro pause ! »`;
       const ropePivot = new T.Group();
       ropePivot.position.set(0, 0.96, 0.06);
@@ -762,7 +823,9 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       rope.scale.set(0.52, 1.08, 1);
       ropePivot.add(rope);
       g.add(ropePivot);
+      propRope = ropePivot;
       S.animList.push(t => {
+        if (glb.obj) return;
         const ang = t * 6.2 + ph;
         const hop = Math.max(0, -Math.sin(ang)) * 0.3;
         npcHero.position.y = 0.12 + hop;
@@ -774,11 +837,28 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         aR.forePivot.rotation.set(-0.9 + Math.sin(ang) * 0.18, 0, 0);
       });
     } else {
-      // 5) Développé militaire
+      // 5) Développé militaire (GLB : Curl)
       quote = `${athlete.name} · Développé militaire : « Bras verrouillés en haut à chaque rep ! »`;
       const bar = makeBarbell3D();
       g.add(bar);
+      propBar = bar;
       S.animList.push(t => {
+        if (glb.obj) {
+          if (glb.wL && glb.wR) {
+            glb.obj.updateMatrixWorld(true);
+            glb.wL.getWorldPosition(_npcV1);
+            glb.wR.getWorldPosition(_npcV2);
+            _npcV1.add(_npcV2).multiplyScalar(0.5);
+            g.worldToLocal(_npcV1);
+            bar.position.copy(_npcV1);
+            bar.rotation.y = glb.obj.rotation.y;
+          } else {
+            const s = 0.5 - 0.5 * Math.cos(t * 3.8 + ph);
+            bar.position.set(0, 0.92 + s * 0.42, 0.24);
+            bar.rotation.y = glb.obj.rotation.y;
+          }
+          return;
+        }
         const s = 0.5 - 0.5 * Math.cos(t * 3.1 + ph);
         const lift = s * s * (3 - 2 * s);
         bar.position.set(0, 1.42 + lift * 0.62, 0.16);
@@ -791,6 +871,78 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 
     const sfx = slot === 1 ? "punch" : slot === 3 ? "whip" : "clang";
     g.traverse(o => { if (o.isMesh) { o.userData.npc = quote; o.userData.sfx = sfx; } });
+
+    // Zone Industrielle avec ?decor=glb : remplace le personnage pâte par un PNJ GLB animé (l'ancien reste si chargement/échec)
+    if (isGlbPlaine) {
+      const wgRef = S.worldGroup;
+      const altIdx = [0, 1, 2, 2, 0][slot] ?? (stepIdx % 3);
+      const glbUrl = pnjGlbUrl(athlete.eq.hero, altIdx);
+      const glbAnim = ["Bench_Press", "Bag_Punch", "Squat", "Cheer", "Curl"][slot] || "Idle";
+      W.HMGAssets.instance(glbUrl).then(o => {
+        if (S.worldGroup !== wgRef || !g.parent) return;
+        const box = W.HMGAssets.boite(o);
+        const taille = box.getSize(new T.Vector3());
+        const k = taille.y > 0 ? 2.0 / taille.y : 1;
+        const ySol = 0.12 - box.min.y * k;
+        o.scale.setScalar(k);
+        o.traverse(m => {
+          if (!m.isMesh) return;
+          m.frustumCulled = false;
+          m.userData.npc = quote;
+          m.userData.sfx = sfx;
+        });
+
+        glb.k = k;
+        glb.wL = o.getObjectByName("WristL") || o.getObjectByName("Wrist.L");
+        glb.wR = o.getObjectByName("WristR") || o.getObjectByName("Wrist.R");
+        glb.neck = o.getObjectByName("Neck") || o.getObjectByName("Chest");
+
+        if (slot === 0) {
+          o.position.set(0, ySol, 0);
+          o.rotation.set(0, 0, 0);
+          const benchTopY = ySol + 0.46 * k;
+          glb.benchTopY = benchTopY;
+          if (benchPad) {
+            benchPad.position.set(0, benchTopY - 0.06, 0.04);
+            benchPad.scale.set(1, 1, Math.max(1, k * 0.96));
+          }
+          if (benchLegs) {
+            const legH = Math.max(0.15, benchTopY - 0.12 - 0.12);
+            benchLegs.forEach(lg => { lg.scale.y = legH / 0.4; lg.position.y = 0.12 + legH / 2; });
+          }
+          if (benchUprights) {
+            const upH = Math.max(1.15, benchTopY + 0.62 - 0.12);
+            benchUprights.forEach(up => { up.scale.y = upH / 1.25; up.position.y = 0.12 + upH / 2; });
+          }
+          if (propBar) propBar.scale.setScalar(0.92);
+        } else if (slot === 1) {
+          o.position.set(-bagDir * 0.54, ySol, 0);
+          o.rotation.set(0, bagDir * (Math.PI / 2), 0);
+          if (propBag) propBag.position.set(bagDir * 0.34, 2.66, 0);
+        } else if (slot === 2) {
+          o.position.set(0, ySol, 0.1);
+          o.rotation.set(0, 0, 0);
+          if (propBar) propBar.scale.setScalar(0.96);
+        } else if (slot === 3) {
+          o.position.set(0, ySol, 0);
+          o.rotation.set(0, side < 0 ? 0.35 : -0.35, 0);
+          if (propRope) propRope.visible = false;
+        } else {
+          o.position.set(0, ySol, 0);
+          o.rotation.set(0, side < 0 ? 0.3 : -0.3, 0);
+          if (propBar) propBar.scale.setScalar(0.84);
+        }
+
+        g.remove(npcHero);
+        W.HMGHero3D.disposeHero(npcHero);
+        g.add(o);
+        glb.obj = o;
+        const act = W.HMGAssets.play(o, glbAnim, { fade: 0.05 });
+        if (act && act.getClip()) act.time = ph % (act.getClip().duration || 1);
+        glb.act = act;
+      }).catch(() => { /* secours silencieux : l'ancien personnage pâte reste affiché */ });
+    }
+
     return makeShadow(g, true, true);
   }
 
@@ -1296,9 +1448,28 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
   }
   function jumpHero() { S.heroJumpT = performance.now(); }
 
-  /* ---------- fantômes du classement & rivaux de groupe en 3D (même modèle pâte mat, sans lueur) ---------- */
+  /* ---------- fantômes du classement & rivaux de groupe en 3D (pâte ou GLB en Zone Industrielle, sans lueur) ---------- */
+  function cloneGhostGlbMat(mat) {
+    const cm = mat.clone();
+    cm.userData = { shared: false };
+    cm.map = null;
+    cm.vertexColors = false;
+    cm.color = new T.Color("#8da3ba").convertSRGBToLinear();
+    cm.roughness = 0.88;
+    cm.metalness = 0;
+    cm.transparent = true;
+    cm.opacity = 0.45;
+    cm.depthWrite = false;
+    if (cm.emissive) cm.emissive.setHex(0x000000);
+    if ("emissiveIntensity" in cm) cm.emissiveIntensity = 0;
+    cm.needsUpdate = true;
+    return cm;
+  }
+
   function setGhosts(rows) {
     if (!S.scene) return;
+    S.ghostGen = (S.ghostGen || 0) + 1;
+    const gen = S.ghostGen;
     if (!S.ghostGroup) { S.ghostGroup = new T.Group(); S.scene.add(S.ghostGroup); }
     while (S.ghostGroup.children.length) {
       const c = S.ghostGroup.children.pop();
@@ -1318,6 +1489,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (!base.length) return;
     const per = {}; let k = 0;
     const myD = typeof gDays === "function" ? gDays() : Math.floor(S.pos);
+    const glbOn = !!(W.HMGDecor && W.HMGDecor.on() && W.HMGAssets);
     for (const r of base) {
       if (r.me) continue;
       const ami = amisMap && amisMap.get(r.no);
@@ -1364,7 +1536,42 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         ring.userData = { ghost: label, friend: true };
         S.ghostGroup.add(ring);
       }
-      S.ghostMeshes.push({ mesh: gh, label, baseY: gy + 0.06, ph: r2 * 6.28 });
+      const entry = { mesh: gh, label, baseY: gy + 0.06, ph: r2 * 6.28 };
+      S.ghostMeshes.push(entry);
+
+      if (glbOn && typeof gmWorld === "function" && gmWorld(worldAt(d)).k === "plaine") {
+        const ghUrl = pnjGlbUrl(eq.hero, k);
+        const hTarget = ami ? 1.95 : 1.75;
+        W.HMGAssets.instance(ghUrl).then(o => {
+          if (S.ghostGen !== gen || !S.ghostGroup || gh.parent !== S.ghostGroup) return;
+          const box = W.HMGAssets.boite(o);
+          const th = box.getSize(new T.Vector3()).y || 1;
+          const scGlb = hTarget / th;
+          o.scale.setScalar(scGlb);
+          o.position.y = -box.min.y * scGlb;
+          o.traverse(m => {
+            if (!m.isMesh) return;
+            m.frustumCulled = false;
+            m.userData.ghost = label;
+            m.userData.friend = !!ami;
+            if (!ami && m.material) {
+              m.material = Array.isArray(m.material) ? m.material.map(cloneGhostGlbMat) : cloneGhostGlbMat(m.material);
+              m.castShadow = false;
+              m.receiveShadow = false;
+            }
+          });
+          const wrap = new T.Group();
+          wrap.add(o);
+          wrap.position.copy(gh.position);
+          wrap.rotation.copy(gh.rotation);
+          S.ghostGroup.remove(gh);
+          if (W.HMGHero3D) W.HMGHero3D.disposeHero(gh);
+          S.ghostGroup.add(wrap);
+          entry.mesh = wrap;
+          const act = W.HMGAssets.play(o, "Idle", { fade: 0.1 });
+          if (act && act.getClip()) act.time = entry.ph % (act.getClip().duration || 1);
+        }).catch(() => { /* secours silencieux : l'ancien fantôme pâte reste affiché */ });
+      }
     }
   }
 

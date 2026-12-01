@@ -138,7 +138,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     });
   }
 
-  W.HMGAssets = { on, mode: () => MODE, ready, load, instance, play, tick };
+  W.HMGAssets = { on, mode: () => MODE, ready, load, instance, boite, play, tick };
 
   /* =====================================================================================
      DÉCOR GLB PAR MONDE (lot 4 et suivants remplissent PLACEMENTS)
