@@ -418,7 +418,7 @@ function cqCommentCoeurs(){
 function cqAPropos(){
   cqFeuille(`<h2>HMG Fitness</h2><p>Version ${CQ_VERSION}${APPLI?"":" · aperçu web"}</p>
     <p>HMG est une appli indépendante, non affiliée aux enseignes de salles citées. Les marques citées appartiennent à leurs propriétaires.</p>
-    <p style="font-size:13.5px">Carte © contributeurs OpenStreetMap · Adresses : Base Adresse Nationale · Polices Space Grotesk et Inter (licence OFL) · Carte : Leaflet.</p>
+    <p style="font-size:13.5px">Carte © contributeurs OpenStreetMap · Adresses : Base Adresse Nationale · Polices Archivo Narrow et Atkinson Hyperlegible (licence OFL) · Carte : Leaflet.</p>
     <button class="cq-btn ghost" data-sh-x>Fermer</button>`);
 }
 

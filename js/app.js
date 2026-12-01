@@ -1000,7 +1000,7 @@ const ANGEL_DEFS=`<svg class="ang-defs" width="0" height="0" aria-hidden="true">
     <linearGradient id="agHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#f6b93b"/></linearGradient>
   </defs></svg>`;
 const HAT_SVG=`<svg viewBox="0 0 100 92"><ellipse cx="50" cy="80" rx="47" ry="10" fill="#10131f" stroke="#2c3350" stroke-width="2"/><path d="M22,79 L27,16 Q50,8 73,16 L78,79 Q50,88 22,79Z" fill="#1a1f33" stroke="#2c3350" stroke-width="2"/><path d="M24,58 Q50,66 76,58 L77,70 Q50,78 23,70Z" fill="#c8ff1e"/><ellipse cx="50" cy="16" rx="23" ry="6.5" fill="#262d47"/><path d="M33,24 L30,54" stroke="rgba(255,255,255,.14)" stroke-width="4" stroke-linecap="round"/></svg>`;
-const MEDAL=n=>`<svg viewBox="0 0 120 150"><path d="M30,0 L56,58 L42,64 L14,4Z" fill="#c8ff1e"/><path d="M90,0 L64,58 L78,64 L106,4Z" fill="#9fe000"/><circle cx="60" cy="95" r="46" fill="url(#agGold)" stroke="#fff3b0" stroke-width="3"/><circle cx="60" cy="95" r="36" fill="none" stroke="#e39b00" stroke-width="2.5" stroke-dasharray="3 4"/><text x="60" y="104" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="40" fill="#5b3a00">${n}</text><text x="60" y="123" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="10" letter-spacing="1.5" fill="#7a5000">SÉANCES</text></svg>`;
+const MEDAL=n=>`<svg viewBox="0 0 120 150"><path d="M30,0 L56,58 L42,64 L14,4Z" fill="#c8ff1a"/><path d="M90,0 L64,58 L78,64 L106,4Z" fill="#a6d910"/><circle cx="60" cy="95" r="46" fill="url(#agGold)" stroke="#fff3b0" stroke-width="3"/><circle cx="60" cy="95" r="36" fill="none" stroke="#e39b00" stroke-width="2.5" stroke-dasharray="3 4"/><text x="60" y="104" text-anchor="middle" font-family="'Archivo Narrow',sans-serif" font-weight="700" font-size="40" fill="#5b3a00">${n}</text><text x="60" y="123" text-anchor="middle" font-family="'Atkinson Hyperlegible',sans-serif" font-weight="700" font-size="10" fill="#7a5000">séances</text></svg>`;
 const CROWN_SVG=`<svg viewBox="0 0 100 72"><path d="M8,58 L4,16 L28,36 L50,6 L72,36 L96,16 L92,58Z" fill="url(#agGold)" stroke="#d08c00" stroke-width="2.5" stroke-linejoin="round"/><rect x="7" y="54" width="86" height="12" rx="4" fill="url(#agGold)" stroke="#d08c00" stroke-width="2.2"/><circle cx="4" cy="16" r="5" fill="#ff6b9a" stroke="#fff" stroke-width="1.2"/><circle cx="50" cy="6" r="6" fill="#3fd8ff" stroke="#fff" stroke-width="1.2"/><circle cx="96" cy="16" r="5" fill="#ff6b9a" stroke="#fff" stroke-width="1.2"/><circle cx="50" cy="60" r="4.5" fill="#c8ff1e"/><circle cx="28" cy="60" r="3.2" fill="#3fd8ff"/><circle cx="72" cy="60" r="3.2" fill="#3fd8ff"/><path d="M18,48 L20,30" stroke="#fffbe0" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>`;
 const HEART_D="M0,34 C-46,4 -66,-28 -38,-50 C-20,-63 -4,-52 0,-40 C4,-52 20,-63 38,-50 C66,-28 46,4 0,34Z";
 /* ---- sons de l'ange : composés en direct dans le navigateur (Web Audio), aucun fichier à charger */
@@ -1200,8 +1200,8 @@ async function playAngel(style,n,test){
     hw.innerHTML=`<div class="hb"><svg viewBox="-75 -72 150 116"><defs><linearGradient id="agHeartG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset=".55" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ff2e63"/></linearGradient></defs>
       <path class="hf" d="${HEART_D}" fill="url(#agHeartG)" opacity="0"/><path class="hs" d="${HEART_D}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M-30,-38 Q-40,-26 -34,-12" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-linecap="round" class="hl" opacity="0"/>
-      <text class="hn" x="0" y="-6" text-anchor="middle" font-family="Space Grotesk,Inter,sans-serif" font-weight="700" font-size="34" fill="#fff" opacity="0">${n}</text>
-      <text class="hn" x="0" y="11" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="9" letter-spacing="1.6" fill="#fff" opacity="0">SÉANCES</text></svg></div>`;
+      <text class="hn" x="0" y="-6" text-anchor="middle" font-family="'Archivo Narrow',sans-serif" font-weight="700" font-size="34" fill="#fff" opacity="0">${n}</text>
+      <text class="hn" x="0" y="11" text-anchor="middle" font-family="'Atkinson Hyperlegible',sans-serif" font-weight="700" font-size="9.5" fill="#fff" opacity="0">séances</text></svg></div>`;
     stage.appendChild(hw);
     const ps=hw.querySelector(".hs"), L=ps.getTotalLength(); ps.style.strokeDasharray=L; ps.style.strokeDashoffset=L;
     const swirl=an(arm,[{transform:"rotate(0deg)"},{transform:"rotate(30deg)"},{transform:"rotate(-8deg)"},{transform:"rotate(30deg)"},{transform:"rotate(-8deg)"},{transform:"rotate(30deg)"},{transform:"rotate(0deg)"}],{duration:1800,easing:"ease-in-out",fill:"none"});
@@ -1916,7 +1916,7 @@ function gmDeco(w,h){
     for(let i=0;i<9;i++){ const y=h*(i+1)/9; for(const s of [-1,1]){ let x=150; while(x<700){ const bw=R(40,90), bh=R(80,220), X=s<0?-x-bw:x; o.push(`<rect x="${X|0}" y="${(y-bh)|0}" width="${bw|0}" height="${bh|0}" fill="#14081f" stroke="${c}" stroke-opacity=".25"/>`);
       for(let wy=y-bh+10;wy<y-8;wy+=14) for(let wx=X+7;wx<X+bw-8;wx+=12) if(r()<.45) o.push(`<rect x="${wx|0}" y="${wy|0}" width="5" height="7" fill="${r()<.5?c:"#3fd8ff"}" opacity="${R(.35,.9).toFixed(2)}"/>`);
       x+=bw+R(4,20); } } }
-    for(let i=0;i<n*.8;i++){ const x=side(), y=R(60,h), t=["GYM","HMG","PARIS","24/7","CAFÉ"][i%5], cc=i%2?c:"#3fd8ff"; o.push(`<g transform="translate(${x|0} ${y|0})"><text x="0" y="0" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="26" fill="none" stroke="${cc}" stroke-opacity=".5" stroke-width="5" filter="url(#bl${w})">${t}</text><text x="0" y="0" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="26" fill="#fff" stroke="${cc}" stroke-width="1.2">${t}</text></g>`); }
+    for(let i=0;i<n*.8;i++){ const x=side(), y=R(60,h), t=["GYM","HMG","PARIS","24/7","CAFÉ"][i%5], cc=i%2?c:"#3fd8ff"; o.push(`<g transform="translate(${x|0} ${y|0})"><text x="0" y="0" text-anchor="middle" font-family="'Archivo Narrow',sans-serif" font-weight="700" font-size="26" fill="none" stroke="${cc}" stroke-opacity=".5" stroke-width="5" filter="url(#bl${w})">${t}</text><text x="0" y="0" text-anchor="middle" font-family="'Archivo Narrow',sans-serif" font-weight="700" font-size="26" fill="#fff" stroke="${cc}" stroke-width="1.2">${t}</text></g>`); }
   } else if(W.k==="volcan"){
     o.push(`<path d="M-520 ${h*.32} L-140 ${h*.05} H140 L520 ${h*.32}Z" fill="#2a0c08"/><path d="M-140 ${h*.05} H140 L110 ${h*.09} Q0 ${h*.06} -110 ${h*.09}Z" fill="#ff5a36"/><ellipse cx="0" cy="${h*.05}" rx="160" ry="40" fill="#ff7a3d" opacity=".55" filter="url(#bl${w})"/>
       <path d="M-20 ${h*.07} C-60 ${h*.15} 30 ${h*.2} -40 ${h*.31}" stroke="#ff7a3d" stroke-width="10" fill="none" opacity=".8"/>`);
@@ -1940,7 +1940,7 @@ function gmDeco(w,h){
 
 /* ---------- monuments de France (décor des mondes) */
 function gmMon(k,w){
-  const id=k+w, lbl=(t,y)=>`<text x="0" y="${y||26}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="13" letter-spacing="3" fill="#fff" opacity=".72">${t}</text>`;
+  const id=k+w, lbl=(t,y)=>`<text x="0" y="${y||26}" text-anchor="middle" font-family="'Archivo Narrow',sans-serif" font-weight="700" font-size="13" fill="#fff" opacity=".72">${t}</text>`;
   const tw=(x,y,c,d)=>`<circle cx="${x}" cy="${y}" r="1.8" fill="${c||"#ffe9a3"}"><animate attributeName="opacity" values="1;.15;1" dur="${d||1.4}s" begin="-${(Math.abs(x*7+y*3)%14)/10}s" repeatCount="indefinite"/></circle>`;
   if(k==="eiffel"){ const legs="M-72 0 C-44 -50 -26 -110 -16 -168 H16 C26 -110 44 -50 72 0 H50 C40 -28 22 -52 0 -54 C-22 -52 -40 -28 -50 0Z", top="M-14 -160 C-8 -210 -5 -250 -3 -282 H3 C5 -250 8 -210 14 -160Z";
     let L=""; for(let i=0;i<26;i++){ const y=-8-i*10.6, hw=y>-168?16+(72-16)*Math.pow((y+168)/168,2.2):3+11*((y+282)/122); L+=tw(((i%2?1:-1)*hw*.7)|0,y|0,"#ffe9a3",1+(i%4)*.3); }
@@ -2238,11 +2238,11 @@ async function gmShare(){
     const svg=drawHero(gmS.eq,{static:true,w:720,h:882,cls:"happy idle",etat:""}) /* [heros] image de partage : toujours en forme et souriant */, img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
     await new Promise((ok,ko)=>{ img.onload=ok; img.onerror=ko; });
     x.fillStyle="rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(540,1310,250,40,0,0,7); x.fill(); x.drawImage(img,180,440,720,882);
-    x.textAlign="center"; x.fillStyle=W.wc; x.font="700 34px 'Space Grotesk',sans-serif"; x.fillText("Monde "+(w+1)+" · "+W.n,540,250);
-    x.fillStyle="#fff"; x.font="700 84px 'Space Grotesk',sans-serif"; x.fillText(myName(),540,350);
-    x.font="700 60px 'Space Grotesk',sans-serif"; x.fillText(d+" séance"+(d>1?"s":"")+" à la salle",540,1470);
-    x.fillStyle="#c9d3e6"; x.font="500 40px Inter,sans-serif"; x.fillText((typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[gmHeroLv()].n)+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
-    x.fillStyle=ACC; x.font="700 54px 'Space Grotesk',sans-serif"; x.fillText("hmgfitness.fr",540,1760); x.fillStyle="#93a0b8"; x.font="500 34px Inter,sans-serif"; x.fillText("Explore. Note. Conquiers.",540,1815);
+    x.textAlign="center"; x.fillStyle=W.wc; x.font="700 38px 'Archivo Narrow',sans-serif"; x.fillText("Monde "+(w+1)+" · "+W.n,540,250);
+    x.fillStyle="#fff"; x.font="700 88px 'Archivo Narrow',sans-serif"; x.fillText(myName(),540,350);
+    x.font="700 64px 'Archivo Narrow',sans-serif"; x.fillText(d+" séance"+(d>1?"s":"")+" à la salle",540,1470);
+    x.fillStyle="#c9d3e6"; x.font="400 40px 'Atkinson Hyperlegible',sans-serif"; x.fillText((typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[gmHeroLv()].n)+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
+    x.fillStyle=ACC; x.font="700 58px 'Archivo Narrow',sans-serif"; x.fillText("hmgfitness.fr",540,1760); x.fillStyle="#93a0b8"; x.font="400 34px 'Atkinson Hyperlegible',sans-serif"; x.fillText("Explore. Note. Conquiers.",540,1815);
     const blob=await new Promise(r=>cv.toBlob(r,"image/png")), f=new File([blob],"mon-heros-hmg.png",{type:"image/png"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Mon héros HMG",text:"Mon héros avance à chaque séance — hmgfitness.fr"}); }
     else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mon-heros-hmg.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : partage-la en story !"); }

@@ -5,7 +5,7 @@
   --ink:#eef3ff; --muted:#93a0b8; --dim:#6a7891;
   --cyan:var(--a2); --todo:#ff6a2b; --soon:#b18cff; --gold:#ffd166; --danger:#e5485b;
   --r:16px; --blur:none;
-  --f-d:"Space Grotesk","Avenir Next",system-ui,sans-serif; --f-b:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-d:"Archivo Narrow","Avenir Next Condensed",system-ui,sans-serif; --f-b:"Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}

@@ -3,8 +3,8 @@
 :root{
   --fond:#0a0d14; --carte:#121722; --bord:#263044; --texte:#e8edf6; --doux:#a3aec2; --pale:#748099;
   --volt:#c8ff1a; --volt-sombre:#a6d910; --rouge:#ff6b6b;
-  --titres:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --corps:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --titres:"Archivo Narrow","Avenir Next Condensed",system-ui,sans-serif;
+  --corps:"Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
