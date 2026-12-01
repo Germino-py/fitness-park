@@ -43,15 +43,16 @@ function cvHud(){
   hud.querySelectorAll(".cv-hearts,.cv-sem,.cv-dg").forEach(x=>x.remove()); g.querySelectorAll(".cv-band").forEach(x=>x.remove());
   if(!st) return;
   const btns=hud.querySelector(".btns");
-  if(btns&&!st.soft_mode) btns.insertAdjacentHTML("afterbegin",`<button class="cv-hearts" data-cv="coeurs" aria-label="Tes cœurs : ${st.hearts||0} sur ${st.hearts_max||3}">${HMGC.coeursHtml(20)}</button>`);
+  if(btns&&!st.soft_mode) btns.insertAdjacentHTML("afterbegin",`<button class="cv-hearts" data-cv="coeurs" aria-label="Tes cœurs : ${st.hearts||0} sur ${st.hearts_max||3}">${HMGC.coeursHtml(19)}</button>`);
   const w=st.week||{}, S=cvS(w), G=w.g||st.goal||3, ok=S>=G;
-  hud.insertAdjacentHTML("beforeend",`<div class="cv-sem${ok?" ok":""}" data-cv="semaine" role="button" tabindex="0" aria-label="Cette semaine : ${S} séance${S>1?"s":""} sur ${G}">
+  const host=hud.querySelector(".gm-hud-more")||hud;
+  host.insertAdjacentHTML("beforeend",`<div class="cv-sem${ok?" ok":""}" data-cv="semaine" role="button" tabindex="0" aria-label="Cette semaine : ${S} séance${S>1?"s":""} sur ${G}">
     ${cvSemaineJours(st).map(d=>`<span class="d ${d.k}"><small>${d.l}</small><i></i></span>`).join("")}<b>${S} / ${G}</b></div>`);
   const dg=cvDanger(st);
-  if(!st.pause&&st.pause_next&&st.pause_next.start_week) hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Pause prévue à partir du lundi ${frDate(st.pause_next.start_week)}.</div>`);
-  else if(dg) hud.insertAdjacentHTML("beforeend",`<div class="cv-dg">Encore ${dg} séance${dg>1?"s":""} d'ici dimanche pour garder ton cœur.</div>`);
-  else if(w.kind==="reprise") hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine de reprise : objectif ${G}, aucun cœur en jeu. On reprend en douceur.</div>`);
-  else if(w.kind==="essai") hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine d'essai : objectif ${G}, aucun cœur en jeu.</div>`);
+  if(!st.pause&&st.pause_next&&st.pause_next.start_week) host.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Pause prévue à partir du lundi ${frDate(st.pause_next.start_week)}.</div>`);
+  else if(dg) host.insertAdjacentHTML("beforeend",`<div class="cv-dg">Encore ${dg} séance${dg>1?"s":""} d'ici dimanche pour garder ton cœur.</div>`);
+  else if(w.kind==="reprise") host.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine de reprise : objectif ${G}, aucun cœur en jeu. On reprend en douceur.</div>`);
+  else if(w.kind==="essai") host.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine d'essai : objectif ${G}, aucun cœur en jeu.</div>`);
   /* bandeaux doux : pause, coup de mou */
   let band="";
   if(st.pause) band=`<div class="cv-band glass" data-cv="pause"><span class="cv-bi">${cqI("pause")}</span><span>En pause${st.pause.until?` jusqu'au ${frDate(st.pause.until)}`:""}</span><b>Reprendre</b></div>`;

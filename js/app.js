@@ -2069,12 +2069,20 @@ async function gmGhosts(){
 function gmHud(){
   const g=$("game"); if(!g) return; const d=gDays(), w=Math.floor(d/GM_PER), W=gmWorld(w), inW=d%GM_PER;
   const nx=gmNextChest(d), left=nx-d, pend=gmPending().length, eye=gmLegOn("l_reine")?(gmLegRoll(nx)?"Légende":GM_RAR[(gmRoll(nx)||{r:"L"}).r].t):"";
+  const open=!!GM.hudOpen, hud=g.querySelector(".gm-hud");
   g.style.setProperty("--wc",W.wc);
-  g.querySelector(".gm-hud").innerHTML=`<div><div class="w">Monde ${w+1}${gmLap(w)>1?" · Tour "+gmLap(w):""}<span class="ssn"> · ${GM_SSN[gmSeason()].n}</span></div><h3>${esc(W.n)}</h3></div>
+  hud.classList.toggle("open",open);
+  hud.innerHTML=`<div class="gm-ttl" data-gm="hud" role="button" tabindex="0" aria-expanded="${open}"><h3>${esc(W.n)}</h3></div>
     <div class="btns"><button data-gm="coll" aria-label="Ma collection" title="Ma collection"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bdg">${gmS.items.length}</span></button>
     <button data-gm="share" aria-label="Partager mon héros" title="Partager mon héros"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
-    <div class="bar"><i style="width:${inW*10}%"></i><u style="left:30%"></u>${gmLegOn("l_coach")?`<u style="left:50%"></u>`:""}${gmSetOn("cyber")?`<u style="left:10%"></u>`:""}${gmSetOn("volt")?`<u style="left:80%"></u>`:""}<u style="left:60%"></u></div>
-    <div class="sub"><span><b>${d}</b> séance${d>1?"s":""} · <b>${typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()].n}</b></span><span>${pend?`<b style="color:var(--a2)">Coffre à ouvrir !</b>`:`${left>1?"Coffre dans":"Coffre à la"} <b>${left>1?left+" séances":"prochaine séance"}</b>${eye?` · <b style="color:var(--gold)">${eye}</b>`:""}`}</span></div>`;
+    <button type="button" class="gm-bar-btn" data-gm="hud" aria-expanded="${open}" aria-label="${open?"Replier le détail de la semaine":"Afficher le détail de la semaine"}">
+      <span class="bar"><i style="width:${inW*10}%"></i><u style="left:30%"></u>${gmLegOn("l_coach")?`<u style="left:50%"></u>`:""}${gmSetOn("cyber")?`<u style="left:10%"></u>`:""}${gmSetOn("volt")?`<u style="left:80%"></u>`:""}<u style="left:60%"></u></span>
+      <span class="gm-bar-meta">${inW}/${GM_PER}<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>
+    <div class="gm-hud-more">
+      <div class="w">Monde ${w+1}${gmLap(w)>1?" · Tour "+gmLap(w):""}<span class="ssn"> · ${GM_SSN[gmSeason()].n}</span></div>
+      <div class="sub"><span><b>${d}</b> séance${d>1?"s":""} · <b>${typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()].n}</b></span><span>${pend?`<b style="color:var(--a2)">Coffre à ouvrir !</b>`:`${left>1?"Coffre dans":"Coffre à la"} <b>${left>1?left+" séances":"prochaine séance"}</b>${eye?` · <b style="color:var(--gold)">${eye}</b>`:""}`}</span></div>
+    </div>`;
   const today=!!score.today, nm=esc(myName()), nu=!GM_LG[gmS.eq.hero]&&!gmS.eq.skin&&!gmS.eq.legs;
   g.querySelector(".gm-cta").innerHTML=`<p>${today?`Séance validée, <b>${nm}</b>. Ton héros a fondu d'un cran : reviens demain pour continuer !`:pend?`Un coffre t'attend, <b>${nm}</b>. Touche-le pour l'ouvrir.`:(typeof heroFatLv==="function"&&heroFatLv()>=2)?`Il est en plein carnage tacos-burger, <b>${nm}</b> ! File à la salle pour le faire fondre.`:nu?`Ton héros est encore en caleçon, <b>${nm}</b>. Chaque séance le muscle, les coffres l'habillent.`:`Ton héros t'attend, <b>${nm}</b>. Attention : sans salle pendant des semaines, il regrossit !`}</p>
     <button class="gm-go${today?" done":""}" data-gm="go">${today?ic("check")+" Séance du jour validée":ic("bolt")+` Je suis à la salle <em>+1 pas</em>`}</button>`;
@@ -2271,6 +2279,7 @@ function gmBind(g){
   g.addEventListener("click",async e=>{ if(Date.now()-(GM.drag||0)<300) return; const t=e.target, b=t.closest("[data-gm]");
     if(b){ const k=b.dataset.gm;
       if(k==="go"){ if(score.today){ gmSay(pickR(["Repos mérité. À demain, champion.","Ton héros récupère. Toi aussi.","Demain, on avance encore !"])); return; } if(!ptsOn()){ toast("Bientôt disponible !"); return; } doCheckin(); }
+      else if(k==="hud"){ GM.hudOpen=!GM.hudOpen; const hud=g.querySelector(".gm-hud"); if(hud){ hud.classList.toggle("open",GM.hudOpen); hud.querySelectorAll('[data-gm="hud"]').forEach(x=>x.setAttribute("aria-expanded",String(GM.hudOpen))); const bd=g.querySelector(".cv-band"); if(bd) bd.style.top=(hud.offsetTop+hud.offsetHeight+8)+"px"; } }
       else if(k==="coll") gmColl(); else if(k==="share") gmShare();
       else if(k==="t1"||k==="t5"||k==="t10"){ store.set("hmg-game-test",gmTest()+(k==="t1"?1:k==="t5"?5:10)); gmHud(); gmSync(); }
       else if(k==="t0"){ store.set("hmg-game-test",0); Object.assign(gmS,{seen:null,open:[],items:[],stars:0,leg:{}}); gmS.eq={...GM_EQ0}; gmSave(); toast("Test remis à zéro : ton aventure repart du début."); gmSet(true); }

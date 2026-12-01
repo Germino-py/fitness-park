@@ -11,10 +11,10 @@
 @keyframes cvGagne{0%{clip-path:inset(100% 0 0 0);transform:scale(.9)}55%{clip-path:inset(0 0 0 0);transform:scale(1)}75%{transform:scale(1.25)}100%{transform:none}}
 
 /* l'en-tête de l'Aventure */
-.gm-hud .cv-hearts{all:unset;cursor:pointer;display:flex;align-items:center;gap:3px;padding:0 4px;min-height:36px;-webkit-tap-highlight-color:transparent}
+.gm-hud .cv-hearts{all:unset;cursor:pointer;display:flex;align-items:center;gap:3px;padding:0 4px 0 2px;min-height:34px;-webkit-tap-highlight-color:transparent}
 body.coque .gm-hud .btns [data-gm="share"]{display:none}
 body.coque .gm-cta p{display:none}
-.cv-sem{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr) auto;align-items:center;gap:2px;margin-top:6px;padding:7px 8px 6px;border-radius:12px;background:#181f2e;border:1px solid #263044;cursor:pointer;position:relative}
+.cv-sem{display:grid;grid-template-columns:repeat(7,1fr) auto;align-items:center;gap:2px;margin-top:2px;padding:7px 8px 6px;border-radius:12px;background:#181f2e;border:1px solid #263044;cursor:pointer;position:relative}
 .cv-sem .d{display:flex;flex-direction:column;align-items:center;gap:4px}
 .cv-sem .d small{font:700 10px var(--f-b);color:#8d99b0}
 .cv-sem .d i{width:11px;height:11px;border-radius:50%;background:#2b364d}
