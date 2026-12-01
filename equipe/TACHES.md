@@ -19,3 +19,8 @@ Modèle conseillé : Gemini 4 Neon High (pas Orchestrator).
 - **Fait (4 commits A/B/C/D + vérif 390×844, captures des 6 paliers et 60/60 tests Node)** : moteur héros 3D pâte [js/heros3d.js](js/heros3d.js) (6 paliers avec transition douce ~0,8 s, Lui/Elle/Robot + 4 légendes + 4 teintes, 9 emplacements tenues 3D, humeurs/états, animations procédurales, portraits 3D hors-écran mis en cache sur tous les écrans 2D et story avec secours SVG) ; PNJ sportifs et fantômes passés en 3D pâte sans sprites SVG ni bras IK ; monde 3D de jour mat sans lueurs/aurores/emissive avec Snack Tacos, Supermarché, Salle HMG, coffres bois/carton, panneaux de monde posés au sol et pastilles limitées aux ~5 prochains pas.
 - **Reste à faire** : relecture et test simulateur iPhone par Claude.
 - **Fichiers touchés** : `js/heros3d.js`, `js/aventure3d.js`, `js/heros.js`, `js/app.js`, `index.html`, `css/{heros,accueil,coque,app,coeurs}.css`, `sw.js`, `outils/heros3d-proto/{index.html,captures/*.png}`.
+
+## [-] 3. EN ATTENTE — refonte « stylized low-poly premium » avec modèles GLB
+Mino a vu le résultat de la tâche 2 et veut une autre direction (vrais modèles 3D GLB, pas de formes simples).
+Claude a fait l'audit et le plan : https://claude.ai/artifact/XvdskXkrKyPA3epKsCWEez
+**Antigravity : ne commence rien.** Les lots arriveront ici un par un quand Mino aura validé le plan.
