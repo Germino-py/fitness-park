@@ -31,15 +31,13 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     rimLight: null,
     skyMesh: null,
     skyMat: null,
-    heroLight: null,
     heroGroup: null,
-    heroSprite: null,
+    heroModel: null,
     heroRing: null,
-    heroAura: null,
-    heroTex: null,
-    heroKey: "",
+    heroStructKey: "",
     heroMood: "",
     heroJumpT: 0,
+    lastTime: 0,
     worldGroup: null,
     ghostGroup: null,
     waterMats: [],
@@ -1380,64 +1378,71 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     }
   }
 
-  /* ---------- héros Chibi Volt sur socle 3D ---------- */
+  /* ---------- héros 3D « jouet en pâte » sur socle mat ---------- */
+  function heroMorphParams() {
+    const leg = typeof GM_LG !== "undefined" && gmS && gmS.eq ? GM_LG[gmS.eq.hero] : null;
+    const lv = typeof heroLvAff === "function" ? heroLvAff() : (typeof gmHeroLv === "function" ? gmHeroLv() : 0);
+    const st = (W.HMGHero3D && W.HMGHero3D.STAGES[lv]) || { fat: 1, mus: 0 };
+    const rawFat = typeof heroFatLv === "function" ? heroFatLv() : (st.fat * 3);
+    const fat = leg ? 0 : Math.max(0, Math.min(1, rawFat / 3));
+    const mus = leg ? (lv >= 5 ? 1 : lv >= 4 ? 0.78 : 0.5) : Math.max(0, Math.min(1, st.mus));
+    return { lv, fat, mus };
+  }
   function ensureHero() {
     if (S.heroGroup) return;
     const g = new T.Group();
-    const ped = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.76, 0.94, 0.22, 16), mStd("#12192b", { r: 0.28, m: 0.65 })), 0, 0.11, 0);
-    ped.receiveShadow = true;
-    S.heroRing = placeMesh(g, new T.Mesh(new T.TorusGeometry(0.85, 0.055, 8, 28), mStd("#c8ff1e", { em: "#c8ff1e", ei: 1.55 })), 0, 0.23, 0, Math.PI / 2, 0, 0);
-    S.heroAura = addGlowSprite(g, "#c8ff1e", 0, 0.28, 0, 3.0, 0.34);
-    const mat = new T.SpriteMaterial({ transparent: true, depthWrite: false });
-    S.heroSprite = new T.Sprite(mat);
-    S.heroSprite.scale.set(2.45, 3.0, 1);
-    S.heroSprite.position.set(0, 1.72, 0);
-    g.add(S.heroSprite);
-    S.heroLight = new T.PointLight(0xc8ff1e, 1.4, 12);
-    S.heroLight.position.set(0, 2.2, 1.1);
-    g.add(S.heroLight);
+    const ped = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.76, 0.88, 0.16, 20), mStd("#353c47", { r: 0.86, m: 0 })), 0, 0.08, 0);
+    ped.receiveShadow = true; ped.castShadow = true;
+    S.heroRing = placeMesh(g, new T.Mesh(new T.TorusGeometry(0.8, 0.045, 8, 28), mStd("#c8ff1a", { r: 0.78, m: 0 })), 0, 0.165, 0, Math.PI / 2, 0, 0);
     S.heroGroup = g;
     S.scene.add(g);
   }
   function paintHero(cls) {
-    if (!S.scene || typeof drawHero !== "function") return;
+    if (!S.scene || !W.HMGHero3D) return;
     ensureHero();
     const mood = cls || (typeof gmMood === "function" ? gmMood() : "idle");
-    const fat = typeof heroFatLv === "function" ? heroFatLv() : 0;
-    const key = mood + "|" + JSON.stringify(gmS.eq) + "|" + (W.HMG_HEROS_ETAT || "") + "|" + (typeof gDays === "function" ? gDays() : 0) + "|" + fat;
-    if (S.heroKey === key) return;
-    S.heroKey = key;
+    const etat = W.HMG_HEROS_ETAT || "";
+    const mp = heroMorphParams();
+    const hasSnack = mp.fat >= 0.65 ? (mp.fat < 0.85 ? "b" : "t") : "";
+    const structKey = JSON.stringify(gmS.eq) + "|" + etat + "|" + hasSnack;
     S.heroMood = mood;
-    if (S.heroEatFrames) {
-      S.heroEatFrames.forEach(tx => { if (tx && tx !== S.heroTex) tx.dispose(); });
-      S.heroEatFrames = null;
-    }
-    if (((fat >= 2.05 && !gmS.eq.hand) || fat >= 2.55) && mood !== "walk" && mood !== "sleep") {
-      const frames = new Array(6).fill(null);
-      S.heroEatFrames = frames;
-      for (let f = 0; f < 6; f++) {
-        const fSvg = drawHero(gmS.eq, { cls: mood, dyn: false, static: true, eatPose: f, w: 320, h: 392 });
-        svgToCanvasTex(fSvg, 384, 470, tex => {
-          frames[f] = tex;
-          if (f === 0) {
-            if (S.heroTex && S.heroTex !== tex) S.heroTex.dispose();
-            S.heroTex = tex;
-            S.heroSprite.material.map = tex;
-            S.heroSprite.material.needsUpdate = true;
-          }
-        });
-      }
+
+    if (S.heroModel && S.heroStructKey === structKey) {
+      W.HMGHero3D.setTargetMorph(S.heroModel, mp.fat, mp.mus);
+      W.HMGHero3D.setMood(S.heroModel, mood, etat);
       return;
     }
-    const svg = drawHero(gmS.eq, { cls: mood, dyn: false, static: true, w: 320, h: 392 });
-    svgToCanvasTex(svg, 384, 470, tex => {
-      if (S.heroTex && S.heroTex !== tex) S.heroTex.dispose();
-      S.heroTex = tex;
-      S.heroSprite.material.map = tex;
-      S.heroSprite.material.needsUpdate = true;
+
+    const prevFat = S.heroModel && S.heroModel.userData ? S.heroModel.userData.fat : mp.fat;
+    const prevMus = S.heroModel && S.heroModel.userData ? S.heroModel.userData.mus : mp.mus;
+    if (S.heroModel) {
+      S.heroGroup.remove(S.heroModel);
+      W.HMGHero3D.disposeHero(S.heroModel);
+      S.heroModel = null;
+    }
+    S.heroStructKey = structKey;
+    const m = W.HMGHero3D.buildHero({
+      hero: gmS.eq.hero || "homme",
+      tone: gmS.eq.tone || "clair",
+      stage: mp.lv,
+      fat: prevFat,
+      mus: prevMus,
+      eq: gmS.eq,
+      mood,
+      etat,
     });
+    W.HMGHero3D.setTargetMorph(m, mp.fat, mp.mus);
+    m.scale.set(1.22, 1.22, 1.22);
+    m.position.set(0, 0.16, 0);
+    m.traverse(o => { if (o.isMesh) o.userData.isHero = true; });
+    S.heroModel = m;
+    S.heroGroup.add(m);
   }
-  function setHeroMood(cls) { paintHero(cls); }
+  function setHeroMood(cls) {
+    if (!S.heroModel) { paintHero(cls); return; }
+    S.heroMood = cls || (typeof gmMood === "function" ? gmMood() : "idle");
+    if (W.HMGHero3D) W.HMGHero3D.setMood(S.heroModel, S.heroMood, W.HMG_HEROS_ETAT || "");
+  }
   function jumpHero() { S.heroJumpT = performance.now(); }
 
   /* ---------- fantômes du classement & rivaux de groupe en 3D ---------- */
@@ -1544,6 +1549,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (!S.mounted || S.paused) { S.raf = 0; return; }
     S.raf = requestAnimationFrame(renderLoop);
     const t = S.clock.getElapsedTime();
+    const dt = S.lastTime ? Math.min(0.1, Math.max(0.001, t - S.lastTime)) : 0.016;
+    S.lastTime = t;
 
     S.camTargetPos = Math.max(S.range.i0 - 0.5, Math.min(S.range.i1 + 0.5, S.pos + S.panOffset));
     S.camPos += (S.camTargetPos - S.camPos) * 0.11;
@@ -1569,26 +1576,17 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const basePt = pathPoint(S.pos);
       let jy = 0;
       if (S.heroJumpT) {
-        const dt = (performance.now() - S.heroJumpT) / 520;
-        if (dt >= 1) S.heroJumpT = 0; else jy = Math.sin(dt * Math.PI) * 1.15;
+        const jdt = (performance.now() - S.heroJumpT) / 520;
+        if (jdt >= 1) S.heroJumpT = 0; else jy = Math.sin(jdt * Math.PI) * 1.1;
       }
-      const walkBob = S.heroMood === "walk" ? Math.abs(Math.sin(t * 15)) * 0.26 : Math.sin(t * 2.6) * 0.05;
       S.heroGroup.position.set(basePt.x, basePt.y + 0.36 + jy, basePt.z);
-      S.heroSprite.position.y = 1.72 + walkBob;
-      S.heroSprite.material.rotation = S.heroMood === "walk" ? Math.sin(t * 15) * 0.08 : 0;
-      if (S.heroEatFrames && S.heroMood !== "walk") {
-        const idx = Math.floor(t * 3.6) % S.heroEatFrames.length;
-        const ft = S.heroEatFrames[idx];
-        if (ft && S.heroSprite.material.map !== ft) {
-          S.heroSprite.material.map = ft;
-          S.heroSprite.material.needsUpdate = true;
-        }
+      if (S.heroModel && W.HMGHero3D) {
+        const walking = S.heroMood && S.heroMood.includes("walk");
+        const targetRotY = walking ? Math.PI : 0.14;
+        S.heroModel.rotation.y += (targetRotY - S.heroModel.rotation.y) * Math.min(1, dt * 8);
+        const isCold = typeof gmSeason === "function" && gmSeason() === "hiver" && !gmS.eq.skin && !(typeof GM_LG !== "undefined" && GM_LG[gmS.eq.hero]);
+        W.HMGHero3D.animateHero(S.heroModel, t, dt, { cold: isCold });
       }
-      if (S.heroRing) {
-        const sc = 1 + Math.sin(t * 3) * 0.06;
-        S.heroRing.scale.set(sc, sc, 1);
-      }
-      if (S.heroAura) S.heroAura.material.opacity = 0.28 + Math.sin(t * 3) * 0.08;
     }
     for (let i = 0; i < S.pulseRings.length; i++) {
       const sc = 1 + Math.sin(t * 3.5) * 0.055;
@@ -1655,7 +1653,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     S.ray.setFromCamera(new T.Vector2(nx, ny), S.cam);
 
     const targets = [];
-    if (S.heroSprite) targets.push(S.heroSprite);
+    if (S.heroModel) targets.push(S.heroModel);
     S.chests.forEach(ch => targets.push(ch.group));
     for (let i = 0; i < S.npcs.length; i++) targets.push(S.npcs[i]);
     if (S.ghostGroup) targets.push(S.ghostGroup);
@@ -1665,7 +1663,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (!hits.length) return;
     const obj = hits[0].object;
 
-    if (obj === S.heroSprite) {
+    if (obj.userData && obj.userData.isHero) {
       jumpHero();
       if (typeof SND !== "undefined") { SND.want = true; SND.unlock(); }
       const eating = typeof heroFatLv === "function" && heroFatLv() >= 2.05;
@@ -1673,7 +1671,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       if (typeof gmSay === "function" && typeof gDays === "function") {
         const left = gmNextChest(gDays()) - gDays();
         gmSay(pickR(eating
-          ? [`Mmmh… juste une dernière bouchée de tacos, <b>${esc(myName())}</b> ! 🌮`, `Promis, à la 9e séance je lâche aussi le burger ! 🍔`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} avant le prochain coffre !`, "Emmène-moi à la salle avant que j'explose le short !"]
+          ? [`Mmmh… juste une dernière bouchée de tacos, <b>${esc(myName())}</b> !`, `Promis, à la 9e séance je lâche aussi le burger !`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} avant le prochain coffre !`, "Emmène-moi à la salle avant que j'explose le short !"]
           : [`Prêt pour la séance, <b>${esc(myName())}</b> ?`, `Encore <b>${left}</b> séance${left > 1 ? "s" : ""} et on ouvre un coffre !`, "Cette vue 3D change tout, pas vrai ?", "Allez, on va soulever de la fonte !"]));
       }
       return;
