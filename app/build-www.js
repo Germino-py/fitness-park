@@ -26,7 +26,7 @@ if (conf.webDir !== "www") echec(`webDir doit valoir "www" (trouvé : ${conf.web
 fs.rmSync(WWW, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
 const SOURCE_NATIVE = path.join(RACINE, "js", "native.js");
-for (const f of ["index.html", "css", "js", "fonts", "icons"]) {
+for (const f of ["index.html", "css", "js", "fonts", "icons", "assets"]) {
   const src = path.join(RACINE, f);
   if (!fs.existsSync(src)) echec(`il manque ${f} à la racine du dépôt.`);
   fs.cpSync(src, path.join(WWW, f), { recursive: true, filter: s => s !== SOURCE_NATIVE && !/\.(map|md)$/.test(s) });

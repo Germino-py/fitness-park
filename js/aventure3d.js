@@ -1145,6 +1145,12 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       S.skyMat.uniforms.uHor.value.set(bcCur.skyHor).convertSRGBToLinear();
     }
 
+    // 7) Décor en modèles GLB (js/assets3d.js) : seulement avec le drapeau ?decor=glb, sinon rien ne change
+    if (W.HMGDecor && W.HMGDecor.on()) {
+      W.HMGDecor.build({ group: wg, range: S.range, GM_PER, pathPoint, terrainHeight,
+        worldKey: w => gmWorld(w).k, current: () => S.worldGroup === wg });
+    }
+
     mark(pos);
     place(pos, 0);
   }
@@ -1376,6 +1382,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const t = S.clock.getElapsedTime();
     const dt = S.lastTime ? Math.min(0.1, Math.max(0.001, t - S.lastTime)) : 0.016;
     S.lastTime = t;
+    if (W.HMGAssets) W.HMGAssets.tick(dt);
 
     S.camTargetPos = Math.max(S.range.i0 - 0.5, Math.min(S.range.i1 + 0.5, S.pos + S.panOffset));
     S.camPos += (S.camTargetPos - S.camPos) * 0.11;
