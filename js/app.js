@@ -37,9 +37,9 @@ const EMBARQUE = window.HMG_CIBLE === "appli";
 if("serviceWorker" in navigator && !IS_NATIVE && !EMBARQUE && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 let installEvt = null;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
-addEventListener("appinstalled", () => { store.set("hmg-app-installed", 1); const b=$("appInv"); if(b) b.remove(); toast("HMG est sur ton écran d'accueil 💪"); });
+addEventListener("appinstalled", () => { store.set("hmg-app-installed", 1); const b=$("appInv"); if(b) b.remove(); toast("HMG est sur ton écran d'accueil."); });
 addEventListener("offline", () => toast("Hors connexion : la carte reste là, les avis reviendront avec le réseau.", 1));
-addEventListener("online", () => toast("De retour en ligne ✅"));
+addEventListener("online", () => toast("De retour en ligne."));
 if(IS_APP && !EMBARQUE) document.addEventListener("pointerdown", e => { if(navigator.vibrate && e.target.closest && e.target.closest("button")) try{ navigator.vibrate(8); }catch(_){} }, {passive:true}); /* [natif] dans l'appli, toucher un bouton ne vibre pas (3-ux-appli §5.1) */
 const APP_ICON = "icons/icon-192.png";
 function appInvite(force){
@@ -582,7 +582,7 @@ async function sendReview(){
   const msg=$("rMsg");
   if(!draftRating){ return; }
   if(n>15){ msg.innerHTML=`<div class="msg err">15 mots maximum (tu en as ${n}).</div>`; return; }
-  if(txt&&hasBad(txt)){ msg.innerHTML=`<div class="msg err">Ton commentaire contient un mot refusé. Reformule-le gentiment 🙂</div>`; return; }
+  if(txt&&hasBad(txt)){ msg.innerHTML=`<div class="msg err">Ton commentaire contient un mot refusé. Reformule-le calmement.</div>`; return; }
   $("rSend").disabled=true;
   const row={club_id:c.id,rating:draftRating,comment:txt||null,hidden:!!txt&&!isAdmin()};
   let rid=reviewId();
@@ -1397,7 +1397,7 @@ document.addEventListener("click",async e=>{
   if(t.closest("[data-rank]")){ renderRank(); return; }
   const pr=t.closest("[data-period]"); if(pr){ rankPeriod=pr.dataset.period; renderRank(rankRows[rankPeriod]===undefined); return; }
   if(t.closest("#fCopy")){ const b=t.closest("#fCopy"); const txt=sqlText||await fetch(SQL_URL,{cache:"no-store"}).then(r=>r.text()).catch(()=>"");
-    try{ await navigator.clipboard.writeText(txt); b.textContent="Copié ✓"; toast("Script copié. Colle-le dans Supabase → SQL Editor → New query, puis Run."); }
+    try{ await navigator.clipboard.writeText(txt); b.textContent="Copié"; toast("Script copié. Colle-le dans Supabase → SQL Editor → New query, puis Run."); }
     catch(err){ window.open(SQL_URL,"_blank"); toast("Le script s'ouvre dans un onglet : sélectionne tout, copie, puis colle-le dans Supabase.",1); } return; }
   if(t.closest("#fGeo")){ const b=t.closest("#fGeo"); b.disabled=true; b.textContent="Calcul des positions…";
     try{ await geocodeMissing(); const n=await saveGeo(); toast(n?`${n} positions enregistrées.`:"Aucune nouvelle position trouvée."); }catch(err){ toast(err.message,1); }
@@ -1458,7 +1458,7 @@ function modReportsHtml(){
   const stBtn=(k,l)=>`<button type="button" class="${modState.status===k?"on":""}" data-mod-status="${k}">${l}</button>`;
   const body = modState.err ? `<div class="msg err">${esc(modState.err)}</div>`
     : modState.loading && !list ? `<div class="empty">Chargement des signalements…</div>`
-    : !list || !list.length ? `<div class="empty">${modState.status==="ouvert"?"Aucun signalement ouvert 🎉":"Aucun signalement dans cette vue."}</div>`
+    : !list || !list.length ? `<div class="empty">${modState.status==="ouvert"?"Aucun signalement ouvert.":"Aucun signalement dans cette vue."}</div>`
     : list.map(r=>{
         const rs=(r.reasons||[]).map(k=>MOD_REASONS[k]||k).join(", ");
         const notes=(r.list||[]).filter(x=>x.note).map(x=>`<div><b>${esc(MOD_REASONS[x.reason]||x.reason)} :</b> ${esc(x.note)}</div>`).join("");
@@ -1829,8 +1829,8 @@ const GM_MUS=[{d:0,n:"Mode Tacos XL",w:.9,t:"En plein carnage fast-food : direct
 const gmMusLv=d=>{ let l=0; GM_MUS.forEach((m,i)=>{ if(d>=m.d) l=i; }); return l; };
 const gmHeroLv=()=>gmMusLv(gmS.seen==null?gDays():Math.min(gmS.seen,gDays()));
 /* saisons : l'aventure suit la vraie date (hiver dès le 15 novembre, comme le ressenti en France) */
-const GM_SSN={hiver:{n:"Hiver",e:"❄️",h:"L'hiver est arrivé",t:"La neige tombe sur l'aventure"},printemps:{n:"Printemps",e:"🌸",h:"Le printemps est là",t:"Les fleurs reviennent, les gains aussi"},
-  ete:{n:"Été",e:"☀️",h:"C'est l'été",t:"Grand soleil sur l'aventure"},automne:{n:"Automne",e:"🍂",h:"L'automne est là",t:"Les feuilles tombent, pas ta motivation"}};
+const GM_SSN={hiver:{n:"Hiver",h:"L'hiver est arrivé",t:"La neige tombe sur l'aventure"},printemps:{n:"Printemps",h:"Le printemps est là",t:"Les fleurs reviennent, les gains aussi"},
+  ete:{n:"Été",h:"C'est l'été",t:"Grand soleil sur l'aventure"},automne:{n:"Automne",h:"L'automne est là",t:"Les feuilles tombent, pas ta motivation"}};
 const GM_SSN_T=["","hiver","printemps","ete","automne"];
 function gmSeason(){ const t=isAdmin()?store.get("hmg-season-test",""):""; if(GM_SSN[t]) return t;
   const d=new Date(), v=(d.getMonth()+1)*100+d.getDate(); return v>=1115||v<301?"hiver":v<601?"printemps":v<915?"ete":"automne"; }
@@ -2047,7 +2047,7 @@ function gmSky(){ const g=$("game"); if(!g) return; const s=gmSeason(); g.datase
     o.push(`<i style="left:${(r()*100).toFixed(1)}%;--s:${sz.toFixed(1)}px;--d:${d}s;--dl:-${(r()*18).toFixed(1)}s;--dx:${((r()-.5)*(s==="hiver"?120:260))|0}px;--r:${((r()-.5)*1440)|0}deg;--c:${col};--o:${(.45+r()*.5).toFixed(2)}"></i>`); }
   k.innerHTML=o.join(""); }
 function gmSsnBanner(s){ return new Promise(res=>{ const S=GM_SSN[s], b=document.createElement("div"); b.className="gm-banner glass ssn"; b.style.setProperty("--wc",{hiver:"#bfe6ff",printemps:"#ff9ad5",ete:"#ffd166",automne:"#ff9a3d"}[s]);
-  b.innerHTML=`<b>${esc(S.h)}</b><span>${S.e} ${esc(S.n)}</span><small>${esc(S.t)}</small>`; document.body.appendChild(b); gmSnd("magic");
+  b.innerHTML=`<b>${esc(S.h)}</b><span>${esc(S.n)}</span><small>${esc(S.t)}</small>`; document.body.appendChild(b); gmSnd("magic");
   setTimeout(()=>{ b.remove(); res(); },3200); }); }
 function gmHeroCls(c){ if(gm3d()){ HMG3D.setHeroMood(c); return; } const s=$("gmHero")&&$("gmHero").querySelector(".hh"); if(s) s.setAttribute("class","hh "+c+(s.dataset.et?" "+s.dataset.et:"")); } /* [heros] garde l'état (hv-malade…) */
 
@@ -2070,16 +2070,16 @@ function gmHud(){
   const g=$("game"); if(!g) return; const d=gDays(), w=Math.floor(d/GM_PER), W=gmWorld(w), inW=d%GM_PER;
   const nx=gmNextChest(d), left=nx-d, pend=gmPending().length, eye=gmLegOn("l_reine")?(gmLegRoll(nx)?"Légende":GM_RAR[(gmRoll(nx)||{r:"L"}).r].t):"";
   g.style.setProperty("--wc",W.wc);
-  g.querySelector(".gm-hud").innerHTML=`<div><div class="w">Monde ${w+1}${gmLap(w)>1?" · Tour "+gmLap(w):""}<span class="ssn"> · ${GM_SSN[gmSeason()].e} ${GM_SSN[gmSeason()].n}</span></div><h3>${esc(W.n)}</h3></div>
+  g.querySelector(".gm-hud").innerHTML=`<div><div class="w">Monde ${w+1}${gmLap(w)>1?" · Tour "+gmLap(w):""}<span class="ssn"> · ${GM_SSN[gmSeason()].n}</span></div><h3>${esc(W.n)}</h3></div>
     <div class="btns"><button data-gm="coll" aria-label="Ma collection" title="Ma collection"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bdg">${gmS.items.length}</span></button>
     <button data-gm="share" aria-label="Partager mon héros" title="Partager mon héros"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
     <div class="bar"><i style="width:${inW*10}%"></i><u style="left:30%"></u>${gmLegOn("l_coach")?`<u style="left:50%"></u>`:""}${gmSetOn("cyber")?`<u style="left:10%"></u>`:""}${gmSetOn("volt")?`<u style="left:80%"></u>`:""}<u style="left:60%"></u></div>
-    <div class="sub"><span><b>${d}</b> séance${d>1?"s":""} · ${typeof heroFatLv==="function"&&heroFatLv()>=2?"🍔":"💪"} <b>${typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()].n}</b></span><span>${pend?`<b style="color:var(--a2)">Coffre à ouvrir !</b>`:`${left>1?"Coffre dans":"Coffre à la"} <b>${left>1?left+" séances":"prochaine séance"}</b>${eye?` · <b style="color:var(--gold)">${eye}</b>`:""}`}</span></div>`;
+    <div class="sub"><span><b>${d}</b> séance${d>1?"s":""} · <b>${typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()].n}</b></span><span>${pend?`<b style="color:var(--a2)">Coffre à ouvrir !</b>`:`${left>1?"Coffre dans":"Coffre à la"} <b>${left>1?left+" séances":"prochaine séance"}</b>${eye?` · <b style="color:var(--gold)">${eye}</b>`:""}`}</span></div>`;
   const today=!!score.today, nm=esc(myName()), nu=!GM_LG[gmS.eq.hero]&&!gmS.eq.skin&&!gmS.eq.legs;
   g.querySelector(".gm-cta").innerHTML=`<p>${today?`Séance validée, <b>${nm}</b>. Ton héros a fondu d'un cran : reviens demain pour continuer !`:pend?`Un coffre t'attend, <b>${nm}</b>. Touche-le pour l'ouvrir.`:(typeof heroFatLv==="function"&&heroFatLv()>=2)?`Il est en plein carnage tacos-burger, <b>${nm}</b> ! File à la salle pour le faire fondre.`:nu?`Ton héros est encore en caleçon, <b>${nm}</b>. Chaque séance le muscle, les coffres l'habillent.`:`Ton héros t'attend, <b>${nm}</b>. Attention : sans salle pendant des semaines, il regrossit !`}</p>
     <button class="gm-go${today?" done":""}" data-gm="go">${today?ic("check")+" Séance du jour validée":ic("bolt")+` Je suis à la salle <em>+1 pas</em>`}</button>`;
   let t=g.querySelector(".gm-test"); if(isAdmin()&&!GM.hideTest){ if(!t){ t=document.createElement("div"); t.className="gm-test glass"; g.appendChild(t); }
-    t.innerHTML=`<small>Test admin</small><button class="mini" data-gm="t1">+1 séance</button><button class="mini" data-gm="t5">+5</button><button class="mini" data-gm="t10">+10</button><button class="mini" data-gm="t0">Remise à zéro</button><button class="mini" data-gm="tfat">${(()=>{ const f=store.get("hmg-fat-test",""); return f==="3"?"🍔 Rechute XL":f==="2"?"🍔 Bidou":f==="0"?"💪 Sec":"🍔 Poids : auto"; })()}</button><button class="mini" data-gm="ts">${(()=>{ const t=store.get("hmg-season-test",""); return GM_SSN[t]?GM_SSN[t].e+" "+GM_SSN[t].n:"Saison : auto"; })()}</button><button class="mini ghost" data-gm="th">Masquer</button>`; } else if(t) t.remove();
+    t.innerHTML=`<small>Test admin</small><button class="mini" data-gm="t1">+1 séance</button><button class="mini" data-gm="t5">+5</button><button class="mini" data-gm="t10">+10</button><button class="mini" data-gm="t0">Remise à zéro</button><button class="mini" data-gm="tfat">${(()=>{ const f=store.get("hmg-fat-test",""); return f==="3"?"Rechute XL":f==="2"?"Bidou":f==="0"?"Sec":"Poids : auto"; })()}</button><button class="mini" data-gm="ts">${(()=>{ const t=store.get("hmg-season-test",""); return GM_SSN[t]?GM_SSN[t].n:"Saison : auto"; })()}</button><button class="mini ghost" data-gm="th">Masquer</button>`; } else if(t) t.remove();
 }
 function gmPending(){ const d=gDays(), o=[]; for(let n=0;n<=d;n++) if(gmKind(n)&&!gmS.open.includes(n)) o.push(n); return o; }
 function gmSay(html,ms){
@@ -2149,7 +2149,7 @@ async function gmSync0(){
   const pend=gmPending(); if(pend.length&&!GM.busy&&!document.querySelector(".gm-chest")){ GM.busy=true; for(const n of pend){ await gmOpenChest(n); } GM.busy=false; gmMark(GM.pos); gmHud(); }
 }
 function gmLvBanner(lv){ return new Promise(res=>{ const M=GM_MUS[lv], b=document.createElement("div"); b.className="gm-banner glass"; b.style.setProperty("--wc",ACC);
-  b.innerHTML=`<b>Physique · niveau ${lv+1}</b><span>💪 ${esc(M.n)}</span><small>${esc(M.t)}</small>`; document.body.appendChild(b); gmSnd("fanfare");
+  b.innerHTML=`<b>Physique · niveau ${lv+1}</b><span>${esc(M.n)}</span><small>${esc(M.t)}</small>`; document.body.appendChild(b); gmSnd("fanfare");
   if(navigator.vibrate) try{ navigator.vibrate([20,40,60]); }catch(e){}
   setTimeout(()=>{ b.remove(); res(); },3200); }); }
 function gmBanner(wi){ return new Promise(res=>{ const W=gmWorld(wi), b=document.createElement("div"); b.className="gm-banner glass"; b.style.setProperty("--wc",W.wc);
@@ -2200,7 +2200,7 @@ function gmOpenChest(n){ return new Promise(res=>{
       ${item3?`<div class="pwr"><b>Midas · objet en plus</b>${esc(item3.n)} (${GM_RAR[item3.r].t.toLowerCase()}) rejoint ta collection.</div>`:""}
       ${neufs.map(S=>`<div class="pwr set"><b>Ensemble complet · ${esc(S.n)}</b>Pouvoir « ${esc(GM_SET_PW[S.k].pw)} » : ${esc(GM_SET_PW[S.k].pd)} Actif dès le prochain coffre.</div>`).join("")}
       <div class="row2"><button data-k="later">Plus tard</button><button class="cy" data-k="wear">${worn?"Super !":"Le porter"}</button></div>`
-      :`<span class="rar">Étoile HMG</span><div style="font-size:84px;line-height:1.4">⭐</div><h3>Collection complète !</h3><p>Tu as déjà tous les objets : <b>+1 étoile</b>. Respect, ${esc(myName())}.</p><div class="row2"><button class="cy" data-k="later">Continuer</button></div>`;
+      :`<span class="rar">Étoile HMG</span><div style="margin:14px auto;width:72px;height:72px;color:#ffd166"><svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></svg></div><h3>Collection complète !</h3><p>Tu as déjà tous les objets : <b>+1 étoile</b>. Respect, ${esc(myName())}.</p><div class="row2"><button class="cy" data-k="later">Continuer</button></div>`;
     ov.querySelector(".loot").addEventListener("click",e=>{ const b=e.target.closest("[data-k]"); if(!b) return; e.stopPropagation();
       if(b.dataset.k==="leg"&&leg){ heroIncarne(leg.k) /* [heros] garde le héros de base et la tenue pour « Quitter » (Ma collection) */; gmPaintHero("happy cheer"); setTimeout(()=>gmPaintHero(),1500); }
       if(b.dataset.k==="wear"&&item){ gmS.eq[item.cat]=item.id; heroVu(item.id) /* [heros] porté = déjà vu */; gmSave(); gmPaintHero("happy cheer"); setTimeout(()=>gmPaintHero(),1500); }
@@ -2241,10 +2241,10 @@ async function gmShare(){
     x.textAlign="center"; x.fillStyle=W.wc; x.font="700 34px 'Space Grotesk',sans-serif"; x.fillText("Monde "+(w+1)+" · "+W.n,540,250);
     x.fillStyle="#fff"; x.font="700 84px 'Space Grotesk',sans-serif"; x.fillText(myName(),540,350);
     x.font="700 60px 'Space Grotesk',sans-serif"; x.fillText(d+" séance"+(d>1?"s":"")+" à la salle",540,1470);
-    x.fillStyle="#c9d3e6"; x.font="500 40px Inter,sans-serif"; x.fillText(((typeof heroFatLv==="function"&&heroFatLv()>=2.05)?"🍔 ":"💪 ")+(typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[gmHeroLv()].n)+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
+    x.fillStyle="#c9d3e6"; x.font="500 40px Inter,sans-serif"; x.fillText((typeof heroPhysNom==="function"?heroPhysNom():GM_MUS[gmHeroLv()].n)+" · "+gmS.items.length+" / "+GM_TOTAL+" objets",540,1540);
     x.fillStyle=ACC; x.font="700 54px 'Space Grotesk',sans-serif"; x.fillText("hmgfitness.fr",540,1760); x.fillStyle="#93a0b8"; x.font="500 34px Inter,sans-serif"; x.fillText("Explore. Note. Conquiers.",540,1815);
     const blob=await new Promise(r=>cv.toBlob(r,"image/png")), f=new File([blob],"mon-heros-hmg.png",{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Mon héros HMG",text:"Mon héros avance à chaque séance 💪 hmgfitness.fr"}); }
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:"Mon héros HMG",text:"Mon héros avance à chaque séance — hmgfitness.fr"}); }
     else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mon-heros-hmg.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Image enregistrée : partage-la en story !"); }
   }catch(e){ if(e&&e.name==="AbortError") return; toast("Partage impossible sur cet appareil.",1); }
 }

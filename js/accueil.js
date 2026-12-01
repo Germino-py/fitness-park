@@ -44,19 +44,19 @@ const TUTO_SVGS = {
 const TUTO_STEPS = [
   { k:"morpho", col:"#ff9f43", kick:"Étape 1 · Transformation", t:"Chaque séance compte pour de vrai",
     d:"Ton héros démarre en plein <b>craquage fast-food</b>, comme dans la vraie vie. Séance après séance, sa silhouette s'affine et ton énergie prend le dessus — mais si tu décroches plusieurs semaines, les vieilles habitudes reviennent !",
-    chip:"🔥 La régularité bat toujours la perfection",
+    chip:"La régularité bat toujours la perfection",
     sel:"#game .gm-hud .sub, #game .gm-hud", top:false },
   { k:"coeurs", col:"#5eff9e", kick:"Étape 2 · Constance", t:"Protège tes 3 cœurs, à ton rythme",
     d:"Tiens au moins la moitié de ton objectif hebdo pour garder tes <b>3 cœurs</b> allumés. Vacances, imprévu ou fatigue ? Active le <b>Mode pause</b> dans tes réglages pour préserver ta série sans pression.",
-    chip:"💚 Le repos fait partie de la progression",
+    chip:"Le repos fait partie de la progression",
     sel:"#game .cv-hearts, #game .cv-sem, #game .gm-hud", top:false },
   { k:"monde", col:"#ffd166", kick:"Étape 3 · Aventure et groupes", t:"Explore, équipe-toi et défie tes amis",
     d:"Voyage à travers <b>7 mondes 3D</b>, ouvre des coffres pour personnaliser ton héros au <b>Vestiaire</b>, et crée ton <b>Groupe d'amis</b> dans Classement pour vous motiver chaque semaine.",
-    chip:"⚔️ Seul on avance, ensemble on ne lâche rien",
+    chip:"Seul on avance, ensemble on ne lâche rien",
     sel:'#game [data-gm="coll"]', top:false },
   { k:"salle", col:"#c8ff1a", kick:"Étape 4 · Passage à l'action", t:"Ta prochaine victoire commence ici",
     d:"Dès que tu arrives devant l'une des <b>4 700+ salles</b> en France, touche <b>Je suis à la salle</b>. Une présence validée sur place par jour suffit pour écrire ta propre réussite.",
-    chip:"⚡ Le plus dur, c'est juste de franchir la porte",
+    chip:"Le plus dur, c'est juste de franchir la porte",
     sel:"#game .gm-go", top:true }
 ];
 HMGA.tutoriel = function(force){
@@ -89,7 +89,7 @@ HMGA.tutoriel = function(force){
         <div class="tuto-chip">${s.chip}</div>
         <div class="tuto-ft">
           ${idx>0?`<button class="tuto-prev" data-tuto="prev">Retour</button>`:`<span class="tuto-step-lbl">${idx+1} / ${TUTO_STEPS.length}</span>`}
-          <button class="tuto-next" data-tuto="next">${last?"Lancer mon aventure ⚡":"Continuer →"}</button>
+          <button class="tuto-next" data-tuto="next">${last?"Lancer mon aventure":"Continuer →"}</button>
         </div>
       </div>`;
   };
@@ -152,7 +152,7 @@ const ONB = {
     <input class="cq-field" id="onbQ" type="search" placeholder="Ville, code postal ou nom de la salle" autocomplete="off" enterkeyhint="search" ${ONB_CHOIX.pos?"":"data-focus"}>
     <div class="cq-gyms" id="onbL" role="radiogroup"></div>
     <div class="onb-bas"><button class="cq-btn" data-o="salle" ${ONB_CHOIX.gym?"":"disabled"}>C'est ma salle</button><button class="cq-link" data-o="sanssalle">Je n'ai pas encore de salle</button></div>`,
-  6:()=>`<div class="onb-notif" aria-hidden="true"><span class="ic"></span><div><b>HMG</b><small>maintenant</small><strong>Ton cœur compte sur toi 💚</strong><span>Encore 1 séance d'ici dimanche pour le garder.</span></div></div>
+  6:()=>`<div class="onb-notif" aria-hidden="true"><span class="ic"></span><div><b>HMG</b><small>maintenant</small><strong>Ton cœur compte sur toi</strong><span>Encore 1 séance d'ici dimanche pour le garder.</span></div></div>
     <h1>On veille sur tes cœurs</h1><p>Un rappel quand un cœur est en danger, et ton bilan chaque lundi. Jamais plus d'un message par jour.</p>
     <div class="onb-bas"><button class="cq-btn" data-o="notif">Continuer</button></div>`,
   7:()=>{ if(!ONB_CHOIX.ps){ for(let i=0;i<12&&!ONB_CHOIX.ps;i++){ const v=onbNoms[Math.floor(Math.random()*onbNoms.length)]+"_"+Math.floor(10+Math.random()*89); if(psLocal(v)==="ok") ONB_CHOIX.ps=v; } }

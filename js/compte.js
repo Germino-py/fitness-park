@@ -73,7 +73,7 @@ if(window.HMGS){
   window.addEventListener("hmg:etat-appli",e=>{ if(e.detail&&e.detail.actif===false) cpSauver(); });
 }
 { const r=store.get("hmg-cp-retour",null); if(r){ store.set("hmg-cp-retour",null);
-  setTimeout(()=>toast(r==="transfert"?"Ton héros est bien arrivé sur ce téléphone. Bon retour 💪":"Ton héros est de retour, avec toute sa collection 💪"),1200); } }
+  setTimeout(()=>toast(r==="transfert"?"Ton héros est bien arrivé sur ce téléphone. Bon retour.":"Ton héros est de retour, avec toute sa collection."),1200); } }
 
 /* ---------- 2. changer de téléphone */
 function cpTelephone(){

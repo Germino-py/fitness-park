@@ -46,16 +46,16 @@ function cvHud(){
   if(btns&&!st.soft_mode) btns.insertAdjacentHTML("afterbegin",`<button class="cv-hearts" data-cv="coeurs" aria-label="Tes cœurs : ${st.hearts||0} sur ${st.hearts_max||3}">${HMGC.coeursHtml(20)}</button>`);
   const w=st.week||{}, S=cvS(w), G=w.g||st.goal||3, ok=S>=G;
   hud.insertAdjacentHTML("beforeend",`<div class="cv-sem${ok?" ok":""}" data-cv="semaine" role="button" tabindex="0" aria-label="Cette semaine : ${S} séance${S>1?"s":""} sur ${G}">
-    ${cvSemaineJours(st).map(d=>`<span class="d ${d.k}"><small>${d.l}</small><i></i></span>`).join("")}<b>${ok?`${S} / ${G} ✓`:`${S} / ${G}`}</b></div>`);
+    ${cvSemaineJours(st).map(d=>`<span class="d ${d.k}"><small>${d.l}</small><i></i></span>`).join("")}<b>${S} / ${G}</b></div>`);
   const dg=cvDanger(st);
-  if(!st.pause&&st.pause_next&&st.pause_next.start_week) hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">❄️ Pause prévue à partir du lundi ${frDate(st.pause_next.start_week)}.</div>`);
+  if(!st.pause&&st.pause_next&&st.pause_next.start_week) hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Pause prévue à partir du lundi ${frDate(st.pause_next.start_week)}.</div>`);
   else if(dg) hud.insertAdjacentHTML("beforeend",`<div class="cv-dg">Encore ${dg} séance${dg>1?"s":""} d'ici dimanche pour garder ton cœur.</div>`);
   else if(w.kind==="reprise") hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine de reprise : objectif ${G}, aucun cœur en jeu. On reprend en douceur.</div>`);
   else if(w.kind==="essai") hud.insertAdjacentHTML("beforeend",`<div class="cv-dg doux">Semaine d'essai : objectif ${G}, aucun cœur en jeu.</div>`);
   /* bandeaux doux : pause, coup de mou */
   let band="";
-  if(st.pause) band=`<div class="cv-band glass" data-cv="pause"><span>❄️</span><span>En pause${st.pause.until?` jusqu'au ${frDate(st.pause.until)}`:""}</span><b>Reprendre</b></div>`;
-  else if(st.sick) band=`<div class="cv-band glass" data-cv="zero"><span>💚</span><span>${(st.conva&&st.conva.n)?"Ça va déjà mieux ! Encore une séance et il est sur pied.":"Deux séances cette semaine et ton héros se relève."}</span></div>`;
+  if(st.pause) band=`<div class="cv-band glass" data-cv="pause"><span class="cv-bi">${cqI("pause")}</span><span>En pause${st.pause.until?` jusqu'au ${frDate(st.pause.until)}`:""}</span><b>Reprendre</b></div>`;
+  else if(st.sick) band=`<div class="cv-band glass" data-cv="zero"><span class="cv-bi">${cqI("heart")}</span><span>${(st.conva&&st.conva.n)?"Ça va déjà mieux ! Encore une séance et il est sur pied.":"Deux séances cette semaine et ton héros se relève."}</span></div>`;
   if(band){ hud.insertAdjacentHTML("afterend",band); const bd=g.querySelector(".cv-band"); if(bd) bd.style.top=(hud.offsetTop+hud.offsetHeight+8)+"px"; }
   const go=g.querySelector(".gm-go:not(.done) em"); if(go&&st.sick) go.textContent="relève-le";
 }
@@ -98,7 +98,7 @@ function cvTextes(b,st){
     case "atteint": return ha>hb?{t:"Un cœur revient !",p:"Objectif atteint : ton héros récupère un cœur. Continue comme ça.",x:serie,btn:"Je continue"}
       :(+s>+g)?{t:"Au-delà de l'objectif !",p:`${s} séances pour un objectif de ${g}. Tu es en avance sur ta légende.`,x:serie,btn:"Je continue"}
       :{t:"Semaine validée !",p:`${s} séance${pl(s)} sur ${g}. Tes ${ha} cœurs sont intacts. Quelle machine.`,x:serie,btn:"Je continue"};
-    case "sauve": return {t:"Cœurs gardés",p:`${s} séance${pl(s)} sur ${g} : assez pour garder tes cœurs. Cette semaine est toute neuve.`,x:b.gel_used?"Un gel a protégé ta série ❄️":"",btn:"C'est reparti"};
+    case "sauve": return {t:"Cœurs gardés",p:`${s} séance${pl(s)} sur ${g} : assez pour garder tes cœurs. Cette semaine est toute neuve.`,x:b.gel_used?"Un gel a protégé ta série.":"",btn:"C'est reparti"};
     case "rate": return ha>0?{t:"Un cœur s'est envolé",p:`${s||0} séance${pl(s)} sur ${g} cette semaine. Pas de panique : il te reste ${ha} cœur${pl(ha)}, et cette semaine est toute neuve.`,x:"",btn:"C'est reparti"}
       :{t:"Ton héros a besoin de toi",p:"La semaine a été chargée. Ton héros a un coup de mou, mais deux séances suffisent pour le relever. Ses objets et ses mondes restent à lui.",x:"",btn:"Voir mon héros",zero:1};
     case "malade": return {t:"Ton héros garde ta place",p:"Ses objets et ses mondes sont toujours à lui. Deux séances en 7 jours, et il se relève.",x:"",btn:"Je vais à la salle",salle:1};
@@ -178,7 +178,7 @@ HMGC.pause = function(){
     if(c){ n=+c.dataset.n; f.el.querySelectorAll("[data-n]").forEach(x=>x.setAttribute("aria-checked",String(x===c))); f.el.querySelector("[data-ok]").textContent=`Mettre en pause jusqu'au ${fin()}`; cqVib("choix"); return; }
     if(r){ why=r.dataset.r; store.set("hmg-pause-raison",why); f.el.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",String(x===r))); return; }
     if(!e.target.closest("[data-ok]")) return;
-    try{ if(!(window.HMGS&&HMGS.pause)) throw new Error(); const r2=await HMGS.pause(n); if(r2&&r2.ok===false) throw new Error(r2.why||""); f.fermer(); cqVib("succes"); toast("Ton héros est en pause. Repose-toi bien 💚"); HMGC.rafraichir(); }
+    try{ if(!(window.HMGS&&HMGS.pause)) throw new Error(); const r2=await HMGS.pause(n); if(r2&&r2.ok===false) throw new Error(r2.why||""); f.fermer(); cqVib("succes"); toast("Ton héros est en pause. Repose-toi bien."); HMGC.rafraichir(); }
     catch(er){ toast("La pause n'a pas pu être enregistrée. Réessaie dans un instant.",1); }
   });
 };

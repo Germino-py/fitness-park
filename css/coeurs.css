@@ -30,6 +30,8 @@ body.coque .gm-cta p{display:none}
 .cv-dg{grid-column:1/-1;margin-top:4px;font-size:12px;color:#d6f57d}
 .cv-dg.doux{color:#9fdcf2}
 .cv-band{position:absolute;z-index:19;left:50%;transform:translateX(-50%);top:calc(var(--hud-b,190px));width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;font-size:13px;color:#e8eefb;cursor:pointer}
+.cv-band .cv-bi{width:20px;height:20px;display:grid;place-items:center;color:var(--volt,#c8ff1a);flex:none}
+.cv-band .cv-bi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .cv-band b{margin-left:auto;color:var(--volt,#c8ff1a)}
 #game .gm-hud + .cv-band{margin-top:8px}
 

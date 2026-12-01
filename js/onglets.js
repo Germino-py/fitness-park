@@ -31,7 +31,12 @@ const CQI = {
   admin:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>', bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   crown:'<path d="m3 18 2-11 5 4 2-6 2 6 5-4 2 11z"/><path d="M4 21h16"/>', spark:'<path d="m12 2.5 2.4 5.8 5.8 2.4-5.8 2.4L12 19l-2.4-5.9-5.8-2.4 5.8-2.4z"/>',
   users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  flame:'<path d="M12 22c4 0 7-2.7 7-6.5 0-3.3-2.2-5.4-3.6-7.2-.4 1.8-1.4 3-2.6 3.4.4-3.4-1-6.7-3.8-8.7.2 3.4-1.6 5.4-3.2 7.4C4.8 12.2 5 13.6 5 15.5 5 19.3 8 22 12 22z"/>',
+  globe:'<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14 14 0 0 1 0 19M12 2.5a14 14 0 0 0 0 19"/>',
+  chart:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  db:'<rect x="5.2" y="6" width="3.2" height="12" rx="1.3"/><rect x="15.6" y="6" width="3.2" height="12" rx="1.3"/><rect x="2.3" y="8.6" width="2.2" height="6.8" rx="1"/><rect x="19.5" y="8.6" width="2.2" height="6.8" rx="1"/><rect x="8.4" y="10.7" width="7.2" height="2.6" rx=".7"/>',
+  eye:'<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
 };
 const cqI = (n, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls?` class="${cls}"`:""}>${CQI[n]||""}</svg>`;
 const cqVib = k => { if(store.get("hmg-vib",true)===false) return; try{ if(window.HMGN&&HMGN.vibrer) HMGN.vibrer(k); else if(navigator.vibrate&&!(navigator.userActivation&&!navigator.userActivation.hasBeenActive)) navigator.vibrate(k==="succes"?[12,60,24]:k==="alerte"?[30,50,30]:8); }catch(e){} };
@@ -126,17 +131,28 @@ function cqClick(e){
 
 /* ================= CLASSEMENT & GROUPES D'AMIS ================= */
 const cqNom = r => (r&&r.pseudo&&psOn()?r.pseudo:null)||nameOf(r&&r.no);   // le classement du serveur du jeu donne le pseudo directement
-const GRP_EMOJIS = ["🔥","🦍","⚡","🥊","🌮","👑","🐺","🏆"];
+/* jetons acceptés par la base (supabase/07-groupes.sql) associés à des icônes SVG de la barre d'onglets */
+const GRP_EMBLEMS = [
+  { v:"🔥", ic:"flame",      lbl:"Flamme" },
+  { v:"⚡", ic:"bolt",       lbl:"Éclair" },
+  { v:"👑", ic:"crown",      lbl:"Couronne" },
+  { v:"🏆", ic:"classement", lbl:"Trophée" },
+  { v:"🥊", ic:"target",     lbl:"Cible" },
+  { v:"🦍", ic:"db",         lbl:"Fonte" },
+  { v:"🐺", ic:"shield",     lbl:"Bouclier" },
+  { v:"🌮", ic:"flag",       lbl:"Défi" }
+];
+const cqGrpEm = v => { const e=GRP_EMBLEMS.find(x=>x.v===v)||GRP_EMBLEMS[0]; return cqI(e.ic); };
 const GRP_DEFIS = {
   hebdo: { t:"Course de la semaine", d:"Qui valide le plus de séances d'ici dimanche soir ?" },
   pacte: { t:"Pacte Zéro Tacos", d:"Objectif collectif de séances à valider ensemble cette semaine." },
   trente:{ t:"Course aux 30 séances", d:"Le premier du groupe à décrocher le physique Sec & Affûté !" }
 };
 const GRP_POKES = {
-  tacos:  { ic:"🌮", lbl:"Lâche ce tacos !", txt:"Lâche ce tacos, on t'attend à la salle ! 🌮" },
-  devant: { ic:"👀", lbl:"Je te passe devant", txt:"Je viens de te passer devant au classement 👀" },
-  equipe: { ic:"🔥", lbl:"Sauve le défi d'équipe", txt:"Il manque ta séance pour sauver le défi du groupe ! 🔥" },
-  barre:  { ic:"🏋️", lbl:"RDV sous la barre", txt:"Rendez-vous sous la barre aujourd'hui ? 🏋️" }
+  tacos:  { ic:"flag",   lbl:"Lâche ce tacos !", txt:"Lâche ce tacos, on t'attend à la salle !" },
+  devant: { ic:"eye",    lbl:"Je te passe devant", txt:"Je viens de te passer devant au classement." },
+  equipe: { ic:"flame",  lbl:"Sauve le défi d'équipe", txt:"Il manque ta séance pour sauver le défi du groupe !" },
+  barre:  { ic:"db",     lbl:"RDV sous la barre", txt:"Rendez-vous sous la barre aujourd'hui ?" }
 };
 
 function cqSyncAmis(groups){
@@ -174,8 +190,8 @@ async function cqRang(load=true){
   const isGrp=CQ.rgMode==="groupes";
   const body=cqPage("classement","Classement");
   const topSwitch=`<div class="rg-top" role="tablist" aria-label="Mode de classement">
-    <button role="tab" data-cq="rgMode" data-m="france" aria-selected="${!isGrp}">🌍 France</button>
-    <button role="tab" data-cq="rgMode" data-m="groupes" aria-selected="${isGrp}">⚔️ Mes Groupes${nbGrp?`<i class="rg-cnt">${nbGrp}</i>`:`<i class="rg-new">Défis</i>`}</button></div>`;
+    <button role="tab" data-cq="rgMode" data-m="france" aria-selected="${!isGrp}">${cqI("globe","rg-ic")} France</button>
+    <button role="tab" data-cq="rgMode" data-m="groupes" aria-selected="${isGrp}">${cqI("users","rg-ic")} Mes Groupes${nbGrp?`<i class="rg-cnt">${nbGrp}</i>`:`<i class="rg-new">Défis</i>`}</button></div>`;
 
   if(isGrp){
     const d=CQ.grpData||cacheGrp;
@@ -184,12 +200,12 @@ async function cqRang(load=true){
     if(!gs&&load){ body.innerHTML=topSwitch+`<div class="cq-empty">Chargement de tes groupes…</div>`; }
     else if(!gs||!gs.length){
       body.innerHTML=topSwitch+`<div class="grp-empty">
-        <div class="grp-hero-ic">⚔️</div>
-        <h2>Crée ta team &amp; chambre tes potes</h2>
+        <div class="grp-hero-ic">${cqI("users")}</div>
+        <h2>Crée ta team et chambre tes potes</h2>
         <p>Mets un vrai coup de pression à tes amis : course hebdo, pacte d'équipe anti-tacos, couronne du leader et piques en direct sur celui qui sèche la salle !</p>
         <div class="grp-empty-btns">
           <button class="cq-btn" data-cq="grpCreer">+ Créer un groupe</button>
-          <button class="cq-btn ghost" data-cq="grpRejoindre">🔑 J'ai un code d'ami</button>
+          <button class="cq-btn ghost" data-cq="grpRejoindre">${cqI("key")} J'ai un code d'ami</button>
         </div>
       </div>`;
     } else {
@@ -201,40 +217,39 @@ async function cqRang(load=true){
         :Math.min(100,Math.round(((mbrs[0]&&mbrs[0].week_sessions||0)/5)*100));
       const leader=mbrs[0], lanterne=mbrs.length>=2?mbrs[mbrs.length-1]:null;
       const pokeHtml=pks.slice(0,2).map(pk=>{ const P=GRP_POKES[pk.poke_key]||GRP_POKES.tacos;
-        return `<div class="grp-poke-in"><span>⚡</span><div><b>${esc(pk.from_pseudo||nameOf(pk.from_no))} te défie (${esc(pk.group_emoji||"🔥")} ${esc(pk.group_name)})</b><small>« ${esc(P.txt)} »</small></div></div>`; }).join("");
+        return `<div class="grp-poke-in"><span>${cqI("bolt")}</span><div><b>${esc(pk.from_pseudo||nameOf(pk.from_no))} te défie (${esc(pk.group_name)})</b><small>« ${esc(P.txt)} »</small></div></div>`; }).join("");
 
       body.innerHTML=topSwitch+pokeHtml+`
-        <div class="grp-pills">${gs.map(x=>`<button class="${x.id===g.id?"on":""}" data-cq="grpSel" data-id="${x.id}">${esc(x.emoji)} ${esc(x.name)}</button>`).join("")}
-          <button class="act" data-cq="grpCreer">+ Créer</button><button class="act" data-cq="grpRejoindre">🔑 Code</button></div>
+        <div class="grp-pills">${gs.map(x=>`<button class="${x.id===g.id?"on":""}" data-cq="grpSel" data-id="${x.id}"><i class="gp-ic">${cqGrpEm(x.emoji)}</i> ${esc(x.name)}</button>`).join("")}
+          <button class="act" data-cq="grpCreer">+ Créer</button><button class="act" data-cq="grpRejoindre">${cqI("key","gp-ic")} Code</button></div>
         <div class="grp-arena">
           <div class="grp-hd">
-            <span class="grp-em">${esc(g.emoji)}</span>
+            <span class="grp-em">${cqGrpEm(g.emoji)}</span>
             <div class="grp-tt"><h2>${esc(g.name)}</h2><small>${mbrs.length} membre${mbrs.length>1?"s":""} · J-${g.days_left||1} avant dimanche soir</small></div>
             <button class="grp-code" data-cq="grpCode" data-code="${esc(g.code)}" title="Copier le code">${esc(g.code)} ${cqI("copy")}</button>
           </div>
           <div class="grp-chal">
-            <div class="grp-chal-top"><b>🎯 ${esc(def.t)}</b><span>${g.challenge==="pacte"?`${g.week_total} / ${g.target_week} séances`:g.challenge==="trente"?`Leader : ${leader?leader.total_sessions:0} / 30`:`${g.week_total} séance${g.week_total>1?"s":""} cette sem.`}</span></div>
+            <div class="grp-chal-top"><b>${cqI("target","gc-ic")} ${esc(def.t)}</b><span>${g.challenge==="pacte"?`${g.week_total} / ${g.target_week} séances`:g.challenge==="trente"?`Leader : ${leader?leader.total_sessions:0} / 30`:`${g.week_total} séance${g.week_total>1?"s":""} cette sem.`}</span></div>
             <div class="grp-bar"><i style="width:${pct}%"></i></div>
           </div>
           ${mbrs.length>=2?`<div class="grp-duel">
-            <div><span>👑 Leader</span><b>${esc(cqNom(leader))}${leader.me?" (toi)":""}</b></div>
-            <div class="tacos"><span>🌮 Lanterne Tacos</span><b>${esc(cqNom(lanterne))}${lanterne.me?" (toi !)":""}</b></div>
+            <div><span>${cqI("crown","gd-ic")} Leader</span><b>${esc(cqNom(leader))}${leader.me?" (toi)":""}</b></div>
+            <div class="tacos"><span>${cqI("flag","gd-ic")} Lanterne Tacos</span><b>${esc(cqNom(lanterne))}${lanterne.me?" (toi !)":""}</b></div>
           </div>`:`<div class="grp-solo"><p>Tu es le premier dans l'arène ! Partage le code <b>${esc(g.code)}</b> à tes potes pour lancer la bagarre.</p></div>`}
           <button class="cq-btn grp-inv" data-cq="grpInviter" data-id="${g.id}">${cqI("share")} Inviter mes potes (${esc(g.code)})</button>
         </div>
         <div class="cq-sec">Classement du groupe</div>
         <div class="cq-list grp-list">${mbrs.map((m,i)=>{
-          const morphIc=(m.total_sessions||0)<9?"🌮":(m.total_sessions||0)<30?"🔥":"💪";
           const mainVal=g.challenge==="trente"?m.total_sessions:m.week_sessions;
           const mainLbl=g.challenge==="trente"?`séance${mainVal>1?"s":""} au total`:`cette sem.`;
           return `<div class="rg-row grp-row${m.me?" me":""}">
-            <span class="n${i===0?" top":""}">${i===0?"👑":i+1}</span>
+            <span class="n${i===0?" top":""}">${i===0?cqI("crown","gr-rk"):i+1}</span>
             <div style="min-width:0;flex:1">
-              <b>${morphIc} ${esc(cqNom(m))}${m.me?" (toi)":""}${mbrs.length>=2&&i===mbrs.length-1?` <span class="grp-tag-tacos">En retard</span>`:""}</b>
-              <small>${m.total_sessions||0} au total${m.streak?` · 🔥 ${m.streak} sem.`:""}</small>
+              <b>${esc(cqNom(m))}${m.me?" (toi)":""}${mbrs.length>=2&&i===mbrs.length-1?` <span class="grp-tag-tacos">En retard</span>`:""}</b>
+              <small>${m.total_sessions||0} au total${m.streak?` · ${m.streak} sem. d'affilée`:""}</small>
             </div>
             <em>${mainVal}<small>${mainLbl}</small></em>
-            ${m.me?"":`<button class="grp-pk-btn" data-cq="grpPoke" data-gid="${g.id}" data-no="${m.no}" data-nom="${esc(cqNom(m))}" aria-label="Piquer ${esc(cqNom(m))}">⚡ Piquer</button>`}
+            ${m.me?"":`<button class="grp-pk-btn" data-cq="grpPoke" data-gid="${g.id}" data-no="${m.no}" data-nom="${esc(cqNom(m))}" aria-label="Piquer ${esc(cqNom(m))}">${cqI("bolt","gp-ic")} Piquer</button>`}
           </div>`; }).join("")}</div>
         <div style="text-align:center;margin-top:16px"><button class="cq-link" data-cq="grpQuitter" data-id="${g.id}" data-nom="${esc(g.name)}" style="color:#8b97b0;font-size:13px">Quitter ce groupe</button></div>`;
     }
@@ -244,12 +259,12 @@ async function cqRang(load=true){
 
   const mo=CQ.rgP==="month", rows=rankRows[CQ.rgP];
   const sean=r=>Math.round((r.points||0)/10), mine=rows&&rows.findIndex(r=>r.me);
-  const pod=rows&&rows.length?[1,0,2].map(i=>rows[i]?`<div class="pl p${i+1}"><div class="av" style="--c:${["linear-gradient(135deg,#fff1b0,#ffd166 60%,#d9a400)","linear-gradient(135deg,#ffffff,#cfd8ea 60%,#8f9bb3)","linear-gradient(135deg,#ffd2ae,#f0a067 60%,#b8642c)"][i]};--g:${["rgba(255,209,102,.45)","rgba(200,210,230,.3)","rgba(240,160,103,.35)"][i]}">${esc((cqNom(rows[i])||"?").slice(0,1).toUpperCase())}<i>${i+1}</i></div><b>${esc(cqNom(rows[i]))}${rows[i].me?" (toi)":""}</b><small>${sean(rows[i])} séance${sean(rows[i])>1?"s":""}</small><div class="step" style="--h:${[64,44,30][i]}px"></div></div>`:`<div class="pl"></div>`).join(""):"";
+  const pod=rows&&rows.length?[1,0,2].map(i=>rows[i]?`<div class="pl p${i+1}"><div class="av" style="--c:${["#ffd166","#cfd8ea","#f0a067"][i]}">${esc((cqNom(rows[i])||"?").slice(0,1).toUpperCase())}<i>${i+1}</i></div><b>${esc(cqNom(rows[i]))}${rows[i].me?" (toi)":""}</b><small>${sean(rows[i])} séance${sean(rows[i])>1?"s":""}</small><div class="step" style="--h:${[64,44,30][i]}px"></div></div>`:`<div class="pl"></div>`).join(""):"";
   const lundi=[1,2].includes(new Date().getDay());
   body.innerHTML=topSwitch+`<div class="rg-seg" role="tablist"><button role="tab" data-cq="rgP" data-p="month" aria-selected="${mo}">Ce mois-ci</button><button role="tab" data-cq="rgP" data-p="all" aria-selected="${!mo}">Depuis le début</button></div>
-    ${!nbGrp?`<button class="grp-promo" data-cq="rgMode" data-m="groupes"><span>⚔️</span><div><b>Nouveau : Défis entre potes !</b><small>Crée un groupe privé pour chambrer tes amis sur leurs séances.</small></div><em>Créer</em></button>`:""}
+    ${!nbGrp?`<button class="grp-promo" data-cq="rgMode" data-m="groupes"><span>${cqI("users")}</span><div><b>Nouveau : Défis entre potes !</b><small>Crée un groupe privé pour chambrer tes amis sur leurs séances.</small></div><em>Créer</em></button>`:""}
     ${mine>4?`<div class="rg-pin">Toi : <b>${mine+1}e</b> · ${sean(rows[mine])} séance${sean(rows[mine])>1?"s":""}</div>`:""}
-    ${lundi&&typeof crowned==="function"&&crowned()?`<div class="rg-ange"><span>👼</span><div><b>Tu es l'ange de la semaine !</b><br>3 séances ou plus la semaine dernière. Respect.</div></div>`:""}
+    ${lundi&&typeof crowned==="function"&&crowned()?`<div class="rg-ange"><span>${cqI("crown")}</span><div><b>Tu es l'ange de la semaine !</b><br>3 séances ou plus la semaine dernière. Respect.</div></div>`:""}
     ${rows===undefined?`<div class="cq-empty">Chargement…</div>`:rows===null?`<div class="cq-empty">Le classement est indisponible pour le moment. Réessaie dans un instant.</div>`:!rows.length?`<div class="cq-empty">Personne n'a encore validé de séance${mo?" ce mois-ci":""}.<br><b style="color:#fff">La première place t'attend.</b></div>`:
       `<div class="rg-pod">${pod}</div><div class="cq-list">${rows.slice(3).map((r,i)=>`<div class="rg-row${r.me?" me":""}"><span class="n">${i+4}</span><div style="min-width:0"><b>${esc(cqNom(r))}${r.me?" (toi)":""}</b><small>${r.clubs} salle${r.clubs>1?"s":""}</small></div><em>${sean(r)}<small>séance${sean(r)>1?"s":""}</small></em></div>`).join("")||`<div class="cq-empty" style="padding:18px">Le podium est complet. Le reste du classement s'écrit avec toi.</div>`}</div>`}
     <p class="cq-note" style="text-align:center;margin-top:18px">Une séance validée par jour, sur place. Ta position sert seulement à vérifier que tu es à la salle : elle n'est jamais montrée.</p>`;
@@ -275,13 +290,13 @@ window.hmgPlusActif = hmgPlusActif;
 function cqMoi(){
   const body=cqPage("moi","Moi",{gear:true}); const st=window.HMGC&&HMGC.etat;
   const lv=GM_MUS[typeof heroLvAff==="function"?heroLvAff():gmHeroLv()]||GM_MUS[0], d=gDays(), avis=db.reviews.filter(r=>visitorOf(r)===myNo).length;
-  const physTxt=typeof heroPhysNom==="function"?heroPhysNom():lv.n, fatIc=(typeof heroFatLv==="function"&&heroFatLv()>=2.05)?"🍔":"💪";
+  const physTxt=typeof heroPhysNom==="function"?heroPhysNom():lv.n;
   const plus=hmgPlusInfo();
   const sem=cqSemaine(), jours=new Set(cqJours()), auj=today();
   const ma=byId[store.get("hmg-ma-salle",null)], vis=Object.keys(myVisits||{}).filter(id=>byId[id]&&id!==(ma&&ma.id)).slice(0,4);
   const coeurs=window.HMGC&&HMGC.coeursHtml?HMGC.coeursHtml(24):"";
-  body.innerHTML=`<div class="cq-card moi-hero"><button class="moi-av" data-cq="vestiaire" aria-label="Ouvrir le vestiaire">${gmBot(gmS.eq,{cls:"happy idle"})}${typeof crowned==="function"&&crowned()?`<span class="crown" aria-label="Ange de la semaine">👑</span>`:""}</button>
-      <div class="moi-id"><h2>${esc(myName())}${plus?`<span class="plus-pill">HMG+</span>`:""}</h2><div class="lv">${fatIc} ${esc(physTxt)}</div>${coeurs?`<div class="hearts">${coeurs}${st&&st.streak?`<small>${st.streak} sem. d'affilée</small>`:""}</div>`:""}</div></div>
+  body.innerHTML=`<div class="cq-card moi-hero"><button class="moi-av" data-cq="vestiaire" aria-label="Ouvrir le vestiaire">${gmBot(gmS.eq,{cls:"happy idle"})}${typeof crowned==="function"&&crowned()?`<span class="crown" aria-label="Ange de la semaine">${cqI("crown")}</span>`:""}</button>
+      <div class="moi-id"><h2>${esc(myName())}${plus?`<span class="plus-pill">HMG+</span>`:""}</h2><div class="lv">${esc(physTxt)}</div>${coeurs?`<div class="hearts">${coeurs}${st&&st.streak?`<small>${st.streak} sem. d'affilée</small>`:""}</div>`:""}</div></div>
     <div class="moi-stats"><div><b>${d}</b><small>séance${d>1?"s":""}</small></div><div><b>${st?st.streak||0:score.streak||0}</b><small>${st?"semaines d'affilée":"jours d'affilée"}</small></div><div><b>${score.clubs||0}</b><small>salle${(score.clubs||0)>1?"s":""}</small></div><div><b>${avis}</b><small>avis</small></div></div>
     <button class="plus-card${plus?" on":""}" data-cq="plus"><span class="plus-ic">${cqI("crown")}</span><span class="plus-tx"><b>${plus?"Pass HMG+ actif":"Pass HMG+ · 7 j offerts"}</b><small>${plus?(plus.plan==="essai"?"Essai Pionnier en cours · Bouclier & avantages actifs":"Membre HMG+ · Bouclier de cœurs & tenues débloqués"):"Bouclier de cœurs, tenues dorées & suivi morpho 30 séances"}</small></span><em class="plus-cta">${plus?"Gérer":"Découvrir"}</em></button>
     <div class="cq-sec">Mon héros</div>
@@ -323,7 +338,7 @@ function cqReglages(){
     <div class="cq-sec">Sons et vibrations</div><div class="cq-list">
       ${sw("son","sound","Sons du jeu",(()=>{ try{ return SND.on(); }catch(e){ return true; } })())}${sw("vib","vib","Vibrations",store.get("hmg-vib",true)!==false)}</div>
     <div class="cq-sec">Compte</div><div class="cq-list">
-      ${row("plus","crown","Pass HMG+",hmgPlusActif()?"Actif ✦":"7 j offerts","Bouclier de cœurs, auras & suivi morpho")}
+      ${row("plus","crown","Pass HMG+",hmgPlusActif()?"Actif":"7 j offerts","Bouclier de cœurs, auras & suivi morpho")}
       ${row("pseudo","user","Pseudo",esc(myName()))}${typeof cpSrv==="function"&&cpSrv()?row("telephone","swap","Changer de téléphone",null,"Ton héros et sa collection te suivent"):row("code","key","Code de secours",null,"Pour retrouver ton héros sur un autre téléphone")}</div>
     <div class="cq-sec">Confidentialité</div><div class="cq-list">
       ${row("position","loc","Localisation",null,"Seulement quand l'appli est ouverte")}${row("donnees","data","Mes données","Télécharger")}
@@ -412,14 +427,14 @@ function cqPlus(){
   let plan="annuel"; const cur=hmgPlusInfo();
   const fmtFin=ts=>{ try{ return new Date(ts).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}); }catch(e){ return "7 jours"; } };
   const f=cqFeuille(`<div class="plus-sh">
-    <span class="plus-kicker">👑 Pass HMG+</span>
+    <span class="plus-kicker">${cqI("crown","pk-ic")} Pass HMG+</span>
     <h2 style="margin-top:8px">${cur?"Ton Pass HMG+ est actif":"Passe à la vitesse supérieure"}</h2>
     <p>100 % fair-play : tes séances se gagnent toujours à la sueur à la salle, jamais avec la carte bleue.</p>
     <div class="plus-perks">
-      <div><i>🛡️</i><span><b>Bouclier de cœurs étendu</b><small>Jusqu'à 4 semaines de pause par trimestre &amp; 1 joker mensuel en cas d'imprévu.</small></span></div>
-      <div><i>👑</i><span><b>Tenues &amp; Auras Dorées HMG+</b><small>Équipements exclusifs au Vestiaire, halo doré 3D &amp; 1 coffre bonus chaque mois.</small></span></div>
-      <div><i>📈</i><span><b>Suivi Morpho 30 Séances</b><small>Courbe détaillée Mode Tacos XL → Sec &amp; Affûté et bilan mensuel en story HD.</small></span></div>
-      <div><i>⚡</i><span><b>Badge Pionnier HMG+</b><small>Insigne doré sur ton profil, tes avis de salles et ton fantôme sur le chemin 3D.</small></span></div>
+      <div><i>${cqI("shield")}</i><span><b>Bouclier de cœurs étendu</b><small>Jusqu'à 4 semaines de pause par trimestre &amp; 1 joker mensuel en cas d'imprévu.</small></span></div>
+      <div><i>${cqI("crown")}</i><span><b>Tenues &amp; Auras Dorées HMG+</b><small>Équipements exclusifs au Vestiaire, halo doré 3D &amp; 1 coffre bonus chaque mois.</small></span></div>
+      <div><i>${cqI("chart")}</i><span><b>Suivi Morpho 30 Séances</b><small>Courbe détaillée Mode Tacos XL → Sec &amp; Affûté et bilan mensuel en story HD.</small></span></div>
+      <div><i>${cqI("bolt")}</i><span><b>Badge Pionnier HMG+</b><small>Insigne doré sur ton profil, tes avis de salles et ton fantôme sur le chemin 3D.</small></span></div>
     </div>
     ${cur?`<div class="cq-card" style="margin:12px 0;text-align:center"><b style="color:#ffd166">${cur.plan==="essai"?"Essai Découverte Pionnier actif":"Abonnement HMG+ ("+esc(cur.plan)+")"}</b><p style="margin:6px 0 0;font-size:13px">${cur.jusquau?"Valable jusqu'au "+esc(fmtFin(cur.jusquau))+" · aucun prélèvement automatique.":"Avantages débloqués sur ton compte."}</p></div>
       <button class="cq-btn" data-sh-x>Continuer l'aventure</button>
@@ -457,7 +472,7 @@ function cqPlus(){
         store.set("hmg-plus",{actif:true,plan:"essai",choisi:plan,jusquau:Date.now()+7*86400000,source:"pionnier",le:today()});
       }
       f.fermer(); cqVib("succes"); try{ gmSnd("crown"); }catch(er){}
-      toast("👑 Pass HMG+ activé pour 7 jours d'essai Pionnier !");
+      toast("Pass HMG+ activé pour 7 jours d'essai Pionnier !");
       if(CQ.sub) cqReglages(); else if(CQ.tab==="moi") cqMoi();
     }catch(er){ go.disabled=false; go.textContent="Démarrer mes 7 jours gratuits"; toast("Réessaie dans un instant.",1); }
   });
@@ -465,13 +480,13 @@ function cqPlus(){
 
 /* ---------- Groupes & défis d'amis : créer, rejoindre, inviter, piquer */
 function cqGrpCreer(){
-  let em="🔥", defi="hebdo", cible=10;
+  let em=GRP_EMBLEMS[0].v, defi="hebdo", cible=10;
   const f=cqFeuille(`<div class="grp-sh">
     <h2>Créer un groupe d'amis</h2>
     <p>Donne un nom à ta team, choisis ton défi et envoie le code à tes potes.</p>
     <input class="cq-field" id="grpNom" maxlength="32" placeholder="Ex : Team Paname, Zéro Tacos…" autocomplete="off" data-focus>
     <div class="cq-sec" style="margin:12px 2px 6px">Emblème</div>
-    <div class="grp-ems" role="radiogroup">${GRP_EMOJIS.map(x=>`<button type="button" role="radio" data-em="${x}" aria-checked="${x===em}">${x}</button>`).join("")}</div>
+    <div class="grp-ems" role="radiogroup">${GRP_EMBLEMS.map(x=>`<button type="button" role="radio" data-em="${x.v}" aria-checked="${x.v===em}" aria-label="${esc(x.lbl)}" title="${esc(x.lbl)}">${cqI(x.ic)}</button>`).join("")}</div>
     <div class="cq-sec" style="margin:12px 2px 6px">Défi du groupe</div>
     <div class="cq-choice" role="radiogroup">
       ${Object.entries(GRP_DEFIS).map(([k,v])=>`<button type="button" role="radio" data-defi="${k}" aria-checked="${k===defi}"><div><b>${esc(v.t)}</b><small style="display:block">${esc(v.d)}</small></div></button>`).join("")}
@@ -509,7 +524,7 @@ function cqGrpCreer(){
       if(!okGrp){ go.disabled=false; go.textContent="Créer le groupe";
         toast(why==="max_groupes"?"Tu es déjà dans 5 groupes maximum.":why==="nom"?"Nom de groupe invalide.":"Création impossible pour le moment.",1); return; }
       CQ.grpId=okGrp.id; CQ.rgMode="groupes"; f.fermer(); cqVib("succes"); try{ gmSnd("fanfare"); }catch(er){}
-      toast(`${em} Groupe « ${nom} » créé ! Code : ${okGrp.code}`);
+      toast(`Groupe « ${nom} » créé ! Code : ${okGrp.code}`);
       await cqChargerGroupes(false); if(CQ.tab!=="classement") cqTab("classement",{force:true}); else cqRang(false);
     }
   });
@@ -542,7 +557,7 @@ function cqGrpRejoindre(codeInit=""){
     if(!okGrp){ go.disabled=false; go.textContent="Rejoindre la team";
       toast(why==="plein"?"Ce groupe est complet (30 membres max).":why==="max_groupes"?"Tu es déjà dans 5 groupes maximum.":"Code introuvable. Vérifie avec ton ami !",1); return; }
     CQ.grpId=okGrp.id; CQ.rgMode="groupes"; f.fermer(); cqVib("succes"); try{ gmSnd("clang"); }catch(er){}
-    toast(`⚔️ Tu as rejoint « ${okGrp.name} » !`);
+    toast(`Tu as rejoint « ${okGrp.name} » !`);
     await cqChargerGroupes(false); if(CQ.tab!=="classement") cqTab("classement",{force:true}); else cqRang(false);
   });
 }
@@ -556,7 +571,7 @@ async function cqGrpInviter(gid){
   const gs=(CQ.grpData&&CQ.grpData.groups)||[]; const g=gs.find(x=>x.id===gid)||gs[0]; if(!g) return;
   const base=APPLI?"https://hmgfitness.fr/":(location.origin+location.pathname);
   const url=`${base}?groupe=${encodeURIComponent(g.code)}#classement`;
-  const txt=`⚔️ Rejoins mon groupe « ${g.emoji} ${g.name} » sur HMG Fitness (code : ${g.code}) ! On voit qui lâche les tacos en premier 💪`;
+  const txt=`Rejoins mon groupe « ${g.name} » sur HMG Fitness (code : ${g.code}) ! On voit qui lâche les tacos en premier.`;
   try{
     if(navigator.share){ await navigator.share({title:`Groupe HMG · ${g.name}`,text:txt,url}); return; }
   }catch(e){ if(e&&e.name==="AbortError") return; }
@@ -566,10 +581,10 @@ async function cqGrpInviter(gid){
 
 function cqGrpPoke(gid,no,nom){
   const f=cqFeuille(`<div class="grp-sh">
-    <h2>⚡ Piquer ${esc(nom)}</h2>
+    <h2>Piquer ${esc(nom)}</h2>
     <p>Envoie-lui un petit coup de pression amical pour le ramener à la salle !</p>
     <div class="cq-list grp-poke-choices">
-      ${Object.entries(GRP_POKES).map(([k,v])=>`<button class="cq-row" data-pk="${k}"><span class="ri" style="font-size:18px">${v.ic}</span><span class="rt"><b>${esc(v.lbl)}</b><small>« ${esc(v.txt)} »</small></span>${cqI("chev","chev")}</button>`).join("")}
+      ${Object.entries(GRP_POKES).map(([k,v])=>`<button class="cq-row" data-pk="${k}"><span class="ri">${cqI(v.ic)}</span><span class="rt"><b>${esc(v.lbl)}</b><small>« ${esc(v.txt)} »</small></span>${cqI("chev","chev")}</button>`).join("")}
     </div>
   </div>`);
   f.el.addEventListener("click",async e=>{
@@ -583,7 +598,7 @@ function cqGrpPoke(gid,no,nom){
     f.fermer();
     if(why==="deja_pique"){ toast(`Tu as déjà piqué ${nom} il y a peu. Laisse-lui le temps d'enfiler ses baskets !`); return; }
     cqVib("succes"); try{ gmSnd("punch"); }catch(er){}
-    toast(`⚡ Pique envoyée à ${nom} !`);
+    toast(`Pique envoyée à ${nom} !`);
   });
 }
 
