@@ -644,7 +644,7 @@ body.gm-on #game{opacity:1;visibility:visible}
 .gm-ov p b{color:var(--ink)}
 .gm-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 12px}
 .gm-pick button{display:grid;justify-items:center;gap:2px;padding:10px 4px 9px;border-radius:14px;white-space:normal;background:#181f2e}
-.gm-pick button svg{width:100%;height:124px;overflow:visible}
+.gm-pick button svg,.gm-pick button img.hh{width:100%;height:124px;overflow:visible;object-fit:contain}
 .gm-pick button b{font:700 13px var(--f-d)}
 .gm-pick button small{font-size:10.5px;color:var(--muted)}
 .gm-pick button[aria-pressed="true"]{border-color:var(--a2);background:#182214}
@@ -705,7 +705,7 @@ body.gm-on #game{opacity:1;visibility:visible}
   .gm-hud{top:calc(70px + var(--sa-top,env(safe-area-inset-top,0px)));padding:10px 10px 10px 13px}
   .gm-hud h3{font-size:16px}
   .gm-hud .btns button{width:38px;height:38px}
-  .gm-pick button svg{height:110px}
+  .gm-pick button svg,.gm-pick button img.hh{height:110px}
 }
 
 /* saisons */
@@ -735,7 +735,7 @@ body.gm-on #meSay{display:none}
 /* choix du héros : toujours atteignable, même sur un petit écran (barres du navigateur) */
 .gm-pickov{align-items:start}
 .gm-pickov>.card{margin-block:auto}
-@media (max-height:640px){ .gm-pickov .card{padding:16px 14px 12px} .gm-pickov p{display:none} .gm-pickov .gm-pick{margin:10px 0 8px} .gm-pickov .gm-pick button svg{height:92px} .gm-pickov .gm-tone{margin-bottom:10px} .gm-pickov .gm-go{padding:13px 18px} }
+@media (max-height:640px){ .gm-pickov .card{padding:16px 14px 12px} .gm-pickov p{display:none} .gm-pickov .gm-pick{margin:10px 0 8px} .gm-pickov .gm-pick button svg,.gm-pickov .gm-pick button img.hh{height:92px} .gm-pickov .gm-tone{margin-bottom:10px} .gm-pickov .gm-go{padding:13px 18px} }
 
 /* ===================== Espace admin : barre compacte + Centre de contrôle ===================== */
 #adminBar{flex-wrap:nowrap;gap:4px;padding:5px;border-radius:999px;border:1px solid #496614}

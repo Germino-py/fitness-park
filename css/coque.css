@@ -96,7 +96,7 @@ body.cq-full #cqTabs{transform:translateY(110%);transition:transform .3s}
 .moi-hero{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center}
 .moi-av{position:relative;width:112px;height:132px;border-radius:18px;display:grid;place-items:end center;overflow:hidden;cursor:pointer;
   background:#0d131f;border:1px solid #2b384f}
-.moi-av svg{width:118px;height:auto;margin-bottom:-6px}
+.moi-av svg,.moi-av img.hh{width:118px;height:126px;object-fit:contain;margin-bottom:-6px}
 .moi-av .crown{position:absolute;top:6px;right:8px;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:#ffd166;color:#141000}
 .moi-av .crown svg{width:14px;height:14px;margin:0;fill:none;stroke:currentColor;stroke-width:2.2}
 .moi-id h2{margin:0;font:700 24px/1.15 var(--f-d);color:#fff;word-break:break-word}

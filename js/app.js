@@ -2243,7 +2243,10 @@ async function gmShare(){
     const gr=x.createLinearGradient(0,0,0,1920); gr.addColorStop(0,W.c[1]); gr.addColorStop(.5,W.c[0]); gr.addColorStop(1,"#04060b"); x.fillStyle=gr; x.fillRect(0,0,1080,1920);
     const rg=x.createRadialGradient(540,900,40,540,900,620); rg.addColorStop(0,W.wc+"55"); rg.addColorStop(1,"transparent"); x.fillStyle=rg; x.fillRect(0,0,1080,1920);
     const rr=gmRng(7); for(let i=0;i<140;i++){ x.globalAlpha=.2+rr()*.6; x.fillStyle="#fff"; x.beginPath(); x.arc(rr()*1080,rr()*1920,rr()*2.4+.6,0,7); x.fill(); } x.globalAlpha=1;
-    const svg=drawHero(gmS.eq,{static:true,w:720,h:882,cls:"happy idle",etat:""}) /* [heros] image de partage : toujours en forme et souriant */, img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+    const p3d = window.HMGHero3D && HMGHero3D.portraitUrl ? HMGHero3D.portraitUrl(gmS.eq, { mus: gmHeroLv(), fat: typeof heroFatLv === "function" ? heroFatLv() : 0, cls: "happy idle", etat: "", w: 540, h: 660 }) : null;
+    const img = new Image();
+    if (p3d) img.src = p3d;
+    else { const svg = drawHero(gmS.eq, { static: true, w: 720, h: 882, cls: "happy idle", etat: "" }); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); }
     await new Promise((ok,ko)=>{ img.onload=ok; img.onerror=ko; });
     x.fillStyle="rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(540,1310,250,40,0,0,7); x.fill(); x.drawImage(img,180,440,720,882);
     x.textAlign="center"; x.fillStyle=W.wc; x.font="700 38px 'Archivo Narrow',sans-serif"; x.fillText("Monde "+(w+1)+" · "+W.n,540,250);

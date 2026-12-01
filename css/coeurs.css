@@ -56,7 +56,7 @@ body.coque .gm-cta p{display:none}
 .cv-plein .cv-x{all:unset;cursor:pointer;position:absolute;top:calc(12px + var(--sat,0px));right:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#9aa6bf}
 .cv-plein .cv-x svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2}
 .z-hero{position:relative;margin:4px 0 0;width:150px;filter:saturate(.7)}
-.z-hero svg{width:150px;height:auto}
+.z-hero svg,.z-hero img.hh{width:150px;height:180px;object-fit:contain}
 .z-hero .zz{position:absolute;top:6px;right:-6px;font:800 18px var(--f-d);color:#9fdcf2;animation:cvZz 2.4s ease-in-out infinite}
 @keyframes cvZz{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-8px);opacity:1}}
 .cv-plein .confetti{position:absolute;inset:0;pointer-events:none}

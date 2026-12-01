@@ -521,6 +521,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const eyeM = M("#c8ff1a", 0.55);
       [-1, 1].forEach(s => {
         const ey = mesh(CAP(0.036, 0.065), eyeM, s * 0.095, 0.02, 0.265);
+        ey.userData.baseSy = 1;
         head.add(ey); face.eyes.push(ey);
       });
       head.add(mesh(CAP(0.02, 0.14), joint, 0, 0.31, 0));
@@ -542,6 +543,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       faceGrp.add(nose);
       [-1, 1].forEach(s => {
         const ey = mesh(SPH_LO, dark, s * 0.1, 0.055, 0.0, 0.033, 0.044, 0.022);
+        ey.userData.baseSy = 0.044;
         faceGrp.add(ey); face.eyes.push(ey);
         const br = mesh(CAP(0.013, 0.068), hairM, s * 0.1, 0.135, 0.004);
         br.rotation.z = Math.PI / 2 + s * 0.1;
@@ -721,7 +723,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       });
     }
     f.eyes.forEach(e => {
-      e.scale.y = tired ? (m === "sleep" ? 0.18 : 0.45) : 1;
+      const bsy = e.userData.baseSy || 1;
+      e.scale.y = bsy * (tired ? (m === "sleep" ? 0.18 : 0.45) : 1);
     });
   }
 
@@ -761,7 +764,10 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const blinking = u.blinkT < 0 && u.blinkT > -0.12;
       if (u.blinkT <= -0.12) u.blinkT = 2.8 + Math.random() * 2.4;
       const sy = blinking ? 0.12 : 1;
-      for (let i = 0; i < u.face.eyes.length; i++) u.face.eyes[i].scale.y = sy;
+      for (let i = 0; i < u.face.eyes.length; i++) {
+        const e = u.face.eyes[i];
+        e.scale.y = (e.userData.baseSy || 1) * sy;
+      }
     }
 
     // Jambes & bras (sauf si pilotés par un atelier PNJ)
@@ -823,6 +829,120 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     });
   }
 
+  /* ---------- rendu hors-écran 3D -> image PNG mise en cache (accueil, choix, coffre, Vestiaire, Moi, story) ---------- */
+  const PR = { ok: null, rdr: null, scene: null, cam: null, slot: null, cache: new Map(), max: 64 };
+
+  function ensurePortrait() {
+    if (PR.ok === false) return false;
+    if (PR.rdr) return true;
+    try {
+      const cv = document.createElement("canvas");
+      const rdr = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+      rdr.setPixelRatio(1);
+      rdr.setClearColor(0x000000, 0);
+      rdr.outputEncoding = T.sRGBEncoding;
+      rdr.toneMapping = T.ACESFilmicToneMapping;
+      rdr.toneMappingExposure = 1.06;
+      const scene = new T.Scene();
+      const cam = new T.PerspectiveCamera(32, 320 / 380, 0.2, 30);
+      cam.position.set(0.34, 1.38, 4.9);
+      cam.lookAt(0, 1.06, 0);
+      scene.add(new T.HemisphereLight(0xf6f9ff, 0xcabfa8, 1.05));
+      const key = new T.DirectionalLight(0xfff4e0, 1.32);
+      key.position.set(3.2, 5.2, 4.4);
+      scene.add(key);
+      const fill = new T.DirectionalLight(0xdbe7f5, 0.35);
+      fill.position.set(-3.4, 2.4, 2.2);
+      scene.add(fill);
+      const slot = new T.Group();
+      scene.add(slot);
+      PR.rdr = rdr; PR.scene = scene; PR.cam = cam; PR.slot = slot; PR.ok = true;
+      return true;
+    } catch (e) {
+      PR.ok = false;
+      return false;
+    }
+  }
+
+  function portraitUrl(eq, opt) {
+    if (!ensurePortrait()) return null;
+    eq = eq || {}; opt = opt || {};
+    const w = Math.max(120, Math.min(640, opt.w || 300));
+    const h = Math.max(140, Math.min(760, opt.h || 360));
+    const lv = opt.mus != null ? Math.max(0, Math.min(5, opt.mus | 0)) : 0;
+    const rawFat = opt.fat != null ? Math.max(0, Math.min(3, +opt.fat)) : null;
+    const fat = rawFat != null ? Math.round((rawFat / 3) * 20) / 20 : (STAGES[lv] ? STAGES[lv].fat : 0);
+    const mood = String(opt.cls || opt.mood || "idle").trim();
+    const etat = String(opt.etat || "");
+    const ghost = !!opt.lite;
+    const pad = !!opt.pad;
+    const key = [
+      eq.hero || "homme", eq.tone || "clair", eq.skin || "", eq.legs || "", eq.feet || "",
+      eq.hat || "", eq.neck || "", eq.face || "", eq.back || "", eq.hand || "", eq.aura || "",
+      lv, fat, mood, etat, ghost ? 1 : 0, pad ? 1 : 0, w, h,
+    ].join("|");
+
+    if (PR.cache.has(key)) {
+      const hit = PR.cache.get(key);
+      PR.cache.delete(key); PR.cache.set(key, hit);
+      return hit;
+    }
+
+    while (PR.slot.children.length) {
+      const old = PR.slot.children.pop();
+      disposeHero(old);
+    }
+
+    const hero = buildHero({
+      hero: eq.hero || "homme",
+      tone: eq.tone || "clair",
+      stage: lv,
+      fat,
+      eq,
+      mood,
+      etat,
+      ghost,
+    });
+    // Pose fixe expressive pour le portrait (bras levés si cheer, léger 3/4)
+    hero.rotation.y = 0.2;
+    animateHero(hero, mood.includes("cheer") ? 0.15 : 0.4, 0.016);
+    PR.slot.add(hero);
+
+    if (pad) {
+      const base = mesh(CYL, mat("#252d3c", 0.86), 0, -0.05, 0, 0.68, 0.1, 0.68);
+      const rim = mesh(TOR, mat("#bfe629", 0.8), 0, 0.01, 0, 0.66, 0.66, 0.07);
+      rim.rotation.x = Math.PI / 2;
+      PR.slot.add(base, rim);
+    }
+
+    PR.cam.aspect = w / h;
+    PR.cam.updateProjectionMatrix();
+    PR.rdr.setSize(w, h, false);
+    PR.rdr.render(PR.scene, PR.cam);
+    let url = null;
+    try { url = PR.rdr.domElement.toDataURL("image/png"); } catch (e) { url = null; }
+
+    while (PR.slot.children.length) {
+      const old = PR.slot.children.pop();
+      disposeHero(old);
+    }
+
+    if (url) {
+      PR.cache.set(key, url);
+      if (PR.cache.size > PR.max) PR.cache.delete(PR.cache.keys().next().value);
+    }
+    return url;
+  }
+
+  function portraitHtml(eq, opt) {
+    const url = portraitUrl(eq, opt);
+    if (!url) return null;
+    const cls = String((opt && (opt.cls || opt.mood)) || "idle").trim();
+    const etat = opt && opt.etat ? " hv-" + opt.etat : "";
+    const lite = opt && opt.lite ? " hv-lite" : "";
+    return `<img class="hh hh3d ${cls}${etat}${lite}" src="${url}" alt="" draggable="false">`;
+  }
+
   W.HMGHero3D = {
     buildHero,
     applyMorph,
@@ -830,6 +950,8 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     setMood,
     animateHero,
     disposeHero,
+    portraitUrl,
+    portraitHtml,
     STAGES,
     mat,
   };

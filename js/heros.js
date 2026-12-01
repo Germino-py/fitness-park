@@ -488,6 +488,11 @@ function drawHero(eq, o = {}) {
   else if (fat > 0) lv = Math.min(lv, 1);
   const ep = o.eatPose != null ? String(o.eatPose) : "";
   const cls = String(o.cls != null ? o.cls : (o.mood || "idle")).trim();
+  /* [heros3d] partout où WebGL est disponible, on affiche le portrait 3D mis en cache du même héros pâte (SVG gardé en secours) */
+  if (!o.static && !o.dyn && !o.svgOnly && typeof window !== "undefined" && window.HMGHero3D && HMGHero3D.portraitHtml) {
+    const img = HMGHero3D.portraitHtml(eq, { mus: lv, fat, cls, etat, lite: !!o.lite, pad: !!o.pad, w: o.w, h: o.h });
+    if (img) return img;
+  }
   const key = [eq.hero, eq.tone, eq.skin, eq.legs, eq.feet, eq.hat, eq.neck, eq.face, eq.back, eq.hand, eq.aura, lv, fat, ep, cls, etat,
     o.lite ? 1 : 0, o.dyn ? 1 : 0, o.static ? 1 : 0, o.pad ? 1 : 0, o.w, o.h, o.vb].join("|");
   let t = HV_CACHE.get(key);
