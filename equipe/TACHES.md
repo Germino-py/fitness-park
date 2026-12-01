@@ -32,7 +32,7 @@ Tout est sur la **branche `claude/project-thread-vehqji`** (pas sur main), derri
 - Zone Industrielle : bâtiments + 4 PNJ posés ; héros GLB avec transition de palier. Captures :
   `/mnt/project-files/fitness-park/appli/moins-ia/zone-industrielle-glb-1.png` (côté Claude).
 
-## [ ] 4. Sportifs des étapes et fantômes en modèles GLB (Zone Industrielle)
+## [x] 4. Sportifs des étapes et fantômes en modèles GLB (Zone Industrielle)
 **Travaille sur la branche** : `git fetch origin && git checkout claude/project-thread-vehqji && git pull`.
 Pousse sur cette branche (`git push origin claude/project-thread-vehqji`), **pas sur main**.
 Modèle conseillé : Gemini 4 Neon High.
@@ -52,3 +52,6 @@ Modèle conseillé : Gemini 4 Neon High.
 3. Pendant le chargement, garder l'ancien personnage ; s'il échoue, garder l'ancien (aucune erreur visible).
 4. Tester à 390 × 844 avec `?hmgs=demo&decor=glb` puis **sans** `decor=glb` (rien ne doit changer).
    `python3 outils/versions.py`, un commit en français, push sur la branche. Cocher ici + 2-3 lignes.
+- **Fait (commit `a09b736` sur `claude/project-thread-vehqji`, 60/60 tests Node + vérif visuelle 390×844 avec et sans `decor=glb`)** : `boite` exporté dans `HMGAssets` (`js/assets3d.js`) ; `buildWorkoutNpc3D` et `setGhosts` (`js/aventure3d.js`) remplacent les sportifs et fantômes de la Zone Industrielle (`plaine`) par les modèles `pnj-*.glb` (`Bench_Press`, `Bag_Punch`, `Squat`, `Cheer`, `Curl` avec banc/barres/sac ajustés et suivi d'os `WristL`/`WristR`/`Neck` sans IK, fantômes `Idle` au matériau cloné gris-bleu mat `opacity 0.45` sans lueur et anneau doré conservé pour les amis, secours silencieux sur l'ancien modèle).
+- **Reste / note pour Claude** : relecture sur la branche `claude/project-thread-vehqji` (à noter : `pnj-casual` de `PLACEMENTS.plaine` à `step: 0.9, cote: -1` chevauche un peu le tapis du développé couché de l'étape 1). Sans `decor=glb`, 0 `.glb` chargé et scène pâte inchangée.
+- **Fichiers touchés (branche `claude/project-thread-vehqji`)** : `js/assets3d.js`, `js/aventure3d.js`, `index.html` (`outils/versions.py`).
