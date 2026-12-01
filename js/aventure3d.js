@@ -125,46 +125,44 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return ry - 0.14 + (hill + rim) * smooth - (1 - smooth) * 0.08;
   }
 
-  /* ---------- palettes 3D contrastées des mondes ---------- */
+  /* ---------- palettes de jour naturelles (style « jouet en pâte » mat, 4-5 couleurs par monde) ---------- */
   const BIOME = {
-    plaine:  { ground: "#103b2c", hi: "#299e68", rock: "#203347", path: "#132132", skyTop: "#040b16", skyHor: "#0c2e38", aurora: "#42f59b", fog: "#081c24", water: "#107b9e", waterHi: "#5ae0ff" },
-    cite:    { ground: "#130a24", hi: "#37195e", rock: "#22123b", path: "#120e24", skyTop: "#050210", skyHor: "#220c46", aurora: "#ff4fd8", fog: "#0e061e", water: "#1d154a", waterHi: "#3fd8ff" },
-    desert:  { ground: "#7d3d18", hi: "#d68238", rock: "#4f2610", path: "#3b1d0d", skyTop: "#120608", skyHor: "#5e2812", aurora: "#ffb547", fog: "#210e08", water: "#1487a1", waterHi: "#70f0ff" },
-    glacier: { ground: "#143757", hi: "#a8e6ff", rock: "#0f2840", path: "#0e2238", skyTop: "#030917", skyHor: "#0d3559", aurora: "#5ceeff", fog: "#071a2d", water: "#0f5b82", waterHi: "#8ceeff" },
-    jungle:  { ground: "#150e36", hi: "#2f8c5c", rock: "#211647", path: "#161032", skyTop: "#050314", skyHor: "#1e1245", aurora: "#c77dff", fog: "#0c0721", water: "#2a1b6e", waterHi: "#c77dff" },
-    volcan:  { ground: "#240c0a", hi: "#782412", rock: "#160707", path: "#1d0908", skyTop: "#0a0203", skyHor: "#4d1208", aurora: "#ff5a36", fog: "#1b0504", water: "#e8420c", waterHi: "#ffd166" },
-    cosmos:  { ground: "#0b0d29", hi: "#2d377a", rock: "#08091c", path: "#0e1333", skyTop: "#01020a", skyHor: "#1a1f52", aurora: "#7b5cff", fog: "#040616", water: "#2e1c78", waterHi: "#c8ff1e" },
+    plaine:  { ground: "#7e9670", hi: "#a0b58d", rock: "#878d94", path: "#6e747c", skyTop: "#7fb2d4", skyHor: "#dcebf2", fog: "#cfe0e8", water: "#5e9bb5", waterHi: "#8ec0d4" },
+    cite:    { ground: "#cdc6b8", hi: "#dfd8c8", rock: "#8a8e94", path: "#82807a", skyTop: "#85b1d4", skyHor: "#e3e8ee", fog: "#d8e0e8", water: "#5d92a8", waterHi: "#8cb9cc" },
+    desert:  { ground: "#d8d1c1", hi: "#ebe6da", rock: "#c4bcb0", path: "#c4ab87", skyTop: "#6caad4", skyHor: "#d9eef5", fog: "#cde5ed", water: "#3f9eab", waterHi: "#7ccbd4" },
+    glacier: { ground: "#dde7f0", hi: "#f2f6fa", rock: "#7a8999", path: "#a6bac9", skyTop: "#7caed4", skyHor: "#e2eef7", fog: "#d7e7f2", water: "#5c94b5", waterHi: "#92c2de" },
+    jungle:  { ground: "#658559", hi: "#89a876", rock: "#b5a692", path: "#9c8266", skyTop: "#84b4cc", skyHor: "#dceae4", fog: "#cfe0da", water: "#589199", waterHi: "#8abbc2" },
+    volcan:  { ground: "#7a915d", hi: "#a1947c", rock: "#545861", path: "#786c60", skyTop: "#82a8c9", skyHor: "#dde3e8", fog: "#cfd8e0", water: "#ba5638", waterHi: "#db8c56" },
+    cosmos:  { ground: "#cfd6de", hi: "#e6ebf0", rock: "#8a94a2", path: "#76808f", skyTop: "#8eb0cf", skyHor: "#e4ecf2", fog: "#d7e2eb", water: "#6b8fb0", waterHi: "#9cbcd6" },
   };
   function biomeColors(k) {
     const b = Object.assign({}, BIOME[k] || BIOME.plaine);
     if (k === "plaine" && typeof gmSeason === "function") {
       const ss = gmSeason();
       if (ss === "hiver") {
-        b.ground = "#142740"; b.hi = "#92c5eb"; b.path = "#0e1d30";
-        b.skyTop = "#030814"; b.skyHor = "#0e2c4a"; b.aurora = "#48f7b8"; b.fog = "#08182b";
+        b.ground = "#c2d0db"; b.hi = "#e5edf2"; b.path = "#7c8691";
+        b.skyTop = "#89b2cf"; b.skyHor = "#e1ebf2"; b.fog = "#d4e2eb";
       } else if (ss === "automne") {
-        b.ground = "#4d2b11"; b.hi = "#d6772b";
-        b.skyTop = "#0e0604"; b.skyHor = "#4a240e"; b.aurora = "#ffaa44"; b.fog = "#1c0e06";
+        b.ground = "#b58d5e"; b.hi = "#d4ad7d";
+        b.skyTop = "#87aec9"; b.skyHor = "#ebe2d5"; b.fog = "#dfd7ca";
       } else if (ss === "printemps") {
-        b.ground = "#114531"; b.hi = "#4ee393";
-        b.skyTop = "#050e1c"; b.skyHor = "#133d3c"; b.aurora = "#ff9ad5";
+        b.ground = "#7fa36d"; b.hi = "#a8c78f";
+        b.skyTop = "#7ab2d6"; b.skyHor = "#e0eef2"; b.fog = "#d4e6eb";
       }
     }
     return b;
   }
 
-  /* ---------- helpers matériaux & géométries ---------- */
+  /* ---------- helpers matériaux & géométries (convertSRGBToLinear, 100 % mat, zéro emissive) ---------- */
   const matCache = new Map();
   function mStd(hex, o) {
     o = o || {};
-    const key = hex + "|" + (o.r ?? 0.72) + "|" + (o.m ?? 0.1) + "|" + (o.em || "") + "|" + (o.ei ?? 0) + "|" + (o.op ?? 1) + "|" + (o.fs ? 1 : 0) + "|" + (o.ds ? 1 : 0);
+    const key = hex + "|" + (o.r ?? 0.85) + "|" + (o.m ?? 0) + "|" + (o.op ?? 1) + "|" + (o.fs ? 1 : 0) + "|" + (o.ds ? 1 : 0);
     if (matCache.has(key)) return matCache.get(key);
     const m = new T.MeshStandardMaterial({
-      color: new T.Color(hex),
-      roughness: o.r ?? 0.72,
-      metalness: o.m ?? 0.1,
-      emissive: o.em ? new T.Color(o.em) : new T.Color(0x000000),
-      emissiveIntensity: o.ei ?? 0,
+      color: new T.Color(hex).convertSRGBToLinear(),
+      roughness: o.r ?? 0.85,
+      metalness: o.m ?? 0,
       flatShading: !!o.fs,
       transparent: (o.op ?? 1) < 1,
       opacity: o.op ?? 1,
@@ -185,55 +183,20 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return mesh;
   }
 
-  /* ---------- textures procédurales (terrain, chaussée, bois, fenêtres néon, halos) ---------- */
-  let roadTex = null, woodTex = null, terrainTex = null, winTex = null, glowTex = null;
-
-  function getGlowTex() {
-    if (glowTex) return glowTex;
-    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
-    const x = cv.getContext("2d");
-    const gr = x.createRadialGradient(64, 64, 2, 64, 64, 62);
-    gr.addColorStop(0, "rgba(255,255,255,1)");
-    gr.addColorStop(0.24, "rgba(255,255,255,0.68)");
-    gr.addColorStop(0.55, "rgba(255,255,255,0.18)");
-    gr.addColorStop(1, "rgba(255,255,255,0)");
-    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    glowTex = new T.CanvasTexture(cv);
-    glowTex.encoding = T.sRGBEncoding;
-    return glowTex;
-  }
-  function addGlowSprite(parent, hex, x, y, z, size, op) {
-    const sp = new T.Sprite(new T.SpriteMaterial({
-      map: getGlowTex(),
-      color: new T.Color(hex),
-      transparent: true,
-      opacity: op ?? 0.65,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }));
-    sp.position.set(x, y, z);
-    sp.scale.set(size, size, 1);
-    parent.add(sp);
-    return sp;
-  }
+  /* ---------- textures procédurales mates (terrain, chaussée bitume/pierre, bois, panneaux) ---------- */
+  let roadTex = null, woodTex = null, terrainTex = null;
 
   function getTerrainTex() {
     if (terrainTex) return terrainTex;
     const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
     const x = cv.getContext("2d");
-    x.fillStyle = "#e6e6e6"; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = "#ecebe6"; x.fillRect(0, 0, 256, 256);
     const rng = gmRng(4201);
-    // Micro-texture organique (pierre/herbe/neige) pour casser l'aplat des polygones
-    for (let i = 0; i < 1800; i++) {
-      const px = rng() * 256, py = rng() * 256, r = 1 + rng() * 3.5;
-      const v = Math.round(195 + rng() * 58);
-      x.fillStyle = `rgba(${v},${v},${v},0.34)`;
+    for (let i = 0; i < 900; i++) {
+      const px = rng() * 256, py = rng() * 256, r = 1.2 + rng() * 3.2;
+      const v = Math.round(218 + rng() * 32);
+      x.fillStyle = `rgba(${v},${v},${v},0.28)`;
       x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
-    }
-    x.strokeStyle = "rgba(255,255,255,0.14)"; x.lineWidth = 1.4;
-    for (let i = 0; i < 90; i++) {
-      const px = rng() * 256, py = rng() * 256;
-      x.beginPath(); x.moveTo(px, py); x.lineTo(px + 6 + rng() * 14, py + (rng() - 0.5) * 8); x.stroke();
     }
     terrainTex = new T.CanvasTexture(cv);
     terrainTex.wrapS = terrainTex.wrapT = T.RepeatWrapping;
@@ -246,27 +209,21 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (roadTex) return roadTex;
     const cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
     const x = cv.getContext("2d");
-    // Fond ardoise riche + jointures pavées + bordures dorées/acier + rail central lumineux
-    x.fillStyle = "#1a2234"; x.fillRect(0, 0, 256, 256);
-    x.fillStyle = "#26334d"; x.fillRect(18, 0, 220, 256);
-    for (let r = 0; r < 8; r++) {
-      const y = r * 32, off = (r % 2) * 28;
-      for (let c = 0; c < 4; c++) {
-        const sx = 24 + ((c * 52 + off) % 208);
-        const shade = 40 + ((r * 19 + c * 37) & 15);
-        x.fillStyle = `rgb(${shade},${shade + 10},${shade + 26})`;
-        x.fillRect(sx, y + 2, 46, 28);
-        x.fillStyle = "rgba(255,255,255,0.09)";
-        x.fillRect(sx, y + 2, 46, 3);
-        x.fillStyle = "rgba(0,0,0,0.35)";
-        x.fillRect(sx, y + 27, 46, 3);
-      }
+    // Bitume gris chaud mat + bordures trottoir claires + tirets de route discrets
+    x.fillStyle = "#9fa3a8"; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = "#6d727a"; x.fillRect(22, 0, 212, 256);
+    const rng = gmRng(9012);
+    for (let i = 0; i < 700; i++) {
+      const v = 96 + Math.floor(rng() * 32);
+      x.fillStyle = `rgba(${v},${v + 2},${v + 5},0.35)`;
+      x.fillRect(24 + rng() * 208, rng() * 256, 3, 3);
     }
-    // Bordures latérales sculptées & rainures néon discrètes
-    x.fillStyle = "#394a6b"; x.fillRect(0, 0, 20, 256); x.fillRect(236, 0, 20, 256);
-    x.fillStyle = "rgba(127,227,255,0.22)"; x.fillRect(20, 0, 4, 256); x.fillRect(232, 0, 4, 256);
-    x.fillStyle = "#101626"; x.fillRect(114, 0, 28, 256);
-    x.fillStyle = "rgba(200,255,30,0.28)"; x.fillRect(123, 0, 10, 256);
+    // Bordures trottoir pierre claire
+    x.fillStyle = "#c9c4b8"; x.fillRect(0, 0, 22, 256); x.fillRect(234, 0, 22, 256);
+    x.fillStyle = "rgba(0,0,0,0.12)"; x.fillRect(20, 0, 2, 256); x.fillRect(234, 0, 2, 256);
+    // Pointillés blancs discrets au milieu
+    x.fillStyle = "rgba(242,239,232,0.55)";
+    for (let y = 16; y < 256; y += 64) x.fillRect(124, y, 8, 30);
     roadTex = new T.CanvasTexture(cv);
     roadTex.wrapS = roadTex.wrapT = T.RepeatWrapping;
     roadTex.encoding = T.sRGBEncoding;
@@ -277,52 +234,53 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     if (woodTex) return woodTex;
     const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
     const x = cv.getContext("2d");
-    x.fillStyle = "#5c3318"; x.fillRect(0, 0, 128, 128);
+    x.fillStyle = "#8a5a36"; x.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 4; i++) {
-      x.fillStyle = i % 2 ? "#4a2712" : "#6b3c1d";
+      x.fillStyle = i % 2 ? "#7a4d2c" : "#96653f";
       x.fillRect(0, i * 32 + 2, 128, 28);
-      x.fillStyle = "rgba(0,0,0,0.35)"; x.fillRect(0, i * 32, 128, 2);
-      x.fillStyle = "rgba(255,215,170,0.1)"; x.fillRect(0, i * 32 + 3, 128, 3);
+      x.fillStyle = "rgba(0,0,0,0.22)"; x.fillRect(0, i * 32, 128, 2);
     }
     woodTex = new T.CanvasTexture(cv);
     woodTex.encoding = T.sRGBEncoding;
     return woodTex;
   }
 
-  function getWinTex() {
-    if (winTex) return winTex;
-    const cv = document.createElement("canvas"); cv.width = 128; cv.height = 256;
+  function makeSignTex(lines, bg, fg, accent) {
+    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
     const x = cv.getContext("2d");
-    x.fillStyle = "#110820"; x.fillRect(0, 0, 128, 256);
-    const rng = gmRng(8842);
-    for (let y = 10; y < 244; y += 16) {
-      for (let px = 10; px < 118; px += 16) {
-        if (rng() < 0.52) {
-          const c = rng() < 0.45 ? "#3fd8ff" : rng() < 0.78 ? "#c8ff1e" : "#ff9af0";
-          x.fillStyle = c;
-          x.globalAlpha = 0.4 + rng() * 0.55;
-          x.fillRect(px, y, 10, 10);
-        }
-      }
+    x.fillStyle = bg || "#f2efe8"; x.fillRect(0, 0, 256, 128);
+    x.strokeStyle = accent || "#2b323d"; x.lineWidth = 8; x.strokeRect(6, 6, 244, 116);
+    x.fillStyle = fg || "#1b212c"; x.textAlign = "center"; x.textBaseline = "middle";
+    if (lines.length === 1) {
+      x.font = "700 42px 'Archivo Narrow',sans-serif";
+      x.fillText(lines[0], 128, 66, 224);
+    } else if (lines.length === 2) {
+      x.font = "700 26px 'Archivo Narrow',sans-serif"; x.fillStyle = accent || "#4d596b";
+      x.fillText(lines[0], 128, 42, 224);
+      x.font = "700 34px 'Archivo Narrow',sans-serif"; x.fillStyle = fg || "#1b212c";
+      x.fillText(lines[1], 128, 84, 224);
+    } else {
+      x.font = "700 22px 'Archivo Narrow',sans-serif"; x.fillStyle = accent || "#4d596b";
+      x.fillText(lines[0], 128, 30, 224);
+      x.font = "700 30px 'Archivo Narrow',sans-serif"; x.fillStyle = fg || "#1b212c";
+      x.fillText(lines[1], 128, 66, 224);
+      x.font = "600 20px 'Atkinson Hyperlegible',sans-serif"; x.fillStyle = "#5f6b7d";
+      x.fillText(lines[2], 128, 100, 224);
     }
-    x.globalAlpha = 1;
-    winTex = new T.CanvasTexture(cv);
-    winTex.wrapS = winTex.wrapT = T.RepeatWrapping;
-    winTex.encoding = T.sRGBEncoding;
-    return winTex;
+    const t = new T.CanvasTexture(cv);
+    t.encoding = T.sRGBEncoding;
+    return t;
   }
 
-  /* ---------- shaders GLSL personnalisés : Dôme Ciel + Eau / Lave animée ---------- */
+  /* ---------- ciel doux de jour (dégradé simple, sans aurore ni étoiles) + eau mate ---------- */
   function createSkyDome() {
     if (S.skyMesh) return;
     S.skyMat = new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
       uniforms: {
-        uTop: { value: new T.Color("#030814") },
-        uHor: { value: new T.Color("#0e2c4a") },
-        uAur: { value: new T.Color("#48f7b8") },
-        uTime: { value: 0 },
+        uTop: { value: new T.Color("#7fb2d4").convertSRGBToLinear() },
+        uHor: { value: new T.Color("#dcebf2").convertSRGBToLinear() },
       },
       vertexShader: `
         varying vec3 vDir;
@@ -334,42 +292,15 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       fragmentShader: `
         uniform vec3 uTop;
         uniform vec3 uHor;
-        uniform vec3 uAur;
-        uniform float uTime;
         varying vec3 vDir;
-
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-        }
         void main() {
-          float h = clamp(vDir.y * 1.15 + 0.08, 0.0, 1.0);
-          vec3 col = mix(uHor, uTop, pow(h, 0.62));
-
-          // Halo doux à l'horizon
-          float horGlow = exp(-abs(vDir.y - 0.04) * 7.0);
-          col += uAur * horGlow * 0.16;
-
-          // Ruban d'aurore / nébuleuse animée
-          float wave = sin(vDir.x * 4.5 + uTime * 0.25) * 0.08 + cos(vDir.z * 3.5 - uTime * 0.18) * 0.06;
-          float band = exp(-pow((vDir.y - 0.28 - wave) * 6.5, 2.0));
-          float shimmer = 0.55 + 0.45 * sin(vDir.x * 11.0 + vDir.z * 9.0 + uTime * 0.7);
-          col += uAur * band * shimmer * 0.28;
-
-          // Étoiles subtiles dans la partie haute du ciel
-          vec2 uv = vDir.xz / (max(0.18, vDir.y + 0.35)) * 28.0;
-          vec2 cell = floor(uv);
-          float st = hash(cell);
-          if (st > 0.968 && vDir.y > 0.08) {
-            vec2 d = fract(uv) - 0.5;
-            float tw = 0.55 + 0.45 * sin(uTime * 2.4 + st * 90.0);
-            float star = smoothstep(0.24, 0.0, length(d)) * tw * smoothstep(0.08, 0.32, vDir.y);
-            col += vec3(0.92, 0.96, 1.0) * star * 0.85;
-          }
+          float h = clamp(vDir.y * 1.35 + 0.05, 0.0, 1.0);
+          vec3 col = mix(uHor, uTop, pow(h, 0.72));
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
-    S.skyMesh = new T.Mesh(new T.SphereGeometry(120, 24, 16), S.skyMat);
+    S.skyMesh = new T.Mesh(new T.SphereGeometry(125, 24, 16), S.skyMat);
     S.scene.add(S.skyMesh);
   }
 
@@ -377,19 +308,16 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return new T.ShaderMaterial({
       transparent: !isLava,
       uniforms: {
-        uBase: { value: new T.Color(bc.water) },
-        uHi: { value: new T.Color(bc.waterHi || "#5ae0ff") },
-        uLava: { value: isLava ? 1.0 : 0.0 },
+        uBase: { value: new T.Color(bc.water).convertSRGBToLinear() },
+        uHi: { value: new T.Color(bc.waterHi || "#8ec0d4").convertSRGBToLinear() },
         uTime: { value: 0 },
       },
       vertexShader: `
         uniform float uTime;
-        varying vec2 vUv;
         varying vec3 vWPos;
         void main() {
-          vUv = uv;
           vec3 p = position;
-          p.z += sin(p.x * 0.45 + uTime * 1.4) * 0.08 + cos(p.y * 0.35 - uTime * 1.1) * 0.07;
+          p.z += sin(p.x * 0.4 + uTime * 1.1) * 0.06 + cos(p.y * 0.35 - uTime * 0.9) * 0.05;
           vec4 wp = modelMatrix * vec4(p, 1.0);
           vWPos = wp.xyz;
           gl_Position = projectionMatrix * viewMatrix * wp;
@@ -398,20 +326,13 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       fragmentShader: `
         uniform vec3 uBase;
         uniform vec3 uHi;
-        uniform float uLava;
         uniform float uTime;
-        varying vec2 vUv;
         varying vec3 vWPos;
         void main() {
-          float w1 = sin(vWPos.x * 0.7 + uTime * 1.6) * cos(vWPos.z * 0.55 - uTime * 1.2);
-          float w2 = sin((vWPos.x + vWPos.z) * 1.15 - uTime * 2.1);
-          float crest = smoothstep(0.35, 0.92, (w1 + w2) * 0.5 + 0.35);
-          vec3 col = mix(uBase, uHi, crest * (uLava > 0.5 ? 0.85 : 0.55));
-          if (uLava > 0.5) {
-            col += vec3(1.0, 0.45, 0.08) * crest * 0.5;
-          }
-          float alpha = uLava > 0.5 ? 0.98 : (0.76 + crest * 0.14);
-          gl_FragColor = vec4(col, alpha);
+          float w = sin(vWPos.x * 0.65 + uTime * 1.2) * cos(vWPos.z * 0.5 - uTime * 0.9);
+          float crest = smoothstep(0.35, 0.9, w * 0.5 + 0.4);
+          vec3 col = mix(uBase, uHi, crest * 0.45);
+          gl_FragColor = vec4(col, 0.88);
         }
       `,
     });
@@ -465,202 +386,231 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return geo;
   }
 
-  /* ---------- construction des monuments 3D par monde ---------- */
-  function buildMonument3D(kind, wCol) {
+  /* ---------- construction des monuments 3D mats (style jouet en pâte, zéro lueur) ---------- */
+  function buildMonument3D(kind) {
     const g = new T.Group();
     if (kind === "eiffel") {
-      const gold = mStd("#e2a648", { r: 0.36, m: 0.72, fs: true });
-      const glow = mStd("#fff0b3", { r: 0.2, em: "#ffb547", ei: 0.95 });
+      const iron = mStd("#8d7358", { r: 0.82, m: 0.12 });
       [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(([lx, lz]) => {
-        const leg = new T.Mesh(new T.CylinderGeometry(0.18, 0.5, 3.8, 6), gold);
+        const leg = new T.Mesh(new T.CylinderGeometry(0.18, 0.5, 3.8, 8), iron);
         leg.position.set(lx * 0.55, 1.75, lz * 0.55);
         leg.rotation.set(-lz * 0.22, 0, lx * 0.22);
         g.add(leg);
       });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(2.2, 0.3, 2.2), gold), 0, 3.4, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.45, 0.95, 3.0, 4), gold), 0, 4.9, 0, 0, Math.PI / 4, 0);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(1.15, 0.26, 1.15), gold), 0, 6.4, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.48, 4.3, 4), gold), 0, 8.65, 0, 0, Math.PI / 4, 0);
-      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.26, 10, 10), glow), 0, 11.0, 0);
-      addGlowSprite(g, "#ffd166", 0, 11.0, 0, 3.2, 0.85);
-      const beam = new T.Group();
-      beam.position.set(0, 10.8, 0);
-      const cone = new T.Mesh(new T.ConeGeometry(1.9, 13, 16, 1, true), mStd("#fff4b8", { r: 0.2, em: "#ffe680", ei: 0.9, op: 0.16, ds: true }));
-      cone.rotation.z = Math.PI / 2; cone.position.x = 6.5;
-      beam.add(cone);
-      g.add(beam);
-      S.animList.push(t => { beam.rotation.y = t * 0.7; });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(2.2, 0.3, 2.2), iron), 0, 3.4, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.45, 0.95, 3.0, 4), iron), 0, 4.9, 0, 0, Math.PI / 4, 0);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(1.15, 0.26, 1.15), iron), 0, 6.4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.48, 4.3, 4), iron), 0, 8.65, 0, 0, Math.PI / 4, 0);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.22, 10, 10), mStd("#d9b45a", { r: 0.7 })), 0, 10.95, 0);
     } else if (kind === "louvre") {
-      const glass = mStd("#7ce6ff", { r: 0.12, m: 0.45, em: "#3fd8ff", ei: 0.42, op: 0.76, fs: true });
-      const pal = mStd("#2d213d", { r: 0.7, fs: true });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(8.8, 1.9, 1.8), pal), 0, 0.95, -2.6);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.9, 3.3, 4), glass), 0, 1.65, 0.8, 0, Math.PI / 4, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.95, 1.15, 4), glass), -2.8, 0.58, 1.2, 0, Math.PI / 4, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.95, 1.15, 4), glass), 2.8, 0.58, 1.2, 0, Math.PI / 4, 0);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(5.8, 0.12, 5.8), mStd("#3fd8ff", { em: "#3fd8ff", ei: 0.48, op: 0.55 })), 0, 0.05, 0.8);
-      addGlowSprite(g, "#3fd8ff", 0, 1.8, 0.8, 5.0, 0.45);
+      const glass = mStd("#95c7dc", { r: 0.45, op: 0.82 });
+      const pal = mStd("#d8ccb4", { r: 0.86 });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(8.8, 2.1, 1.8), pal), 0, 1.05, -2.6);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(9.0, 0.45, 2.0), mStd("#6a7682", { r: 0.84 })), 0, 2.25, -2.6);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.8, 3.2, 4), glass), 0, 1.6, 0.8, 0, Math.PI / 4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.95, 1.1, 4), glass), -2.8, 0.55, 1.2, 0, Math.PI / 4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.95, 1.1, 4), glass), 2.8, 0.55, 1.2, 0, Math.PI / 4, 0);
     } else if (kind === "arc") {
-      const stone = mStd("#d4c397", { r: 0.76, fs: true });
+      const stone = mStd("#ddd0b4", { r: 0.86 });
       placeMesh(g, new T.Mesh(new T.BoxGeometry(1.25, 3.7, 1.85), stone), -1.35, 1.85, 0);
       placeMesh(g, new T.Mesh(new T.BoxGeometry(1.25, 3.7, 1.85), stone), 1.35, 1.85, 0);
       placeMesh(g, new T.Mesh(new T.BoxGeometry(4.2, 1.65, 1.95), stone), 0, 4.15, 0);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(4.5, 0.34, 2.15), mStd("#b5a47a", { r: 0.68 })), 0, 5.05, 0);
-      const flame = placeMesh(g, new T.Mesh(new T.ConeGeometry(0.24, 0.75, 8), mStd("#ffb547", { em: "#ff7a3d", ei: 1.5 })), 0, 0.48, 0);
-      addGlowSprite(g, "#ff9933", 0, 0.8, 0, 2.5, 0.7);
-      S.animList.push(t => { flame.scale.y = 0.85 + Math.sin(t * 7) * 0.25; });
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(4.5, 0.34, 2.15), mStd("#c4b699", { r: 0.85 })), 0, 5.05, 0);
     } else if (kind === "sacre") {
-      const wh = mStd("#f3ede0", { r: 0.68, fs: true });
+      const wh = mStd("#ede7d9", { r: 0.84 });
       placeMesh(g, new T.Mesh(new T.BoxGeometry(3.9, 2.3, 2.5), wh), 0, 1.15, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.88, 0.98, 1.2, 12), wh), 0, 2.65, 0);
-      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.88, 12, 10), wh), 0, 3.35, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.25, 0.35, 1.25, 8), wh), 0, 4.45, 0);
-      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.56, 10, 8), wh), -1.3, 2.45, 0);
-      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.56, 10, 8), wh), 1.3, 2.45, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.88, 0.98, 1.2, 14), wh), 0, 2.65, 0);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.88, 14, 10), wh), 0, 3.35, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.25, 0.35, 1.25, 10), wh), 0, 4.45, 0);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.56, 12, 8), wh), -1.3, 2.45, 0);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.56, 12, 8), wh), 1.3, 2.45, 0);
     } else if (kind === "msm") {
-      const rock = mStd("#39453e", { r: 0.88, fs: true }), wall = mStd("#847e70", { r: 0.78, fs: true });
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(4.0, 3.3, 9), rock), 0, 1.55, 0);
+      const rock = mStd("#7c827d", { r: 0.9 }), wall = mStd("#c7bfb0", { r: 0.86 });
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(4.0, 3.3, 10), rock), 0, 1.55, 0);
       placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 1.65, 2.1), wall), 0, 3.25, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(1.15, 1.25, 4), mStd("#565047", { fs: true })), 0, 4.55, 0, 0, Math.PI / 4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(1.15, 1.25, 4), mStd("#6a727c", { r: 0.86 })), 0, 4.55, 0, 0, Math.PI / 4, 0);
       placeMesh(g, new T.Mesh(new T.ConeGeometry(0.32, 2.9, 8), wall), 0, 6.3, 0);
-      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.24, 8, 8), mStd("#ffd166", { em: "#ffd166", ei: 1.4 })), 0, 7.8, 0);
-      addGlowSprite(g, "#ffd166", 0, 7.8, 0, 2.4, 0.8);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.22, 8, 8), mStd("#dfb44e", { r: 0.7 })), 0, 7.8, 0);
     } else if (kind === "gard") {
-      const stone = mStd("#dcb879", { r: 0.78, fs: true });
+      const stone = mStd("#ded1b6", { r: 0.88 });
       for (let i = -3; i <= 3; i++) placeMesh(g, new T.Mesh(new T.BoxGeometry(0.56, 2.65, 0.88), stone), i * 1.15, 1.32, 0);
       placeMesh(g, new T.Mesh(new T.BoxGeometry(8.3, 0.48, 0.98), stone), 0, 2.78, 0);
       for (let i = -3; i <= 3; i++) placeMesh(g, new T.Mesh(new T.BoxGeometry(0.42, 1.55, 0.72), stone), i * 1.15, 3.68, 0);
       placeMesh(g, new T.Mesh(new T.BoxGeometry(8.3, 0.44, 0.82), stone), 0, 4.55, 0);
     } else if (kind === "blanc") {
-      const ice = mStd("#78c2e8", { r: 0.4, fs: true }), snow = mStd("#f4fbff", { r: 0.6, fs: true });
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(4.6, 7.0, 6), ice), 0, 3.4, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.2, 3.2, 6), snow), 0, 5.4, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(3.2, 4.7, 5), ice), -3.3, 2.2, 1.0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.9, 4.3, 5), ice), 3.5, 2.0, -0.8);
+      const ice = mStd("#95b8cf", { r: 0.82 }), snow = mStd("#f2f6fa", { r: 0.86 });
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(4.6, 7.0, 8), ice), 0, 3.4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.2, 3.2, 8), snow), 0, 5.4, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(3.2, 4.7, 7), ice), -3.3, 2.2, 1.0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(2.9, 4.3, 7), ice), 3.5, 2.0, -0.8);
     } else if (kind === "puy") {
-      const lava = mStd("#ff5a36", { r: 0.35, em: "#ff4818", ei: 1.25, fs: true });
-      const dark = mStd("#260d0a", { r: 0.9, fs: true });
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.55, 5.4, 5.2, 9), dark), 0, 2.5, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.38, 1.38, 0.42, 9), lava), 0, 4.95, 0);
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.18, 0.25, 2.5, 6), mStd("#cfd6e6")), 0, 5.9, -0.4);
-      const beacon = placeMesh(g, new T.Mesh(new T.SphereGeometry(0.24, 8, 8), mStd("#ff4d6d", { em: "#ff3355", ei: 1.5 })), 0, 7.2, -0.4);
-      addGlowSprite(g, "#ff5a36", 0, 5.2, 0, 4.8, 0.65);
-      S.animList.push(t => { beacon.material.emissiveIntensity = 0.8 + Math.sin(t * 4) * 0.7; });
+      const rock = mStd("#565b63", { r: 0.9 }), grass = mStd("#768f5c", { r: 0.88 });
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.55, 5.4, 5.2, 10), rock), 0, 2.5, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.65, 3.6, 2.2, 10), grass), 0, 1.1, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.18, 0.25, 2.6, 8), mStd("#d4d8df", { r: 0.78 })), 0, 6.0, -0.3);
+      placeMesh(g, new T.Mesh(new T.SphereGeometry(0.24, 10, 8), mStd("#c94c4c", { r: 0.8 })), 0, 7.35, -0.3);
     } else if (kind === "ariane") {
-      const body = mStd("#eef3ff", { r: 0.32, m: 0.35 }), volt = mStd("#c8ff1e", { em: "#c8ff1e", ei: 0.7 });
-      const rocket = new T.Group();
-      placeMesh(rocket, new T.Mesh(new T.CylinderGeometry(0.56, 0.62, 5.9, 12), body), 0, 3.45, 0);
-      placeMesh(rocket, new T.Mesh(new T.ConeGeometry(0.58, 1.45, 12), body), 0, 7.1, 0);
-      placeMesh(rocket, new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.38, 12), volt), 0, 4.65, 0);
+      const body = mStd("#ebeef2", { r: 0.75 }), volt = mStd("#bfe629", { r: 0.8 });
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.56, 0.62, 5.9, 14), body), 0, 3.1, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(0.58, 1.45, 14), body), 0, 6.75, 0);
+      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.38, 14), volt), 0, 4.35, 0);
       [-0.86, 0.86].forEach(bx => {
-        placeMesh(rocket, new T.Mesh(new T.CylinderGeometry(0.28, 0.32, 3.25, 10), body), bx, 2.1, 0);
-        placeMesh(rocket, new T.Mesh(new T.ConeGeometry(0.28, 0.75, 10), body), bx, 4.1, 0);
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.28, 0.32, 3.25, 10), body), bx, 1.75, 0);
+        placeMesh(g, new T.Mesh(new T.ConeGeometry(0.28, 0.75, 10), body), bx, 3.75, 0);
       });
-      const flame = placeMesh(rocket, new T.Mesh(new T.ConeGeometry(0.64, 2.0, 10), mStd("#ffb547", { em: "#ff5a1f", ei: 1.5, op: 0.88 })), 0, 0.2, 0, Math.PI, 0, 0);
-      addGlowSprite(rocket, "#ff8c2b", 0, -0.2, 0, 4.4, 0.75);
-      g.add(rocket);
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.45, 7.1, 0.45), mStd("#4e5970", { m: 0.6 })), -1.85, 3.55, -0.4);
-      S.animList.push(t => { rocket.position.y = Math.sin(t * 2.2) * 0.24; flame.scale.y = 0.85 + Math.sin(t * 14) * 0.28; });
-    }
-    if (wCol) {
-      const p = new T.PointLight(new T.Color(wCol), 1.05, 18);
-      p.position.set(0, 3.6, 1.8);
-      g.add(p);
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(0.45, 7.1, 0.45), mStd("#6a7485", { r: 0.82 })), -1.85, 3.55, -0.4);
     }
     return makeShadow(g, true, true);
   }
 
-  /* ---------- décors 3D détaillés par biome (chalets, rochers, gratte-ciels, cristaux…) ---------- */
-  function buildProp3D(kind, wCol, r) {
+  /* ---------- lieux qui racontent l'histoire : Snack Tacos, Supermarché, Salle HMG, Panneau au sol ---------- */
+  function buildSnackTacos3D() {
+    const g = new T.Group();
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(3.4, 2.2, 2.3), mStd("#ebe2d1", { r: 0.88 })), 0, 1.1, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(3.6, 0.25, 2.5), mStd("#b85d46", { r: 0.86 })), 0, 2.3, 0);
+    // Comptoir + vitrine
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(1.9, 0.85, 0.14), mStd("#3c4452", { r: 0.85 })), 0, 1.35, 1.12);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(2.1, 0.14, 0.55), mStd("#d6c7ae", { r: 0.88 })), 0, 0.9, 1.3);
+    // Auvent rayé rouge / crème
+    for (let i = -3; i <= 3; i++) {
+      const st = new T.Mesh(new T.BoxGeometry(0.42, 0.12, 1.05), mStd(i % 2 === 0 ? "#c74a3a" : "#f2ece1", { r: 0.86 }));
+      placeMesh(g, st, i * 0.42, 2.02, 1.48, 0.28, 0, 0);
+    }
+    const signM = new T.MeshStandardMaterial({ map: makeSignTex(["SNACK", "TACOS XL"], "#f2ece1", "#b83e30", "#d49a38"), roughness: 0.85 });
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 0.72, 0.12), signM), 0, 2.75, 1.18);
+    return makeShadow(g, true, true);
+  }
+
+  function buildSupermarche3D() {
+    const g = new T.Group();
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.8, 2.7, 3.8), mStd("#e6e3dc", { r: 0.88 })), 0, 1.35, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(6.0, 0.55, 4.0), mStd("#3c5e91", { r: 0.84 })), 0, 2.95, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(6.05, 0.16, 4.05), mStd("#e0ba43", { r: 0.82 })), 0, 2.66, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(2.0, 1.75, 0.12), mStd("#7daac2", { r: 0.65 })), 0, 0.9, 1.9);
+    const signM = new T.MeshStandardMaterial({ map: makeSignTex(["SUPERMARCHÉ"], "#3c5e91", "#f2efe8", "#e0ba43"), roughness: 0.84 });
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(3.2, 0.78, 0.14), signM), 0, 3.05, 2.02);
+    return makeShadow(g, true, true);
+  }
+
+  function buildGymHall3D() {
+    const g = new T.Group();
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.6, 3.1, 3.6), mStd("#363d48", { r: 0.86 })), 0, 1.55, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.8, 0.34, 3.8), mStd("#242933", { r: 0.88 })), 0, 3.25, 0);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(5.72, 0.24, 3.72), mStd("#bfe629", { r: 0.82 })), 0, 2.86, 0);
+    // Grande baie vitrée bleu-gris mate
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(3.8, 1.85, 0.14), mStd("#7ba8bf", { r: 0.62 })), 0, 1.05, 1.8);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2b313d", { r: 0.85 })), -0.65, 1.05, 1.82);
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(0.14, 1.85, 0.18), mStd("#2b313d", { r: 0.85 })), 0.65, 1.05, 1.82);
+    const signM = new T.MeshStandardMaterial({ map: makeSignTex(["LA SALLE HMG"], "#242933", "#c8ff1a", "#bfe629"), roughness: 0.84 });
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(3.2, 0.72, 0.14), signM), 0, 3.68, 1.84);
+    return makeShadow(g, true, true);
+  }
+
+  function buildWorldSign3D(wIdx, name, lock) {
+    // Petit panneau posé au sol dans le décor (ne flotte jamais devant le chemin)
+    const g = new T.Group();
+    const postM = mStd("#6e5038", { r: 0.88 });
+    [-0.72, 0.72].forEach(px => placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.065, 0.08, 1.55, 8), postM), px, 0.77, 0));
+    const lines = lock ? [`Monde ${wIdx + 1}`, name, `À ${wIdx * GM_PER} séances`] : [`Monde ${wIdx + 1}`, name];
+    const faceM = new T.MeshStandardMaterial({
+      map: makeSignTex(lines, lock ? "#e3dfd6" : "#f5f2eb", "#1b212c", lock ? "#7b8494" : "#567d1b"),
+      roughness: 0.86,
+    });
+    const backM = mStd("#d4cec2", { r: 0.88 });
+    placeMesh(g, new T.Mesh(new T.BoxGeometry(1.95, 0.92, 0.12), [backM, backM, backM, backM, faceM, backM]), 0, 1.38, 0);
+    return makeShadow(g, true, true);
+  }
+
+  /* ---------- décors 3D mats : moins d'objets, plus grands et lisibles ---------- */
+  function buildProp3D(kind, r) {
     const g = new T.Group();
     if (kind === "plaine") {
       const ss = typeof gmSeason === "function" ? gmSeason() : "hiver";
       const roll = r();
-      if (roll < 0.56) {
-        // Bouquet de sapins / arbres sculptés à plusieurs étages
-        const trunk = mStd("#4a3020", { r: 0.9, fs: true });
-        const leafHex = ss === "hiver" ? ["#134b39", "#1d6950"] : ss === "automne" ? ["#d46024", "#f29b38"] : ["#167a4f", "#27ba74"];
-        const nTrees = r() < 0.45 ? 2 : 1;
-        for (let t = 0; t < nTrees; t++) {
-          const ox = t === 0 ? 0 : (r() < 0.5 ? -0.9 : 0.9), oz = t === 0 ? 0 : (r() - 0.5) * 0.9;
-          const h = (t === 0 ? 1.6 : 1.1) + r() * 1.3;
-          placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.14, 0.24, h * 0.65, 6), trunk), ox, h * 0.32, oz);
-          placeMesh(g, new T.Mesh(new T.ConeGeometry(1.02, h * 1.12, 7), mStd(leafHex[0], { r: 0.78, fs: true })), ox, h * 0.94, oz);
-          placeMesh(g, new T.Mesh(new T.ConeGeometry(0.74, h * 0.85, 7), mStd(leafHex[1], { r: 0.75, fs: true })), ox, h * 1.42, oz);
-          if (ss === "hiver") placeMesh(g, new T.Mesh(new T.ConeGeometry(0.5, h * 0.52, 7), mStd("#f0f7ff", { r: 0.52, fs: true })), ox, h * 1.66, oz);
-        }
-      } else if (roll < 0.78) {
-        // Groupe de rochers facettés (+ calotte neige en hiver)
-        const rockMat = mStd("#314257", { r: 0.86, fs: true });
-        const s1 = 0.7 + r() * 0.75;
-        placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(s1, 0), rockMat), 0, s1 * 0.42, 0, r(), r(), r());
-        placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(s1 * 0.58, 0), rockMat), s1 * 0.75, s1 * 0.25, 0.3, r(), r(), r());
-        if (ss === "hiver") placeMesh(g, new T.Mesh(new T.ConeGeometry(s1 * 0.65, 0.28, 6), mStd("#eff7ff", { r: 0.55, fs: true })), 0, s1 * 0.95, 0);
-      } else if (roll < 0.9) {
-        // Cristal d'énergie / borne runique Volt lumineuse
-        const cryCol = r() < 0.5 ? wCol : "#3fd8ff";
-        const cryMat = mStd(cryCol, { r: 0.18, m: 0.25, em: cryCol, ei: 1.05, fs: true });
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.55, 0.72, 0.22, 6), mStd("#1a253a", { fs: true })), 0, 0.11, 0);
-        const h = 1.3 + r() * 0.9;
-        placeMesh(g, new T.Mesh(new T.OctahedronGeometry(0.36, 0), cryMat), 0, h * 0.65, 0).scale.set(0.75, h, 0.75);
-        addGlowSprite(g, cryCol, 0, h * 0.72, 0, 2.3, 0.6);
+      if (roll < 0.42) {
+        // Arbres ronds « jouet en pâte »
+        const trunk = mStd("#7d5638", { r: 0.9 });
+        const leafHex = ss === "hiver" ? "#5d7d69" : ss === "automne" ? "#c97a3e" : "#5e8c58";
+        const h = 1.6 + r() * 1.1;
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.16, 0.24, h * 0.75, 8), trunk), 0, h * 0.36, 0);
+        placeMesh(g, new T.Mesh(new T.SphereGeometry(0.95, 14, 12), mStd(leafHex, { r: 0.88 })), 0, h * 0.95, 0);
+        placeMesh(g, new T.Mesh(new T.SphereGeometry(0.68, 12, 10), mStd(ss === "hiver" ? "#ebf2f7" : leafHex, { r: 0.88 })), 0.4, h * 1.28, 0.15);
+      } else if (roll < 0.68) {
+        // Bâtiment brique / entrepôt zone industrielle
+        const bh = 1.9 + r() * 1.6, bw = 2.4 + r() * 1.3;
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(bw, bh, 2.2), mStd(r() < 0.5 ? "#b86b52" : "#c7bfb2", { r: 0.88 })), 0, bh / 2, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(bw + 0.18, 0.22, 2.38), mStd("#6a737d", { r: 0.86 })), 0, bh + 0.1, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.55, 0.52, 0.08), mStd("#8db3c7", { r: 0.65 })), -bw * 0.24, bh * 0.55, 1.11);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.55, 0.52, 0.08), mStd("#8db3c7", { r: 0.65 })), bw * 0.24, bh * 0.55, 1.11);
+      } else if (roll < 0.84) {
+        // Banc public en bois + fonte mate
+        const wood = mStd("#9c6d44", { r: 0.88 }), iron = mStd("#48505c", { r: 0.84 });
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(1.55, 0.1, 0.45), wood), 0, 0.48, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(1.55, 0.36, 0.09), wood), 0, 0.72, -0.2);
+        [-0.58, 0.58].forEach(lx => placeMesh(g, new T.Mesh(new T.BoxGeometry(0.1, 0.48, 0.42), iron), lx, 0.24, 0));
       } else {
-        // Chalet / pavillon Fitness lumineux au toit enneigé (ou tuiles)
-        const wall = mStd("#4f3322", { r: 0.82, fs: true }), roof = mStd(ss === "hiver" ? "#eef6ff" : "#22304a", { r: 0.6, fs: true });
-        const win = mStd("#ffd875", { em: "#ffaa33", ei: 1.35 });
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.1, 1.35, 1.7), wall), 0, 0.68, 0);
-        placeMesh(g, new T.Mesh(new T.ConeGeometry(1.68, 1.05, 4), roof), 0, 1.85, 0, 0, Math.PI / 4, 0);
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.45, 0.42, 0.08), win), -0.45, 0.72, 0.86);
-        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.45, 0.42, 0.08), win), 0.45, 0.72, 0.86);
-        addGlowSprite(g, "#ffba42", 0, 0.75, 1.15, 2.4, 0.55);
+        // Panneau de rue français (poteau gris + plaque bleu marine)
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.055, 0.065, 2.3, 8), mStd("#7c848f", { r: 0.82 })), 0, 1.15, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.95, 0.42, 0.08), mStd("#2d4e85", { r: 0.82 })), 0, 2.15, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(0.75, 0.08, 0.09), mStd("#f2efe8", { r: 0.85 })), 0, 2.15, 0.01);
       }
     } else if (kind === "cite") {
-      const bh = 2.6 + r() * 5.8, bw = 1.5 + r() * 1.5;
-      const bMat = new T.MeshStandardMaterial({ color: 0xffffff, map: getWinTex(), emissiveMap: getWinTex(), emissive: new T.Color("#88b8ff"), emissiveIntensity: 0.75, roughness: 0.45, metalness: 0.35 });
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(bw, bh, bw), bMat), 0, bh / 2, 0);
-      const nc = r() < 0.5 ? wCol : "#3fd8ff";
-      placeMesh(g, new T.Mesh(new T.BoxGeometry(bw + 0.1, 0.16, bw + 0.1), mStd(nc, { em: nc, ei: 1.25 })), 0, bh - 0.12, 0);
-      if (r() < 0.45) {
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.05, 0.08, 1.1, 6), mStd("#9aa8c7", { m: 0.7 })), 0, bh + 0.55, 0);
-        addGlowSprite(g, nc, 0, bh + 1.1, 0, 1.6, 0.7);
+      // Immeuble haussmannien pierre de taille crème + toit zinc
+      const bh = 2.8 + r() * 3.8, bw = 2.2 + r() * 1.4;
+      placeMesh(g, new T.Mesh(new T.BoxGeometry(bw, bh, bw * 0.85), mStd("#e0d6c1", { r: 0.88 })), 0, bh / 2, 0);
+      placeMesh(g, new T.Mesh(new T.ConeGeometry(bw * 0.78, 1.1, 4), mStd("#6a7987", { r: 0.84 })), 0, bh + 0.52, 0, 0, Math.PI / 4, 0);
+      const rows = Math.min(3, Math.floor(bh / 1.2));
+      for (let ry = 0; ry < rows; ry++) {
+        [-bw * 0.24, bw * 0.24].forEach(wx => {
+          placeMesh(g, new T.Mesh(new T.BoxGeometry(0.36, 0.56, 0.08), mStd("#5b748a", { r: 0.7 })), wx, 0.9 + ry * 1.1, bw * 0.43);
+        });
       }
     } else if (kind === "desert") {
-      if (r() < 0.38) {
-        const bar = mStd("#aeb8cc", { r: 0.32, m: 0.78 }), disc = mStd("#1f2636", { r: 0.55, m: 0.35 });
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 2.5, 8), bar), 0, 1.05, 0, 0, 0, 0.28);
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.68, 0.68, 0.34, 10), disc), -0.32, 2.08, 0, 0, 0, 0.28);
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.68, 0.68, 0.34, 10), disc), 0.28, 0.18, 0, 0, 0, 0.28);
-      } else if (r() < 0.72) {
-        const cac = mStd("#2b8f57", { r: 0.75, fs: true });
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 2.2, 7), cac), 0, 1.05, 0);
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.16, 0.18, 0.9, 7), cac), -0.44, 1.3, 0, 0, 0, 0.45);
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.16, 0.18, 0.8, 7), cac), 0.44, 1.1, 0, 0, 0, -0.45);
+      // Calanques : rocher calcaire blanc ou pin parasol méditerranéen
+      if (r() < 0.52) {
+        const h = 2.1 + r() * 1.2;
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.14, 0.22, h, 8), mStd("#8a6244", { r: 0.9 })), 0, h / 2, 0);
+        placeMesh(g, new T.Mesh(new T.SphereGeometry(1.15, 14, 10), mStd("#4c7a52", { r: 0.88 })), 0, h + 0.2, 0).scale.set(1.25, 0.55, 1.25);
       } else {
-        const sand = mStd("#b8682c", { r: 0.85, fs: true });
-        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.9, 1.6, 1.8, 6), sand), 0, 0.9, 0);
+        const s = 1.0 + r() * 1.1;
+        placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(s, 0), mStd("#e5dfd2", { r: 0.9, fs: true })), 0, s * 0.45, 0, r(), r(), r());
       }
     } else if (kind === "glacier") {
-      const h = 1.8 + r() * 3.1;
-      placeMesh(g, new T.Mesh(new T.OctahedronGeometry(0.72, 0), mStd("#8ee8ff", { r: 0.18, m: 0.25, em: "#3fd8ff", ei: 0.4, op: 0.88, fs: true })), 0, h * 0.45, 0, r() * 0.2, r() * 3, r() * 0.2).scale.set(0.75, h / 1.1, 0.75);
-      addGlowSprite(g, "#5ceeff", 0, h * 0.6, 0, 2.4, 0.42);
-    } else if (kind === "jungle") {
-      const capCol = ["#c77dff", "#ff4fd8", "#3fd8ff"][Math.floor(r() * 3)];
-      placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.16, 0.25, 1.5, 7), mStd("#e9dcff", { r: 0.7 })), 0, 0.75, 0);
-      placeMesh(g, new T.Mesh(new T.ConeGeometry(1.12, 0.85, 9), mStd(capCol, { r: 0.42, em: capCol, ei: 0.75, fs: true })), 0, 1.65, 0);
-      addGlowSprite(g, capCol, 0, 1.6, 0, 2.2, 0.55);
-    } else if (kind === "volcan") {
-      const h = 1.3 + r() * 2.4;
-      placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(0.9, 0), mStd("#24100e", { r: 0.88, fs: true })), 0, h * 0.35, 0, r(), r(), r());
-      if (r() < 0.55) {
-        placeMesh(g, new T.Mesh(new T.SphereGeometry(0.3, 7, 7), mStd("#ff5a36", { em: "#ff5a36", ei: 1.4 })), 0, 0.22, 0);
-        addGlowSprite(g, "#ff5a36", 0, 0.35, 0, 2.4, 0.65);
+      // Mont-Blanc : sapin enneigé ou chalet bois mat
+      if (r() < 0.72) {
+        const h = 1.8 + r() * 1.5;
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.14, 0.22, h * 0.5, 7), mStd("#6e4c34", { r: 0.9 })), 0, h * 0.25, 0);
+        placeMesh(g, new T.Mesh(new T.ConeGeometry(1.05, h * 1.1, 8), mStd("#3c5e4e", { r: 0.88 })), 0, h * 0.85, 0);
+        placeMesh(g, new T.Mesh(new T.ConeGeometry(0.68, h * 0.65, 8), mStd("#eef4f8", { r: 0.86 })), 0, h * 1.32, 0);
+      } else {
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 1.4, 1.9), mStd("#8c6244", { r: 0.88 })), 0, 0.7, 0);
+        placeMesh(g, new T.Mesh(new T.ConeGeometry(1.85, 1.1, 4), mStd("#eef4f8", { r: 0.86 })), 0, 1.9, 0, 0, Math.PI / 4, 0);
       }
+    } else if (kind === "jungle") {
+      // Fontainebleau : gros blocs de grès ronds et feuillus
+      if (r() < 0.55) {
+        const s = 0.95 + r() * 0.95;
+        placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(s, 1), mStd("#bdb09b", { r: 0.9 })), 0, s * 0.5, 0, r(), r(), r()).scale.set(1.25, 0.75, 1.05);
+      } else {
+        const h = 1.9 + r() * 1.3;
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.16, 0.24, h * 0.7, 8), mStd("#6e4f36", { r: 0.9 })), 0, h * 0.35, 0);
+        placeMesh(g, new T.Mesh(new T.SphereGeometry(1.05, 14, 12), mStd("#487347", { r: 0.88 })), 0, h * 0.98, 0);
+      }
+    } else if (kind === "volcan") {
+      // Auvergne : rocher basalte ou arbre des volcans
+      const s = 0.95 + r() * 1.1;
+      placeMesh(g, new T.Mesh(new T.DodecahedronGeometry(s, 0), mStd("#565b63", { r: 0.9, fs: true })), 0, s * 0.45, 0, r(), r(), r());
     } else {
-      const col = ["#ff7a3d", "#3fd8ff", "#c8ff1e", "#c77dff"][Math.floor(r() * 4)];
-      const pr = 0.58 + r() * 0.75;
-      const pl = placeMesh(g, new T.Mesh(new T.SphereGeometry(pr, 14, 12), mStd(col, { r: 0.35, em: col, ei: 0.35 })), 0, 2.2 + r() * 2.4, 0);
-      if (r() < 0.55) placeMesh(pl, new T.Mesh(new T.TorusGeometry(pr * 1.62, 0.075, 6, 20), mStd(col, { em: col, ei: 0.7 })), 0, 0, 0, 1.2, 0.3, 0);
-      addGlowSprite(pl, col, 0, 0, 0, pr * 3.4, 0.45);
-      S.animList.push(t => { pl.position.y += Math.sin(t * 1.4 + pr * 8) * 0.004; });
+      // La Salle du Futur : arche architecturale claire mate + haltère géant mat
+      if (r() < 0.5) {
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.2, 2.8, 1.8), mStd("#e2e7ed", { r: 0.82 })), 0, 1.4, 0);
+        placeMesh(g, new T.Mesh(new T.BoxGeometry(2.3, 0.2, 1.9), mStd("#bfe629", { r: 0.82 })), 0, 2.65, 0);
+      } else {
+        const bar = mStd("#95a0b0", { r: 0.65 }), disc = mStd("#39414f", { r: 0.84 });
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 2.2, 10), bar), 0, 1.0, 0, 0, 0, 0.22);
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.58, 0.58, 0.28, 14), disc), -0.22, 1.88, 0, 0, 0, 0.22);
+        placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.58, 0.58, 0.28, 14), disc), 0.2, 0.2, 0, 0, 0, 0.22);
+      }
     }
     return makeShadow(g, true, true);
   }
@@ -844,77 +794,55 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     return makeShadow(g, true, true);
   }
 
-  /* ---------- coffre 3D sculpté & animé ---------- */
-  function buildChest3D(kind, isBig, opened, ready) {
+  /* ---------- coffre 3D en bois mat (ou carton de livraison au départ, zéro faisceau ni gemme lumineuse) ---------- */
+  function buildChest3D(kind, isBig, opened) {
     const g = new T.Group();
-    const sc = isBig ? 1.34 : 1.06;
+    const sc = isBig ? 1.28 : 1.05;
     g.scale.set(sc, sc, sc);
-    const colHex = gmChestCol(kind);
-    const metalHex = isBig ? "#ffd166" : kind === "w" ? "#8de8ff" : "#eab84e";
-    const woodHex = isBig ? "#331e14" : kind === "w" ? "#263f6b" : "#703d1f";
+    const isParcel = kind === "w";
+    const woodHex = isParcel ? "#c49a6c" : isBig ? "#6e462a" : "#8f5b34";
+    const bandHex = isParcel ? "#d9c39e" : isBig ? "#dfb44e" : "#4a515c";
 
-    placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.18, 1.36, 0.16, 8), mStd("#101626", { r: 0.45, m: 0.55, fs: true })), 0, 0.08, 0);
-    placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.02, 1.14, 0.14, 8), mStd("#1b253d", { r: 0.35, m: 0.6, fs: true })), 0, 0.22, 0);
-    const glowMat = new T.MeshStandardMaterial({
-      color: new T.Color(colHex), emissive: new T.Color(colHex),
-      emissiveIntensity: ready ? 1.55 : opened ? 0.25 : 0.7, roughness: 0.22,
-    });
-    const ring = placeMesh(g, new T.Mesh(new T.TorusGeometry(1.03, 0.055, 8, 28), glowMat), 0, 0.29, 0, Math.PI / 2, 0, 0);
-
-    const woodMat = new T.MeshStandardMaterial({ color: new T.Color(woodHex), map: getWoodTex(), roughness: 0.56, metalness: 0.08 });
-    const metalMat = mStd(metalHex, { r: 0.24, m: 0.85, em: metalHex, ei: ready ? 0.32 : 0.1 });
-    const gemMat = new T.MeshStandardMaterial({ color: new T.Color(colHex), emissive: new T.Color(colHex), emissiveIntensity: ready ? 1.65 : 0.75, roughness: 0.12, metalness: 0.2, flatShading: true });
+    placeMesh(g, new T.Mesh(new T.CylinderGeometry(1.06, 1.18, 0.14, 16), mStd("#666c75", { r: 0.88 })), 0, 0.07, 0);
+    const woodMat = isParcel
+      ? mStd(woodHex, { r: 0.92 })
+      : new T.MeshStandardMaterial({ color: new T.Color(woodHex).convertSRGBToLinear(), map: getWoodTex(), roughness: 0.86, metalness: 0 });
+    const bandMat = mStd(bandHex, { r: isBig ? 0.62 : 0.8, m: isBig ? 0.16 : 0.08 });
 
     const chestBody = new T.Group();
-    chestBody.position.y = 0.29;
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.38, 0.72, 0.94), woodMat), 0, 0.38, 0);
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.44, 0.09, 1.0), metalMat), 0, 0.72, 0);
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.42, 0.1, 0.98), metalMat), 0, 0.07, 0);
-    const innerGlow = placeMesh(chestBody, new T.Mesh(new T.PlaneGeometry(1.16, 0.74), new T.MeshBasicMaterial({ color: new T.Color(colHex), transparent: true, opacity: opened ? 0.85 : 0 })), 0, 0.78, 0, -Math.PI / 2, 0, 0);
-
-    [[-0.67, -0.45], [0.67, -0.45], [-0.67, 0.45], [0.67, 0.45]].forEach(([px, pz]) => {
-      placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.14, 0.76, 0.14), metalMat), px, 0.39, pz);
-    });
-    [-0.42, 0.42].forEach(sx => {
-      placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.11, 0.72, 1.02), metalMat), sx, 0.38, 0);
-    });
-    [-0.74, 0.74].forEach(sx => {
-      placeMesh(chestBody, new T.Mesh(new T.TorusGeometry(0.14, 0.032, 6, 14), metalMat), sx, 0.44, 0, 0, Math.PI / 2, 0);
-    });
-    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.28, 0.32, 0.1), metalMat), 0, 0.64, 0.49);
-    const gem = placeMesh(chestBody, new T.Mesh(new T.OctahedronGeometry(0.12, 0), gemMat), 0, 0.65, 0.55);
-    gem.scale.set(0.95, 1.25, 0.65);
+    chestBody.position.y = 0.14;
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.32, 0.7, 0.92), woodMat), 0, 0.36, 0);
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.96), bandMat), 0, 0.68, 0);
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(1.36, 0.09, 0.95), bandMat), 0, 0.06, 0);
+    [-0.4, 0.4].forEach(sx => placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.11, 0.68, 0.98), bandMat), sx, 0.36, 0));
+    placeMesh(chestBody, new T.Mesh(new T.BoxGeometry(0.26, 0.26, 0.09), mStd(isParcel ? "#bfe629" : bandHex, { r: 0.78 })), 0, 0.56, 0.47);
 
     const lidPivot = new T.Group();
-    lidPivot.position.set(0, 0.76, -0.48);
-    const lidMesh = new T.Mesh(new T.CylinderGeometry(0.48, 0.48, 1.38, 16, 1, false, 0, Math.PI), woodMat);
-    lidMesh.rotation.z = Math.PI / 2; lidMesh.position.set(0, 0, 0.48);
-    lidPivot.add(lidMesh);
-    [-0.69, 0.69].forEach(lx => {
-      const cap = new T.Mesh(new T.CircleGeometry(0.48, 14, 0, Math.PI), woodMat);
-      cap.rotation.y = lx < 0 ? -Math.PI / 2 : Math.PI / 2; cap.position.set(lx, 0, 0.48);
-      lidPivot.add(cap);
-    });
-    placeMesh(lidPivot, new T.Mesh(new T.BoxGeometry(1.44, 0.08, 1.02), metalMat), 0, 0.03, 0.48);
-    [-0.67, -0.42, 0.42, 0.67].forEach(bx => {
-      const band = new T.Mesh(new T.TorusGeometry(0.495, 0.045, 7, 16, Math.PI), metalMat);
-      band.rotation.y = Math.PI / 2; band.position.set(bx, 0, 0.48);
-      lidPivot.add(band);
-    });
-    if (isBig) {
-      placeMesh(lidPivot, new T.Mesh(new T.OctahedronGeometry(0.18, 0), gemMat), 0, 0.56, 0.48);
-      [-0.22, 0.22].forEach(cx => placeMesh(lidPivot, new T.Mesh(new T.ConeGeometry(0.08, 0.22, 5), metalMat), cx, 0.54, 0.48));
+    lidPivot.position.set(0, 0.72, -0.46);
+    if (isParcel) {
+      placeMesh(lidPivot, new T.Mesh(new T.BoxGeometry(1.36, 0.12, 0.96), woodMat), 0, 0.06, 0.46);
+      placeMesh(lidPivot, new T.Mesh(new T.BoxGeometry(0.22, 0.14, 0.98), bandMat), 0, 0.06, 0.46);
+    } else {
+      const lidMesh = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 1.32, 16, 1, false, 0, Math.PI), woodMat);
+      lidMesh.rotation.z = Math.PI / 2; lidMesh.position.set(0, 0, 0.46);
+      lidPivot.add(lidMesh);
+      [-0.66, 0.66].forEach(lx => {
+        const cap = new T.Mesh(new T.CircleGeometry(0.46, 14, 0, Math.PI), woodMat);
+        cap.rotation.y = lx < 0 ? -Math.PI / 2 : Math.PI / 2; cap.position.set(lx, 0, 0.46);
+        lidPivot.add(cap);
+      });
+      [-0.4, 0.4].forEach(bx => {
+        const band = new T.Mesh(new T.TorusGeometry(0.475, 0.04, 7, 16, Math.PI), bandMat);
+        band.rotation.y = Math.PI / 2; band.position.set(bx, 0, 0.46);
+        lidPivot.add(band);
+      });
     }
     lidPivot.rotation.x = opened ? -1.05 : 0;
     chestBody.add(lidPivot);
     g.add(chestBody);
 
-    const beamMat = new T.MeshBasicMaterial({ color: new T.Color(colHex), transparent: true, opacity: ready ? 0.16 : 0, depthWrite: false, side: T.DoubleSide });
-    const beam = placeMesh(g, new T.Mesh(new T.CylinderGeometry(0.35, 0.98, 3.8, 12, 1, true), beamMat), 0, 2.05, 0);
-    const halo = addGlowSprite(g, colHex, 0, 0.9, 0, isBig ? 4.4 : 3.2, ready ? 0.68 : 0.18);
-
     makeShadow(g, true, true);
-    return { group: g, chestBody, lid: lidPivot, ring, glowMat, gem, innerGlow, beam, beamMat, halo };
+    return { group: g, chestBody, lid: lidPivot };
   }
 
   /* ---------- plateau terrain + route sculptée + mondes ---------- */
@@ -978,13 +906,13 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const frac = Math.max(0, (step % GM_PER) - 8.2) / 1.8;
       const bA = biomeColors(gmWorld(wi).k);
       const bB = biomeColors(gmWorld(wi + 1).k);
-      c1.set(bA.ground).lerp(c3.set(bB.ground), Math.min(1, frac));
-      c2.set(bA.hi).lerp(c3.set(bB.hi), Math.min(1, frac));
+      c1.set(bA.ground).convertSRGBToLinear().lerp(c3.set(bB.ground).convertSRGBToLinear(), Math.min(1, frac));
+      c2.set(bA.hi).convertSRGBToLinear().lerp(c3.set(bB.hi).convertSRGBToLinear(), Math.min(1, frac));
       const rx = Math.abs(vx - pathX(step));
       const hNorm = Math.max(0, Math.min(1, (vy + 1.4) / 5.5));
-      c1.lerp(c2, hNorm * 0.88);
-      if (rx < 2.6) c1.lerp(c3.set(bA.path), 0.78 * (1 - rx / 2.6));
-      if (wi > wc && !adm) c1.multiplyScalar(0.58);
+      c1.lerp(c2, hNorm * 0.72);
+      if (rx < 2.6) c1.lerp(c3.set(bA.path).convertSRGBToLinear(), 0.72 * (1 - rx / 2.6));
+      if (wi > wc && !adm) c1.multiplyScalar(0.84);
       colA[k * 3] = c1.r; colA[k * 3 + 1] = c1.g; colA[k * 3 + 2] = c1.b;
     }
     geo.setAttribute("color", new T.BufferAttribute(colA, 3));
@@ -993,16 +921,14 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const terr = new T.Mesh(geo, new T.MeshStandardMaterial({
       vertexColors: true,
       map: tt,
-      bumpMap: tt,
-      bumpScale: 0.22,
-      roughness: 0.82,
-      metalness: 0.08,
+      roughness: 0.92,
+      metalness: 0,
       flatShading: true,
     }));
     terr.receiveShadow = true;
     wg.add(terr);
 
-    // 2) Chaussée continue sculptée + piliers de pont + lanternes à halo lumineux
+    // 2) Chaussée continue mate + lampadaires de rue mats (zéro halo ni rail néon)
     const pts = [];
     for (let i = i0; i <= i1; i++) pts.push(pathPoint(i).add(new T.Vector3(0, 0.04, 0)));
     S.curve = new T.CatmullRomCurve3(pts);
@@ -1010,81 +936,83 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     const roadSegs = Math.min(420, Math.max(120, (i1 - i0) * 7));
     const rt = getRoadTex();
     rt.repeat.set(1, Math.max(24, Math.round((i1 - i0) * 1.4)));
-    const roadMat = new T.MeshStandardMaterial({ color: 0xc2d0e8, map: rt, bumpMap: rt, bumpScale: 0.08, roughness: 0.62, metalness: 0.22 });
+    const roadMat = new T.MeshStandardMaterial({ color: 0xffffff, map: rt, roughness: 0.88, metalness: 0 });
     const roadMesh = new T.Mesh(buildCausewayGeometry(S.curve, roadSegs), roadMat);
     roadMesh.receiveShadow = true;
     roadMesh.castShadow = true;
     wg.add(roadMesh);
 
-    const railBg = new T.Mesh(new T.TubeGeometry(S.curve, roadSegs, 0.095, 6, false), mStd("#2b3a59", { r: 0.35, m: 0.5 }));
-    railBg.position.y = 0.09;
-    wg.add(railBg);
-
-    // Piliers de soutien et lanternes élégantes le long du parcours
-    const postMat = mStd("#1b253b", { r: 0.45, m: 0.55 });
-    const postGeo = new T.CylinderGeometry(0.055, 0.09, 0.72, 6);
-    const armGeo = new T.BoxGeometry(0.24, 0.06, 0.06);
-    const lampGeo = new T.OctahedronGeometry(0.13, 0);
-    const pillarGeo = new T.CylinderGeometry(0.22, 0.32, 2.2, 6);
-    const subSteps = (i1 - i0) * 3;
+    const postMat = mStd("#4c545f", { r: 0.84 });
+    const globeMat = mStd("#f5efe0", { r: 0.72 });
+    const postGeo = new T.CylinderGeometry(0.055, 0.085, 2.2, 8);
+    const armGeo = new T.BoxGeometry(0.36, 0.07, 0.07);
+    const lampGeo = new T.SphereGeometry(0.14, 10, 8);
+    const pillarGeo = new T.CylinderGeometry(0.22, 0.3, 2.2, 8);
+    const subSteps = (i1 - i0) * 2;
     for (let s = 1; s < subSteps; s++) {
       const u = s / subSteps, p = S.curve.getPointAt(u), tg = S.curve.getTangentAt(u);
       const nx = -tg.z, nz = tg.x, nl = Math.hypot(nx, nz) || 1;
       const side = s % 2 === 0 ? 1 : -1;
-      const lx = p.x + (nx / nl) * side * 1.44, lz = p.z + (nz / nl) * side * 1.44;
-      const wc = gmWorld(worldAt(i0 + u * (i1 - i0))).wc;
+      const lx = p.x + (nx / nl) * side * 1.65, lz = p.z + (nz / nl) * side * 1.65;
 
       if (s % 2 === 1) {
-        placeMesh(wg, new T.Mesh(postGeo, postMat), lx, p.y + 0.42, lz);
-        placeMesh(wg, new T.Mesh(armGeo, postMat), lx - (nx / nl) * side * 0.1, p.y + 0.78, lz - (nz / nl) * side * 0.1, 0, Math.atan2(tg.x, tg.z), 0);
-        const hx = lx - (nx / nl) * side * 0.18, hz = lz - (nz / nl) * side * 0.18;
-        placeMesh(wg, new T.Mesh(lampGeo, mStd(wc, { em: wc, ei: 1.5 })), hx, p.y + 0.68, hz);
-        addGlowSprite(wg, wc, hx, p.y + 0.68, hz, 1.35, 0.55);
+        placeMesh(wg, new T.Mesh(postGeo, postMat), lx, p.y + 1.1, lz);
+        placeMesh(wg, new T.Mesh(armGeo, postMat), lx - (nx / nl) * side * 0.14, p.y + 2.18, lz - (nz / nl) * side * 0.14, 0, Math.atan2(tg.x, tg.z), 0);
+        const hx = lx - (nx / nl) * side * 0.28, hz = lz - (nz / nl) * side * 0.28;
+        placeMesh(wg, new T.Mesh(lampGeo, globeMat), hx, p.y + 2.08, hz);
       }
-      if (s % 3 === 1 && p.y - terrainHeight(p.x, p.z) > 0.35) {
+      if (s % 2 === 0 && p.y - terrainHeight(p.x, p.z) > 0.35) {
         placeMesh(wg, new T.Mesh(pillarGeo, postMat), p.x, p.y - 1.15, p.z);
       }
     }
 
-    // 3) Plans d'eau / lave GLSL + Portiques sculptés + Monuments + Décors par bande de monde
+    // 3) Plans d'eau mats + Panneaux de monde posés au sol + Lieux repères (Tacos, Supermarché, Salle HMG) + Monuments
     for (let w = w0; w <= w1; w++) {
       const Wd = gmWorld(w), bc = biomeColors(Wd.k);
       const zA = -w * GM_PER * STEP_Z, zB = -(w + 1) * GM_PER * STEP_Z;
       if (["plaine", "glacier", "volcan", "desert", "jungle"].includes(Wd.k)) {
         const wMat = createWaterMaterial(bc, Wd.k === "volcan");
-        const wm = new T.Mesh(new T.PlaneGeometry(62, Math.abs(zA - zB) - 0.5, 22, 18), wMat);
+        const wm = new T.Mesh(new T.PlaneGeometry(62, Math.abs(zA - zB) - 0.5, 18, 16), wMat);
         wm.rotation.x = -Math.PI / 2;
         wm.position.set(0, -1.38, (zA + zB) / 2);
         wg.add(wm);
         S.waterMats.push(wMat);
       }
 
+      // Départ Zone Industrielle : Snack Tacos + Supermarché pour raconter l'histoire dès le premier écran
+      if (w === 0) {
+        const sx = pathX(0.35) - 5.4, sz = -0.35 * STEP_Z;
+        const snack = buildSnackTacos3D();
+        snack.position.set(sx, terrainHeight(sx, sz) - 0.05, sz);
+        snack.rotation.y = 0.42;
+        wg.add(snack);
+
+        const mx = pathX(2.4) + 6.4, mz = -2.4 * STEP_Z;
+        const market = buildSupermarche3D();
+        market.position.set(mx, terrainHeight(mx, mz) - 0.05, mz);
+        market.rotation.y = -0.38;
+        wg.add(market);
+      }
+
+      // La Salle HMG au bout de chaque monde !
+      const gymStep = w * GM_PER + 9.1;
+      const gx = pathX(gymStep) + (w % 2 === 0 ? 5.8 : -5.8), gz = -gymStep * STEP_Z;
+      const gym = buildGymHall3D();
+      gym.position.set(gx, terrainHeight(gx, gz) - 0.05, gz);
+      gym.rotation.y = w % 2 === 0 ? -0.45 : 0.45;
+      wg.add(gym);
+
+      // Panneau du monde suivant : petit, posé au sol dans le décor (ne flotte plus devant le chemin)
       if (w > w0) {
         const gp = pathPoint(w * GM_PER);
         const lock = w * GM_PER > d && !adm;
-        const arch = new T.Group();
-        arch.position.set(gp.x, gp.y, gp.z + STEP_Z * 0.5);
-        const pillarM = mStd(lock ? "#232b40" : "#18243b", { r: 0.38, m: 0.6, fs: true });
-        const trimM = mStd(lock ? "#414e6b" : Wd.wc, { r: 0.25, m: 0.4, em: Wd.wc, ei: lock ? 0.2 : 1.0 });
-        [-2.35, 2.35].forEach(px => {
-          placeMesh(arch, new T.Mesh(new T.BoxGeometry(0.68, 0.42, 0.68), pillarM), px, 0.21, 0);
-          placeMesh(arch, new T.Mesh(new T.CylinderGeometry(0.22, 0.3, 3.6, 6), pillarM), px, 2.0, 0);
-          placeMesh(arch, new T.Mesh(new T.BoxGeometry(0.14, 2.8, 0.34), trimM), px, 2.0, 0);
-        });
-        placeMesh(arch, new T.Mesh(new T.TorusGeometry(2.35, 0.16, 8, 28, Math.PI), trimM), 0, 3.8, 0);
-        const orb = placeMesh(arch, new T.Mesh(new T.OctahedronGeometry(0.28, 0), trimM), 0, 6.2, 0);
-        addGlowSprite(arch, Wd.wc, 0, 6.2, 0, 2.8, lock ? 0.25 : 0.72);
-        S.animList.push(t => { orb.rotation.y = t * 1.6; });
-        wg.add(makeShadow(arch, true, true));
-
-        if (S.ui) {
-          const lb = document.createElement("div");
-          lb.className = "gm-3d-gate" + (lock ? " lock" : "");
-          lb.style.setProperty("--wc", Wd.wc);
-          lb.innerHTML = `<b>Monde ${w + 1}${typeof gmLap === "function" && gmLap(w) > 1 ? " · Tour " + gmLap(w) : ""}</b><span>${esc(Wd.n)}</span>${lock ? `<small>À ${w * GM_PER} séances</small>` : ""}`;
-          S.ui.appendChild(lb);
-          S.labels.push({ pos: new T.Vector3(gp.x, gp.y + 4.85, gp.z + STEP_Z * 0.5), el: lb, kind: "gate" });
-        }
+        const side = w % 2 === 1 ? -1 : 1;
+        const px = gp.x + side * 3.15, pz = gp.z + STEP_Z * 0.48;
+        const py = Math.max(gp.y - 0.05, terrainHeight(px, pz));
+        const sign = buildWorldSign3D(w, Wd.n, lock);
+        sign.position.set(px, py, pz);
+        sign.rotation.y = side * -0.28;
+        wg.add(sign);
       }
 
       (Wd.mon || []).forEach(([mk, yy, mx]) => {
@@ -1092,50 +1020,51 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         const sideX = pathX(step) + (mx < 0 ? -9.5 : 9.5);
         const mz = -step * STEP_Z;
         const my = terrainHeight(sideX, mz);
-        const mon = buildMonument3D(mk, Wd.wc);
+        const mon = buildMonument3D(mk);
         mon.position.set(sideX, my - 0.15, mz);
         mon.rotation.y = mx < 0 ? 0.35 : -0.35;
         wg.add(mon);
       });
 
-      const rng = gmRng(gmHash("3d_props_v2_" + w));
-      const count = Wd.k === "cite" ? 32 : 46;
+      const rng = gmRng(gmHash("3d_props_clay_" + w));
+      const count = Wd.k === "cite" ? 18 : 22;
       for (let p = 0; p < count; p++) {
         const st = w * GM_PER + rng() * GM_PER;
         const side = rng() < 0.5 ? -1 : 1;
-        const distOut = 4.75 + rng() * 13.5;
+        const distOut = 5.6 + rng() * 12.5;
         const px = pathX(st) + side * distOut;
         const pz = -st * STEP_Z;
+        if (w === 0 && st < 3.6 && Math.abs(px) < 9.5) continue; // laisse respirer le Snack Tacos et le Supermarché
         const py = terrainHeight(px, pz);
-        if (py < -1.45) continue;
-        const prop = buildProp3D(Wd.k, Wd.wc, rng);
-        prop.position.set(px, py - 0.08, pz);
+        if (py < -1.35) continue;
+        const prop = buildProp3D(Wd.k, rng);
+        prop.position.set(px, py - 0.06, pz);
         prop.rotation.y = rng() * Math.PI * 2;
         wg.add(prop);
       }
     }
 
-    // 4) Plateformes médaillons des pas (séances) + Coffres 3D
-    const nGeo = new T.CylinderGeometry(1.06, 1.28, 0.36, 8);
-    const inlayGeo = new T.CylinderGeometry(0.84, 0.88, 0.08, 8);
-    const rGeo = new T.TorusGeometry(1.0, 0.06, 8, 24);
+    // 4) Plateformes médaillons mates des pas (séances) + Coffres bois 3D
+    const nGeo = new T.CylinderGeometry(1.02, 1.18, 0.28, 16);
+    const inlayGeo = new T.CylinderGeometry(0.82, 0.86, 0.06, 16);
+    const rGeo = new T.TorusGeometry(0.96, 0.05, 8, 24);
     for (let i = i0; i <= i1; i++) {
       const pt = pathPoint(i);
       const ng = new T.Group();
       ng.position.copy(pt);
-      const topMat = new T.MeshStandardMaterial({ color: 0x162036, roughness: 0.38, metalness: 0.45, emissive: 0x000000, emissiveIntensity: 0, flatShading: true });
+      const topMat = new T.MeshStandardMaterial({ color: new T.Color("#88909c").convertSRGBToLinear(), roughness: 0.86, metalness: 0 });
       const base = new T.Mesh(nGeo, topMat);
-      base.position.y = 0.18;
+      base.position.y = 0.14;
       base.castShadow = true; base.receiveShadow = true;
       base.userData = { step: i };
       ng.add(base);
-      const inlayMat = new T.MeshStandardMaterial({ color: 0x101829, roughness: 0.25, metalness: 0.55, emissive: 0x000000, emissiveIntensity: 0 });
+      const inlayMat = new T.MeshStandardMaterial({ color: new T.Color("#cfd5de").convertSRGBToLinear(), roughness: 0.88, metalness: 0 });
       const inlay = new T.Mesh(inlayGeo, inlayMat);
-      inlay.position.y = 0.36;
+      inlay.position.y = 0.29;
       ng.add(inlay);
-      const ringMat = new T.MeshStandardMaterial({ color: 0x3b4b6e, emissive: 0x3b4b6e, emissiveIntensity: 0.25, roughness: 0.25 });
+      const ringMat = new T.MeshStandardMaterial({ color: new T.Color("#697280").convertSRGBToLinear(), roughness: 0.84, metalness: 0 });
       const ring = new T.Mesh(rGeo, ringMat);
-      ring.rotation.x = Math.PI / 2; ring.position.y = 0.38;
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.31;
       ng.add(ring);
       wg.add(ng);
 
@@ -1145,17 +1074,17 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
         sBadge.className = "gm-3d-step";
         sBadge.textContent = String(i);
         S.ui.appendChild(sBadge);
-        S.labels.push({ pos: new T.Vector3(pt.x, pt.y + 0.48, pt.z), el: sBadge, kind: "step", stepN: i });
+        S.labels.push({ pos: new T.Vector3(pt.x, pt.y + 0.44, pt.z), el: sBadge, kind: "step", stepN: i });
       }
       S.nodes.set(i, { group: ng, base, topMat, inlayMat, ring, ringMat, pos: pt, sBadge });
 
       const k = typeof gmKind === "function" ? gmKind(i) : null;
       if (k) {
         const side = pt.x > 0 ? -1 : pt.x < 0 ? 1 : (i === 0 ? 1 : -1);
-        const cx = pt.x + side * (k === "g" ? 3.2 : 2.75);
+        const cx = pt.x + side * (k === "g" ? 3.1 : 2.65);
         const cz = pt.z;
         const cy = Math.max(pt.y - 0.05, terrainHeight(cx, cz));
-        const ch = buildChest3D(k, k === "g", false, false);
+        const ch = buildChest3D(k, k === "g", false);
         ch.group.position.set(cx, cy, cz);
         ch.group.rotation.y = side * -0.45;
         ch.group.traverse(o => { if (o.isMesh) o.userData = { chest: i }; });
@@ -1167,16 +1096,15 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
           badge.textContent = "!";
           badge.hidden = true;
           S.ui.appendChild(badge);
-          S.labels.push({ pos: new T.Vector3(cx, cy + (k === "g" ? 2.45 : 1.95), cz), el: badge, kind: "chest", chestN: i });
+          S.labels.push({ pos: new T.Vector3(cx, cy + (k === "g" ? 2.2 : 1.75), cz), el: badge, kind: "chest", chestN: i });
         }
         S.chests.set(i, Object.assign(ch, { pos: new T.Vector3(cx, cy, cz), kind: k, big: k === "g", badge }));
       } else if ([1, 2, 4, 7, 9].includes(i % 10)) {
-        // PNJ sportifs qui s'entraînent au bord du parcours
         const side = i % 2 === 1 ? -1 : 1;
         const nx = pt.x + side * 3.05;
         const nz = pt.z;
         const ny = Math.max(pt.y - 0.08, terrainHeight(nx, nz));
-        const npc = buildWorkoutNpc3D(i, side, gmWorld(worldAt(i)).wc);
+        const npc = buildWorkoutNpc3D(i, side);
         if (npc) {
           npc.position.set(nx, ny, nz);
           wg.add(npc);
@@ -1185,62 +1113,54 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       }
     }
 
-    // 5) Particules 3D douces (sprite radial au lieu de carrés bruts)
-    const pCount = 240;
-    const pArr = new Float32Array(pCount * 3);
-    const pr = gmRng(gmHash("3d_part_" + wc));
-    for (let i = 0; i < pCount; i++) {
-      pArr[i * 3] = (pr() - 0.5) * 38;
-      pArr[i * 3 + 1] = 0.8 + pr() * 14;
-      pArr[i * 3 + 2] = zEnd + pr() * lenZ;
-    }
-    const pGeo = new T.BufferGeometry();
-    pGeo.setAttribute("position", new T.BufferAttribute(pArr, 3));
+    // 5) Flocons / feuilles mats discrets (hiver et automne uniquement, zéro additive glow)
     const ss = typeof gmSeason === "function" ? gmSeason() : "hiver";
-    const pCol = ss === "hiver" ? "#eaf6ff" : (BIOME[gmWorld(wc).k] ? gmWorld(wc).wc : "#c8ff1e");
-    S.partPoints = new T.Points(pGeo, new T.PointsMaterial({
-      color: new T.Color(pCol),
-      map: getGlowTex(),
-      size: ss === "hiver" ? 0.42 : 0.36,
-      transparent: true,
-      opacity: 0.82,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }));
-    wg.add(S.partPoints);
+    S.partPoints = null;
+    if (ss === "hiver" || ss === "automne") {
+      const pCount = 120;
+      const pArr = new Float32Array(pCount * 3);
+      const pr = gmRng(gmHash("3d_part_" + wc));
+      for (let i = 0; i < pCount; i++) {
+        pArr[i * 3] = (pr() - 0.5) * 34;
+        pArr[i * 3 + 1] = 0.8 + pr() * 13;
+        pArr[i * 3 + 2] = zEnd + pr() * lenZ;
+      }
+      const pGeo = new T.BufferGeometry();
+      pGeo.setAttribute("position", new T.BufferAttribute(pArr, 3));
+      S.partPoints = new T.Points(pGeo, new T.PointsMaterial({
+        color: new T.Color(ss === "hiver" ? "#ffffff" : "#d47c3b").convertSRGBToLinear(),
+        size: ss === "hiver" ? 0.16 : 0.2,
+        transparent: true,
+        opacity: 0.72,
+      }));
+      wg.add(S.partPoints);
+    }
 
-    // 6) Atmosphère dôme ciel + brouillard lointain léger (garde les couleurs nettes et saturées)
+    // 6) Ciel doux de jour + brume lointaine cohérente
     const bcCur = biomeColors(gmWorld(wc).k);
-    S.scene.background = new T.Color(bcCur.skyTop);
-    S.scene.fog = new T.FogExp2(bcCur.fog, 0.0062);
+    S.scene.background = new T.Color(bcCur.skyHor).convertSRGBToLinear();
+    S.scene.fog = new T.FogExp2(new T.Color(bcCur.fog).convertSRGBToLinear().getHex(), 0.0085);
     if (S.skyMat) {
-      S.skyMat.uniforms.uTop.value.set(bcCur.skyTop);
-      S.skyMat.uniforms.uHor.value.set(bcCur.skyHor);
-      S.skyMat.uniforms.uAur.value.set(bcCur.aurora);
+      S.skyMat.uniforms.uTop.value.set(bcCur.skyTop).convertSRGBToLinear();
+      S.skyMat.uniforms.uHor.value.set(bcCur.skyHor).convertSRGBToLinear();
     }
 
     mark(pos);
     place(pos, 0);
   }
 
-  /* ---------- mise à jour progression, coffres et rail d'énergie ---------- */
+  /* ---------- mise à jour progression, coffres et ruban parcouru mat ---------- */
   function mark(pos) {
     if (!S.worldGroup) return;
     const d = Math.floor(pos);
     S.pulseRings = [];
     S.nodes.forEach((n, i) => {
       const done = i <= d, next = i === d + 1;
-      n.topMat.color.set(done ? "#243d12" : next ? "#162a4d" : "#162036");
-      n.topMat.emissive.set(done ? "#c8ff1e" : next ? "#3fd8ff" : "#000000");
-      n.topMat.emissiveIntensity = done ? 0.24 : next ? 0.26 : 0;
+      n.topMat.color.set(done ? "#7ea822" : next ? "#4b8cb5" : "#808996").convertSRGBToLinear();
       if (n.inlayMat) {
-        n.inlayMat.color.set(done ? "#386314" : next ? "#1c3b6b" : "#101829");
-        n.inlayMat.emissive.set(done ? "#c8ff1e" : next ? "#3fd8ff" : "#000000");
-        n.inlayMat.emissiveIntensity = done ? 0.42 : next ? 0.45 : 0;
+        n.inlayMat.color.set(done ? "#bfe629" : next ? "#7bbbe0" : "#cdd3dc").convertSRGBToLinear();
       }
-      n.ringMat.color.set(done ? "#c8ff1e" : next ? "#7fe3ff" : "#3a496b");
-      n.ringMat.emissive.set(done ? "#c8ff1e" : next ? "#3fd8ff" : "#222e47");
-      n.ringMat.emissiveIntensity = done ? 1.25 : next ? 1.05 : 0.18;
+      n.ringMat.color.set(done ? "#bfe629" : next ? "#5ea8d6" : "#67707d").convertSRGBToLinear();
       if (next) S.pulseRings.push(n.ring);
       if (n.sBadge) { n.sBadge.classList.toggle("done", done); n.sBadge.classList.toggle("next", next); }
     });
@@ -1249,10 +1169,6 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const rd = !op && n <= d;
       ch.ready = rd; ch.opened = op;
       ch.lid.rotation.x = op ? -1.05 : 0;
-      ch.glowMat.emissiveIntensity = rd ? 1.55 : op ? 0.25 : 0.65;
-      if (ch.innerGlow) ch.innerGlow.material.opacity = op ? 0.85 : 0;
-      if (ch.beamMat) ch.beamMat.opacity = rd ? 0.16 : 0;
-      if (ch.halo) ch.halo.material.opacity = rd ? 0.7 : op ? 0.12 : 0.24;
       if (ch.badge) ch.badge.hidden = !rd;
     });
     const clamped = Math.max(S.range.i0, Math.min(S.range.i1, pos));
@@ -1261,12 +1177,12 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       if (S.doneMesh) { S.worldGroup.remove(S.doneMesh); S.doneMesh.geometry.dispose(); S.doneMesh = null; }
       const dPts = [];
       const whole = Math.floor(clamped);
-      for (let i = S.range.i0; i <= whole; i++) dPts.push(pathPoint(i).add(new T.Vector3(0, 0.13, 0)));
+      for (let i = S.range.i0; i <= whole; i++) dPts.push(pathPoint(i).add(new T.Vector3(0, 0.11, 0)));
       const frac = clamped - whole;
-      if (frac > 0.01 && whole < S.range.i1) dPts.push(pathPoint(clamped).add(new T.Vector3(0, 0.13, 0)));
+      if (frac > 0.01 && whole < S.range.i1) dPts.push(pathPoint(clamped).add(new T.Vector3(0, 0.11, 0)));
       if (dPts.length >= 2) {
         const dc = new T.CatmullRomCurve3(dPts);
-        S.doneMesh = new T.Mesh(new T.TubeGeometry(dc, Math.max(16, dPts.length * 6), 0.17, 6, false), mStd("#c8ff1e", { r: 0.18, em: "#c8ff1e", ei: 1.45 }));
+        S.doneMesh = new T.Mesh(new T.TubeGeometry(dc, Math.max(16, dPts.length * 6), 0.15, 6, false), mStd("#bfe629", { r: 0.82 }));
         S.worldGroup.add(S.doneMesh);
       }
     }
@@ -1472,7 +1388,17 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     S.cam.lookAt(heroPt.x * 0.5 + ahead.x * 0.5 + S.latPan * 0.3, ahead.y + 1.2, -S.camPos * STEP_Z - 6.0);
 
     if (S.skyMesh) S.skyMesh.position.copy(S.cam.position);
-    if (S.skyMat) S.skyMat.uniforms.uTime.value = t;
+    const visW = worldAt(Math.max(0, S.camPos));
+    if (visW !== S.lastSkyW && typeof gmWorld === "function") {
+      S.lastSkyW = visW;
+      const bc = biomeColors(gmWorld(visW).k);
+      if (S.skyMat) {
+        S.skyMat.uniforms.uTop.value.set(bc.skyTop).convertSRGBToLinear();
+        S.skyMat.uniforms.uHor.value.set(bc.skyHor).convertSRGBToLinear();
+      }
+      if (S.scene.fog) S.scene.fog.color.set(bc.fog).convertSRGBToLinear();
+      if (S.scene.background) S.scene.background.set(bc.skyHor).convertSRGBToLinear();
+    }
     for (let i = 0; i < S.waterMats.length; i++) S.waterMats[i].uniforms.uTime.value = t;
 
     if (S.sun) {
@@ -1502,24 +1428,21 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       S.pulseRings[i].scale.set(sc, sc, 1);
     }
     S.chests.forEach(ch => {
-      if (ch.gem) ch.gem.rotation.y = t * 1.5;
       if (ch.ready) {
-        ch.chestBody.position.y = 0.29 + Math.abs(Math.sin(t * 3.4)) * 0.22;
-        ch.chestBody.rotation.z = Math.sin(t * 6.8) * 0.05;
-        if (ch.beam) ch.beam.rotation.y = t * 0.8;
+        ch.chestBody.position.y = 0.14 + Math.abs(Math.sin(t * 3.4)) * 0.2;
+        ch.chestBody.rotation.z = Math.sin(t * 6.8) * 0.045;
       } else {
-        ch.chestBody.position.y = 0.29;
+        ch.chestBody.position.y = 0.14;
         ch.chestBody.rotation.z = 0;
       }
     });
-    S.ghostMeshes.forEach(g => { g.mesh.position.y = g.baseY + Math.sin(t * 2 + g.ph) * 0.05; });
+    S.ghostMeshes.forEach(g => { g.mesh.position.y = g.baseY + Math.sin(t * 2 + g.ph) * 0.04; });
     S.animList.forEach(fn => fn(t));
     if (S.partPoints) {
       const a = S.partPoints.geometry.attributes.position;
-      const snow = typeof gmSeason === "function" && gmSeason() === "hiver";
       for (let i = 0; i < a.count; i++) {
-        let y = a.getY(i) + (snow ? -0.025 : 0.014);
-        if (y < 0.2) y = 14.5; else if (y > 15) y = 0.5;
+        let y = a.getY(i) - 0.022;
+        if (y < 0.2) y = 13.5;
         a.setY(i, y);
       }
       a.needsUpdate = true;
@@ -1531,15 +1454,23 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       const pv = new T.Vector3();
       for (let i = 0; i < S.labels.length; i++) {
         const lb = S.labels[i];
+        let op = 1;
         if (lb.kind === "chest") {
           const ch = S.chests.get(lb.chestN);
           if (!ch || !ch.ready) { lb.el.style.display = "none"; continue; }
+        } else if (lb.kind === "step") {
+          // N'afficher que les ~5 prochains pas devant la caméra (estomper puis masquer au-delà)
+          const rel = lb.stepN - S.camPos;
+          if (rel < -0.6 || rel > 5.4) { lb.el.style.display = "none"; continue; }
+          if (rel > 3.2) op = Math.max(0, 1 - (rel - 3.2) / 2.2);
+          else if (rel < 0) op = Math.max(0, 1 + rel / 0.6);
         }
         pv.copy(lb.pos).project(S.cam);
-        if (pv.z > 1 || pv.z < -1 || Math.abs(pv.x) > 1.25 || Math.abs(pv.y) > 1.25) {
+        if (pv.z > 1 || pv.z < -1 || Math.abs(pv.x) > 1.15 || Math.abs(pv.y) > 1.15) {
           lb.el.style.display = "none"; continue;
         }
         lb.el.style.display = "";
+        lb.el.style.opacity = op.toFixed(2);
         lb.el.style.transform = `translate3d(${((pv.x * 0.5 + 0.5) * S.w).toFixed(1)}px,${((-pv.y * 0.5 + 0.5) * S.h).toFixed(1)}px,0) translate(-50%,-50%)`;
       }
     }
@@ -1688,7 +1619,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
       S.renderer.shadowMap.type = T.PCFSoftShadowMap;
       S.renderer.outputEncoding = T.sRGBEncoding;
       S.renderer.toneMapping = T.ACESFilmicToneMapping;
-      S.renderer.toneMappingExposure = 1.18;
+      S.renderer.toneMappingExposure = 1.06;
     } catch (e) {
       wrap.remove();
       if (sc) sc.style.display = "";
@@ -1698,10 +1629,10 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
 
     S.wrap = wrap; S.canvas = cv; S.ui = ui; S.recenterBtn = rec;
     S.scene = new T.Scene();
-    S.cam = new T.PerspectiveCamera(44, 1, 0.4, 175);
-    S.hemi = new T.HemisphereLight(0x88ccff, 0x0b1224, 0.85);
+    S.cam = new T.PerspectiveCamera(44, 1, 0.4, 165);
+    S.hemi = new T.HemisphereLight(0xf3f7fc, 0xcabfa8, 0.96);
     S.scene.add(S.hemi);
-    S.sun = new T.DirectionalLight(0xfff0d4, 1.45);
+    S.sun = new T.DirectionalLight(0xfff4e0, 1.32);
     S.sun.castShadow = true;
     S.sun.shadow.mapSize.set(1024, 1024);
     S.sun.shadow.camera.near = 2; S.sun.shadow.camera.far = 65;
@@ -1712,7 +1643,7 @@ if (window.HMG_PRIVE) throw new Error("HMG : accès privé");
     S.scene.add(S.sun);
     S.scene.add(S.sun.target);
 
-    S.rimLight = new T.DirectionalLight(0x45c4ff, 0.45);
+    S.rimLight = new T.DirectionalLight(0xdce8f5, 0.25);
     S.rimLight.position.set(-14, 10, -25);
     S.scene.add(S.rimLight);
 
