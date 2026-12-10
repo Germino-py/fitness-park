@@ -251,3 +251,28 @@ store.set("hmg-mode","map");
   setTimeout(muCharger,2500);
   if(!(h==="carte"||h==="classement"||h==="moi"||(typeof byId!=="undefined"&&byId[h])||/groupe=/.test(location.search))) setTimeout(()=>cqTab("muscu",{force:true}),30);
 })();
+
+/* ================= LE JEU SUPPRIMÉ PARTOUT (Mino, 10/12) =================
+   L'accueil des nouveaux ne parle plus du héros ni des coffres : Bienvenue muscu · Objectif · Position · Salle · (Notifications) · Pseudo.
+   La page Moi ne montre plus le héros, le vestiaire ni les cœurs. */
+if(typeof ONB!=="undefined"&&typeof ONB_ETAPES!=="undefined"){
+  for(const x of [2,8]){ const i=ONB_ETAPES.indexOf(x); if(i>=0) ONB_ETAPES.splice(i,1); }
+  ONB[1]=()=>`<div class="onb-scene mu-onb"><img src="${MU_IMG}dos.webp" alt=""></div>
+    <small class="onb-kick">HMG Fitness</small><h1>Ton coach muscu dans la poche</h1>
+    <p>Choisis ta séance, vois les muscles travaillés, suis les 3 machines proposées et note tes séries. Pour toi, tes potes et tes clients.</p>
+    <div class="onb-bas"><button class="cq-btn" data-o="go">C'est parti</button>${HMGA.revoir?"":`<button class="cq-link" data-o="compte">J'ai déjà un compte</button>`}</div>`;
+  { const o3=ONB[3]; ONB[3]=()=>o3().replace(/<div class="onb-coeurs">[\s\S]*?<\/div>\s*/,"").replace(/<p>Ton héros a 3 cœurs[^<]*<\/p>/,"<p>On t'aide à tenir le rythme toute l'année.</p>").replace(/<ul class="onb-regles">[\s\S]*?<\/ul>/,"").replace(/Tu mets ton héros en pause\./,"Tu mets en pause."); }
+  { const o6=ONB[6]; ONB[6]=()=>o6().replace("Ton cœur compte sur toi","C'est l'heure de ta séance").replace("Encore 1 séance d'ici dimanche pour le garder.","Encore 1 séance d'ici dimanche pour ton objectif.").replace("On veille sur tes cœurs","Un petit rappel pour ta séance").replace("Un rappel quand un cœur est en danger, et ton bilan chaque lundi.","Un rappel quand ton objectif de la semaine est en danger, et ton bilan chaque lundi."); }
+  ONB[8]=()=>{ setTimeout(()=>{ try{ onbFini(); }catch(e){} },0); return ""; };
+  if(HMGA.actif){ if(HMGA.etape===2) HMGA.etape=3; if(HMGA.etape===8){ try{ onbFini(); }catch(e){} } else try{ onbAff(); }catch(e){} }
+}
+CQ.hooks.moi.push(b=>{
+  b.querySelectorAll(".moi-av,.moi-acts,.plus-card,.moi-hero .lv,.moi-hero .hearts,.crown").forEach(x=>x.remove());
+  b.querySelectorAll(".cq-sec").forEach(x=>{ if(/héros/i.test(x.textContent)) x.remove(); });
+});
+CQ.hooks.reglages.push(b=>{
+  b.querySelectorAll('[data-cq="plus"]').forEach(x=>x.remove());
+  b.querySelectorAll(".cq-list > *").forEach(x=>{ if(/Cœur en danger|Jouer sans cœurs|cœurs sont gelés/.test(x.textContent)) x.remove(); });
+  const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT), r=[["Sons du jeu","Sons"],["Ton héros et sa collection te suivent","Tes données te suivent"],["Pour retrouver ton héros sur un autre téléphone","Pour retrouver ton compte sur un autre téléphone"]];
+  for(let t;(t=w.nextNode());) for(const [a,z] of r) if(t.nodeValue.includes(a)) t.nodeValue=t.nodeValue.replace(a,z);
+});
