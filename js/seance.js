@@ -145,7 +145,7 @@ function seAncien(){ const m=$("ckModal"); if(m) m.remove(); checking=false; ret
 /* ---------- le bouton de l'Aventure suit la séance */
 function seBouton(){
   clearTimeout(SE.tick); if(!seSrv()) return;
-  const st=HMGC.etat, b=document.querySelector("#game .gm-go"); if(!b||!st) return; seRecalage(st);
+  const st=HMGC.etat, b=document.querySelector("#pg-muscu .gm-go")||document.querySelector("#game .gm-go"); if(!b||!st) return; seRecalage(st);
   const s=seOuverte(st);
   if(s){ const reste=seMin(s.confirm_from);
     if(reste>0){ b.className="gm-go encours"; b.innerHTML=`${seHorloge} Séance en cours <em>J'ai fini dans ${reste} min</em>`; SE.tick=setTimeout(seBouton,Math.min(30000,Math.max(5000,(Date.parse(s.confirm_from)-seNow())%60000||30000))); }
