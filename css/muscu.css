@@ -1,105 +1,158 @@
 /* ================= MUSCU (js/muscu.js) : PNJ, séances, profils =================
-   Palette de marque : rouge #ff3b30 sur charbon #050d24, surfaces #0d1a3a / #13244d. Pas de lueurs ni de dégradés décoratifs. */
+   Palette (10/12, Mino trouvait le rouge trop présent) : fond bleu nuit #050d24, cartes #0c1733 / #142249,
+   accent bleu #2f74f0 (texte #6ea8ff). Le rouge reste seulement sur les muscles du PNJ. Pas de lueurs ni de dégradés décoratifs. */
 body.coque.t-muscu #top, body.coque.t-muscu #fab{display:none}
 #pg-muscu .cq-body{padding:0 16px 28px}
 #pg-muscu .cq-body>*{max-width:520px;margin-left:auto;margin-right:auto}
 #pg-muscu .cq-head h1{max-width:520px;margin:0 auto}
-.mu-who{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;background:#0d1a3a;border:1px solid #1f3366;color:#fff}
-.mu-who svg{width:22px;height:22px;fill:none;stroke:#ff3b30;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.mu-who svg:last-child{stroke:#7d8fb3;transform:rotate(0);width:18px}
+.mu-who{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;background:#0c1733;border:1px solid #1d2d57;color:#fff}
+.mu-who svg{width:22px;height:22px;fill:none;stroke:#6ea8ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mu-who svg:last-child{stroke:#7d8fb3;width:18px}
 .mu-who span{flex:1;display:flex;flex-direction:column;line-height:1.2}
-.mu-who small{color:#9fb0cf;font-size:12.5px}.mu-who b{font:700 17px var(--f-d)}
+.mu-who small{color:#93a3c4;font-size:12.5px}.mu-who b{font:700 17px var(--f-d)}
 .mu-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 10px;scrollbar-width:none}
 .mu-chips::-webkit-scrollbar{display:none}
-.mu-chips button{all:unset;cursor:pointer;flex:none;padding:9px 16px;min-height:26px;border-radius:99px;background:#13244d;color:#e6ecfa;font:700 15px var(--f-d)}
-.mu-chips button[aria-selected=true]{background:#ff3b30;color:#050d24}
+.mu-chips button{all:unset;cursor:pointer;flex:none;padding:9px 16px;min-height:26px;border-radius:99px;background:#0c1733;border:1px solid #1d2d57;color:#c9d4ec;font:700 15px var(--f-d)}
+.mu-chips button[aria-selected=true]{background:#fff;border-color:#fff;color:#050d24}
 
-/* le PNJ : l'image 3D zoome sur la zone, puis les muscles s'allument un par un */
-.mu-pnj{position:relative;aspect-ratio:1536/2720;width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#0a1a4a}
-.mu-pnj.vide{background:#0d1a3a}
+/* le PNJ : l'image 3D zoome sur la zone, puis les muscles s'allument un par un ; toucher un muscle zoome dessus */
+.mu-pnj{position:relative;aspect-ratio:1536/2720;width:100%;margin:0 auto;border-radius:20px;overflow:hidden;background:#0a1a4a;cursor:pointer}
+.mu-pnj.vide{background:#0c1733}
 .mu-pnj.vide img{visibility:hidden}
-.mu-zoom{position:absolute;inset:0}
+.mu-zoom{position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 .mu-zoom img{width:100%;height:100%;object-fit:cover;display:block}
 .mu-pnj.on .mu-zoom{animation:muZoom 1.1s cubic-bezier(.2,.7,.2,1) both}
+.mu-pnj.foc .mu-zoom{animation:none;transform:scale(1.45)}
 @keyframes muZoom{from{transform:scale(.82);opacity:.2}to{transform:scale(1);opacity:1}}
-.mu-pt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:3px solid #ff3b30;opacity:0}
-.mu-lb{position:absolute;white-space:nowrap;padding:5px 10px;border-radius:99px;background:#050d24;border:1.5px solid #fff;color:#fff;font:700 13px/1.1 var(--f-d);opacity:0}
+.mu-pt{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;border:2px solid #050d24;opacity:0;pointer-events:none}
+.mu-lb{all:unset;cursor:pointer;position:absolute;white-space:nowrap;padding:6px 10px;border-radius:99px;background:rgba(5,13,36,.82);border:1px solid rgba(255,255,255,.55);color:#fff;font:700 13px/1.1 var(--f-d);opacity:0;transition:opacity .25s,background .2s}
+.mu-lb::after{content:"";position:absolute;inset:-8px -4px}
+.mu-lb:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .mu-ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.mu-ln line{stroke:#fff;stroke-width:1.5;opacity:0}
+.mu-ln line{stroke:rgba(255,255,255,.7);stroke-width:1.2;opacity:0}
 .mu-pnj.on .mu-ln line{animation:muLb .35s ease-out both;animation-delay:.95s}
 .mu-pnj.on .mu-pt{animation:muPt .35s ease-out both;animation-delay:calc(.9s + var(--i) * .18s)}
 .mu-pnj.on .mu-lb{animation:muLb .35s ease-out both;animation-delay:calc(.95s + var(--i) * .18s)}
+.mu-pnj.foc .mu-lb,.mu-pnj.foc .mu-pt,.mu-pnj.foc .mu-ln line{animation:none;opacity:0;pointer-events:none}
+.mu-pnj.foc .mu-lb.sel{opacity:1;pointer-events:auto;background:#fff;color:#050d24;border-color:#fff;transform:scale(.72);transform-origin:left center}
+.mu-pnj.foc .mu-pt.sel{opacity:1;transform:scale(.8)}
+.mu-pnj.foc .mu-ln line.sel{opacity:1}
 @keyframes muPt{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
 @keyframes muLb{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){ .mu-pnj.on .mu-zoom,.mu-pnj.on .mu-pt,.mu-pnj.on .mu-lb,.mu-pnj.on .mu-ln line{animation:none;opacity:1} }
+.mu-astuce{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;padding:6px 12px;border-radius:99px;background:rgba(5,13,36,.75);color:#c9d4ec;font:600 12.5px var(--f-b);pointer-events:none;transition:opacity .25s}
+.mu-pnj.foc .mu-astuce{opacity:0}
+@media (prefers-reduced-motion:reduce){ .mu-pnj.on .mu-zoom,.mu-pnj.on .mu-pt,.mu-pnj.on .mu-lb,.mu-pnj.on .mu-ln line{animation:none;opacity:1} .mu-zoom{transition:none} }
+
+/* la fiche du muscle touché */
+.mu-info{margin-top:10px;padding:14px;border-radius:18px;background:#0c1733;border:1px solid #1d2d57;animation:muIn .25s ease-out}
+.mu-info[hidden]{display:none}
+@keyframes muIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mu-ih{display:flex;align-items:center;gap:12px}
+.mu-ih>div{flex:1;min-width:0}
+.mu-ih small,.mu-it{color:#93a3c4;font:600 12.5px var(--f-b)}
+.mu-ih h3{margin:2px 0 0;font:700 21px/1.1 var(--f-d);color:#fff}
+.mu-info>p{margin:10px 0 4px;color:#dbe3f5;font-size:15px;line-height:1.45}
+.mu-it{display:block;margin:12px 0 6px}
+.mu-x{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:#93a3c4}
+.mu-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.mu-iv,.mu-iv2,.mu-vg{display:block;flex:none;background-color:#0a1a4a;background-repeat:no-repeat}
+.mu-iv{width:56px;height:56px;border-radius:14px}
+.mu-iv2{width:44px;height:44px;border-radius:11px}
+.mu-il{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 6px 6px 6px;margin-top:6px;border-radius:14px;background:#142249}
+.mu-il>span:not(.mu-iv2){flex:1;display:flex;flex-direction:column;gap:2px}
+.mu-il b{font:700 15.5px var(--f-d);color:#fff}.mu-il small{color:#93a3c4;font-size:13px}
+.mu-il svg{width:18px;height:18px;fill:none;stroke:#7d8fb3;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-right:6px}
 
 .mu-go{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 4px}
-.mu-h{margin:22px 2px 10px;font:700 21px/1.15 var(--f-d);color:#fff}
-.mu-ex{display:grid;grid-template-columns:34px 1fr;gap:10px 12px;padding:14px;margin-bottom:10px;border-radius:16px;background:#0d1a3a;border:1px solid #1f3366}
-.mu-n{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#3a1420;color:#ff3b30;font:800 16px var(--f-d)}
-.mu-tx{display:flex;flex-direction:column;gap:3px}
+.mu-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:24px 2px 10px}
+.mu-h h2{margin:0;font:700 21px/1.15 var(--f-d);color:#fff}
+.mu-h small{color:#93a3c4;font-size:13.5px;white-space:nowrap}
+
+/* les cartes d'exercice : vignette du muscle, nom, séries / reps / repos en gros */
+.mu-liste{display:grid;gap:10px}
+.mu-ex{padding:12px;border-radius:18px;background:#0c1733;border:1px solid #1d2d57;transition:border-color .2s,background .2s}
+.mu-ex.lie{border-color:#2f74f0;background:#0f1d40}
+.mu-ex-hd{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:64px}
+.mu-ex-hd>svg{width:18px;height:18px;flex:none;fill:none;stroke:#7d8fb3;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mu-vg{width:64px;height:64px;border-radius:14px}
+.mu-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .mu-tx b{font:700 17px/1.2 var(--f-d);color:#fff}
-.mu-tx span{color:#c2cde6;font-size:14px}
-.mu-tx .mu-sr em{font-style:normal;color:#fff;font-weight:700}
-.mu-tx .mu-der{color:#7d8fb3;font-size:13px}
-.mu-rem{color:#ffc04d;font-size:13px}
-.mu-bt{grid-column:1/-1;display:flex;gap:8px}
+.mu-tx small{color:#93a3c4;font-size:13px;line-height:1.3}
+.mu-tx .mu-rem{color:#6ea8ff}
+.mu-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.mu-st span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;background:#142249}
+.mu-st b{font:700 18px/1.1 var(--f-d);color:#fff}
+.mu-st small{color:#93a3c4;font-size:12px}
+.mu-der{margin:10px 2px 0;color:#93a3c4;font-size:13px}
+.mu-bt{display:flex;gap:8px;margin-top:10px}
 .mu-p,.mu-s{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:12px;font:700 15px var(--f-d);text-align:center}
-.mu-p{background:#ff3b30;color:#050d24;box-shadow:0 3px 0 #000}
-.mu-s{background:#13244d;color:#e6ecfa;border:1px solid #24396e}
+.mu-p{background:#2f74f0;color:#fff}
+.mu-s{background:#142249;color:#dbe3f5}
 .mu-p.plein,.mu-s.plein{width:100%;margin-top:12px}
-.mu-p:focus-visible,.mu-s:focus-visible,.mu-chips button:focus-visible,.mu-who:focus-visible,.mu-alts button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.mu-card{padding:14px;margin-bottom:10px;border-radius:16px;background:#0d1a3a;border:1px solid #1f3366}
-.mu-fi{display:flex;align-items:center;gap:10px;color:#e6ecfa;font-size:15px}
+.mu-p:focus-visible,.mu-s:focus-visible,.mu-chips button:focus-visible,.mu-who:focus-visible,.mu-alts button:focus-visible,.mu-ex-hd:focus-visible,.mu-il:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mu-card{padding:14px;margin-bottom:10px;border-radius:18px;background:#0c1733;border:1px solid #1d2d57}
+.mu-fi{display:flex;align-items:center;gap:10px;color:#dbe3f5;font-size:15px}
 .mu-fi span{flex:1}
-.mu-fi button{all:unset;cursor:pointer;color:#ff3b30;font:700 14px var(--f-d);min-height:44px;padding:0 4px}
+.mu-fi button{all:unset;cursor:pointer;color:#6ea8ff;font:700 14px var(--f-d);min-height:44px;padding:0 4px}
 .mu-courbe{display:block;width:100%;height:auto;margin-top:8px}
-.mu-courbe text{fill:#9fb0cf;font:12px var(--f-b)}
+.mu-courbe text{fill:#93a3c4;font:12px var(--f-b)}
 .mu-vide{margin:8px 0 0;color:#7d8fb3;font-size:14px}
 .mu-hi{display:grid;grid-template-columns:64px 1fr;gap:2px 10px;padding:9px 0;border-bottom:1px solid #1a2b55}
 .mu-hi:last-child{border-bottom:0}
 .mu-hi b{color:#fff;font:700 15px var(--f-d)}
-.mu-hi span{color:#e6ecfa;font-size:14px}
+.mu-hi span{color:#dbe3f5;font-size:14px}
 .mu-hi small{grid-column:2;color:#7d8fb3;font-size:13px}
 
-/* feuilles : noter une séance, alternatives, profils */
-.mu-sub{margin:0 0 12px;color:#9fb0cf;font-size:14px}
-.mu-form{display:grid;gap:10px}
-.mu-row{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;align-items:center;color:#e6ecfa;font-size:14px}
-.mu-row label,.mu-l{display:flex;align-items:center;gap:6px;color:#9fb0cf;font-size:13px}
+/* feuilles : noter (tableau de séries), alternatives, profils */
+.mu-sub{margin:0 0 12px;color:#93a3c4;font-size:14px}
+.mu-fh{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-right:40px}
+.mu-fh h2{margin:0 0 2px}.mu-fh .mu-sub{margin:0}
+.mu-form{display:grid;gap:8px}
+.mu-row{display:grid;grid-template-columns:44px 1fr 1fr 1fr;gap:8px;align-items:center;color:#dbe3f5;font-size:14px}
+.mu-th span{color:#7d8fb3;font:700 12px var(--f-b);text-align:center}
+.mu-th span:first-child{text-align:left}
+.mu-sn{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#142249;color:#fff;font:700 15px var(--f-d)}
+.mu-pr{color:#7d8fb3;font-size:13.5px;text-align:center}
+.mu-row input,.mu-l input{width:100%;min-width:0;box-sizing:border-box;font:16px var(--f-b);padding:11px 8px;border-radius:12px;border:1px solid #1d2d57;background:#071331;color:#fff;outline:none;text-align:center}
+.mu-l input{text-align:left}
+.mu-row input::placeholder{color:#4f6290}
+.mu-row input:focus,.mu-l input:focus{border-color:#2f74f0}
+.mu-row label,.mu-l{display:flex;align-items:center;gap:6px;color:#93a3c4;font-size:13px}
 .mu-l{flex-direction:column;align-items:stretch;gap:5px}
-.mu-row input,.mu-l input{width:100%;min-width:0;box-sizing:border-box;font:16px var(--f-b);padding:11px 10px;border-radius:12px;border:1px solid #24396e;background:#071331;color:#fff;outline:none}
-.mu-row input:focus,.mu-l input:focus{border-color:#ff3b30}
 .mu-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mu-alts{display:grid;gap:8px}
-.mu-alts button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:48px;padding:10px 14px;border-radius:12px;background:#13244d;color:#fff;font:700 15.5px var(--f-d)}
-.mu-alts button[aria-pressed=true]{background:#3a1420;border:1.5px solid #ff3b30}
-.mu-alts small{color:#9fb0cf;font:400 13px var(--f-b)}
+.mu-alts button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:48px;padding:10px 14px;border-radius:12px;background:#142249;border:1.5px solid transparent;color:#fff;font:700 15.5px var(--f-d)}
+.mu-alts button[aria-pressed=true]{border-color:#2f74f0;background:#0f1d40}
+.mu-alts small{color:#93a3c4;font:400 13px var(--f-b)}
 .mu-alts small.r{flex-basis:100%}
 
-.mu-nom{all:unset;cursor:pointer;display:flex;flex-direction:column;font:700 17px/1.2 var(--f-d);color:#fff}
-.mu-nom small{font:600 13px var(--f-b);color:#ff3b30;margin-top:2px}
-.mu-nom:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.mu-vid{position:relative;border-radius:14px;overflow:hidden;background:#0d1a3a;margin-bottom:12px;aspect-ratio:9/16;max-height:52vh}
+/* l'exécution */
+.mu-hero{position:relative;margin:-4px 0 14px;border-radius:18px;overflow:hidden;background:#0a1a4a;aspect-ratio:16/10}
+.mu-hv{position:absolute;inset:0;background-repeat:no-repeat;background-color:#0a1a4a}
+.mu-vid{position:absolute;inset:0}
 .mu-vid video{width:100%;height:100%;object-fit:cover;display:block;opacity:0}
-.mu-vid.ok video{opacity:1}
-.mu-vid p{position:absolute;inset:auto 0 0;margin:0;padding:12px;color:#9fb0cf;font-size:14px;text-align:center}
-.mu-vid.ok p{display:none}
-.mu-vid:not(.ok){aspect-ratio:auto;min-height:56px}
-.mu-et{margin:0;padding-left:22px;display:grid;gap:8px;color:#e6ecfa;font-size:15.5px;line-height:1.45}
-.mu-et li::marker{color:#ff3b30;font-weight:700}
+.mu-hero.ok{aspect-ratio:9/16;max-height:56vh}
+.mu-hero.ok video{opacity:1}
+.mu-xt{margin:0 0 8px}
+.mu-tags{display:flex;flex-wrap:wrap;gap:6px}
+.mu-tags span{padding:5px 10px;border-radius:99px;background:#142249;color:#c9d4ec;font:600 13px var(--f-b)}
+.mu-tags span.p{background:#2f74f0;color:#fff}
+.mu-h3{margin:20px 0 10px;font:700 17px var(--f-d);color:#fff}
+.mu-et{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mu-et li{display:flex;gap:12px;padding:12px;border-radius:14px;background:#142249}
+.mu-et li>span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#2f74f0;color:#fff;font:700 14px var(--f-d)}
+.mu-et b{display:block;font:700 15px var(--f-d);color:#fff;margin-bottom:2px}
+.mu-et p{margin:0;color:#c9d4ec;font-size:14.5px;line-height:1.45}
 
 /* ---------- l'appli entière prend le bleu nuit du PNJ (choix de Mino, 10/12) */
-body.coque{--page:#050d24;--volt:#ff3b30}
+body.coque{--page:#050d24;--volt:#2f74f0}
 body.coque #cqTabs{background:#081538;border-top-color:#1f3366}
 body.coque #cqTabs button{color:#7d8fb3}
 body.coque .cq-page{background:#050d24}
 body.coque .cq-sheet>.sh{background:#0d1a3a;border-color:#1f3366}
 body.coque .cq-sheet .grab{background:#2c4380}
-body.coque .mu-go{background:#ff3b30;color:#fff}
-body.coque .mu-go em{background:#050d24;color:#fff}
+body.coque .mu-go em{background:#e6ecfa;color:#050d24}
 .mu-p{color:#fff}
-.mu-chips button[aria-selected=true]{color:#fff}
 .mu-onb{display:flex;justify-content:center}
 .mu-onb img{height:min(42vh,340px);border-radius:18px;display:block}
 body.coque #game,body.coque #modeSw{display:none!important}
@@ -204,3 +257,9 @@ body.coque .cv-raisons button{background:#13244d}
 body.coque .gm-go.encours{background:#0d1a3a}
 body.coque .gm-go.encours em{background:#1a2b55}
 body.coque #onb{background:#050d24}
+
+/* l'accent passe du rouge au bleu : textes blancs sur les boutons bleus */
+body.coque .cq-btn,body.coque #cpInvite button,body.coque #hmgTuto .tuto-next,body.coque .rg-top button[aria-selected="true"],body.coque .cal span.on,body.coque .plus-plans .p-bdg{color:#fff}
+body.coque .cq-btn:hover{background:#4a86f2}
+body.coque .gm-go{background:#fff;color:#050d24}
+body.coque .gm-go svg{stroke:#050d24}

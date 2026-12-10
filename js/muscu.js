@@ -52,24 +52,68 @@ const muDer = (d,pid,ex) => d.l.filter(l=>l.pid===pid&&l.ex===ex).sort((a,b)=>a.
 const muDate = s => { try{ return new Date(s+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}); }catch(e){ return s; } };
 const muNum = v => { const n=parseFloat(String(v||"").replace(",",".")); return isFinite(n)?n:null; };
 
+/* ---------- liens muscles <-> exercices : m = exercices de la séance qui travaillent chaque muscle, t = muscle montré en vignette de chaque exercice */
+const MU_LIEN = {
+  dos:{m:[[1],[1],[1],[1],[0,1],[0,1],[2]],t:[5,3,6]},
+  pecs:{m:[[1],[0,2],[0,1],[0]],t:[1,0,1]},
+  epaules:{m:[[2],[0],[0,1]],t:[1,2,0]},
+  jambes:{m:[[0,1],[0,1],[0,1],[0],[2],[]],t:[1,0,4]},
+  bras:{m:[[],[0,2],[1],[0,2],[2]],t:[1,2,3]}
+};
+const MU_ROLE = {
+  "Trapèze sup.":"Hausse les épaules et tient la nuque. Il donne l'épaisseur entre le cou et les épaules.",
+  "Deltoïde arrière":"L'arrière de l'épaule : tire le bras vers l'arrière. Il rend l'épaule ronde vue de dos.",
+  "Infra-épineux":"Sur l'omoplate : tourne le bras vers l'extérieur et protège l'articulation de l'épaule.",
+  "Trapèze inf.":"Descend et serre les omoplates. C'est lui qui garde tes épaules en place pendant les tirages.",
+  "Grand rond":"Sous l'aisselle : aide le grand dorsal à ramener le bras vers le bas.",
+  "Grand dorsal":"Le plus grand muscle du dos. Il tire les bras vers le bas et l'arrière et donne la forme en V.",
+  "Lombaires":"Le bas du dos : garde la colonne droite quand tu soulèves une charge.",
+  "Haut des pecs":"La partie haute du grand pectoral, sous la clavicule. Travaillée surtout en incliné.",
+  "Grand pectoral":"Le muscle de la poitrine : pousse et ramène les bras devant toi.",
+  "Deltoïde avant":"L'avant de l'épaule : monte le bras devant toi. Il travaille sur tous les développés.",
+  "Dentelé antérieur":"Sur les côtes : avance l'omoplate quand tu pousses. Il dessine les côtes sous les pecs.",
+  "Deltoïde latéral":"Le côté de l'épaule : monte le bras sur le côté. C'est lui qui élargit les épaules.",
+  "Droit fémoral":"Le muscle du milieu de la cuisse : tend le genou et monte la jambe.",
+  "Vaste latéral":"L'extérieur de la cuisse : tend le genou. Il donne la largeur des quadriceps.",
+  "Vaste médial":"La goutte au-dessus du genou, côté intérieur : finit l'extension et protège le genou.",
+  "Adducteurs":"L'intérieur de la cuisse : ramène les jambes l'une vers l'autre et stabilise le bassin.",
+  "Mollets":"L'arrière de la jambe : te met sur la pointe des pieds. Il travaille à chaque pas.",
+  "Jambier antérieur":"Devant le tibia : relève la pointe du pied. Pas dans cette séance, il bosse en marchant.",
+  "Deltoïde":"L'épaule : monte le bras dans toutes les directions. Travaillé dans la séance Épaules.",
+  "Biceps":"Devant le bras : plie le coude et tourne la paume vers le haut.",
+  "Triceps":"Derrière le bras : tend le coude. Il fait les deux tiers du volume du bras.",
+  "Brachial":"Sous le biceps : plie le coude quelle que soit la prise. Il pousse le biceps vers le haut.",
+  "Avant-bras":"Serre la main et tient le poignet. Travaillé à chaque tirage et au curl marteau."
+};
+const MU_ET = ["Position de départ","Le mouvement","Le retour"];
+/* vignette : un gros plan du PNJ centré sur le muscle (x, y en %) */
+function muVign(k,j,cl,taille){
+  const s=MU_S[k], m=s.m[j]||[0,50,50], S=taille||3.2, W=S*100, H=W*2720/1536;
+  const bx=Math.max(0,Math.min(100,(m[1]/100*W-50)/(W-100)*100)), by=Math.max(0,Math.min(100,(m[2]/100*H-50)/(H-100)*100));
+  return `<span class="${cl}" aria-hidden="true" style="background-image:url('${MU_IMG+s.img}.webp');background-size:${S*100}% auto;background-position:${bx.toFixed(1)}% ${by.toFixed(1)}%"></span>`;
+}
+const muRep = r => r>=60?(r%60?Math.floor(r/60)+" min "+(r%60):r/60+" min"):r+" s";
+
 /* ---------- l'onglet */
 function muPage(){
   const d=muMoi(), p=muActif(d), s=MU_S[MU.k], b=cqPage("muscu","Muscu");
   b.innerHTML=`
   <button class="mu-who" data-mu="profils">${cqI("users")}<span><small>Séance pour</small><b>${esc(p.nom)}</b></span>${cqI("chev")}</button>
   <div class="mu-chips" role="tablist" aria-label="Choisis ta séance">${Object.entries(MU_S).map(([k,v])=>`<button role="tab" aria-selected="${k===MU.k}" data-mu="s" data-k="${k}">${v.t}</button>`).join("")}</div>
-  <div class="mu-pnj" id="muPnj" aria-label="Muscles travaillés : ${esc(s.m.map(x=>x[0]).join(", "))}">
+  <div class="mu-pnj" id="muPnj" data-mu="pnj">
     <div class="mu-zoom" style="transform-origin:${s.zoom[0]}% ${s.zoom[1]}%"><img src="${MU_IMG+s.img}.webp" alt="" onerror="this.closest('.mu-pnj').classList.add('vide')">
     <svg class="mu-ln" aria-hidden="true"></svg>
-    ${s.m.map(([t,x,y],i)=>`<i class="mu-pt" style="left:${x}%;top:${y}%;--i:${i}"></i><span class="mu-lb" data-x="${x}" data-y="${y}" style="--i:${i}">${esc(t)}</span>`).join("")}</div>
+    ${s.m.map(([t,x,y],i)=>`<i class="mu-pt" data-j="${i}" style="left:${x}%;top:${y}%;--i:${i}"></i><button class="mu-lb" data-mu="m" data-j="${i}" data-x="${x}" data-y="${y}" style="--i:${i}">${esc(t)}</button>`).join("")}</div>
+    <p class="mu-astuce">Touche un muscle</p>
   </div>
+  <div id="muInfo" class="mu-info" hidden></div>
   <button class="gm-go mu-go" data-mu="go">${typeof ic==="function"?ic("bolt"):""} Je suis à la salle</button>
-  <h2 class="mu-h">3 machines pour ${esc(s.t.toLowerCase())}</h2>
-  ${s.ex.map((e,i)=>muCarte(d,p,e,i)).join("")}
-  <h2 class="mu-h">Suivi de ${esc(p.nom)}</h2>
+  <div class="mu-h"><h2>Ta séance ${esc(s.t.toLowerCase())}</h2><small>${s.ex.length} exercices · ${s.ex.reduce((n,e)=>n+e.s,0)} séries</small></div>
+  <div class="mu-liste">${s.ex.map((e,i)=>muCarte(d,p,e,i)).join("")}</div>
+  <div class="mu-h"><h2>Suivi de ${esc(p.nom)}</h2></div>
   ${muSuivi(d,p)}`;
   const pg=b.closest(".cq-page"); if(!pg.dataset.mu){ pg.dataset.mu=1; pg.addEventListener("click",muClic); }
-  muPlace();
+  MU.mj=null; muPlace();
   requestAnimationFrame(()=>{ const z=$("muPnj"); if(z){ z.classList.remove("on"); void z.offsetWidth; z.classList.add("on"); } });
   try{ seBouton(); }catch(e){}
 }
@@ -83,19 +127,33 @@ function muPlace(){
     do{ chevauche=ok.find(o=>q.l<o.l+o.w+4&&q.l+q.w+4>o.l&&q.t<o.t+o.h+4&&q.t+q.h+4>o.t); if(chevauche) q.t=chevauche.t+chevauche.h+5; }while(chevauche&&++n<20);
     ok.push(q); q.el.style.left=q.l+"px"; q.el.style.top=q.t+"px"; });
   z.querySelector(".mu-ln").innerHTML=P.map(q=>{ const ex=q.px<q.l?q.l:(q.px>q.l+q.w?q.l+q.w:q.px), ey=q.t+q.h/2;
-    return Math.hypot(ex-q.px,ey-q.py)>15?`<line x1="${q.px}" y1="${q.py}" x2="${ex}" y2="${ey}" style="--i:${P.indexOf(q)}"/>`:""; }).join("");
+    return Math.hypot(ex-q.px,ey-q.py)>15?`<line data-j="${q.el.dataset.j}" x1="${q.px}" y1="${q.py}" x2="${ex}" y2="${ey}" style="--i:${P.indexOf(q)}"/>`:""; }).join("");
   z.querySelector(".mu-ln").setAttribute("viewBox",`0 0 ${W} ${H}`);
 }
 addEventListener("resize",()=>{ if(CQ.tab==="muscu") muPlace(); });
+/* toucher un muscle : le PNJ zoome dessus, les autres s'effacent, la fiche du muscle s'ouvre dessous */
+function muMuscle(j){
+  const z=$("muPnj"), inf=$("muInfo"); if(!z||!inf) return; const s=MU_S[MU.k];
+  if(j==null||MU.mj===j){ MU.mj=null; z.classList.remove("foc"); z.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel")); inf.hidden=true; document.querySelectorAll(".mu-ex.lie").forEach(x=>x.classList.remove("lie")); return; }
+  MU.mj=j; const [nom,x,y]=s.m[j], L=(MU_LIEN[MU.k]&&MU_LIEN[MU.k].m[j])||[];
+  z.querySelector(".mu-zoom").style.transformOrigin=`${x}% ${y}%`; z.classList.add("foc");
+  z.querySelectorAll("[data-j]").forEach(el=>el.classList.toggle("sel",+el.dataset.j===j));
+  inf.innerHTML=`<div class="mu-ih">${muVign(MU.k,j,"mu-iv",4)}<div><small>Muscle</small><h3>${esc(nom)}</h3></div><button class="mu-x" data-mu="mx" aria-label="Fermer">${cqI("x")}</button></div>
+    <p>${esc(MU_ROLE[nom]||"")}</p>
+    ${L.length?`<small class="mu-it">${L.length>1?"Ces exercices le travaillent":"Cet exercice le travaille"}</small>${L.map(i=>{ const e=s.ex[i], nm=MU.alt[MU.k+i]||e.n; return `<button class="mu-il" data-mu="exec" data-i="${i}">${muVign(MU.k,MU_LIEN[MU.k].t[i],"mu-iv2")}<span><b>${esc(nm)}</b><small>${e.s} séries · ${esc(e.r)} reps</small></span>${cqI("chev")}</button>`; }).join("")}`:""}`;
+  inf.hidden=false;
+  document.querySelectorAll(".mu-ex").forEach(c=>c.classList.toggle("lie",L.includes(+c.dataset.i)));
+  cqVib("choix");
+  const r=inf.getBoundingClientRect(); if(r.bottom>innerHeight-80) inf.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
 function muCarte(d,p,e,i){
-  const a=MU.alt[MU.k+i], nom=a||e.n, der=muDer(d,p.id,nom);
-  const dr=der?`La dernière fois (${muDate(der.date)}) : ${der.series.map(x=>`${x.reps}×${x.kg} kg`).join(" · ")}`:"Pas encore noté";
-  return `<article class="mu-ex">
-    <div class="mu-n">${i+1}</div>
-    <div class="mu-tx"><button class="mu-nom" data-mu="exec" data-i="${i}">${esc(nom)}<small>Voir l'exécution</small></button>${a?`<small class="mu-rem">à la place de ${esc(e.n)}</small>`:""}<span>${esc(e.mu)}</span>
-      <span class="mu-sr"><em>${e.s} séries × ${esc(e.r)}</em> · repos ${e.rep>=60?Math.round(e.rep/60*10)/10+" min":e.rep+" s"}</span>
-      <span class="mu-der">${esc(dr)}</span></div>
-    <div class="mu-bt"><button class="mu-p" data-mu="noter" data-i="${i}">Noter</button><button class="mu-s" data-mu="prise" data-i="${i}">Machine prise ?</button></div>
+  const a=MU.alt[MU.k+i], nom=a||e.n, der=muDer(d,p.id,nom), t=MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0;
+  const dr=der?`${muDate(der.date)} : ${der.series.map(x=>`${x.kg!=null?x.kg+" kg":"—"} × ${x.reps}`).join(", ")}`:"";
+  return `<article class="mu-ex" data-i="${i}">
+    <button class="mu-ex-hd" data-mu="exec" data-i="${i}">${muVign(MU.k,t,"mu-vg")}<span class="mu-tx"><b>${esc(nom)}</b>${a?`<small class="mu-rem">À la place de ${esc(e.n)}</small>`:""}<small>${esc(e.mu)}</small></span>${cqI("chev")}</button>
+    <div class="mu-st"><span><b>${e.s}</b><small>séries</small></span><span><b>${esc(e.r.replace(" à ","-"))}</b><small>reps</small></span><span><b>${muRep(e.rep)}</b><small>repos</small></span></div>
+    ${dr?`<p class="mu-der">Dernière fois · ${esc(dr)}</p>`:""}
+    <div class="mu-bt"><button class="mu-s" data-mu="prise" data-i="${i}">Machine prise</button><button class="mu-p" data-mu="noter" data-i="${i}">Noter mes séries</button></div>
   </article>`;
 }
 function muSuivi(d,p){
@@ -106,7 +164,7 @@ function muSuivi(d,p){
   let courbe="";
   if(pts.length>=2){ const W=320,H=90,v=pts.map(m=>m.poids),mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
     const xy=pts.map((m,i)=>[8+i*(W-16)/(pts.length-1),H-12-(m.poids-mn)/rg*(H-28)]);
-    courbe=`<svg class="mu-courbe" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du poids"><polyline points="${xy.map(a=>a.join(",")).join(" ")}" fill="none" stroke="#ed492c" stroke-width="2.5" stroke-linejoin="round"/>${xy.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="#ed492c"/>`).join("")}<text x="8" y="12">${pts[0].poids} kg</text><text x="${W-8}" y="12" text-anchor="end">${pts[pts.length-1].poids} kg</text></svg>`; }
+    courbe=`<svg class="mu-courbe" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution du poids"><polyline points="${xy.map(a=>a.join(",")).join(" ")}" fill="none" stroke="#5b9dff" stroke-width="2.5" stroke-linejoin="round"/>${xy.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="#5b9dff"/>`).join("")}<text x="8" y="12">${pts[0].poids} kg</text><text x="${W-8}" y="12" text-anchor="end">${pts[pts.length-1].poids} kg</text></svg>`; }
   return `<div class="mu-card">
     <div class="mu-fi"><span>${esc(fiche)}</span><button data-mu="fiche">Modifier</button></div>
     ${courbe||`<p class="mu-vide">Ajoute une mesure par semaine pour voir l'évolution physique.</p>`}
@@ -119,6 +177,12 @@ function muSuivi(d,p){
 function muClic(e){
   const b=e.target.closest("[data-mu]"); if(!b) return; const k=b.dataset.mu;
   if(k==="s"){ if(MU.k!==b.dataset.k){ MU.k=b.dataset.k; cqVib("choix"); muPage(); const c=CQ.page&&CQ.page.querySelector(".cq-body"); if(c) c.scrollTo({top:0,behavior:"smooth"}); } }
+  else if(k==="m") muMuscle(+b.dataset.j);
+  else if(k==="mx") muMuscle(null);
+  else if(k==="pnj"){ /* toucher l'image : le muscle le plus proche du doigt */
+    const r=b.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*100, y=(e.clientY-r.top)/r.height*100, s=MU_S[MU.k];
+    let best=null, dm=1e9; s.m.forEach((m,j)=>{ const dd=Math.hypot(m[1]-x,(m[2]-y)*1.77); if(dd<dm){ dm=dd; best=j; } });
+    if(MU.mj!=null&&dm>30) muMuscle(null); else if(best!=null&&dm<40) muMuscle(best===MU.mj?null:best); }
   else if(k==="go"){ try{ doCheckin(); }catch(er){ toast("Le bouton de séance n'a pas répondu. Réessaie.",1); } }
   else if(k==="noter") muNoter(+b.dataset.i);
   else if(k==="exec") muExec(+b.dataset.i);
@@ -127,30 +191,40 @@ function muClic(e){
   else if(k==="fiche") muFiche(muActif(muD()).id);
   else if(k==="mesure") muMesure();
 }
+/* noter : un tableau de séries comme dans les applis de suivi (série, la fois d'avant, kg, reps) */
 function muNoter(i){
   const d=muD(), p=muActif(d), e=MU_S[MU.k].ex[i], nom=MU.alt[MU.k+i]||e.n, der=muDer(d,p.id,nom);
-  const ligne=(n,s)=>`<div class="mu-row"><span>Série ${n}</span><label><input inputmode="decimal" name="kg" value="${s&&s.kg!=null?s.kg:""}" placeholder="kg" aria-label="Poids série ${n}"> kg</label><label><input inputmode="numeric" name="reps" value="${s?s.reps:""}" placeholder="${esc(e.r.split(" ")[0])}" aria-label="Répétitions série ${n}"> reps</label></div>`;
-  const f=cqFeuille(`<h2>${esc(nom)}</h2><p class="mu-sub">${esc(p.nom)} · ${e.s} séries × ${esc(e.r)}</p>
-    <form class="mu-form" id="muF">${Array.from({length:e.s},(_,n)=>ligne(n+1,der&&der.series[n])).join("")}
+  const prec=n=>{ const s=der&&der.series[n-1]; return s?`${s.kg!=null?s.kg:"—"} × ${s.reps}`:"—"; };
+  const ligne=n=>`<div class="mu-row"><span class="mu-sn">${n}</span><span class="mu-pr">${prec(n)}</span><input inputmode="decimal" name="kg" placeholder="${der&&der.series[n-1]&&der.series[n-1].kg!=null?der.series[n-1].kg:"0"}" aria-label="Poids série ${n} en kg"><input inputmode="numeric" name="reps" placeholder="${esc(e.r.split(" ")[0])}" aria-label="Répétitions série ${n}"></div>`;
+  const f=cqFeuille(`<div class="mu-fh">${muVign(MU.k,MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0,"mu-vg")}<div><h2>${esc(nom)}</h2><p class="mu-sub">${esc(p.nom)} · objectif ${e.s} × ${esc(e.r)} · repos ${muRep(e.rep)}</p></div></div>
+    <form class="mu-form" id="muF"><div class="mu-row mu-th"><span>Série</span><span>Avant</span><span>kg</span><span>Reps</span></div>${Array.from({length:e.s},(_,n)=>ligne(n+1)).join("")}
     <button type="button" class="mu-s" data-plus>Ajouter une série</button><button class="mu-p plein">Enregistrer</button></form>`);
   const fm=f.el.querySelector("#muF");
-  fm.querySelector("[data-plus]").onclick=()=>{ const n=fm.querySelectorAll(".mu-row").length+1; fm.querySelector("[data-plus]").insertAdjacentHTML("beforebegin",ligne(n,null)); };
+  fm.querySelector("[data-plus]").onclick=()=>{ const n=fm.querySelectorAll(".mu-row:not(.mu-th)").length+1; fm.querySelector("[data-plus]").insertAdjacentHTML("beforebegin",ligne(n)); };
   fm.onsubmit=ev=>{ ev.preventDefault();
-    const series=[...fm.querySelectorAll(".mu-row")].map(r=>({kg:muNum(r.querySelector("[name=kg]").value),reps:parseInt(r.querySelector("[name=reps]").value,10)||0})).filter(s=>s.reps>0);
+    const series=[...fm.querySelectorAll(".mu-row:not(.mu-th)")].map(r=>{ const k=r.querySelector("[name=kg]"), rp=r.querySelector("[name=reps]");
+      const reps=parseInt(rp.value||"",10)||0; return {kg:muNum(k.value),reps}; }).filter(s=>s.reps>0);
     if(!series.length){ toast("Note au moins une série (les répétitions).",1); return; }
     const D=muD(); D.l.push({id:muId(),pid:p.id,date:today(),at:new Date().toISOString(),seance:MU.k,ex:nom,series}); muSave(D);
     cqVib("succes"); f.fermer(); toast("Séance notée pour "+p.nom+"."); muPage(); };
 }
-/* ---------- l'exécution : la vidéo 3D (quand elle est prête) et les étapes */
+/* ---------- l'exécution : gros plan sur le muscle (ou la vidéo 3D quand elle est prête), les 3 étapes, les alternatives */
 const MU_VID = MU_IMG.replace(/pnj\/$/,"exos/");
 function muExec(i){
-  const e=MU_S[MU.k].ex[i], a=MU.alt[MU.k+i];
-  const f=cqFeuille(`<h2>${esc(a||e.n)}</h2><p class="mu-sub">${esc(e.mu)} · ${e.s} séries × ${esc(e.r)}</p>
-    ${a?"":`<div class="mu-vid"><video src="${MU_VID+e.v}.mp4" autoplay loop muted playsinline preload="auto"></video><p>La vidéo 3D de cet exercice arrive bientôt.</p></div>`}
-    ${a?`<p class="mu-sub">Même muscles que ${esc(e.n)} : garde le même nombre de séries et de répétitions.</p>`:`<ol class="mu-et">${e.c.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`}
+  const s=MU_S[MU.k], e=s.ex[i], a=MU.alt[MU.k+i], t=MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0;
+  const mus=e.mu.split(" · ");
+  const f=cqFeuille(`<div class="mu-hero">${muVign(MU.k,t,"mu-hv",1.6)}<div class="mu-vid"><video src="${MU_VID+e.v}.mp4" autoplay loop muted playsinline preload="auto"></video></div></div>
+    <h2 class="mu-xt">${esc(a||e.n)}</h2>${a?`<p class="mu-sub">À la place de ${esc(e.n)} : mêmes muscles, mêmes séries.</p>`:""}
+    <div class="mu-tags">${mus.map((m,n)=>`<span class="${n?"":"p"}">${esc(m)}</span>`).join("")}</div>
+    <div class="mu-st"><span><b>${e.s}</b><small>séries</small></span><span><b>${esc(e.r.replace(" à ","-"))}</b><small>reps</small></span><span><b>${muRep(e.rep)}</b><small>repos</small></span></div>
+    <h3 class="mu-h3">Comment faire</h3>
+    <ol class="mu-et">${e.c.map((x,n)=>`<li><span>${n+1}</span><div><b>${MU_ET[n]||""}</b><p>${esc(x)}</p></div></li>`).join("")}</ol>
+    <h3 class="mu-h3">Machine prise ? Fais plutôt</h3>
+    <div class="mu-alts">${e.alt.map(n=>`<button data-n="${esc(n)}" aria-pressed="${n===a}">${esc(n)}</button>`).join("")}</div>
     <button class="mu-p plein" data-noter>Noter mes séries</button>`);
   const v=f.el.querySelector("video");
-  if(v){ v.addEventListener("loadeddata",()=>v.parentNode.classList.add("ok")); v.addEventListener("error",()=>v.remove()); }
+  if(v){ v.addEventListener("loadeddata",()=>v.closest(".mu-hero").classList.add("ok")); v.addEventListener("error",()=>v.parentNode.remove()); }
+  f.el.querySelector(".mu-alts").onclick=ev=>{ const b=ev.target.closest("[data-n]"); if(!b) return; const n=b.dataset.n; if(n===a) delete MU.alt[MU.k+i]; else MU.alt[MU.k+i]=n; cqVib("choix"); f.fermer(); muPage(); };
   f.el.querySelector("[data-noter]").onclick=()=>{ f.fermer(); setTimeout(()=>muNoter(i),230); };
 }
 function muPrise(i){
