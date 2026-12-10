@@ -1,0 +1,100 @@
+/* ================= MUSCU (js/muscu.js) : PNJ, séances, profils =================
+   Palette de marque : rouge #ff3b30 sur charbon #050d24, surfaces #0d1a3a / #13244d. Pas de lueurs ni de dégradés décoratifs. */
+body.coque.t-muscu #top, body.coque.t-muscu #fab{display:none}
+#pg-muscu .cq-body{padding:0 16px 28px}
+.mu-who{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border-radius:14px;background:#0d1a3a;border:1px solid #1f3366;color:#fff}
+.mu-who svg{width:22px;height:22px;fill:none;stroke:#ff3b30;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mu-who svg:last-child{stroke:#7d8fb3;transform:rotate(0);width:18px}
+.mu-who span{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.mu-who small{color:#9fb0cf;font-size:12.5px}.mu-who b{font:700 17px var(--f-d)}
+.mu-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 10px;scrollbar-width:none}
+.mu-chips::-webkit-scrollbar{display:none}
+.mu-chips button{all:unset;cursor:pointer;flex:none;padding:9px 16px;min-height:26px;border-radius:99px;background:#13244d;color:#e6ecfa;font:700 15px var(--f-d)}
+.mu-chips button[aria-selected=true]{background:#ff3b30;color:#050d24}
+
+/* le PNJ : l'image 3D zoome sur la zone, puis les muscles s'allument un par un */
+.mu-pnj{position:relative;aspect-ratio:1536/2720;width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#0a1a4a}
+.mu-pnj.vide{background:#0d1a3a}
+.mu-pnj.vide img{visibility:hidden}
+.mu-zoom{position:absolute;inset:0}
+.mu-zoom img{width:100%;height:100%;object-fit:cover;display:block}
+.mu-pnj.on .mu-zoom{animation:muZoom 1.1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes muZoom{from{transform:scale(.82);opacity:.2}to{transform:scale(1);opacity:1}}
+.mu-pt{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:3px solid #ff3b30;opacity:0}
+.mu-lb{position:absolute;white-space:nowrap;padding:5px 10px;border-radius:99px;background:#050d24;border:1.5px solid #fff;color:#fff;font:700 13px/1.1 var(--f-d);opacity:0}
+.mu-ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mu-ln line{stroke:#fff;stroke-width:1.5;opacity:0}
+.mu-pnj.on .mu-ln line{animation:muLb .35s ease-out both;animation-delay:.95s}
+.mu-pnj.on .mu-pt{animation:muPt .35s ease-out both;animation-delay:calc(.9s + var(--i) * .18s)}
+.mu-pnj.on .mu-lb{animation:muLb .35s ease-out both;animation-delay:calc(.95s + var(--i) * .18s)}
+@keyframes muPt{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+@keyframes muLb{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .mu-pnj.on .mu-zoom,.mu-pnj.on .mu-pt,.mu-pnj.on .mu-lb,.mu-pnj.on .mu-ln line{animation:none;opacity:1} }
+
+.mu-go{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 4px}
+.mu-h{margin:22px 2px 10px;font:700 21px/1.15 var(--f-d);color:#fff}
+.mu-ex{display:grid;grid-template-columns:34px 1fr;gap:10px 12px;padding:14px;margin-bottom:10px;border-radius:16px;background:#0d1a3a;border:1px solid #1f3366}
+.mu-n{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#3a1420;color:#ff3b30;font:800 16px var(--f-d)}
+.mu-tx{display:flex;flex-direction:column;gap:3px}
+.mu-tx b{font:700 17px/1.2 var(--f-d);color:#fff}
+.mu-tx span{color:#c2cde6;font-size:14px}
+.mu-tx .mu-sr em{font-style:normal;color:#fff;font-weight:700}
+.mu-tx .mu-der{color:#7d8fb3;font-size:13px}
+.mu-rem{color:#ffc04d;font-size:13px}
+.mu-bt{grid-column:1/-1;display:flex;gap:8px}
+.mu-p,.mu-s{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:12px;font:700 15px var(--f-d);text-align:center}
+.mu-p{background:#ff3b30;color:#050d24;box-shadow:0 3px 0 #000}
+.mu-s{background:#13244d;color:#e6ecfa;border:1px solid #24396e}
+.mu-p.plein,.mu-s.plein{width:100%;margin-top:12px}
+.mu-p:focus-visible,.mu-s:focus-visible,.mu-chips button:focus-visible,.mu-who:focus-visible,.mu-alts button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mu-card{padding:14px;margin-bottom:10px;border-radius:16px;background:#0d1a3a;border:1px solid #1f3366}
+.mu-fi{display:flex;align-items:center;gap:10px;color:#e6ecfa;font-size:15px}
+.mu-fi span{flex:1}
+.mu-fi button{all:unset;cursor:pointer;color:#ff3b30;font:700 14px var(--f-d);min-height:44px;padding:0 4px}
+.mu-courbe{display:block;width:100%;height:auto;margin-top:8px}
+.mu-courbe text{fill:#9fb0cf;font:12px var(--f-b)}
+.mu-vide{margin:8px 0 0;color:#7d8fb3;font-size:14px}
+.mu-hi{display:grid;grid-template-columns:64px 1fr;gap:2px 10px;padding:9px 0;border-bottom:1px solid #1a2b55}
+.mu-hi:last-child{border-bottom:0}
+.mu-hi b{color:#fff;font:700 15px var(--f-d)}
+.mu-hi span{color:#e6ecfa;font-size:14px}
+.mu-hi small{grid-column:2;color:#7d8fb3;font-size:13px}
+
+/* feuilles : noter une séance, alternatives, profils */
+.mu-sub{margin:0 0 12px;color:#9fb0cf;font-size:14px}
+.mu-form{display:grid;gap:10px}
+.mu-row{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;align-items:center;color:#e6ecfa;font-size:14px}
+.mu-row label,.mu-l{display:flex;align-items:center;gap:6px;color:#9fb0cf;font-size:13px}
+.mu-l{flex-direction:column;align-items:stretch;gap:5px}
+.mu-row input,.mu-l input{width:100%;min-width:0;box-sizing:border-box;font:16px var(--f-b);padding:11px 10px;border-radius:12px;border:1px solid #24396e;background:#071331;color:#fff;outline:none}
+.mu-row input:focus,.mu-l input:focus{border-color:#ff3b30}
+.mu-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mu-alts{display:grid;gap:8px}
+.mu-alts button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:48px;padding:10px 14px;border-radius:12px;background:#13244d;color:#fff;font:700 15.5px var(--f-d)}
+.mu-alts button[aria-pressed=true]{background:#3a1420;border:1.5px solid #ff3b30}
+.mu-alts small{color:#9fb0cf;font:400 13px var(--f-b)}
+.mu-alts small.r{flex-basis:100%}
+
+.mu-nom{all:unset;cursor:pointer;display:flex;flex-direction:column;font:700 17px/1.2 var(--f-d);color:#fff}
+.mu-nom small{font:600 13px var(--f-b);color:#ff3b30;margin-top:2px}
+.mu-nom:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mu-vid{position:relative;border-radius:14px;overflow:hidden;background:#0d1a3a;margin-bottom:12px;aspect-ratio:9/16;max-height:52vh}
+.mu-vid video{width:100%;height:100%;object-fit:cover;display:block;opacity:0}
+.mu-vid.ok video{opacity:1}
+.mu-vid p{position:absolute;inset:auto 0 0;margin:0;padding:12px;color:#9fb0cf;font-size:14px;text-align:center}
+.mu-vid.ok p{display:none}
+.mu-vid:not(.ok){aspect-ratio:auto;min-height:56px}
+.mu-et{margin:0;padding-left:22px;display:grid;gap:8px;color:#e6ecfa;font-size:15.5px;line-height:1.45}
+.mu-et li::marker{color:#ff3b30;font-weight:700}
+
+/* ---------- l'appli entière prend le bleu nuit du PNJ (choix de Mino, 10/12) */
+body.coque{--page:#050d24;--volt:#ff3b30}
+body.coque #cqTabs{background:#081538;border-top-color:#1f3366}
+body.coque #cqTabs button{color:#7d8fb3}
+body.coque .cq-page{background:#050d24}
+body.coque .cq-sheet>.sh{background:#0d1a3a;border-color:#1f3366}
+body.coque .cq-sheet .grab{background:#2c4380}
+body.coque .mu-go{background:#ff3b30;color:#fff}
+body.coque .mu-go em{background:#050d24;color:#fff}
+.mu-p{color:#fff}
+.mu-chips button[aria-selected=true]{color:#fff}
