@@ -100,3 +100,107 @@ body.coque .mu-go{background:#ff3b30;color:#fff}
 body.coque .mu-go em{background:#050d24;color:#fff}
 .mu-p{color:#fff}
 .mu-chips button[aria-selected=true]{color:#fff}
+.mu-onb{display:flex;justify-content:center}
+.mu-onb img{height:min(42vh,340px);border-radius:18px;display:block}
+body.coque #game,body.coque #modeSw{display:none!important}
+
+/* ---------- bleu nuit sur toutes les pages, feuilles et l'accueil des nouveaux (généré depuis coque/accueil/app/coeurs.css) */
+body.coque #cqTabs{background:#081538;border-top:1px solid #1f3366}
+body.coque .cq-head .ico:active{background:#1a2b55}
+body.coque .cq-card{background:#0d1a3a;border:1px solid #24396e}
+body.coque .cq-list{background:#0d1a3a;border:1px solid #24396e}
+body.coque .cq-btn.ghost{background:#13244d}
+body.coque .moi-av{background:#081538}
+body.coque .moi-stats div{background:#0d1a3a;border:1px solid #24396e}
+body.coque .moi-acts button{background:#0d1a3a;border:1px solid #24396e}
+body.coque .moi-acts button:active{background:#1a2b55}
+body.coque .cal span{background:#13244d}
+body.coque .rg-seg{background:#0d1a3a;border:1px solid #24396e}
+body.coque .rg-pod .av{border:2px solid #24396e}
+body.coque .rg-pod .av i{border:2px solid #071331}
+body.coque .rg-pod .step{background:#13244d;border:1px solid #24396e}
+body.coque .cq-sheet>.sh{background:#0d1a3a;border:1px solid #24396e}
+body.coque .cq-sheet .grab{background:#2c4380}
+body.coque .cq-choice button{background:#13244d;border:1.5px solid #24396e}
+body.coque .cq-field{border:1px solid #2c4380;background:#071331}
+body.coque .cq-gyms button{background:#13244d;border:1.5px solid #24396e}
+body.coque #cpInvite{background:#071331}
+body.coque #cpInvite .pv-card{background:#0d1a3a;border:1px solid #24396e}
+body.coque #cpInvite input{border:1px solid #2c4380;background:#071331}
+body.coque #hmgTuto .tuto-card{background:#0d1a3a}
+body.coque #hmgTuto .tuto-segs i{background:#24396e}
+body.coque #hmgTuto .tuto-skip{border:1px solid #24396e}
+body.coque #hmgTuto .tuto-chip{border:1px solid #2c4380}
+body.coque #hmgTuto .tuto-prev{border:1px solid #2c4380}
+body.coque .plus-perks>div{background:#13244d;border:1px solid #24396e}
+body.coque .plus-plans button{background:#13244d;border:1.5px solid #24396e}
+body.coque .rg-top button{background:#0d1a3a;border:1px solid #24396e}
+body.coque .grp-empty{background:#0d1a3a;border:1px solid #24396e}
+body.coque .grp-pills button{background:#0d1a3a;border:1px solid #24396e}
+body.coque .grp-arena{background:#0d1a3a}
+body.coque .grp-em{border:1px solid #2c4380}
+body.coque .grp-code{background:#071331}
+body.coque .grp-ems button{background:#13244d;border:1.5px solid #24396e}
+body.coque #onb{background:#071331}
+body.coque .onb-heros button{background:#0d1a3a;border:1.5px solid #24396e}
+body.coque .onb-tons button i{border:2px solid #2c4380}
+body.coque .onb-tons button[aria-checked="true"] i{border-color:#071331}
+body.coque .onb-regles{background:#0d1a3a;border:1px solid #24396e}
+body.coque .onb-notif{background:#13244d;border:1px solid #2c4380}
+body.coque select option{background:#0d1a3a}
+body.coque .sg:hover,body.coque .sg.act{background:#1a2b55}
+body.coque .ck-ico{background:#13244d}
+body.coque .chips2 span{background:#13244d}
+body.coque .me-card{background:#13244d}
+body.coque #introC>span{background:#13244d}
+body.coque .ps-in input{background:#071331}
+body.coque .ps-st.ok::after{border:solid #050d24}
+body.coque .pin i{border:2px solid #071331}
+body.coque .chip{background:#13244d}
+body.coque .score{background:#13244d}
+body.coque .rev .n{background:#13244d}
+body.coque .pin.mine i::after{border:solid #050d24}
+body.coque .gal figure{background:#13244d}
+body.coque .gal figure .tag{background:#071331}
+body.coque .gal figure .adm button{background:#071331}
+body.coque .toggle input{background:#24396e}
+body.coque .pf-chev{background:#13244d}
+body.coque .pf-stats div{background:#13244d}
+body.coque .ck-plus{background:#071331}
+body.coque .ang-av .ab{border:3px solid #24396e}
+body.coque .ang-card{background:#0d1a3a}
+body.coque #angel>.ang-snd{background:#0d1a3a}
+body.coque .ang-pick label{background:#13244d}
+body.coque #game{background:#071331}
+body.coque .gm-3d-gate{background:#0d1a3a;border:1px solid #2c4380}
+body.coque .gm-3d-cbadge{border:2px solid #071331}
+body.coque .gm-3d-step{background:#0d1a3a;border:1px solid #2c4380}
+body.coque .gm-recenter{background:#0d1a3a}
+body.coque .gm-gate small{background:#0d1a3a;border:1px solid #24396e}
+body.coque .gm-node{background:#0d1a3a;border:1.5px solid #2c4380}
+body.coque .gm-node::before{border:1px dashed #24396e}
+body.coque .gm-node.done{border-color:#071331}
+body.coque .gm-node.chest.ready::after{border:2px solid #071331}
+body.coque .gm-ghost i{background:#0d1a3a;border:1px solid #2c4380}
+body.coque .gm-say{background:#0d1a3a}
+body.coque .gm-hud .bar u{background:#071331}
+body.coque .gm-cta p{background:#0d1a3a}
+body.coque .gm-go em{background:#071331}
+body.coque .gm-go.done{background:#0d1a3a}
+body.coque .gm-pick button{background:#13244d}
+body.coque .gm-chest{background:#071331}
+body.coque .gm-chest .dots i{background:#24396e}
+body.coque .gm-chest .loot{background:#0d1a3a}
+body.coque #adminBar .ab{background:#13244d}
+body.coque .cc-st{background:#13244d}
+body.coque .cc-ic{background:#1a2b55}
+body.coque .acct-who{background:#13244d}
+body.coque .acct-code{background:#071331}
+body.coque .acct-form textarea{background:#071331}
+body.coque .cv-sem{background:#13244d;border:1px solid #24396e}
+body.coque .cv-plein{background:#071331}
+body.coque .bl-ring::before{background:#071331}
+body.coque .cv-raisons button{background:#13244d}
+body.coque .gm-go.encours{background:#0d1a3a}
+body.coque .gm-go.encours em{background:#1a2b55}
+body.coque #onb{background:#050d24}
