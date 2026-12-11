@@ -263,3 +263,84 @@ body.coque .cq-btn,body.coque #cpInvite button,body.coque #hmgTuto .tuto-next,bo
 body.coque .cq-btn:hover{background:#4a86f2}
 body.coque .gm-go{background:#fff;color:#050d24}
 body.coque .gm-go svg{stroke:#050d24}
+
+/* ---------- bibliothèque façon appli de suivi : onglets, recherche, groupes avec mini-corps, grille de dessins */
+.mu-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;padding:4px;border-radius:14px;background:#0c1733;border:1px solid #1d2d57}
+.mu-seg button{all:unset;cursor:pointer;text-align:center;min-height:38px;line-height:38px;border-radius:10px;color:#93a3c4;font:700 15px var(--f-d)}
+.mu-seg button[aria-selected=true]{background:#fff;color:#050d24}
+.mu-cherche{display:flex;align-items:center;gap:8px;margin-top:12px;padding:0 12px;border-radius:12px;background:#0c1733;border:1px solid #1d2d57}
+.mu-cherche svg{width:18px;height:18px;flex:none;fill:none;stroke:#7d8fb3;stroke-width:2;stroke-linecap:round}
+.mu-cherche input{all:unset;flex:1;min-height:44px;color:#fff;font:16px var(--f-b)}
+.mu-cherche input::placeholder{color:#7d8fb3}
+.mu-grp{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.mu-grp::-webkit-scrollbar{display:none}
+.mu-grp button{all:unset;cursor:pointer;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:62px;color:#93a3c4;font:600 12px var(--f-b)}
+.mu-gi{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:#0c1733;border:1.5px solid #1d2d57}
+.mu-gi>svg:not(.mu-mini){width:22px;height:22px;fill:none;stroke:#ff453a;stroke-width:2}
+.mu-grp button[aria-pressed=true]{color:#fff}
+.mu-grp button[aria-pressed=true] .mu-gi{border-color:#fff;background:#142249}
+.mu-mini{height:50px;width:25px}
+.mu-corps polygon,.mu-mini polygon{fill:#2a3a66}
+.mu-corps polygon.h,.mu-mini polygon.h{fill:#33467a}
+.mu-corps polygon.p,.mu-mini polygon.p{fill:#ff453a}
+.mu-corps polygon.s,.mu-mini polygon.s{fill:#4c8dff}
+.mu-nb{margin:10px 2px 8px;color:#7d8fb3;font-size:13px}
+.mu-grille{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pg-muscu .mu-grille{margin-top:0}
+.mu-tu{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:8px 8px 12px;border-radius:18px;background:#0c1733;border:1px solid #1d2d57;transition:border-color .2s,transform .12s}
+.mu-tu:active{transform:scale(.98)}
+.mu-tu.lie{border-color:#2f74f0;background:#0f1d40}
+.mu-tu:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mu-tu-im{position:relative;display:block;aspect-ratio:1;border-radius:13px;background:#13244d;margin-bottom:6px;overflow:hidden}
+.mu-dess{display:block;width:100%;height:100%}
+.mu-dess img{display:block;width:100%;height:100%;object-fit:contain}
+.mu-tu-d{position:absolute;inset:6%;width:88%;height:88%}
+.mu-fav{position:absolute;top:8px;left:8px;width:22px;height:22px}
+.mu-fav svg{width:22px;height:22px;fill:#ff453a;stroke:none}
+.mu-tu b{padding:0 4px;font:700 15px/1.2 var(--f-d);color:#fff}
+.mu-tu small{padding:0 4px;color:#93a3c4;font-size:12.5px}
+.mu-vg.mu-dess,.mu-iv2.mu-dess{background:#13244d;padding:3px;box-sizing:border-box}
+
+/* ---------- la fiche d'un exercice */
+.mu-sub-pg .cq-body{padding:0 16px 90px}
+.mu-sub-pg .cq-body>*{max-width:520px;margin-left:auto;margin-right:auto}
+.mu-fx-top{margin-top:4px}
+.mu-fx-im{position:relative;aspect-ratio:4/3;border-radius:22px;background:#13244d;overflow:hidden}
+.mu-fx-d{position:absolute;inset:7%;width:86%;height:86%}
+.mu-fx-im video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+.mu-fx-im.vid video{opacity:1}
+.mu-fx-im.vid .mu-fx-d{visibility:hidden}
+.mu-fx-t{margin:14px 2px 2px;font:700 26px/1.1 var(--f-d);color:#fff}
+.mu-fx-s{margin:0 2px;color:#93a3c4;font-size:14px}
+.mu-pills{display:flex;gap:8px;margin-top:12px}
+.mu-pills button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;background:#0c1733;border:1px solid #1d2d57;color:#dbe3f5;font:600 14px var(--f-b)}
+.mu-pills svg{width:18px;height:18px;fill:none;stroke:#ff453a;stroke-width:2}
+.mu-pills button[aria-pressed=true] svg{fill:#ff453a}
+.mu-tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid #1d2d57;overflow-x:auto;scrollbar-width:none}
+.mu-tabs button{all:unset;cursor:pointer;flex:none;padding:12px 10px;color:#7d8fb3;font:700 15px var(--f-d);border-bottom:2.5px solid transparent;margin-bottom:-1px}
+.mu-tabs button[aria-selected=true]{color:#fff;border-bottom-color:#fff}
+.mu-tabc{padding-top:4px}
+.mu-cible{padding:14px;border-radius:18px;background:#0c1733;border:1px solid #1d2d57}
+.mu-corps2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mu-corps2 figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mu-corps{width:100%;max-width:150px;height:auto;aspect-ratio:1/2}
+.mu-corps2 figcaption{color:#7d8fb3;font-size:12.5px}
+.mu-leg{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.mu-leg span{padding:5px 10px;border-radius:99px;font:600 13px var(--f-b)}
+.mu-leg span.p{background:#3a1420;color:#ff8a80}
+.mu-leg span.s{background:#13265a;color:#9cc2ff}
+.mu-leg2{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:#93a3c4;font-size:12.5px}
+.mu-leg2 i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.mu-leg2 i.p{background:#ff453a}.mu-leg2 i.s{background:#4c8dff;margin-left:8px}
+.mu-alt2{display:grid;grid-auto-flow:column;grid-auto-columns:42%;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.mu-alt2::-webkit-scrollbar{display:none}
+.mu-cred{margin:18px 2px 0;color:#56688f;font-size:11.5px}
+.mu-c{text-align:center;padding:24px 8px}
+.mu-k{margin:0 0 6px;color:#93a3c4;font-size:13px}
+.mu-recs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mu-rec{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:16px;background:#0c1733;border:1px solid #1d2d57}
+.mu-rec small{color:#93a3c4;font-size:12.5px}
+.mu-rec b{font:700 22px/1.15 var(--f-d);color:#fff}
+.mu-rec span{color:#7d8fb3;font-size:12px}
+.mu-fx-bas{position:fixed;left:0;right:0;bottom:var(--tab-h);padding:10px 16px;background:#050d24;border-top:1px solid #1d2d57;z-index:2}
+.mu-fx-bas .mu-p{max-width:520px;margin:0 auto}

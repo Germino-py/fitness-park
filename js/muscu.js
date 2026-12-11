@@ -13,20 +13,20 @@ const MU_S = {
   dos:{ t:"Dos", img:"dos", zoom:[50,48],
     m:[["Trapèze sup.",36,26],["Deltoïde arrière",91,40],["Infra-épineux",25,44],["Trapèze inf.",59,49],["Grand rond",77,51],["Grand dorsal",29,63],["Lombaires",49,76]],
     ex:[
-      {n:"Tirage vertical",v:"tirage-vertical",c:["Cale bien les cuisses sous les boudins, prise un peu plus large que les épaules.", "Bombe la poitrine et tire la barre vers le haut des pecs en descendant les coudes.", "Remonte lentement, bras presque tendus, sans lâcher la tension dans le dos."],mu:"Grand dorsal · Grand rond · Biceps",s:4,r:"10",rep:90,alt:["Tractions (ou machine assistée)","Tirage vertical prise serrée","Pull-over à la poulie"]},
-      {n:"Rowing assis à la poulie",v:"rowing-poulie",c:["Pieds calés, genoux légèrement fléchis, dos droit.", "Tire la poignée vers le nombril en serrant les omoplates.", "Reviens doucement en gardant le dos droit, sans arrondir."],mu:"Trapèze moyen · Rhomboïdes · Grand dorsal",s:4,r:"12",rep:90,alt:["Rowing machine convergente","Rowing haltère un bras","Rowing barre penché"]},
-      {n:"Banc à lombaires",v:"banc-lombaires",c:["Hanches juste au-dessus du coussin, bras croisés sur la poitrine.", "Descends le buste dos droit jusqu'à sentir l'étirement.", "Remonte jusqu'à l'alignement du corps, sans te cambrer au-dessus."],mu:"Érecteurs du rachis (lombaires)",s:3,r:"15",rep:60,alt:["Soulevé de terre roumain","Good morning barre légère","Superman au sol"]}]},
+      {n:"Tirage vertical",v:"tirage-vertical",c:["Cale bien les cuisses sous les boudins, prise un peu plus large que les épaules.", "Bombe la poitrine et tire la barre vers le haut des pecs en descendant les coudes.", "Remonte lentement, bras presque tendus, sans lâcher la tension dans le dos."],mu:"Grand dorsal · Grand rond · Biceps",s:4,r:"10",rep:90,alt:["Tractions (ou machine assistée)","Tirage vertical prise serrée","Pull-over haltère"]},
+      {n:"Rowing assis à la poulie",v:"rowing-poulie",c:["Pieds calés, genoux légèrement fléchis, dos droit.", "Tire la poignée vers le nombril en serrant les omoplates.", "Reviens doucement en gardant le dos droit, sans arrondir."],mu:"Trapèze moyen · Rhomboïdes · Grand dorsal",s:4,r:"12",rep:90,alt:["Rowing machine","Rowing haltère un bras","Rowing barre penché"]},
+      {n:"Banc à lombaires",v:"banc-lombaires",c:["Hanches juste au-dessus du coussin, bras croisés sur la poitrine.", "Descends le buste dos droit jusqu'à sentir l'étirement.", "Remonte jusqu'à l'alignement du corps, sans te cambrer au-dessus."],mu:"Érecteurs du rachis (lombaires)",s:3,r:"15",rep:60,alt:["Soulevé de terre roumain","Good morning","Superman au sol"]}]},
   pecs:{ t:"Pecs", img:"pecs", zoom:[50,48],
     m:[["Haut des pecs",33,40],["Grand pectoral",70,50],["Deltoïde avant",6,41],["Dentelé antérieur",80,68]],
     ex:[
       {n:"Développé couché",v:"developpe-couche",c:["Omoplates serrées, pieds au sol, prise un peu plus large que les épaules.", "Descends la barre au milieu des pecs, coudes à 45° du corps.", "Pousse fort vers le haut sans décoller les fesses du banc."],mu:"Grand pectoral · Triceps · Deltoïde avant",s:4,r:"8 à 10",rep:120,alt:["Développé couché haltères","Chest press (machine)","Pompes lestées"]},
-      {n:"Développé incliné",v:"developpe-incline",c:["Banc à 30°, omoplates serrées, poitrine sortie.", "Descends la barre ou les haltères vers le haut des pecs.", "Pousse vers le haut et légèrement vers l'arrière."],mu:"Haut des pecs · Deltoïde avant",s:4,r:"10",rep:90,alt:["Développé incliné haltères","Incliné à la Smith","Chest press inclinée"]},
+      {n:"Développé incliné",v:"developpe-incline",c:["Banc à 30°, omoplates serrées, poitrine sortie.", "Descends la barre ou les haltères vers le haut des pecs.", "Pousse vers le haut et légèrement vers l'arrière."],mu:"Haut des pecs · Deltoïde avant",s:4,r:"10",rep:90,alt:["Développé incliné haltères","Incliné à la Smith","Écarté incliné haltères"]},
       {n:"Pec deck (butterfly)",v:"pec-deck",c:["Règle le siège pour avoir les poignées à hauteur de poitrine.", "Ferme les bras en arc de cercle en serrant les pecs.", "Ouvre lentement jusqu'à sentir l'étirement, sans aller trop loin."],mu:"Grand pectoral (intérieur)",s:3,r:"12 à 15",rep:60,alt:["Écarté à la poulie vis-à-vis","Écarté haltères","Dips buste penché"]}]},
   epaules:{ t:"Épaules", img:"epaules", zoom:[35,48],
     m:[["Trapèze sup.",47,33],["Deltoïde avant",42,49],["Deltoïde latéral",17,53]],
     ex:[
       {n:"Développé épaules machine",v:"developpe-epaules",c:["Dos bien collé au dossier, poignées à hauteur des épaules.", "Pousse vers le haut sans verrouiller les coudes.", "Redescends lentement jusqu'au niveau des oreilles."],mu:"Deltoïde avant · Deltoïde latéral · Triceps",s:4,r:"10",rep:90,alt:["Développé militaire haltères","Développé militaire barre","Développé à la Smith"]},
-      {n:"Élévations latérales",v:"elevations-laterales",c:["Debout, haltères le long du corps, coudes légèrement fléchis.", "Monte les bras sur les côtés jusqu'à hauteur des épaules.", "Redescends en 2 secondes, sans balancer le buste."],mu:"Deltoïde latéral",s:4,r:"12 à 15",rep:60,alt:["Élévations latérales machine","Élévations à la poulie basse","Tirage menton prise large"]},
+      {n:"Élévations latérales",v:"elevations-laterales",c:["Debout, haltères le long du corps, coudes légèrement fléchis.", "Monte les bras sur les côtés jusqu'à hauteur des épaules.", "Redescends en 2 secondes, sans balancer le buste."],mu:"Deltoïde latéral",s:4,r:"12 à 15",rep:60,alt:["Élévations latérales machine","Élévations latérales à la poulie","Tirage menton prise large"]},
       {n:"Pec deck inversé",v:"pec-deck-inverse",c:["Face à la machine, poignées à hauteur des épaules.", "Ouvre les bras vers l'arrière en serrant le haut du dos.", "Reviens lentement, sans relâcher la tension."],mu:"Deltoïde arrière · Trapèze moyen",s:3,r:"15",rep:60,alt:["Face pull à la corde","Oiseau haltères","Oiseau à la poulie"]}]},
   jambes:{ t:"Jambes", img:"jambes", zoom:[50,35],
     m:[["Droit fémoral",33,22],["Vaste latéral",23,30],["Vaste médial",43,39],["Adducteurs",57,19],["Mollets",27,57],["Jambier antérieur",62,67]],
@@ -38,7 +38,7 @@ const MU_S = {
     m:[["Deltoïde",28,42],["Biceps",50,46],["Triceps",42,60],["Brachial",62,58],["Avant-bras",83,46]],
     ex:[
       {n:"Curl biceps au pupitre",v:"curl-pupitre",c:["Le dos des bras bien à plat sur le pupitre.", "Monte la charge en contractant les biceps, sans décoller les coudes.", "Redescends lentement presque jusqu'en bas."],mu:"Biceps · Brachial",s:4,r:"10",rep:60,alt:["Curl barre EZ","Curl haltères alterné","Curl à la poulie basse"]},
-      {n:"Extension triceps poulie haute",v:"extension-triceps",c:["Coudes collés au corps, buste légèrement penché.", "Pousse la barre ou la corde vers le bas jusqu'à tendre les bras.", "Remonte lentement jusqu'à 90°, coudes immobiles."],mu:"Triceps",s:4,r:"12",rep:60,alt:["Barre au front","Dips machine","Extension à la corde au-dessus de la tête"]},
+      {n:"Extension triceps poulie haute",v:"extension-triceps",c:["Coudes collés au corps, buste légèrement penché.", "Pousse la barre ou la corde vers le bas jusqu'à tendre les bras.", "Remonte lentement jusqu'à 90°, coudes immobiles."],mu:"Triceps",s:4,r:"12",rep:60,alt:["Barre au front","Extension triceps machine","Extension à la corde au-dessus de la tête"]},
       {n:"Curl marteau",v:"curl-marteau",c:["Haltères en prise neutre, pouces vers le haut.", "Monte en gardant les coudes près du corps.", "Redescends lentement, sans balancer."],mu:"Brachial · Avant-bras",s:3,r:"12",rep:60,alt:["Curl marteau à la corde","Curl inversé barre","Curl concentré"]}]}
 };
 
@@ -95,10 +95,47 @@ function muVign(k,j,cl,taille){
 const muRep = r => r>=60?(r%60?Math.floor(r/60)+" min "+(r%60):r/60+" min"):r+" s";
 
 /* ---------- l'onglet */
+/* ---------- bibliothèque : dessins, cartes du corps, groupes */
+const MU_GR = { pecs:["Pecs","av",["chest"]], dos:["Dos","ar",["upper_back","lower_back","trapezius"]], epaules:["Épaules","av",["front_deltoids"]], bras:["Bras","av",["biceps","triceps","forearm"]], jambes:["Jambes","av",["quadriceps","calves"]] };
+const MU_MN = { chest:"Pectoraux", obliques:"Obliques", abs:"Abdos", biceps:"Biceps", triceps:"Triceps", front_deltoids:"Deltoïdes", back_deltoids:"Deltoïdes arrière", trapezius:"Trapèzes", upper_back:"Dorsaux", lower_back:"Lombaires", gluteal:"Fessiers", adductor:"Adducteurs", abductors:"Abducteurs", hamstring:"Ischios", quadriceps:"Quadriceps", calves:"Mollets", forearm:"Avant-bras" };
+const muIdNom = n => Object.keys(MU_X).find(k=>MU_X[k].n===n)||null;
+const muImg = (id,cl) => `<span class="${cl} mu-dess"><img src="img/exos/${esc(id)}.webp" alt="" loading="lazy" decoding="async"></span>`;
+/* un corps (avant ou arrière) : muscles principaux en rouge, secondaires en bleu */
+function muCorps(cote,P,S,cl){
+  const D=(MU_CORPS[cote]||[]);
+  return `<svg class="${cl||"mu-corps"}" viewBox="0 0 1000 2000" aria-hidden="true">${D.map(([m,pts])=>{ const c=P.includes(m)?"p":(S.includes(m)?"s":(m==="head"?"h":""));
+    return pts.map(q=>`<polygon points="${q}" class="${c}"/>`).join(""); }).join("")}</svg>`;
+}
+/* l'exercice prévu au programme pour cet id (séance, index), s'il y en a un */
+function muProg(id){
+  for(const [k,v] of Object.entries(MU_S)) for(let i=0;i<v.ex.length;i++){ const e=v.ex[i]; if(e.v===id||(MU.alt[k+i]&&muIdNom(MU.alt[k+i])===id)||e.alt.some(n=>muIdNom(n)===id)) return {k,i,e,prevu:e.v===id}; }
+  return null;
+}
+function muTuile(id,i){
+  const x=MU_X[id]; if(!x) return "";
+  const d=muD(), fav=(d.f||[]).includes(id);
+  const pr=i!=null?MU_S[MU.k].ex[i]:null;
+  return `<button class="mu-tu" data-mu="x" data-id="${id}"${i!=null?` data-i="${i}"`:""}>
+    <span class="mu-tu-im">${muImg(id,"mu-tu-d")}${fav?`<i class="mu-fav" aria-label="Favori">${cqI("heart")}</i>`:""}</span>
+    <b>${esc(x.n)}</b><small>${pr?`${pr.s} × ${esc(pr.r.replace(" à ","-"))} reps`:esc(MU_GR[x.g][0])}</small></button>`;
+}
+
+/* ---------- l'onglet : « Mon programme » (PNJ + séance) ou « Exercices » (toute la bibliothèque) */
 function muPage(){
-  const d=muMoi(), p=muActif(d), s=MU_S[MU.k], b=cqPage("muscu","Muscu");
-  b.innerHTML=`
-  <button class="mu-who" data-mu="profils">${cqI("users")}<span><small>Séance pour</small><b>${esc(p.nom)}</b></span>${cqI("chev")}</button>
+  const d=muMoi(), p=muActif(d), s=MU_S[MU.k], b=cqPage("muscu","Muscu"), vue=MU.vue||"prog";
+  const haut=`<button class="mu-who" data-mu="profils">${cqI("users")}<span><small>Séance pour</small><b>${esc(p.nom)}</b></span>${cqI("chev")}</button>
+  <div class="mu-seg" role="tablist"><button role="tab" data-mu="vue" data-v="prog" aria-selected="${vue==="prog"}">Mon programme</button><button role="tab" data-mu="vue" data-v="lib" aria-selected="${vue==="lib"}">Exercices</button></div>`;
+  if(vue==="lib"){
+    const g=MU.g||"", q=(MU.q||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+    const ids=Object.keys(MU_X).filter(k=>(!g||(g==="fav"?(d.f||[]).includes(k):MU_X[k].g===g))&&(!q||MU_X[k].n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").includes(q)));
+    b.innerHTML=haut+`
+    <label class="mu-cherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="muQ" type="search" placeholder="Chercher un exercice" value="${esc(MU.q||"")}" autocomplete="off"></label>
+    <div class="mu-grp">${[["","Tous"],["fav","Favoris"],...Object.entries(MU_GR).map(([k,v])=>[k,v[0]])].map(([k,t])=>`<button data-mu="g" data-g="${k}" aria-pressed="${g===k}"><span class="mu-gi">${k===""?muCorps("av",["chest","abs","biceps","quadriceps","front_deltoids","calves","forearm","triceps","obliques"],[],"mu-mini"):k==="fav"?cqI("heart"):muCorps(MU_GR[k][1],MU_GR[k][2],[],"mu-mini")}</span>${t}</button>`).join("")}</div>
+    <p class="mu-nb">${ids.length} exercice${ids.length>1?"s":""}</p>
+    <div class="mu-grille">${ids.map(k=>muTuile(k)).join("")||`<p class="mu-vide">${g==="fav"?"Touche le cœur sur un exercice pour le retrouver ici.":"Aucun exercice trouvé."}</p>`}</div>`;
+    const inp=$("muQ"); inp.oninput=()=>{ MU.q=inp.value; clearTimeout(MU.qt); MU.qt=setTimeout(()=>{ const pos=inp.selectionStart; muPage(); const n=$("muQ"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} } },200); };
+  } else {
+    b.innerHTML=haut+`
   <div class="mu-chips" role="tablist" aria-label="Choisis ta séance">${Object.entries(MU_S).map(([k,v])=>`<button role="tab" aria-selected="${k===MU.k}" data-mu="s" data-k="${k}">${v.t}</button>`).join("")}</div>
   <div class="mu-pnj" id="muPnj" data-mu="pnj">
     <div class="mu-zoom" style="transform-origin:${s.zoom[0]}% ${s.zoom[1]}%"><img src="${MU_IMG+s.img}.webp" alt="" onerror="this.closest('.mu-pnj').classList.add('vide')">
@@ -109,12 +146,13 @@ function muPage(){
   <div id="muInfo" class="mu-info" hidden></div>
   <button class="gm-go mu-go" data-mu="go">${typeof ic==="function"?ic("bolt"):""} Je suis à la salle</button>
   <div class="mu-h"><h2>Ta séance ${esc(s.t.toLowerCase())}</h2><small>${s.ex.length} exercices · ${s.ex.reduce((n,e)=>n+e.s,0)} séries</small></div>
-  <div class="mu-liste">${s.ex.map((e,i)=>muCarte(d,p,e,i)).join("")}</div>
+  <div class="mu-grille">${s.ex.map((e,i)=>{ const a=MU.alt[MU.k+i]; return muTuile((a&&muIdNom(a))||e.v,i); }).join("")}</div>
   <div class="mu-h"><h2>Suivi de ${esc(p.nom)}</h2></div>
   ${muSuivi(d,p)}`;
+  }
   const pg=b.closest(".cq-page"); if(!pg.dataset.mu){ pg.dataset.mu=1; pg.addEventListener("click",muClic); }
-  MU.mj=null; muPlace();
-  requestAnimationFrame(()=>{ const z=$("muPnj"); if(z){ z.classList.remove("on"); void z.offsetWidth; z.classList.add("on"); } });
+  MU.mj=null;
+  if(vue==="prog"){ muPlace(); requestAnimationFrame(()=>{ const z=$("muPnj"); if(z){ z.classList.remove("on"); void z.offsetWidth; z.classList.add("on"); } }); }
   try{ seBouton(); }catch(e){}
 }
 /* les noms se posent à côté de leur muscle sans se chevaucher ; un trait les relie quand ils ont dû s'écarter */
@@ -134,27 +172,17 @@ addEventListener("resize",()=>{ if(CQ.tab==="muscu") muPlace(); });
 /* toucher un muscle : le PNJ zoome dessus, les autres s'effacent, la fiche du muscle s'ouvre dessous */
 function muMuscle(j){
   const z=$("muPnj"), inf=$("muInfo"); if(!z||!inf) return; const s=MU_S[MU.k];
-  if(j==null||MU.mj===j){ MU.mj=null; z.classList.remove("foc"); z.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel")); inf.hidden=true; document.querySelectorAll(".mu-ex.lie").forEach(x=>x.classList.remove("lie")); return; }
+  if(j==null||MU.mj===j){ MU.mj=null; z.classList.remove("foc"); z.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel")); inf.hidden=true; document.querySelectorAll(".lie").forEach(x=>x.classList.remove("lie")); return; }
   MU.mj=j; const [nom,x,y]=s.m[j], L=(MU_LIEN[MU.k]&&MU_LIEN[MU.k].m[j])||[];
   z.querySelector(".mu-zoom").style.transformOrigin=`${x}% ${y}%`; z.classList.add("foc");
   z.querySelectorAll("[data-j]").forEach(el=>el.classList.toggle("sel",+el.dataset.j===j));
   inf.innerHTML=`<div class="mu-ih">${muVign(MU.k,j,"mu-iv",4)}<div><small>Muscle</small><h3>${esc(nom)}</h3></div><button class="mu-x" data-mu="mx" aria-label="Fermer">${cqI("x")}</button></div>
     <p>${esc(MU_ROLE[nom]||"")}</p>
-    ${L.length?`<small class="mu-it">${L.length>1?"Ces exercices le travaillent":"Cet exercice le travaille"}</small>${L.map(i=>{ const e=s.ex[i], nm=MU.alt[MU.k+i]||e.n; return `<button class="mu-il" data-mu="exec" data-i="${i}">${muVign(MU.k,MU_LIEN[MU.k].t[i],"mu-iv2")}<span><b>${esc(nm)}</b><small>${e.s} séries · ${esc(e.r)} reps</small></span>${cqI("chev")}</button>`; }).join("")}`:""}`;
+    ${L.length?`<small class="mu-it">${L.length>1?"Ces exercices le travaillent":"Cet exercice le travaille"}</small>${L.map(i=>{ const e=s.ex[i], nm=MU.alt[MU.k+i]||e.n; const id=muIdNom(nm)||e.v; return `<button class="mu-il" data-mu="x" data-id="${id}" data-i="${i}">${muImg(id,"mu-iv2")}<span><b>${esc(nm)}</b><small>${e.s} séries · ${esc(e.r)} reps</small></span>${cqI("chev")}</button>`; }).join("")}`:""}`;
   inf.hidden=false;
-  document.querySelectorAll(".mu-ex").forEach(c=>c.classList.toggle("lie",L.includes(+c.dataset.i)));
+  document.querySelectorAll(".mu-ex,.mu-tu[data-i]").forEach(c=>c.classList.toggle("lie",L.includes(+c.dataset.i)));
   cqVib("choix");
   const r=inf.getBoundingClientRect(); if(r.bottom>innerHeight-80) inf.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-function muCarte(d,p,e,i){
-  const a=MU.alt[MU.k+i], nom=a||e.n, der=muDer(d,p.id,nom), t=MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0;
-  const dr=der?`${muDate(der.date)} : ${der.series.map(x=>`${x.kg!=null?x.kg+" kg":"—"} × ${x.reps}`).join(", ")}`:"";
-  return `<article class="mu-ex" data-i="${i}">
-    <button class="mu-ex-hd" data-mu="exec" data-i="${i}">${muVign(MU.k,t,"mu-vg")}<span class="mu-tx"><b>${esc(nom)}</b>${a?`<small class="mu-rem">À la place de ${esc(e.n)}</small>`:""}<small>${esc(e.mu)}</small></span>${cqI("chev")}</button>
-    <div class="mu-st"><span><b>${e.s}</b><small>séries</small></span><span><b>${esc(e.r.replace(" à ","-"))}</b><small>reps</small></span><span><b>${muRep(e.rep)}</b><small>repos</small></span></div>
-    ${dr?`<p class="mu-der">Dernière fois · ${esc(dr)}</p>`:""}
-    <div class="mu-bt"><button class="mu-s" data-mu="prise" data-i="${i}">Machine prise</button><button class="mu-p" data-mu="noter" data-i="${i}">Noter mes séries</button></div>
-  </article>`;
 }
 function muSuivi(d,p){
   const L=d.l.filter(l=>l.pid===p.id), M=d.m.filter(m=>m.pid===p.id).sort((a,b)=>a.date<b.date?-1:1);
@@ -178,60 +206,100 @@ function muClic(e){
   const b=e.target.closest("[data-mu]"); if(!b) return; const k=b.dataset.mu;
   if(k==="s"){ if(MU.k!==b.dataset.k){ MU.k=b.dataset.k; cqVib("choix"); muPage(); const c=CQ.page&&CQ.page.querySelector(".cq-body"); if(c) c.scrollTo({top:0,behavior:"smooth"}); } }
   else if(k==="m") muMuscle(+b.dataset.j);
+  else if(k==="vue"){ if(MU.vue!==b.dataset.v){ MU.vue=b.dataset.v; cqVib("choix"); muPage(); } }
+  else if(k==="g"){ MU.g=b.dataset.g; cqVib("choix"); muPage(); }
+  else if(k==="x") muFicheEx(b.dataset.id, b.dataset.i!=null&&b.dataset.i!==""?+b.dataset.i:null, b.dataset.k||null);
+  else if(k==="tab"){ MU.tab=b.dataset.t; muFicheEx(MU.fx.id,MU.fx.i,MU.fx.k,true); }
+  else if(k==="fav"){ const D=muD(); D.f=D.f||[]; const id=MU.fx.id; D.f=D.f.includes(id)?D.f.filter(x=>x!==id):[...D.f,id]; muSave(D); cqVib("choix"); muFicheEx(MU.fx.id,MU.fx.i,MU.fx.k,true); }
+  else if(k==="nx"){ const f=MU.fx; muNoterX(f.id,f.cfg); }
   else if(k==="mx") muMuscle(null);
   else if(k==="pnj"){ /* toucher l'image : le muscle le plus proche du doigt */
     const r=b.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*100, y=(e.clientY-r.top)/r.height*100, s=MU_S[MU.k];
     let best=null, dm=1e9; s.m.forEach((m,j)=>{ const dd=Math.hypot(m[1]-x,(m[2]-y)*1.77); if(dd<dm){ dm=dd; best=j; } });
     if(MU.mj!=null&&dm>30) muMuscle(null); else if(best!=null&&dm<40) muMuscle(best===MU.mj?null:best); }
   else if(k==="go"){ try{ doCheckin(); }catch(er){ toast("Le bouton de séance n'a pas répondu. Réessaie.",1); } }
-  else if(k==="noter") muNoter(+b.dataset.i);
-  else if(k==="exec") muExec(+b.dataset.i);
-  else if(k==="prise") muPrise(+b.dataset.i);
+  else if(k==="remp") muRemplace(b.dataset.id);
   else if(k==="profils") muProfils();
   else if(k==="fiche") muFiche(muActif(muD()).id);
   else if(k==="mesure") muMesure();
 }
 /* noter : un tableau de séries comme dans les applis de suivi (série, la fois d'avant, kg, reps) */
-function muNoter(i){
-  const d=muD(), p=muActif(d), e=MU_S[MU.k].ex[i], nom=MU.alt[MU.k+i]||e.n, der=muDer(d,p.id,nom);
+function muNoterX(id,cfg){
+  const x=MU_X[id]; if(!x) return; cfg=cfg||{s:3,r:"10",rep:90};
+  const d=muD(), p=muActif(d), nom=x.n, der=muDer(d,p.id,nom);
   const prec=n=>{ const s=der&&der.series[n-1]; return s?`${s.kg!=null?s.kg:"—"} × ${s.reps}`:"—"; };
-  const ligne=n=>`<div class="mu-row"><span class="mu-sn">${n}</span><span class="mu-pr">${prec(n)}</span><input inputmode="decimal" name="kg" placeholder="${der&&der.series[n-1]&&der.series[n-1].kg!=null?der.series[n-1].kg:"0"}" aria-label="Poids série ${n} en kg"><input inputmode="numeric" name="reps" placeholder="${esc(e.r.split(" ")[0])}" aria-label="Répétitions série ${n}"></div>`;
-  const f=cqFeuille(`<div class="mu-fh">${muVign(MU.k,MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0,"mu-vg")}<div><h2>${esc(nom)}</h2><p class="mu-sub">${esc(p.nom)} · objectif ${e.s} × ${esc(e.r)} · repos ${muRep(e.rep)}</p></div></div>
-    <form class="mu-form" id="muF"><div class="mu-row mu-th"><span>Série</span><span>Avant</span><span>kg</span><span>Reps</span></div>${Array.from({length:e.s},(_,n)=>ligne(n+1)).join("")}
+  const ligne=n=>`<div class="mu-row"><span class="mu-sn">${n}</span><span class="mu-pr">${prec(n)}</span><input inputmode="decimal" name="kg" placeholder="${der&&der.series[n-1]&&der.series[n-1].kg!=null?der.series[n-1].kg:"0"}" aria-label="Poids série ${n} en kg"><input inputmode="numeric" name="reps" placeholder="${esc(String(cfg.r).split(" ")[0])}" aria-label="Répétitions série ${n}"></div>`;
+  const f=cqFeuille(`<div class="mu-fh">${muImg(id,"mu-vg")}<div><h2>${esc(nom)}</h2><p class="mu-sub">${esc(p.nom)} · objectif ${cfg.s} × ${esc(cfg.r)} · repos ${muRep(cfg.rep)}</p></div></div>
+    <form class="mu-form" id="muF"><div class="mu-row mu-th"><span>Série</span><span>Avant</span><span>kg</span><span>Reps</span></div>${Array.from({length:cfg.s},(_,n)=>ligne(n+1)).join("")}
     <button type="button" class="mu-s" data-plus>Ajouter une série</button><button class="mu-p plein">Enregistrer</button></form>`);
   const fm=f.el.querySelector("#muF");
   fm.querySelector("[data-plus]").onclick=()=>{ const n=fm.querySelectorAll(".mu-row:not(.mu-th)").length+1; fm.querySelector("[data-plus]").insertAdjacentHTML("beforebegin",ligne(n)); };
   fm.onsubmit=ev=>{ ev.preventDefault();
-    const series=[...fm.querySelectorAll(".mu-row:not(.mu-th)")].map(r=>{ const k=r.querySelector("[name=kg]"), rp=r.querySelector("[name=reps]");
-      const reps=parseInt(rp.value||"",10)||0; return {kg:muNum(k.value),reps}; }).filter(s=>s.reps>0);
+    const series=[...fm.querySelectorAll(".mu-row:not(.mu-th)")].map(r=>({kg:muNum(r.querySelector("[name=kg]").value),reps:parseInt(r.querySelector("[name=reps]").value||"",10)||0})).filter(s=>s.reps>0);
     if(!series.length){ toast("Note au moins une série (les répétitions).",1); return; }
-    const D=muD(); D.l.push({id:muId(),pid:p.id,date:today(),at:new Date().toISOString(),seance:MU.k,ex:nom,series}); muSave(D);
-    cqVib("succes"); f.fermer(); toast("Séance notée pour "+p.nom+"."); muPage(); };
+    const D=muD(); D.l.push({id:muId(),pid:p.id,date:today(),at:new Date().toISOString(),seance:x.g,ex:nom,series}); muSave(D);
+    cqVib("succes"); f.fermer(); toast("Séance notée pour "+p.nom+"."); if(CQ.sub&&MU.fx) muFicheEx(MU.fx.id,MU.fx.i,MU.fx.k,true); muPage(); };
 }
-/* ---------- l'exécution : gros plan sur le muscle (ou la vidéo 3D quand elle est prête), les 3 étapes, les alternatives */
+
+/* ---------- la fiche d'un exercice : dessin, muscles ciblés (avant / arrière), étapes, alternatives, historique, progrès, records */
 const MU_VID = MU_IMG.replace(/pnj\/$/,"exos/");
-function muExec(i){
-  const s=MU_S[MU.k], e=s.ex[i], a=MU.alt[MU.k+i], t=MU_LIEN[MU.k]?MU_LIEN[MU.k].t[i]:0;
-  const mus=e.mu.split(" · ");
-  const f=cqFeuille(`<div class="mu-hero">${muVign(MU.k,t,"mu-hv",1.6)}<div class="mu-vid"><video src="${MU_VID+e.v}.mp4" autoplay loop muted playsinline preload="auto"></video></div></div>
-    <h2 class="mu-xt">${esc(a||e.n)}</h2>${a?`<p class="mu-sub">À la place de ${esc(e.n)} : mêmes muscles, mêmes séries.</p>`:""}
-    <div class="mu-tags">${mus.map((m,n)=>`<span class="${n?"":"p"}">${esc(m)}</span>`).join("")}</div>
-    <div class="mu-st"><span><b>${e.s}</b><small>séries</small></span><span><b>${esc(e.r.replace(" à ","-"))}</b><small>reps</small></span><span><b>${muRep(e.rep)}</b><small>repos</small></span></div>
-    <h3 class="mu-h3">Comment faire</h3>
-    <ol class="mu-et">${e.c.map((x,n)=>`<li><span>${n+1}</span><div><b>${MU_ET[n]||""}</b><p>${esc(x)}</p></div></li>`).join("")}</ol>
-    <h3 class="mu-h3">Machine prise ? Fais plutôt</h3>
-    <div class="mu-alts">${e.alt.map(n=>`<button data-n="${esc(n)}" aria-pressed="${n===a}">${esc(n)}</button>`).join("")}</div>
-    <button class="mu-p plein" data-noter>Noter mes séries</button>`);
-  const v=f.el.querySelector("video");
-  if(v){ v.addEventListener("loadeddata",()=>v.closest(".mu-hero").classList.add("ok")); v.addEventListener("error",()=>v.parentNode.remove()); }
-  f.el.querySelector(".mu-alts").onclick=ev=>{ const b=ev.target.closest("[data-n]"); if(!b) return; const n=b.dataset.n; if(n===a) delete MU.alt[MU.k+i]; else MU.alt[MU.k+i]=n; cqVib("choix"); f.fermer(); muPage(); };
-  f.el.querySelector("[data-noter]").onclick=()=>{ f.fermer(); setTimeout(()=>muNoter(i),230); };
+const mu1RM = (kg,r) => kg*(1+r/30);
+function muFicheEx(id,i,k,rester){
+  const x=MU_X[id]; if(!x) return;
+  const d=muD(), p=muActif(d);
+  let pr=null; if(i!=null){ const kk=k||MU.k; pr={k:kk,i,e:MU_S[kk].ex[i]}; } else { const m=muProg(id); if(m) pr=m; }
+  const e=pr&&pr.e, cfg=e?{s:e.s,r:e.r,rep:e.rep}:{s:3,r:"10 à 12",rep:90};
+  MU.fx={id,i:pr?pr.i:null,k:pr?pr.k:null,cfg};
+  const tab=rester?(MU.tab||"info"):(MU.tab="info");
+  const L=d.l.filter(l=>l.pid===p.id&&l.ex===x.n).sort((a,b)=>a.at<b.at?-1:1);
+  const fav=(d.f||[]).includes(id);
+  const alts=(e?[e.n,...e.alt].map(muIdNom).filter(a=>a&&a!==id):[]);
+  const alts2=alts.length?alts:Object.keys(MU_X).filter(k2=>k2!==id&&MU_X[k2].g===x.g&&MU_X[k2].p.some(m=>x.p.includes(m))).slice(0,6);
+  const cotes=[["av","Avant"],["ar","Arrière"]].filter(([c])=>MU_CORPS[c].some(([m])=>x.p.includes(m)||x.s.includes(m)));
+  let corps="";
+  if(tab==="info"){
+    corps=`
+    <h3 class="mu-h3">Muscles ciblés</h3>
+    <div class="mu-cible"><div class="mu-corps2">${[["av","Avant"],["ar","Arrière"]].map(([c,t])=>`<figure>${muCorps(c,x.p,x.s)}<figcaption>${t}</figcaption></figure>`).join("")}</div>
+      <div class="mu-leg">${x.p.map(m=>`<span class="p">${esc(MU_MN[m]||m)}</span>`).join("")}${x.s.map(m=>`<span class="s">${esc(MU_MN[m]||m)}</span>`).join("")}</div>
+      <p class="mu-leg2"><i class="p"></i>Principal <i class="s"></i>Secondaire</p></div>
+    ${e&&e.v===id?`<h3 class="mu-h3">Comment faire</h3><ol class="mu-et">${e.c.map((t,n)=>`<li><span>${n+1}</span><div><b>${MU_ET[n]||""}</b><p>${esc(t)}</p></div></li>`).join("")}</ol>`:
+      e?`<h3 class="mu-h3">Comment faire</h3><p class="mu-sub">Même muscles que ${esc(e.n)} : garde ${e.s} séries de ${esc(e.r)} reps.</p>`:""}
+    ${alts2.length?`<h3 class="mu-h3">${e?"Machine prise ? Fais plutôt":"Exercices proches"}</h3><div class="mu-alt2">${alts2.map(a=>`<button class="mu-tu" data-mu="${e?"remp":"x"}" data-id="${a}"><span class="mu-tu-im">${muImg(a,"mu-tu-d")}</span><b>${esc(MU_X[a].n)}</b><small>${e?(muIdNom(e.n)===a?"Prévu au programme":"Remplace dans ta séance"):esc(MU_GR[MU_X[a].g][0])}</small></button>`).join("")}</div>`:""}
+    <p class="mu-cred">Dessin : Open Exercise Art, CC BY-SA 4.0</p>`;
+  } else if(tab==="histo"){
+    corps=L.length?`<div class="mu-card">${L.slice().reverse().map(l=>`<div class="mu-hi"><b>${muDate(l.date)}</b><span>${l.series.map(s=>`${s.kg!=null?s.kg+" kg":"—"} × ${s.reps}`).join(" · ")}</span></div>`).join("")}</div>`:`<p class="mu-vide mu-c">Pas encore de séance notée sur cet exercice.</p>`;
+  } else if(tab==="prog"){
+    const pts=L.map(l=>({date:l.date,v:Math.max(...l.series.map(s=>s.kg||0)),vol:l.series.reduce((a,s)=>a+(s.kg||0)*s.reps,0)})).filter(q=>q.v>0);
+    if(pts.length>=2){ const W=320,H=150,v=pts.map(q=>q.v),mn=Math.min(...v),mx=Math.max(...v),rg=(mx-mn)||1;
+      const xy=pts.map((q,n)=>[14+n*(W-28)/(pts.length-1),H-22-(q.v-mn)/rg*(H-50)]);
+      corps=`<div class="mu-card"><p class="mu-k">Charge max par séance</p><svg class="mu-courbe" viewBox="0 0 ${W} ${H}" role="img" aria-label="Progression de la charge"><polyline points="${xy.map(a=>a.join(",")).join(" ")}" fill="none" stroke="#5b9dff" stroke-width="2.5" stroke-linejoin="round"/>${xy.map((a,n)=>`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="#5b9dff"/><text x="${a[0]}" y="${a[1]-9}" text-anchor="middle">${pts[n].v}</text>`).join("")}<text x="14" y="${H-4}">${muDate(pts[0].date)}</text><text x="${W-14}" y="${H-4}" text-anchor="end">${muDate(pts[pts.length-1].date)}</text></svg>
+        <p class="mu-k">${pts[pts.length-1].v>=pts[0].v?"+":""}${Math.round((pts[pts.length-1].v-pts[0].v)*10)/10} kg depuis le début</p></div>`; }
+    else corps=`<p class="mu-vide mu-c">Note au moins 2 séances pour voir ta courbe de progression.</p>`;
+  } else {
+    const S=L.flatMap(l=>l.series.map(s=>({...s,date:l.date}))).filter(s=>s.kg!=null);
+    if(S.length){ const max=S.reduce((a,b)=>b.kg>a.kg?b:a), rm=S.reduce((a,b)=>mu1RM(b.kg,b.reps)>mu1RM(a.kg,a.reps)?b:a), vol=L.map(l=>({date:l.date,v:l.series.reduce((a,s)=>a+(s.kg||0)*s.reps,0)})).reduce((a,b)=>b.v>a.v?b:a), reps=S.reduce((a,b)=>b.reps>a.reps?b:a);
+      const r=(t,v,dt)=>`<div class="mu-rec"><small>${t}</small><b>${v}</b><span>${muDate(dt)}</span></div>`;
+      corps=`<div class="mu-recs">${r("Charge max",max.kg+" kg",max.date)}${r("1RM estimé",Math.round(mu1RM(rm.kg,rm.reps))+" kg",rm.date)}${r("Meilleure série",rm.kg+" kg × "+rm.reps,rm.date)}${r("Volume max",Math.round(vol.v)+" kg",vol.date)}${r("Plus de reps",reps.reps+" reps",reps.date)}</div>`; }
+    else corps=`<p class="mu-vide mu-c">Tes records apparaîtront dès ta première séance notée.</p>`;
+  }
+  const html=`<div class="mu-fx-top"><div class="mu-fx-im">${muImg(id,"mu-fx-d")}<video src="${MU_VID+id}.mp4" autoplay loop muted playsinline preload="metadata" aria-hidden="true"></video></div></div>
+    <h1 class="mu-fx-t">${esc(x.n)}</h1>
+    <p class="mu-fx-s">${esc(MU_GR[x.g][0])}${e?` · ${e.s} séries × ${esc(e.r)} · repos ${muRep(e.rep)}`:""}${pr&&!pr.prevu&&e&&e.v!==id?` · à la place de ${esc(e.n)}`:""}</p>
+    <div class="mu-pills"><button data-mu="fav" aria-pressed="${fav}">${cqI("heart")}${fav?"Favori":"Ajouter aux favoris"}</button></div>
+    <div class="mu-tabs" role="tablist">${[["info","À propos"],["histo","Historique"],["prog","Progrès"],["rec","Records"]].map(([t,n])=>`<button role="tab" data-mu="tab" data-t="${t}" aria-selected="${tab===t}">${n}</button>`).join("")}</div>
+    <div class="mu-tabc">${corps}</div>
+    <div class="mu-fx-bas"><button class="mu-p plein" data-mu="nx">Noter mes séries</button></div>`;
+  let body;
+  if(rester&&CQ.sub&&CQ.sub.id==="pg-muex"){ body=CQ.sub.querySelector(".cq-body"); const y=body.scrollTop; body.innerHTML=html; body.scrollTop=y; }
+  else { body=cqSub("muex",x.n); body.innerHTML=html; CQ.sub.classList.add("mu-sub-pg"); CQ.sub.addEventListener("click",muClic); }
+  const v=body.querySelector("video"); if(v){ v.addEventListener("loadeddata",()=>v.parentNode.classList.add("vid")); v.addEventListener("error",()=>v.remove()); }
 }
-function muPrise(i){
-  const e=MU_S[MU.k].ex[i], cur=MU.alt[MU.k+i]||e.n, L=[e.n,...e.alt];
-  const f=cqFeuille(`<h2>Machine prise ?</h2><p class="mu-sub">Choisis une autre façon de travailler : ${esc(e.mu)}.</p>
-    <div class="mu-alts">${L.map(n=>`<button data-n="${esc(n)}" aria-pressed="${n===cur}">${esc(n)}${n===e.n?" <small>(prévu)</small>":""}</button>`).join("")}</div>`);
-  f.el.querySelector(".mu-alts").onclick=ev=>{ const b=ev.target.closest("[data-n]"); if(!b) return; const n=b.dataset.n; if(n===e.n) delete MU.alt[MU.k+i]; else MU.alt[MU.k+i]=n; cqVib("choix"); f.fermer(); muPage(); };
+function muRemplace(id){
+  const f=MU.fx; if(f.i==null) return muFicheEx(id);
+  const e=MU_S[f.k].ex[f.i], n=MU_X[id].n;
+  if(n===e.n) delete MU.alt[f.k+f.i]; else MU.alt[f.k+f.i]=n;
+  cqVib("choix"); toast(n===e.n?"Retour à l'exercice prévu.":n+" remplace "+e.n+" dans ta séance."); MU.k=f.k; muPage(); muFicheEx(id,f.i,f.k);
 }
 function muProfils(){
   const d=muD(), adm=muAdmin();
