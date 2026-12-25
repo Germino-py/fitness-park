@@ -29,7 +29,18 @@
   const btn=(id,label,style='')=>'<button class="act '+style+'" data-go="'+id+'">'+icon(id)+label+'</button>';
   const text=(id,label)=>'<button class="text" data-go="'+id+'">'+(id==='home'&&!label.startsWith('Retour')?'':icon(id))+label+'</button>';
   const panel=(name,heading,content,back=true)=>'<section class="panel">'+(name?'<div class="kicker">'+name+'</div>':'')+'<h1>'+heading+'</h1>'+content+(back?text('home','Retour au casier'):'')+'</section>';
-  const photo=(i,small=false)=>'<div aria-hidden="true" class="still'+(small?' thumb':'')+'" style="--col:'+(i%2)+';--row:'+Math.floor(i/2)+'"></div>';
+  // L'horloge avance à rebours pendant la lecture de la septième scène.
+  function clockFace(){
+    const ticks=Array.from({length:60},(_,i)=>'<path d="M0 -88v'+(i%5?5:13)+'" stroke-width="'+(i%5?1.5:4)+'" transform="rotate('+i*6+')"/>').join('');
+    return '<svg class="dial" viewBox="-110 -110 220 220">'+
+      '<circle r="109" fill="#121918"/><circle r="105" fill="none" stroke="#675f4b" stroke-width="2"/>'+
+      '<circle r="98" stroke="#251f16" stroke-width="3" fill="#908471"/><circle r="94" fill="#cabb9b"/>'+
+      '<g stroke="#191d19">'+ticks+'<path d="M0 9V-54" stroke-width="7" transform="rotate(-59)"/>'+
+      '<path d="M0 12V-79" stroke-width="4" transform="rotate(12)"/></g>'+
+      '<g class="second"><path d="M0 19V-84" stroke="#af3017" stroke-width="1.6"/><circle cy="-70" r="4" fill="#af3017"/></g>'+
+      '<circle r="5" fill="#b13a22"/><circle r="2" fill="#382c22"/></svg>';
+  }
+  const photo=(i,small=false)=>'<div aria-hidden="true" class="still'+(small?' thumb':'')+(i===6?' horloge':'')+'" style="--col:'+(i%2)+';--row:'+Math.floor(i/2)+'">'+(i===6?clockFace():'')+'</div>';
   const progress=()=>'<div class="steps" aria-hidden="true">'+episodes.map((_,i)=>'<span class="'+(i<n()?'ok':i===n()?'next':'')+'"></span>').join('')+'</div><div class="row"><span>Épisodes &nbsp;'+n()+' / 8</span><span>'+s.log.filter(e=>e.date>=C.monday(today())).length+' / 2 cette semaine</span></div>';
   function toast(msg){
     $('toast').hidden=false;$('toast').textContent=msg;clearTimeout(notice);
@@ -69,9 +80,9 @@
         text('plan',planned?'Séance prévue le '+fmt(planned):'Planifier ma première séance')+
         '<div class="info">8 épisodes gratuits, sans inscription</div>';
     }else if(n()===8){
-      body='<div class="kicker">Casier 07</div><h1>Enfin mardi.</h1><p class="lead">Tu es revenu huit fois. Cette fois, la porte est ouverte.</p>'+progress()+btn('finish','Voir mon bilan')+btn('log','Revivre la saison','alt');
+      body='<div class="kicker">Casier 07</div><h1>Enfin mardi.</h1><p class="lead">Huit séances plus tard, la porte est enfin ouverte.</p>'+progress()+btn('finish','Voir mon bilan')+btn('log','Revivre la saison','alt');
     }else{
-      body='<div class="kicker">Casier 07 &nbsp; / &nbsp; Épisode '+(n()+1)+'</div><h1>'+(ready?'Ton ami a choisi.':wait?'Bonne séance !':'Le casier t’attend.')+'</h1><p class="lead">'+(wait?'Prochaine ouverture le '+fmt(next())+'.':ready?'Ouvre le casier pour découvrir sa décision.':'La suite est prête. Tu es à la salle ?')+'</p>'+progress()+
+      body='<div class="kicker">Casier 07 &nbsp; / &nbsp; Épisode '+(n()+1)+'</div><h1>'+(ready?'Ton ami a choisi.':wait?(s.log.at(-1).date===today()?'Bonne séance !':'La suite t’attend.'):'Le casier t’attend.')+'</h1><p class="lead">'+(wait?'Prochaine ouverture le '+fmt(next())+'.':ready?'Ouvre le casier pour découvrir sa décision.':'La suite est prête. Tu es à la salle ?')+'</p>'+progress()+
         (planned?'<p class="mini">Rendez-vous prévu le '+fmt(planned)+'.</p>':'')+
         (wait?btn('plan',planned?'Déplacer ma séance':'Planifier ma séance'):btn('check','Je suis à la salle'))+
         (ready?'':s.ticket?btn('answer','J’ai reçu une réponse','alt')+text('share','Retrouver mon invitation'):btn('invite','Inviter un ami à choisir','alt'))+
@@ -135,7 +146,7 @@
   function choose(local){
     if(!link)return invalid();
     const e=episodes[link.index];
-    return '<section class="panel vote">'+photo(link.index)+'<p class="kicker">Ton ami te laisse choisir la suite.</p><h1>'+e.question+'</h1>'+
+    return '<section class="panel vote">'+photo(link.index)+'<p class="kicker">Ton ami te laisse choisir la suite.</p><h1>'+e.question.replaceAll('-', '‑')+'</h1>'+
       '<p>'+esc(e.lines.at(-1))+'</p>'+
       e.options.map((o,i)=>btn((local?'localPick':'pick')+i,o,'alt')).join('')+
       '<p class="mini">'+(local?'Fais ton choix à l’abri des regards.':'Choisis en secret, puis renvoie ta réponse à ton ami. Il la découvrira à sa prochaine séance.')+'</p></section>';

@@ -1,5 +1,5 @@
 // Ne conserve ni paramètres de navigation, ni invitations, ni données Supabase.
-const V='hmg-casier-07-v3';
+const V='hmg-casier-07-v4';
 const CORE=['index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png',
 'apple-touch-icon.png','css/casier.css','js/episodes.js','js/casier-core.js','js/casier.js',
 'img/casier-07.webp','img/indices.webp',
