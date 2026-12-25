@@ -1,2 +1,13 @@
 User-agent: *
+Allow: /$
+Allow: /index.html$
+Allow: /img/casier-07.webp
+Allow: /css/casier.css
+Allow: /css/polices.css
+Allow: /fonts/
+Allow: /icons/
+Allow: /js/episodes.js
+Allow: /js/casier
+Allow: /js/voix/
 Disallow: /
+Sitemap: https://hmgfitness.fr/sitemap.xml

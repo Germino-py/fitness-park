@@ -1,40 +1,54 @@
-/* HMG Fitness : service worker (installation sur l'écran d'accueil + hors connexion).
-   Fichiers du site (pages, css/, js/) : réseau d'abord, copie de secours hors connexion.
-   Les css/ et js/ sont appelés avec ?v=<empreinte> (outils/versions.py) : une mise à jour publiée arrive tout de suite.
-   La base (Supabase) et les tuiles de la carte ne sont jamais mises en cache ici. */
-const V = "hmg-v24";
-const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "apple-touch-icon.png"];
-
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
-});
-self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
-});
-
-const enCache = (cle, r) => { if (r.ok || r.type === "opaque") { const cp = r.clone(); caches.open(V).then(c => c.put(cle, cp)); } return r; };
-
-self.addEventListener("fetch", e => {
-  const req = e.request;
-  if (req.method !== "GET") return;
-  const u = new URL(req.url);
-  if (/supabase\.co$/.test(u.hostname) || u.hostname === "api-adresse.data.gouv.fr") return; // données en direct
-  if (/openstreetmap\.org$/.test(u.hostname)) return; // tuiles : jamais touchées
-  const page = req.mode === "navigate" || (u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname));
-  if (page) {
-    const cle = u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname) ? "index.html" : u.origin + u.pathname;
-    e.respondWith(fetch(req).then(r => u.origin === location.origin ? enCache(cle, r) : r)
-      .catch(() => caches.match(cle).then(r => r || caches.match("index.html"))));
-    return;
+// Ne conserve ni paramètres de navigation, ni invitations, ni données Supabase.
+const V='hmg-casier-07-v2';
+const CORE=['index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png',
+'apple-touch-icon.png','css/polices.css','css/casier.css','js/episodes.js','js/casier-core.js','js/casier.js',
+'img/casier-07.webp','fonts/archivo-narrow-latin-700-normal.woff2',
+'fonts/atkinson-hyperlegible-latin-400-normal.woff2','fonts/atkinson-hyperlegible-latin-700-normal.woff2'];
+const tracks=['js/casier.mp3','js/voix/extrait.mp3','js/voix/1.mp3',
+  ...[2,3,4,5,7,8].flatMap(n=>['','a','b'].map(s=>'js/voix/'+n+s+'.mp3'))];
+const url=p=>new URL(p,self.registration.scope).href;
+const audio=new Set(tracks.map(url)),staticFiles=new Set(CORE.map(url));
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(V);
+  await cache.addAll(CORE.map(p=>new Request(url(p),{cache:'reload'})));
+  // Une panne de média ne doit pas empêcher la lecture du texte.
+  await Promise.allSettled(tracks.map(p=>cache.add(new Request(url(p),{cache:'reload'}))));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>/^hmg-(v\d+|casier-07-v\d+)$/.test(k)&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+async function track(request,href){
+  const cache=await caches.open(V);
+  let file=await cache.match(href);
+  if(!file){
+    file=await fetch(href);
+    if(file.status===200)await cache.put(href,file.clone()).catch(()=>{});
   }
-  // css/ et js/ du site : réseau d'abord (la version exacte demandée), sinon la dernière copie connue
-  if (u.origin === location.origin && /\/(css|js)\//.test(u.pathname)) {
-    const cle = u.origin + u.pathname;
-    e.respondWith(fetch(req).then(r => enCache(cle, r)).catch(() => caches.match(cle)));
-    return;
-  }
-  // Polices et images du site : cache d'abord
-  if (u.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => enCache(req, r))));
-  }
+  const header=request.headers.get('range');
+  if(!header||file.status!==200)return file;
+  const m=/^bytes=(\d*)-(\d*)$/.exec(header);
+  if(!m||(!m[1]&&!m[2]))return file;
+  const data=await file.arrayBuffer(),size=data.byteLength;
+  const first=m[1]?Number(m[1]):Math.max(0,size-Number(m[2]));
+  const last=m[1]&&m[2]?Math.min(size-1,Number(m[2])):size-1;
+  if(first>last)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+  return new Response(data.slice(first,last+1),{status:206,headers:{
+    'Accept-Ranges':'bytes','Content-Type':'audio/mpeg','Content-Length':String(last-first+1),
+    'Content-Range':'bytes '+first+'-'+last+'/'+size
+  }});
+}
+self.addEventListener('fetch',event=>{
+  const r=event.request,u=new URL(r.url);
+  if(r.method!=='GET'||u.origin!==location.origin)return;
+  u.search='';u.hash='';
+  if(u.href===self.registration.scope)u.href=url('index.html');
+  if(audio.has(u.href)){event.respondWith(track(r,u.href));return}
+  if(!staticFiles.has(u.href))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(V);
+    try{
+      const response=await fetch(r);
+      if(response.ok&&!response.redirected)await cache.put(u.href,response.clone()).catch(()=>{});
+      return response;
+    }catch{return (await cache.match(u.href))||Response.error()}
+  })());
 });
