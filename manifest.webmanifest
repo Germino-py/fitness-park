@@ -2,23 +2,41 @@
   "id": "/",
   "name": "HMG Fitness",
   "short_name": "HMG",
-  "description": "La carte des salles de sport de France : notes, avis, photos, séances et l'Aventure HMG.",
+  "description": "Casier 07, une fiction interactive à découvrir en huit séances de sport.",
   "lang": "fr",
   "start_url": "/?source=appli",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#14110f",
   "theme_color": "#14110f",
-  "categories": ["sports", "health", "lifestyle"],
-  "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  "categories": [
+    "sports",
+    "health",
+    "lifestyle"
   ],
-  "shortcuts": [
-    {"name": "Carte des salles", "short_name": "Carte", "url": "/?source=appli&vue=carte", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Aventure HMG", "short_name": "Aventure", "url": "/?source=appli&vue=aventure", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

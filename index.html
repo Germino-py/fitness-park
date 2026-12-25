@@ -1,179 +1,29 @@
 <!doctype html>
-<html lang="fr" class="t-volt">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>HMG Fitness · Explore, note et conquiers les salles de sport</title>
-<meta name="description" content="La carte des salles de sport de France : Fitness Park, Basic-Fit, On Air, L'Orange Bleue, Keepcool… Notes sur 10, avis, photos et l'Aventure HMG.">
-<meta name="theme-color" content="#0a0908">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HMG">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="application-name" content="HMG Fitness">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="referrer" content="no-referrer">
+<title>Casier 07 — HMG Fitness</title>
+<meta name="description" content="Une séance, un épisode. Un ami choisit la suite en secret. Découvre le mystère du casier 07 en huit visites à la salle, en solo ou en duo.">
+<meta property="og:title" content="Casier 07 • À toi de choisir la suite">
+<meta property="og:description" content="Une fiction interactive de HMG Fitness. Huit séances pour sortir du même lundi.">
+<meta property="og:image" content="https://hmgfitness.fr/img/casier-07.webp">
 <link rel="canonical" href="https://hmgfitness.fr/">
-<meta name="robots" content="noindex, nofollow">
-<script>/* ===== Accès privé (test avant la sortie de l'appli) : seulement avec un lien d'invitation de Mino =====
-   Lien : hmgfitness.fr/?invite=CODE . Les codes ne sont pas écrits ici, seulement leur empreinte.
-   Ajouter / retirer une personne = ajouter / retirer une empreinte dans H. */
-(function(){ var K="hmg-invite", H=["kf0kn9dvf2mv","fmors21eqnvrv","oeh2hasnuqdm"];
-  function h(s){ var a=0x811c9dc5, b=0x45d9f3b; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i); var nb=Math.imul(b^c,0x5bd1e995)^(b>>>13); a=Math.imul(a^c,16777619); b=nb; } return (a>>>0).toString(36)+(b>>>0).toString(36); }
-  function good(c){ return !!c&&H.indexOf(h(String(c).trim().toLowerCase()))>=0; }
-  var ok=window.HMG_CIBLE==="appli"; /* [natif] l'appli embarquée n'a pas de porte (le bêta-test passe par TestFlight) */
-  if(!ok) try{ var u=new URL(location.href), q=u.searchParams.get("invite");
-    if(good(q)){ localStorage.setItem(K,JSON.stringify(String(q).trim().toLowerCase())); ok=true; u.searchParams.delete("invite"); history.replaceState(null,"",u.pathname+u.search+u.hash); }
-    if(!ok) ok=good(JSON.parse(localStorage.getItem(K)||"null"));
-    if(!ok){ var se=JSON.parse(localStorage.getItem("hmg-session")||"null"); ok=!!(se&&se.admin); }
-  }catch(e){}
-  window.HMG_PRIVE=!ok; if(ok) return;
-  document.documentElement.classList.add("prive");
-  window.hmgEntrer=function(f){ var v=f.code.value.replace(/^.*invite=/,"").trim().toLowerCase(), m=document.getElementById("priveMsg");
-    if(good(v)){ try{ localStorage.setItem(K,JSON.stringify(v)); }catch(e){} location.replace(location.pathname); }
-    else { m.textContent="Ce code ne marche pas. Vérifie le lien qu'on t'a envoyé."; } return false; };
-  document.addEventListener("DOMContentLoaded",function(){ var d=document.createElement("div"); d.id="prive";
-    d.innerHTML='<div class="pv-card"><div class="pv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></div>'
-      +'<small>HMG Fitness</small><h1>L\'appli arrive sur iPhone</h1><p>HMG est en test privé. Tu as reçu un lien d\'invitation ? Ouvre-le, ou colle ton code ici.</p>'
-      +'<form onsubmit="return hmgEntrer(this)" autocomplete="off"><input name="code" placeholder="Ton code d\'invitation" aria-label="Code d\'invitation" autocapitalize="none" spellcheck="false"><button>Entrer</button></form><div id="priveMsg" aria-live="polite"></div></div>';
-    document.body.appendChild(d); });
-})();</script>
-<style>
-html.prive body>*:not(#prive){display:none!important}
-html.prive body{margin:0;min-height:100dvh;background:#110f0e;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef2fa}
-#prive{min-height:100dvh;display:grid;place-items:center;padding:24px 18px}
-#prive .pv-card{width:min(420px,100%);text-align:center;padding:30px 22px 24px;border-radius:20px;background:#1d1b18;border:1px solid #3a3632;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-#prive .pv-logo{width:60px;height:60px;margin:0 auto 14px;border-radius:16px;display:grid;place-items:center;background:#ed492c;box-shadow:0 3px 0 #000}
-#prive .pv-logo svg{width:32px;height:32px;fill:none;stroke:#0b0e04;stroke-width:2.6;stroke-linecap:round}
-#prive small{display:block;font-weight:700;font-size:12px;color:#ed492c}
-#prive h1{margin:8px 0 10px;font-size:26px;line-height:1.15;color:#fff}
-#prive p{margin:0 0 18px;color:#b1aea8;font-size:14.5px;line-height:1.5}
-#prive form{display:grid;gap:10px}
-#prive input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid #443f3a;background:#110f0e;color:#fff;text-align:center;outline:none}
-#prive input:focus{border-color:#ed492c}
-#prive button{display:flex;justify-content:center;align-items:center;width:100%;font:inherit;font-weight:800;font-size:16px;padding:14px;border:0;border-radius:14px;color:#0b0e04;background:#ed492c;box-shadow:0 3px 0 #000;cursor:pointer}
-#priveMsg{min-height:20px;margin-top:10px;font-size:13px;color:#ff8a8a}
-</style>
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://hmgfitness.fr/">
-<meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="HMG Fitness">
-<meta property="og:title" content="HMG Fitness · Explore, note et conquiers les salles de sport">
-<meta property="og:description" content="Carte interactive, notes sur 10, avis et photos de chaque salle.">
-<meta property="og:image" content="https://hmgfitness.fr/hmg-logo-complet.png?v=volt">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 120%22%3E%3Cdefs%3E%3Cmask id=%22k%22%3E%3Crect width=%22120%22 height=%22120%22 fill=%22%23fff%22/%3E%3Cg fill=%22%23000%22 transform=%22translate%2860 51%29 scale%28.66%29 translate%28-60 -60%29%22%3E%3Crect x=%2238%22 y=%2240%22 width=%2211%22 height=%2240%22 rx=%224%22/%3E%3Crect x=%2271%22 y=%2240%22 width=%2211%22 height=%2240%22 rx=%224%22/%3E%3Crect x=%2230.5%22 y=%2248%22 width=%226%22 height=%2224%22 rx=%222.5%22/%3E%3Crect x=%2283.5%22 y=%2248%22 width=%226%22 height=%2224%22 rx=%222.5%22/%3E%3Crect x=%2248%22 y=%2256%22 width=%2224%22 height=%228%22 rx=%221.5%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Crect x=%222%22 y=%222%22 width=%22116%22 height=%22116%22 rx=%2230%22 fill=%22%23ed492c%22/%3E%3Cpath d=%22M60 104 C51 93 31 76 31 51 A29 29 0 1 1 89 51 C89 76 69 93 60 104 Z%22 fill=%22%2314110f%22 mask=%22url%28%23k%29%22/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=volt">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/polices.css?v=8163346d">
-<link rel="stylesheet" href="css/leaflet-1.9.4.css?v=340720ef">
-<link rel="stylesheet" href="css/app.css?v=a7b3f1e8">
-<link rel="stylesheet" href="css/heros.css?v=cba044e1">
-<link rel="stylesheet" href="css/coque.css?v=a645b0a7">
-<link rel="stylesheet" href="css/coeurs.css?v=afd93528">
-<link rel="stylesheet" href="css/accueil.css?v=145582c3">
-<link rel="stylesheet" href="css/muscu.css?v=f2faa143">
+<link rel="stylesheet" href="css/casier.css?v=0222cb89">
 </head>
 <body>
-<div id="intro" aria-hidden="true"><div class="in"><div class="logo"></div><h1 id="introT">HMG Fitness</h1><p id="introS">Explore. Note. Conquiers.</p><div id="introC"></div></div></div>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a3)"/></linearGradient>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
-  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-  <symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 19-9-9 19-2-8z"/></symbol>
-  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
-  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M12 22s-8-6.5-8-12a8 8 0 0 1 16 0c0 5.5-8 12-8 12z"/><circle cx="12" cy="10" r="3"/></symbol>
-  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></symbol>
-  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
-<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-<symbol id="i-db" viewBox="0 0 24 24"><rect x="5.2" y="6" width="3.2" height="12" rx="1.3"/><rect x="15.6" y="6" width="3.2" height="12" rx="1.3"/><rect x="2.3" y="8.6" width="2.2" height="6.8" rx="1"/><rect x="19.5" y="8.6" width="2.2" height="6.8" rx="1"/><rect x="8.4" y="10.7" width="7.2" height="2.6" rx=".7"/></symbol>
-  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></symbol>
-  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.7 7-6.5 0-3.3-2.2-5.4-3.6-7.2-.4 1.8-1.4 3-2.6 3.4.4-3.4-1-6.7-3.8-8.7.2 3.4-1.6 5.4-3.2 7.4C4.8 12.2 5 13.6 5 15.5 5 19.3 8 22 12 22z"/></symbol>
-  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
-  <symbol id="i-map" viewBox="0 0 24 24"><path d="m9 4-6 2.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
-  <symbol id="i-hero" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M10 8.5v1M14 8.5v1M7 21c0-3 2.2-5.5 5-5.5s5 2.5 5 5.5"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
-</defs></svg>
-
-<div id="map" role="application" aria-label="Carte des salles de sport de France"></div>
-
-<header id="top">
-  <div class="brand glass"><div class="logo" aria-hidden="true"></div><div><h1>HMG <b>Fitness</b></h1><small>Explore. Note. Conquiers.</small></div></div>
-  <div id="modeSw" class="glass" hidden role="group" aria-label="Carte ou aventure"><i class="ms-k"></i><button data-mode="game" aria-pressed="false" title="L'Aventure HMG"><svg class="i"><use href="#i-hero"/></svg><span class="ms-t">Aventure</span></button><button data-mode="map" aria-pressed="true" title="La carte des salles"><svg class="i"><use href="#i-map"/></svg><span class="ms-t">Carte</span></button></div>
-  <div id="searchBox"><svg class="i"><use href="#i-search"/></svg>
-    <input id="search" type="search" placeholder="Rechercher une salle, une ville, un département…" autocomplete="off" aria-label="Rechercher une salle">
-    <div id="sugg" class="glass" hidden role="listbox"></div></div>
-  <div id="brandBar" hidden role="group" aria-label="Filtrer par enseigne"></div>
-  <div id="stats">
-    <div class="stat glass clubs"><b id="sClubs">0</b><span>salles</span></div>
-    <div class="stat glass revs" id="sRevsBox"><b id="sRevs">0</b><span id="sRevsL">avis</span></div>
-    <div class="stat glass prog" id="sProgBox" hidden><b id="sProg">0</b><span id="sProgL">visitées</span></div>
-    <div class="stat glass pts" id="sPtsBox" hidden role="button" tabindex="0" title="Tes points et ton classement"><b><svg class="i"><use href="#i-bolt"/></svg><em id="sPts">0</em></b><span id="sPtsL">points</span></div>
-  </div>
-  <button id="meChip" class="glass" hidden aria-haspopup="dialog" aria-expanded="false" title="Ton profil"><span class="pf-av"><svg class="i"><use href="#i-db"/></svg></span><span class="mc-t"><small>Toi</small><b id="meChipN">Machine</b></span></button>
-</header>
-<div id="meDrop" class="glass" hidden role="dialog" aria-label="Ton profil"></div>
-
-<div id="adminBar" class="glass" hidden>
-  <span class="who"><i></i>Admin</span>
-  <button id="aMod" class="ab"><svg class="i"><use href="#i-shield"/></svg><span class="t">Modération</span><span class="badge" id="aPend" hidden>0</span></button>
-  <button id="aFeat" class="ab cy"><svg class="i"><use href="#i-sliders"/></svg><span class="t">Centre de contrôle</span></button>
-  <button id="aOut" class="ab out" title="Quitter l'espace admin" aria-label="Quitter l'espace admin"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 7.4a8 8 0 1 0 11.2 0"/></svg></button>
-  <div hidden><button id="aVisits"></button><input type="checkbox" id="aShowProg"><button id="aRoute"></button></div>
-</div>
-
-<div id="legend" class="glass">
-  <div class="ttl">Légende</div>
-  <div class="lg"><span class="dot todo"></span><span id="lgTodo">Salle ouverte</span></div>
-  <div class="lg" id="lgDone" hidden><span class="dot done"></span>Visitée par HMG</div>
-  <div class="lg"><span class="dot soon"></span>Ouverture prochaine</div>
-  <div class="lg" id="lgMine" hidden><span class="dot mine"></span>Visitée par moi</div>
-  <div id="progBox" hidden><div class="lg" style="color:var(--ink)"><b id="progTxt"></b></div><div class="bar"><i id="progBar" style="width:0"></i></div></div>
-  <div id="mineBox" hidden><div class="lg" style="color:var(--ink)"><b id="mineTxt"></b></div><div class="bar mine"><i id="mineBar" style="width:0"></i></div></div>
-  <div id="demo" hidden>Mode démo : avis et photos restent sur cet appareil</div>
-</div>
-
-<div id="fab">
-  <button id="bCheck" hidden aria-label="Je suis à la salle : gagner 10 points"><svg class="i"><use href="#i-bolt"/></svg><span id="bCheckT"><span class="t-l">Je suis à la salle</span><span class="t-s">À la salle</span></span><span class="ck-plus" id="bCheckP">+10</span></button>
-  <div class="grp glass">
-    <button id="bZin" aria-label="Zoomer" title="Zoomer"><svg class="i"><use href="#i-plus"/></svg></button>
-    <button id="bZout" aria-label="Dézoomer" title="Dézoomer"><svg class="i"><use href="#i-minus"/></svg></button>
-  </div>
-  <div class="grp glass">
-    <button id="bRank" hidden aria-label="Classement" title="Classement"><svg class="i"><use href="#i-trophy"/></svg></button>
-    <button id="bList" aria-label="Liste des salles" title="Liste des salles"><svg class="i"><use href="#i-list"/></svg></button>
-    <button id="bTiles" aria-label="Plan des rues" title="Plan des rues" aria-pressed="false"><svg class="i"><use href="#i-layers"/></svg></button>
-    <button id="bMe" aria-label="Autour de moi" title="Autour de moi"><svg class="i"><use href="#i-loc"/></svg></button>
-    <button id="bHome" aria-label="Toute la France" title="Toute la France"><svg class="i"><use href="#i-target"/></svg></button>
-  </div>
-</div>
-
-<aside id="sheet" class="sheet glass" hidden aria-live="polite"></aside>
-<div id="legal"><span class="ind">Appli indépendante, non affiliée aux enseignes<span class="wide"> · données salles © contributeurs OpenStreetMap (ODbL)</span> · </span><span class="osm">Plan © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · </span><button id="bAdmin">Admin</button></div>
-
-<script src="js/vendor/leaflet-1.9.4.js?v=1db10cdc"></script>
-<script src="js/data/clubs.js?v=6e78f18c"></script>
-<script src="js/data/geo.js?v=fb1ba656"></script>
-<script src="js/data/bad-words.js?v=e6620391"></script>
-<script src="js/heros.js?v=ff699543"></script>
-<script src="js/vendor/three.min.js?v=912bc7c1"></script>
-<script src="js/heros3d.js"></script>
-<script src="js/aventure3d.js?v=df09cbc1"></script>
-<script src="js/app.js?v=9c6fb899"></script>
-<script src="js/vies-regles.js?v=6ae80781"></script>
-<script src="js/serveur.js?v=3155e695"></script>
-<script src="js/onglets.js?v=19b7a03d"></script>
-<script src="js/compte.js?v=50faf325"></script>
-<script src="js/coeurs.js?v=e1c4bfb7"></script>
-<script src="js/seance.js?v=050431e5"></script>
-<script src="js/accueil.js?v=44e0f6a7"></script>
-<script src="js/muscu-corps.js?v=5e1f7c0a"></script>
-<script src="js/muscu-exos.js?v=7f3ed1b1"></script>
-<script src="js/muscu.js?v=f7305f42"></script>
-</body>
-</html>
+<header><button data-go="home" class="brand" aria-label="HMG Fitness, accueil"><svg viewBox="0 0 42 36" fill="currentColor" aria-hidden="true"><path d="M1 12h4v12H1zM7 6h6v24H7zm8 10h12v4H15zm14-10h6v24h-6zm8 6h4v12h-4z"/></svg>HMG<span>FITNESS</span></button><button class="tool" data-go="help">Mode d’emploi</button></header>
+<main id="stage" tabindex="-1"><noscript>Active JavaScript pour ouvrir le casier.</noscript></main>
+<footer><span>HMG Fitness · Saison 01</span><button data-go="privacy">Mes données</button></footer>
+<div role="status" id="toast" hidden></div>
+<audio id="sound" preload="none" src="js/casier.mp3"></audio>
+<script src="js/episodes.js?v=44d0f3ba"></script>
+<script src="js/casier-core.js?v=01c93633"></script>
+<script src="js/casier.js?v=7cd4a5b4"></script>
+</body></html>
