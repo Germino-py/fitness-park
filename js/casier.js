@@ -208,10 +208,22 @@
     if(page==='home'&&unavailable){show(panel('Stockage local','Ta sauvegarde est indisponible.','<p>Utilise un navigateur autorisant le stockage ou restaure une copie depuis Mes données.</p>'+btn('privacy','Mes données'),false));return}
     view=page;show(pages[page]());
   }
-  function download(name,content,type){
+  async function download(name,content,type){
+    if(window.HMGN?.natif){
+      const backup=type==='application/json';
+      try{
+        const file=new File([content],name,{type});
+        await window.HMGN.partager({files:[file],title:backup?'Enregistrer ma partie':'Enregistrer ma séance'});
+        return true;
+      }catch(error){
+        if(error.name!=='AbortError')toast('Impossible d’ouvrir le partage. Réessaie depuis ton téléphone.');
+        return false;
+      }
+    }
     const a=document.createElement('a');a.download=name;
     const url=URL.createObjectURL(new Blob([content],{type}));a.href=url;
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    return true;
   }
   function calendar(){
     const d=s.plan.replaceAll('-',''),end=C.shift(s.plan,1).replaceAll('-','');
@@ -318,7 +330,7 @@
     result(){
       show(panel('Mon bilan','Huit séances plus tard…',box(base,'J’ai terminé les 8 épisodes de Casier 07 en '+new Set(s.log.map(e=>C.monday(e.date))).size+' semaines actives. À toi de jouer !')));},
     calendar,removePlan(){if(save({...s,plan:''}))go('home')},
-    backup(){download('hmg-casier-07.json',JSON.stringify(s),'application/json');toast('Garde ce fichier privé, il contient ta partie.')},
+    async backup(){if(await download('hmg-casier-07.json',JSON.stringify(s),'application/json'))toast('Garde ce fichier privé, il contient ta partie.')},
     confirmErase(){
       try{localStorage.removeItem(key);pendingRestore=null;link=null;load();go('home')}catch{toast('Suppression impossible dans ce navigateur.')}
     },

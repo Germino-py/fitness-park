@@ -2,21 +2,21 @@
   "appId": "fr.hmgfitness.app",
   "appName": "HMG Fitness",
   "webDir": "www",
-  "backgroundColor": "#14110f",
+  "backgroundColor": "#081411",
   "loggingBehavior": "debug",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#14110f",
-    "scrollEnabled": false,
+    "backgroundColor": "#081411",
+    "scrollEnabled": true,
     "allowsLinkPreview": false,
     "preferredContentMode": "mobile",
     "appendUserAgent": "HMGFitness/1.0 (+https://hmgfitness.fr)"
   },
-  "android": { "allowMixedContent": false, "backgroundColor": "#14110f" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#081411" },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 600, "launchAutoHide": false, "backgroundColor": "#14110f", "showSpinner": false },
+    "SplashScreen": { "launchShowDuration": 600, "launchAutoHide": false, "backgroundColor": "#081411", "showSpinner": false },
     "StatusBar": { "overlaysWebView": true, "style": "DARK" },
-    "LocalNotifications": { "iconColor": "#c8ff1e" },
+    "LocalNotifications": { "iconColor": "#ff633b" },
     "Keyboard": { "resize": "native", "style": "DARK" }
   }
 }
