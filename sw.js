@@ -1,9 +1,9 @@
 // Ne conserve ni paramètres de navigation, ni invitations, ni données Supabase.
-const V='hmg-casier-07-v2';
+const V='hmg-casier-07-v3';
 const CORE=['index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png',
-'apple-touch-icon.png','css/polices.css','css/casier.css','js/episodes.js','js/casier-core.js','js/casier.js',
-'img/casier-07.webp','fonts/archivo-narrow-latin-700-normal.woff2',
-'fonts/atkinson-hyperlegible-latin-400-normal.woff2','fonts/atkinson-hyperlegible-latin-700-normal.woff2'];
+'apple-touch-icon.png','css/casier.css','js/episodes.js','js/casier-core.js','js/casier.js',
+'img/casier-07.webp','img/indices.webp',
+'fonts/dm-sans-latin-wght-normal.woff2'];
 const tracks=['js/casier.mp3','js/voix/extrait.mp3','js/voix/1.mp3',
   ...[2,3,4,5,7,8].flatMap(n=>['','a','b'].map(s=>'js/voix/'+n+s+'.mp3'))];
 const url=p=>new URL(p,self.registration.scope).href;
