@@ -217,7 +217,7 @@
       if(!/^[A-F0-9]{12}$/.test(token)){go('invalid');return}
       receive(token);return;
     }
-    if(!window.HMG_CIBLE&&!portable&&(hash.startsWith('#compte=')||new URLSearchParams(location.search).has('invite'))){
+    if(!window.HMG_CIBLE&&!portable&&(hash.startsWith('#compte=')||/^#[a-z0-9-]{1,80}$/.test(hash)||new URLSearchParams(location.search).has('invite'))){
       location.replace('ancien.html'+location.search+hash);return;
     }
     go('home');
@@ -298,6 +298,7 @@
   });
   window.addEventListener('storage',e=>{if(e.key===key||e.key===null){load();if(!['pick','sent'].includes(view))go('home')}});
   window.addEventListener('hashchange',route);
+  window.addEventListener('pageshow',e=>{if(e.persisted){load();route()}});
   window.addEventListener('hmg:retour-arriere',e=>{if(view!=='home'){e.preventDefault();go('home')}});
   let lastDay=today();
   document.addEventListener('visibilitychange',()=>{

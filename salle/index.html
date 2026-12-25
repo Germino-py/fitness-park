@@ -9,10 +9,10 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="stylesheet" href="../css/polices.css?v=8163346d">
 <link rel="stylesheet" href="../css/pages.css?v=ddfbf3b6">
-<script>/* Lien universel « hmgfitness.fr/salle/?id=lognes » : l'appli ouvre la fiche ; ici, le site l'ouvre avec « /#lognes ». */
+<script>/* Lien universel « hmgfitness.fr/salle/?id=lognes » : l'appli ouvre la fiche ; ici, le site l'ouvre avec « /ancien.html#lognes ». */
 (function(){
   var q=new URLSearchParams(location.search), id=(q.get("id")||location.hash.replace(/^#/,"")||"").toLowerCase();
-  location.replace(/^[a-z0-9-]{1,80}$/.test(id)?"/#"+id:"/");
+  location.replace(/^[a-z0-9-]{1,80}$/.test(id)?"/ancien.html#"+id:"/");
 })();</script>
 </head>
 <body>

@@ -20,13 +20,12 @@ const CasierCore = (() => {
   function valid(s){
     const date=d=>typeof d==='string' && /^\d{4}-\d\d-\d\d$/.test(d) && shift(d,0)===d;
     return s && Array.isArray(s.log) && s.log.length<=8 &&
-      s.log.every((x,i)=>x && date(x.date) && (!i||x.date>xPrev(i)) &&
-        (i===0?x.pick===null:[0,1].includes(x.pick)) && ['start','solo','friend'].includes(x.via)) &&
+      s.log.every((x,i)=>x && date(x.date) && (!i||x.date>s.log[i-1].date) && (!i||earliest(s.log.slice(0,i),x.date)===x.date) &&
+        (i===0?x.pick===null&&x.via==='start':[0,1].includes(x.pick)&&['solo','friend'].includes(x.via))) &&
       (!s.plan || date(s.plan)) &&
       (!s.ticket || (s.log.length>0&&s.log.length<8&&Array.isArray(s.ticket.keys)&&s.ticket.keys.length===2 &&
         s.ticket.keys.every(x=>typeof x==='string' && pattern.test(x)) && s.ticket.keys[0]!==s.ticket.keys[1] &&
         [null,0,1].includes(s.ticket.pick)));
-    function xPrev(i){return s.log[i-1].date}
   }
   function secret(){
     return Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();

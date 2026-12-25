@@ -46,3 +46,9 @@ test('les huit visites terminent la saison sans neuvième épisode',()=>{
 test('sauvegardes invalides refusées',()=>{
   for(const x of [{},null,{log:[{date:'2027-02-31'}]},{...sent(),ticket:{keys:['a','b']}},{...first(),plan:'<html>'}])assert(!C.valid(x));
 });
+test('une sauvegarde ne peut pas ajouter trois visites la même semaine',()=>{
+  let t=C.empty();
+  t=C.visit(t,'2027-01-04');t=C.visit(t,'2027-01-05');
+  t.log.push({date:'2027-01-06',pick:1,via:'solo'});
+  assert(!C.valid(t));
+});
