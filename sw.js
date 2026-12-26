@@ -4,7 +4,8 @@
 const CACHE = 'hmg-site', VOIX = 'hmg-voix', PAGE = './';
 // chaque exercice a une image fixe par modèle, gardée dès l'installation ; les images animées, plus lourdes, le sont à la première séance qui les montre
 const exercices = 'squat presse fente roumain extension pont tirage rowing developpe pompe epaules curl triceps gainage chien velo marche'.split(' ');
-const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2', 'img/salle.jpg', 'img/duo.jpg'], minis = exercices.flatMap(k => [`img/gestes/${k}-h-mini.webp`, `img/gestes/${k}-f-mini.webp`]);
+const gestes = '?v=2';   // la version des images, la même que dans js/exercices.js
+const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2', 'img/salle.jpg', 'img/duo.jpg'], minis = exercices.flatMap(k => [`img/gestes/${k}-h-mini.webp${gestes}`, `img/gestes/${k}-f-mini.webp${gestes}`]);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), r = await fetch(PAGE, { cache: 'reload' }), html = await r.clone().text();
   await c.put(PAGE, r);
@@ -14,6 +15,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const vieux = (await caches.keys()).filter(k => k !== CACHE && k !== VOIX);
   await Promise.all(vieux.map(k => caches.delete(k))); await self.clients.claim();
+  const c = await caches.open(CACHE); for (const k of await c.keys()) if (k.url.includes('/img/gestes/') && !k.url.endsWith(gestes)) await c.delete(k);   // les images remplacées
   if (vieux.length) for (const c of await self.clients.matchAll({ type: 'window' })) if (new URL(c.url).pathname === new URL(PAGE, self.location).pathname) c.navigate(c.url).catch(() => {});
 })()));
 self.addEventListener('fetch', e => {
