@@ -292,7 +292,7 @@ ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
 ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length, la = cours ? null : (aFaire() || {}).id;
-  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length} ${f > 1 ? 'faites' : 'faite'}` : ''}</p>
+  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
     ${p.seances.map((s, i) => s.id === la ? H`<button class="affiche" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span><span class="rb plein">${ico('fleche')}</span></span></button>`
       : H`<button class="affiche petite" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}</small><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="rond y" role="img" aria-label="Séance faite"></span>` : ico('fleche')}</span></button>`)}
@@ -329,10 +329,10 @@ actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
 const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i ? 'y' : i === cours.i ? 'ici2' : ''}"></i>`)}</div>`;
 function sceneExo(e) {
-  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), 'mini')}"` : ''} autoplay muted loop playsinline></video>`;
+  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), 'mini')}"` : ''} muted playsinline ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'controls' : 'autoplay loop'}></video>`;
   return EXOS.par[e.k] ? mouvement(e.k) : H`<span class="libre">${ico('haltere')}</span>`;
 }
-apres.joue = () => { const v = $('.scene>video'); if (v) v.play().catch(x => { if (x.name === 'NotAllowedError') v.controls = true; }); };   // iPhone en économie d'énergie : un bouton lecture
+apres.joue = () => { const v = $('.scene>video'); if (v && v.autoplay) v.play().catch(x => { if (x.name === 'NotAllowedError') v.controls = true; }); };   // iPhone en économie d'énergie : un bouton lecture
 const consigne = e => e.conseil || (EXOS.par[e.k] ? EXOS.par[e.k].etapes[1] : '');
 ecrans.joue = () => {
   if (!cours) return ecrans[E.moi.coach ? 'suivi' : 'accueil']();
@@ -622,7 +622,7 @@ ecrans.progres = () => {
   const max = Math.max(1, ...nb), charges = new Map(), semaine = progres.filter(s => s.semaine === debut), n = semaine.length, prevues = programme().seances.length, series = semaine.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), exos = new Set(semaine.flatMap(s => s.data.map(e => e.k || e.nom))).size;
   let suite = 0; while (suite < k && nb[k - 1 - suite]) suite++;
   for (const s of progres) for (const e of s.data) if (e.kg > 0) { const cle = e.k || 'nom:' + e.nom; charges.set(cle, { k: e.k, nom: e.nom, kg: e.kg, avant: charges.get(cle)?.kg }); }
-  return page(H`<section class="trace rythme"><div class="tour">${anneau(prevues ? n / prevues : n ? 1 : 0, H`<b>${n}${prevues ? H`<span>/${prevues}</span>` : ''}</b><small>${prevues > 1 || n > 1 ? 'séances' : 'séance'}</small>`)}<div><h2>${suite > 1 ? `${suite} semaines de suite` : 'Cette semaine'}</h2><p>${prevues && n >= prevues ? 'Ta semaine est complète. Bravo !' : n ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p></div></div>
+  return page(H`<section class="trace rythme"><div class="tour">${anneau(prevues ? n / prevues : n ? 1 : 0, H`<b>${n}${prevues ? H`<span>/${prevues}</span>` : ''}</b><small>${prevues > 1 || n > 1 ? 'séances' : 'séance'}</small>`)}<div><h2>Cette semaine</h2><p>${suite > 1 ? suite + ' semaines de suite. ' : ''}${prevues && n >= prevues ? 'Ta semaine est complète. Bravo !' : n ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p></div></div>
       ${n ? H`<div class="trois"><div><b>${series}</b><small>${series > 1 ? 'séries' : 'série'}</small></div><div><b>${exos}</b><small>${exos > 1 ? 'exercices' : 'exercice'}</small></div></div>` : ''}
       ${k > 1 ? H`<h3>Séances par semaine</h3><div class="huit" role="img" aria-label="${dates.map((d, i) => dateFr(d) + ' : ' + nb[i]).join(', ')}">${nb.map(v => H`<div><b>${v || ''}</b><i style="height:${v ? 72 * v / max : 4}px"></i></div>`)}</div>
       <div class="axe"><small>${dateFr(dates[0])}</small><small>Cette semaine</small></div>` : H`<p class="regularite">${ico('calendrier')} C’est ta première semaine. Les suivantes s’ajouteront ici.</p>`}</section>
