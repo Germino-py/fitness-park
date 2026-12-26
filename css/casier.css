@@ -97,6 +97,11 @@ input,select{appearance:none;background:var(--ink);padding:12px;border:1px solid
 label{display:block;margin:14px 0;font-weight:600}
 .error{color:#ffa991}
 .code{font:700 clamp(22px,6vw,32px) monospace;user-select:all;overflow-wrap:anywhere;letter-spacing:1px}
+.line em{font-style:normal;flex:1;min-width:0}
+.line small{display:block;margin-top:3px;font-size:14px;font-weight:450;color:var(--steel)}
+.door{margin:26px 0 30px}
+.door p{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:0;padding:16px 0 10px;border-bottom:1px solid var(--line);font-size:26px;font-weight:720;letter-spacing:-.04em;color:var(--paper)}
+.door span{font-size:15px;font-weight:450;letter-spacing:0;color:var(--steel)}
 #toast{position:fixed;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);border-radius:12px;padding:13px 17px;background:var(--paper);color:var(--ink);max-width:90%;width:max-content;font-weight:bold;z-index:2;font-size:15px;pointer-events:none}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .tabs{gap:16px;margin-top:18px;border-top:1px solid var(--line);padding-top:8px}
