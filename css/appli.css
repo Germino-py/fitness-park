@@ -579,7 +579,7 @@ nav button svg.i{width:23px;height:23px;stroke-width:1.7}
 nav .y,nav.resp .y{color:var(--bt);font-weight:700;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 nav.resp button{font-size:10.4px;letter-spacing:-.025em;padding:0;gap:1px}nav.resp .y{font-weight:600}
 .goutte{position:absolute;z-index:-1;bottom:calc(max(var(--bas),12px) + 4px);width:var(--bulle);height:var(--bulle);left:calc(50% + (var(--n) - 2.5)*(var(--bulle) - 1px));border-radius:50%;background:radial-gradient(circle at 32% 22%,#ffb27a,#ff7f22 46%,#f56a08)}
-nav .point{top:2px;left:auto;right:4px;outline:0;background:var(--i);color:var(--i2)}
+nav .point{z-index:1;top:2px;left:auto;right:4px;outline:0;background:var(--i);color:var(--i2)}
 .page:has(+nav){padding-bottom:calc(max(var(--bas),12px) + 112px)}
 
 /* l'accueil */
