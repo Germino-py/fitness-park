@@ -16,6 +16,8 @@ Avant de commencer une tâche, lis aussi `AGENTS.md` et `equipe/TACHES.md`.
 
 La page principale est désormais **Casier 07**. Le jeu fonctionne localement et sans compte. Vérifie le chargement direct de `/`, l’extrait en un geste, la validation d’une séance et le vote depuis un second navigateur. Contrôle le rendu à 320 et 390 px ainsi que sur ordinateur. Pour vérifier le mode hors ligne, attends que le service worker soit actif puis coupe le serveur de test. Actualise le cache dans `sw.js` quand tu modifies ces fichiers.
 
+Le choix à distance et le transfert vers un autre téléphone passent par le projet Supabase `hmgfitness` (Paris). `serveur-casier/casier07.sql` décrit cette base, `bash serveur-casier/tester.sh` la vérifie sur un Postgres local jetable. Le site ne connaît que la clé publiable, dans `js/casier-serveur.js`. Sans réseau, le jeu doit toujours proposer le code à recopier : teste aussi ce cas.
+
 Le fond vert sombre `#081411` prolonge le métal du casier. Les commandes de lecture reprennent l’orange du casque `#ff633b`. Les caractères clairs et l’action principale utilisent `#f7f4e9`. Garde DM Sans en local, le titre dessiné au pochoir et les visuels de chapitre. Le lecteur reflète les véritables durées de la voix. Quand tu remplaces une piste, recalcule les 48 niveaux correspondants dans `js/casier.js`.
 
 ## Tester en local sans toucher à la vraie base Supabase
