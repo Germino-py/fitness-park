@@ -21,3 +21,8 @@ test('sans rien reconnaître, on ne propose rien plutôt qu’une réponse à c�
 test('chaque question rapide a une réponse courte pour chaque exercice', () => {
   for (const q of Aide.rapides) for (const e of EXOS.liste) { const l = Aide.reponse(q.c, e.k); assert.ok(l.length, q.c + ' ' + e.k); for (const p of l) { assert.ok(p.x.length <= 600 && !/undefined|null/.test(p.x)); if (p.e) assert.ok(EXOS.par[p.e]); } }
 });
+
+test('une douleur est reconnue, une simple question ne l’est pas', () => {
+  for (const t of ['J’ai mal', 'j ai mal au genou', 'ça fait mal', 'une douleur dans le dos', 'j’ai des vertiges']) assert.equal(Aide.douleur(t), true, t);
+  for (const t of ['Quel poids je prends ?', 'La machine est prise', 'je suis mal à l’aise']) assert.equal(Aide.douleur(t), false, t);
+});

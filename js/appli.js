@@ -46,8 +46,9 @@ const aideur = () => E.moi.coach || E.moi.assistant;
 const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>` : m.a ? H`<i class="ba">Assistant coach</i>` : '';
 const but = e => BUTS[e && e.objectif] || BUTS.tout, autres = () => (E.equipes || []).filter(e => e.id !== E.equipe.id);
 const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
+const detail = e => { const c = combien(e.membres); return e.nom === but(e) ? c[0].toUpperCase() + c.slice(1) : but(e) + ', ' + c; };
 
-const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
+const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom ou un pseudo.', age: 'L’appli est réservée aux 16 ans et plus.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
   inconnu: 'Introuvable. Vérifie le code.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose dans le programme.',
   date: 'Cette date n’est pas possible.', interdit: 'Tu n’as pas accès à ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.',
   annees: 'Il faut au moins 4 ans de salle régulière.', parcours: 'Raconte ton parcours en une ou deux phrases.', deja: 'Ta candidature est déjà envoyée.' };
@@ -61,21 +62,22 @@ async function chercherPhotos() {
   const r = await Api.appel('photos'); if (r.err) return;
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
-function deconnecter() { if (typeof recu === 'object') recu = {}; progres = null; for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); rendre(); }
+function deconnecter() { if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); rendre(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
 const file = () => Api.lire('file', []);
 let envoiEnCours = false;
 async function envoyerFile() {
-  if (envoiEnCours || !jeton()) return; envoiEnCours = true;
+  if (envoiEnCours || !jeton()) return false; let refus = false; envoiEnCours = true;
   try {
     while (file().length) {
       const s = file()[0], r = await Api.appel('seance', s);
-      if (r.err === 'reseau' || r.err === 'compte') return;
+      if (r.err && !['date', 'invalide'].includes(r.err)) return refus;   // elle attend son tour
       Api.garder('file', file().slice(1));
-      if (r.err) toast('Une séance trop ancienne n’a pas pu être envoyée.'); else poser(r);
+      if (r.err) { refus = true; toast(r.err === 'date' ? 'Une séance de plus de 14 jours n’a pas pu être envoyée.' : 'Une séance n’a pas pu être envoyée.'); } else poser(r);
     }
   } finally { envoiEnCours = false; }
+  return refus;
 }
 let relecture = 0;
 async function rafraichir() {
@@ -162,8 +164,8 @@ const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map((
 // coche sans redessiner, pour garder ce qui est déjà écrit
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
 ecrans.rejoindre = () => H`<main class="page">${porte.info ? H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button></div><div><h1>${porte.info.parrain} t’invite à t’entraîner</h1><p class="doux" style="margin-top:10px;font-size:17px">Choisis le groupe qui correspond à ton objectif. Tu pourras en changer.</p></div>
-  ${choix(porte.info.equipes.map(e => [e.id, e.nom, (e.nom === but(e) ? '' : but(e) + ', ') + combien(e.membres)]), 'choisirEquipe', porte.choix)}
-  <label class="champ" style="margin-top:14px"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name" placeholder="Comme on t’appelle"></label>${accord}<button class="btn" data-a="rejoindre">Rejoindre le groupe</button>`
+  ${choix(porte.info.equipes.map(e => [e.id, e.nom, detail(e)]), 'choisirEquipe', porte.choix)}
+  <label class="champ" style="margin-top:14px"><span>Ton prénom ou un pseudo</span><input type="text" id="nom" maxlength="20" autocomplete="nickname" placeholder="Comme on t’appelle"></label>${accord}<button class="btn" data-a="rejoindre">Rejoindre le groupe</button>`
   : H`${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un assistant coach. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p>`}</main>`;
 actions.choisirEquipe = (v, b) => { porte.choix = v; cocher(b); };
 async function voirInvite(code) { porte = { code }; const r = await Api.appel('voir', { invite: code }); if (probleme(r)) return; porte = { code, info: r, choix: r.equipes.length === 1 ? r.equipes[0].id : null }; rendre(); }
@@ -172,7 +174,7 @@ function entrer(r) { Api.garder('jeton', r.jeton); poser(r.etat); if (r.code) Ap
 actions.rejoindre = async () => {
   const nom = $('#nom').value; if (!porte.choix) return toast('Choisis ton groupe.'); if (!nom.trim()) return toast(erreurs.nom);
   if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('rejoindre', { invite: porte.code, equipe: porte.choix, nom }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  const r = await Api.appel('rejoindre', { invite: porte.code, equipe: porte.choix, nom, seize: true }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
 const champsEquipe = () => H`<div class="champ"><span>L’objectif du groupe</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}</div><label class="champ"><span>Le nom du groupe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Haut du corps, soir"></label>`;
 actions.objectif = (v, b) => { porte.objectif = v; cocher(b); };
@@ -181,7 +183,7 @@ ecrans.coacher = () => H`<main class="page"><div class="tete"><span class="logo"
   <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label>${accord}<button class="btn" data-a="creer">Ouvrir mes groupes</button></main>`;
 actions.creer = async () => {
   const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('creer', { cle: porte.cle, nom, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  const r = await Api.appel('creer', { cle: porte.cle, nom, seize: true, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
 ecrans.retrouver = () => H`<main class="page">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
 actions.retrouver = async () => { const code = $('#code').value, r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); };
@@ -212,9 +214,10 @@ function dejaFaite(id) {
   return H`<button class="carte" data-a="onglet" data-v="chat"><div><b>${l.length ? (l.length > 1 ? pluriel(l.length, 'personne') + ' l’ont déjà faite' : l[0].nom + ' l’a déjà faite') : 'Personne ne l’a encore faite'}</b><small>dans ton groupe</small></div>${l.length ? H`<span class="pile">${l.slice(0, 4).map(m => av(m))}</span>` : ico('fleche')}</button>`;
 }
 // ce que ChatGPT nous a conseillé pour les débutants : rassurer à la première séance, ne jamais culpabiliser après
+const debut = () => !Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere');
 function motDouceur() {
   if (E.moi.coach || E.moi.assistant || cours) return '';
-  if (!Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere')) return H`<div class="carte"><div><b>Ta première séance</b><small>Un seul objectif : découvrir les exercices. Aucun record à battre, et tu peux poser une question à chaque exercice.</small></div></div>`;
+  if (debut()) return H`<div class="carte"><div><b>Ta première séance</b><small>Un seul objectif : découvrir les exercices. Aucun record à battre, et tu peux poser une question à chaque exercice.</small></div></div>`;
   if (Api.lire('premiere') && !miennes().length && (jourDe(aujourdhui()).getDay() + 6) % 7 >= 3 && aFaire()) return H`<div class="carte"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
 }
@@ -232,7 +235,7 @@ function motDuCoach() {
 }
 ecrans.accueil = () => { const s = aFaire();
   return cadre(H`<main class="page"><div class="tete"><h1>Salut ${E.moi.nom}</h1>${boutonProfil()}</div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
-    ${s && !cours ? dejaFaite(s.id) : ''}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
+    ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
@@ -255,12 +258,12 @@ actions.fermer = fermer;
 const garderCours = () => Api.garder('cours', cours);
 let son = null, ctx = null;
 function reveillerSon() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); if (!son) { son = new Audio(); son.preload = 'auto'; } } catch { /* pas de son sur cet appareil */ } }
-function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
+function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx || Api.lire('discret')) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
 const lancer = async id => {
   const s = programme().seances.find(x => x.id === id); if (!s) return;
   reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); direConsigne();
 };
-actions.commencer = v => cours && cours.sid !== v && cours.exos.some(e => e.faites) ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v);
+actions.commencer = v => !cours || !cours.exos.some(e => e.faites) ? lancer(v) : cours.sid === v ? actions.reprendre() : ouvrir({ nom: 'remplacerCours', id: v });
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
 actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); };
@@ -294,16 +297,16 @@ function bandeauReponse() {
 actions.lireReponse = () => { const q = E.reponse; ouvrir({ nom: 'reponse', q: { x: q.x || 'Une photo t’attend dans Aide.', e: q.e }, de: q.nom, badge: q }); Api.garder('attente', null); E.reponse = null; Api.appel('fil', { fil: E.moi.id }); };
 actions.demander = () => ouvrir({ nom: 'demander' });
 feuilles.demander = () => { const e = Seance.exo(cours); return H`<h2>Ta question sur : ${e.nom}</h2><div class="choix">${Aide.rapides.filter(q => EXOS.par[e.k] || !['geste', 'prise'].includes(q.c)).map(q => H`<button data-a="rapide" data-v="${q.c}"><b>${q.t}</b></button>`)}</div>
-  <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un assistant</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p><button class="btn v" data-a="fermer">Fermer</button>`; };
+  <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un assistant</button><p class="doux" style="font-size:15px;text-align:center">${presence()}<br>Ton groupe ne voit pas ta question.</p><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.rapide = c => { const e = Seance.exo(cours), l = Aide.reponse(c, e.k); ouvrir({ nom: 'reponse', q: l[0] || { x: 'Pose la question à un assistant, il te répond avec tes mots.' }, plus: l.slice(1), c }); };
 feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(x => x.c === f.c);
   return H`<h2>${f.de ? f.de + ' te répond' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="gst"><svg viewBox="0 0 240 200" data-geste="${f.q.e}"><g>${brut(EXOS.dessin(f.q.e, .47))}</g></svg></div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
-  ${f.de ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
+  ${f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
 async function envoyerQuestion(texte) {
   const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k }); if (probleme(r)) return;
-  Api.garder('attente', Date.now()); fermer(); toast('C’est envoyé. Continue, la réponse s’affichera ici.');
+  Api.garder('attente', Date.now()); const mal = Aide.douleur(texte); if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else fermer(); toast(mal ? 'Les assistants sont prévenus. Arrête cet exercice.' : 'C’est envoyé. Continue, la réponse s’affichera ici.');
 }
 actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return t ? envoyerQuestion(t) : toast('Écris ta question.'); };
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
@@ -358,8 +361,8 @@ actions.envoyerSeance = async () => {
   const s = { jour: cours.jour, seance: cours.sid, titre: cours.titre, data: Seance.bilan(cours), ressenti: cours.ressenti || 2, mot: $('#mot').value.trim() };
   if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.');
   const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; Api.garder('premiere', 1); Api.garder('attente', null);
-  cours = null; garderCours(); await envoyerFile();
-  toast(file().length ? 'Pas de réseau. Ta séance est gardée et partira toute seule.' : premiere ? `Première séance faite : ${pluriel(n, 'exercice découvert', 'exercices découverts')}. Bravo !` : 'C’est envoyé. Bravo !'); aller(E.moi.coach ? 'seances' : 'accueil', {}, true);
+  cours = null; garderCours(); const refus = await envoyerFile();
+  if (!refus) toast(file().length ? 'Pas de réseau. Ta séance est gardée et partira toute seule.' : premiere ? `Première séance faite : ${pluriel(n, 'exercice découvert', 'exercices découverts')}. Bravo !` : 'C’est envoyé. Bravo !'); aller(E.moi.coach ? 'seances' : 'accueil', {}, true);
 };
 
 /* ---------- la voix du responsable */
@@ -383,7 +386,7 @@ async function jouer(id) {
   try { await son.play(); } catch { enLecture = null; marquer(); }
 }
 actions.ecouter = id => { if (enLecture === id) { arreterSon(); marquer(); } else { arreterSon(); reveillerSon(); return jouer(id); } };
-function direConsigne() { const e = cours && cours.phase !== 'fin' && Seance.exo(cours); if (e && e.voix) jouer(e.voix); }
+function direConsigne() { const e = cours && cours.phase !== 'fin' && Seance.exo(cours); if (e && e.voix && !Api.lire('discret')) jouer(e.voix); }
 
 /* ---------- le chat du groupe et les fils d'aide
    Le chat est lu par tout le groupe. Un fil d'aide est lu par la personne qui demande, par tous les assistants et par le responsable. */
@@ -392,7 +395,7 @@ const lireFil = () => vue.nom === 'chat' || vue.nom === 'aide' && !!filCle();
 const saisie = (place, photo) => H`<form class="ecrire" data-f="ecrire">${photo ? H`<label class="outil" aria-label="Ajouter une photo">${ico('image')}<input type="file" id="photoAide" accept="image/*" hidden></label>` : ''}<textarea id="texte" rows="1" maxlength="1000" aria-label="Ton message" placeholder="${place}">${vue.texte || ''}</textarea><button class="envoi" aria-label="Envoyer">${ico('envoi')}</button></form>`;
 const messages = brut('<div class="msgs" id="msgs" role="log" aria-label="Messages"></div>');
 ecrans.chat = () => cadre(H`<div class="chat sousnav"><div class="haut"><button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button></div>${messages}${saisie('Écrire au groupe')}</div>`);
-ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux" style="font-size:15px">${presence()}</p></div>${messages}
+ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux" style="font-size:15px">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}
   <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}</button>`)}</div>${saisie('Ta question', true)}</div>`);
 actions.phrase = t => { const z = $('#texte'); z.value = t; vue.texte = t; taille(z); z.focus(); };
 const depuis = q => { const n = Math.floor((Date.now() - new Date(q)) / 60000); return n < 1 ? 'à l’instant' : n < 60 ? 'il y a ' + n + '\u00a0min' : n < 1440 ? 'il y a ' + Math.floor(n / 60) + '\u00a0h' : jourMsg(q).toLowerCase(); };
@@ -420,7 +423,8 @@ function chercherProps() {
   const cle = d.id + (d.s ? 's' : ''); if (props.cle === cle) return;
   const suite = []; for (let i = l.length - 1; i >= 0 && l[i].m === vue.fil; i--) suite.unshift(l[i]);   // tout ce que la personne vient d'écrire
   const exo = (suite.findLast(m => m.e) || l.findLast(m => m.e) || {}).e;
-  props = { cle, i: 0, l: [...suite.filter(m => m.s).map(m => m.s).reverse(), ...Aide.proposer(suite.map(m => m.x).join(' '), exo)] };
+  const tout = suite.map(m => m.x).join(' ');
+  props = { cle, i: 0, l: Aide.douleur(tout) ? [{ x: Aide.STOP }] : [...suite.filter(m => m.s).map(m => m.s).reverse(), ...Aide.proposer(tout, exo)] };   // une douleur : la consigne d'arrêt, rien d'autre
 }
 function dessinerProps() {
   const z = $('#propositions'); if (!z) return; chercherProps(); const b = $('#regle'), d = (fil.liste || []).at(-1);
@@ -463,6 +467,7 @@ async function chargerFil() {
   const cle = filCle(), nom = vue.nom, r = await Api.appel('fil', cle ? { fil: cle } : {});
   if (cle !== filCle() || vue.nom !== nom || !lireFil()) return;
   if (r.err === 'compte') { deconnecter(); return toast(erreurs.compte); }
+  if (r.err === 'interdit') { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); return toast(erreurs.interdit); }   // le rôle a changé : les questions des autres disparaissent
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
   const sig = JSON.stringify([r.messages, r.regle]) + aujourdhui(); if (sig === fil.sig) return;
@@ -512,8 +517,8 @@ actions.inviter = async () => {
 };
 feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><p class="doux" style="text-align:center">Ou donne ce code : <b style="color:#fff">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierLien = () => copier(lienInvite(), 'Lien copié.');
-const question = (titre, texte, bouton, action, v = '') => ouvrir({ nom: 'question', titre, texte, bouton, action, v });
-feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="btn s d" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
+const question = (titre, texte, bouton, action, v = '', style = 's d') => ouvrir({ nom: 'question', titre, texte, bouton, action, v, style });
+feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="${'btn ' + f.style}" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.gerer = id => { const m = membre(id); question('Exclure ' + m.nom + ' ?', 'Son compte, ses séances et ses messages seront effacés. Tu ne pourras pas revenir en arrière.', 'Exclure', 'retirerOui', id); };
 actions.retirerOui = async id => { const r = await Api.appel('retirer', { membre: id }); if (probleme(r)) return; poser(r); fermer(); toast('C’est fait.'); };
 actions.nouveauLien = () => question('Changer le lien ?', 'L’ancien ne marchera plus. Les personnes déjà entrées restent.', 'Changer le lien', 'lienOui');
@@ -533,7 +538,7 @@ async function autreEquipe(op, a) {
 function nouvelleEquipe(etat) { recu = {}; semaineEditee = null; progres = null; fil = { cle: '', liste: null, sig: '' }; poser(etat); }
 const boutonChanger = () => autres().length ? H`<button class="btn s" data-a="changer">${ico('change')}Changer de groupe</button>` : '';
 actions.changer = () => ouvrir({ nom: 'changer' });
-feuilles.changer = () => H`<h2>Changer de groupe</h2><p class="doux">Tu es dans « ${E.equipe.nom} ». Tes séances et tes questions te suivent.</p><div class="choix">${autres().map(e => H`<button data-a="changerOui" data-v="${e.id}"><b>${e.nom}</b><small>${e.nom === but(e) ? '' : but(e) + ', '}${combien(e.membres)}</small></button>`)}</div><button class="btn v" data-a="fermer">Rester ici</button>`;
+feuilles.changer = () => H`<h2>Changer de groupe</h2><p class="doux">Tu es dans « ${E.equipe.nom} ». Tes séances et tes questions te suivent.</p><div class="choix">${autres().map(e => H`<button data-a="changerOui" data-v="${e.id}"><b>${e.nom}</b><small>${detail(e)}</small></button>`)}</div><button class="btn v" data-a="fermer">Rester ici</button>`;
 actions.changerOui = async v => { if (await autreEquipe('changer', { equipe: v })) { aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
 
 /* ---------- progrès */
@@ -553,9 +558,11 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 
 /* ---------- profil */
 actions.profil = () => ouvrir({ nom: 'profil' });
+actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); ouvrir({ nom: 'profil' }); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
 feuilles.profil = () => H`<div style="display:flex;align-items:center;gap:14px">${av(membre(E.moi.id))}<h2 style="flex:1">${E.moi.nom}</h2></div>
   <div class="duo"><label class="btn s">Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn s" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach ? '' : boutonChanger()}${blocCandidature()}
+  <button class="btn s" data-a="discret" aria-pressed="${Api.lire('discret') ? 'true' : 'false'}">${Api.lire('discret') ? 'Remettre les sons de la séance' : 'Couper les sons de la séance'}</button>
   <p class="sous">Ton code de secours</p>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn s" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits</a><button class="btn s" data-a="exporter">Télécharger mes données</button><button class="btn s" data-a="fermerCompte">Me déconnecter de ce téléphone</button><button class="btn s d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button><button class="btn v" data-a="fermer">Fermer</button>`;
@@ -601,7 +608,7 @@ actions.codeOui = async () => { const r = await Api.appel('code'); if (probleme(
 actions.installer = async () => { if (invitation) { invitation.prompt(); invitation = null; } };
 actions.exporter = async () => { const r = await Api.appel('donnees'); if (probleme(r)) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'mes-donnees-hmg.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 actions.fermerCompte = () => codeLisible() ? question('Te déconnecter ?', 'Note d’abord ton code de secours : ' + codeLisible() + '. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter', 'deconnecterOui') : question('Te déconnecter ?', 'Crée d’abord un nouveau code de secours et note-le. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter quand même', 'deconnecterOui');
-actions.deconnecterOui = deconnecter;
+actions.deconnecterOui = async () => { const r = await Api.appel('sortir'); if (r.err === 'reseau') return toast('Pas de réseau. Connecte-toi pour fermer ton compte sur ce téléphone.'); deconnecter(); };
 actions.partir = () => E.moi.coach ? question('Supprimer « ' + E.equipe.nom + ' » ?', 'Tous les comptes, les séances, les messages et les vidéos du groupe seront effacés pour tout le monde. Tu ne pourras pas revenir en arrière.', 'Tout supprimer', 'partirOui') : question('Supprimer ton compte ?', 'Tes séances et tes messages seront effacés tout de suite. Tu ne pourras pas revenir en arrière.', 'Supprimer mon compte', 'partirOui');
 actions.partirOui = async () => { const r = await Api.appel('partir'); if (probleme(r)) return; for (const v of r.videos || []) await Api.jeter(v); try { await caches.delete('hmg-voix'); } catch { /* rien à vider */ } if (r.etat) { nouvelleEquipe(r.etat); aller('suivi', {}, true); toast(`C’est effacé. Tu es dans « ${E.equipe.nom} ».`); return; } deconnecter(); toast('Tout est effacé.'); };
 

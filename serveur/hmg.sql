@@ -247,14 +247,14 @@ begin
       from hmg.messages g join hmg.membres x on x.id = g.auteur where g.prive = m.id and g.auteur <> m.id
         and g.id > coalesce((select dernier from hmg.lus where membre = m.id and fil = m.id), 0) order by g.id desc limit 1));
   end if;
-  -- les questions de tous les groupes, celles qui attendent d'abord
+  -- les questions de tous les groupes : celles qui attendent d'abord, la plus ancienne en tête
   if m.coach or m.assistant then
     r := r || jsonb_build_object('aide', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'nom', q.nom, 't', q.teinte, 'equipe', q.equipe_nom, 'texte', q.texte, 'exo', q.exo,
-        'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend) order by q.attend desc, q.id desc) from (
+        'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend) order by q.attend desc, case when q.attend then q.id end, q.id desc) from (
       select z.*, x.nom, x.teinte, y.nom equipe_nom, z.auteur = z.prive and z.id > x.regle attend
         from hmg.membres x join hmg.equipes y on y.id = x.equipe
         join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) z on true
-        where y.groupe = e.groupe and x.id <> m.id order by attend desc, z.id desc limit 80) q), '[]'));
+        where y.groupe = e.groupe and x.id <> m.id order by attend desc, case when z.auteur = z.prive and z.id > x.regle then z.id end, z.id desc limit 80) q), '[]'));
   end if;
   if m.coach then
     r := r || jsonb_build_object('suivi', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'arrive', (x.arrive at time zone 'Europe/Paris')::date,
@@ -299,6 +299,7 @@ begin
   elsif op = 'creer' then   -- le responsable ouvre tous ses groupes d'un coup
     txt := hmg.propre(a->>'nom', 20);
     if txt = '' then return '{"err":"nom"}'; end if;
+    if a->'seize' is distinct from 'true'::jsonb then return '{"err":"age"}'; end if;   -- 16 ans ou plus, déclaré par la personne
     if jsonb_typeof(a->'equipes') is distinct from 'array' or jsonb_array_length(a->'equipes') not between 1 and 6 then return '{"err":"invalide"}'; end if;
     for v in select * from jsonb_array_elements(a->'equipes') loop
       if hmg.propre(v->>'nom', 40) = '' then return '{"err":"nom"}'; end if;
@@ -322,6 +323,7 @@ begin
   elsif op = 'rejoindre' then
     txt := hmg.propre(a->>'nom', 20);
     if txt = '' then return '{"err":"nom"}'; end if;
+    if a->'seize' is distinct from 'true'::jsonb then return '{"err":"age"}'; end if;   -- 16 ans ou plus, déclaré par la personne
     select z.* into x from hmg.membres z where z.lien = hmg.code_net(a->>'invite');
     if not found then return '{"err":"inconnu"}'; end if;
     -- le groupe choisi, sinon celui de la personne qui invite
@@ -363,7 +365,10 @@ begin
     if not found then return '{"err":"inconnu"}'; end if;
   end if;
 
-  if op = 'etat' then
+  if op = 'sortir' then   -- ce téléphone n'ouvre plus le compte
+    delete from hmg.appareils where empreinte = hmg.empreinte(t); return '{"ok":true}';
+
+  elsif op = 'etat' then
     update hmg.appareils set vu = now() where empreinte = hmg.empreinte(t) and vu < now() - interval '1 hour';
     update hmg.equipes set vivante = now() where id = m.equipe and vivante < now() - interval '1 day';
     return hmg.etat(m);
@@ -400,6 +405,7 @@ begin
       u, m.id, 'texte', txt, case when a->>'exo' ~ '^[a-z0-9]{1,16}$' then a->>'exo' end) returning id into b;
     if a->>'image' is not null then insert into hmg.images (message, src) values (b, a->>'image'); end if;
     mots := case when not m.coach then hmg.regles(txt, u is not null) end;
+    if u <> m.id and mots = '3|Problème de santé à voir vite' then mots := null; end if;   -- un assistant qui répond « si tu as mal à la poitrine… » fait bien son travail
     if mots is not null then
       insert into hmg.signalements (groupe, source, gravite, motif, extrait, nom, message, membre)
         values (gr, 'regle', split_part(mots, '|', 1)::smallint, split_part(mots, '|', 2), left(txt, 300), m.nom, b, m.id);

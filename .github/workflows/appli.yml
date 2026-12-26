@@ -6,10 +6,7 @@ name: Appli Android + iPhone
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, "claude/**"]
-    # l'appli embarque le site : elle est refaite quand l'appli OU le site changent
-    paths: ["app/**", "index.html", "css/**", "js/**", "fonts/**", "icons/**", ".github/workflows/appli.yml"]
+  # À la main seulement : app/ emballe encore l'ancien jeu, retiré du site le 26/12/2026. Il faut l'adapter avant de relancer.
 
 permissions:
   contents: write

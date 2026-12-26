@@ -21,7 +21,7 @@ actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller(
 
 /* ---------- l'espace privé : personne d'autre ne voit cet écran, et la base le refuse à tout autre compte */
 let bureau = null;
-const SOURCES = { membre: 'Signalé par un membre', regle: 'Repéré automatiquement', ia: 'Repéré par Claude' };
+const SOURCES = { membre: 'Signalé', regle: 'Repéré automatiquement', ia: 'Repéré par Claude' };
 actions.bureau = () => aller('bureau');
 apres.bureau = async () => { const r = await Api.appel('bureau'); if (probleme(r) || vue.nom !== 'bureau') return; const neuf = JSON.stringify(r) !== JSON.stringify(bureau); bureau = r; if (neuf && !feuille) rendre(); };
 ecrans.bureau = () => {
@@ -31,7 +31,7 @@ ecrans.bureau = () => {
     <h2 class="sous">Candidatures</h2>${k.length ? k.map(c => H`<div class="carte col"><div style="display:flex;gap:13px;align-items:center">${av({ t: c.t, nom: c.nom })}<div style="flex:1"><b>${c.nom}, ${c.annees} ans de salle</b><small>${[c.salle, c.equipe].filter(Boolean).join(', ')}</small></div></div><p>${c.parcours}</p>
       ${c.demande ? H`<p class="doux">Tu as demandé : ${c.demande}</p>` : ''}${c.reponse ? H`<p><b>Sa réponse :</b> ${c.reponse}</p>` : ''}${c.preuve ? H`<button class="btn s" data-a="voirPreuve" data-v="${c.id}">Voir la photo</button>` : ''}
       ${c.etat === 'preuve' ? H`<p class="doux">En attente de sa preuve.</p>` : ''}<div class="duo"><button class="btn b" data-a="accepter" data-v="${c.id}" data-w="${c.nom}">Accepter</button><button class="btn s" data-a="demanderPreuve" data-v="${c.id}" data-w="${c.nom}">Demander une preuve</button></div><button class="btn v d" data-a="refuser" data-v="${c.id}" data-w="${c.nom}">Refuser</button></div>`) : H`<p class="doux">Aucune candidature à lire.</p>`}
-    <h2 class="sous">Comportements à surveiller</h2>${b.alertes.length ? b.alertes.map(a => H`<div class="carte col"><div style="display:flex;gap:13px;align-items:center"><span class="${'grav g' + a.gravite}">${ico('alerte')}</span><div style="flex:1"><b>${a.motif}</b><small>${a.nom || 'Compte supprimé'}, ${depuis(a.q)}. ${SOURCES[a.source]}${a.par ? ' : ' + a.par : ''}</small></div></div>${a.extrait ? H`<p class="cite">${a.extrait}</p>` : ''}
+    <h2 class="sous">Comportements à surveiller</h2>${b.alertes.length ? b.alertes.map(a => H`<div class="carte col"><div style="display:flex;gap:13px;align-items:center"><span class="${'grav g' + a.gravite}">${ico('alerte')}</span><div style="flex:1"><b>${a.motif}</b><small>${a.nom || 'Compte supprimé'}, ${depuis(a.q)}. ${SOURCES[a.source]}${a.par ? ' par ' + a.par : a.source === 'membre' ? ' par un membre' : ''}</small></div></div>${a.extrait ? H`<p class="cite">${a.extrait}</p>` : ''}
       <div class="duo">${a.fil ? H`<button class="btn s" data-a="prive" data-v="${a.fil}">Voir l’échange</button>` : a.m ? H`<button class="btn s" data-a="prive" data-v="${a.m}">Lui écrire</button>` : ''}<button class="btn s" data-a="classer" data-v="${a.id}">Rien de grave</button></div><div class="duo">${a.message ? H`<button class="btn v d" data-a="retirerMessage" data-v="${a.message}" data-w="${a.id}">Retirer le message</button>` : ''}${a.m ? H`<button class="btn v d" data-a="exclure" data-v="${a.m}" data-w="${a.nom}">Exclure</button>` : ''}</div></div>`) : H`<p class="doux">Rien de suspect.</p>`}
     <h2 class="sous">Santé de l’appli</h2><div class="trois quatre">${[[z.membres, 'membres'], [z.actifs, 'actifs sur 24 h'], [z.messages, 'messages sur 24 h'], [z.seances, 'séances sur 24 h']].map(([n, t]) => H`<div><b>${n}</b><small>${t}</small></div>`)}</div>
     ${z.pannes.length ? H`<div class="carte col"><b>${pluriel(z.pannes.length, 'panne repérée', 'pannes repérées')}</b>${z.pannes.map(p => H`<small>${p.quoi} (${p.n} fois, ${depuis(p.q)})</small>`)}<button class="btn s" data-a="copierPannes">Copier pour Claude</button><button class="btn v" data-a="viderPannes">C’est réparé</button></div>` : H`<div class="carte"><div><b>Aucune panne</b><small>L’appli te prévient ici si un écran casse chez quelqu’un.</small></div>${rond(true)}</div>`}
@@ -40,7 +40,7 @@ ecrans.bureau = () => {
 };
 const suiteBureau = async (op, a, dit) => { const r = await Api.appel(op, a); if (probleme(r)) return; if (r.moi) poser(r); feuille = null; const v = $('.voile'); if (v) v.remove(); toast(dit); await apres.bureau(); };
 actions.voirPreuve = async id => { const r = await Api.appel('preuve_voir', { id }); if (!probleme(r)) ouvrir({ nom: 'image', src: r.src }); };
-actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Assistant coach » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.', 'Accepter', 'accepterOui', v);
+actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Assistant coach » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.', 'Accepter', 'accepterOui', v, 'b');
 actions.accepterOui = id => suiteBureau('decider', { id, choix: 'accepter' }, 'C’est fait. Le groupe est prévenu.');
 actions.refuser = (v, b) => question('Refuser ' + b.dataset.w + ' ?', 'La personne reste membre et pourra refaire une candidature.', 'Refuser', 'refuserOui', v);
 actions.refuserOui = id => suiteBureau('decider', { id, choix: 'refuser' }, 'C’est noté.');

@@ -11,7 +11,7 @@ const Aide = (() => {
   // les questions en un geste, pendant l'exercice
   const rapides = [
     { c: 'geste', t: 'Je ne comprends pas le mouvement' }, { c: 'reglage', t: 'Comment je règle la machine ?' }, { c: 'poids', t: 'Quel poids je prends ?' },
-    { c: 'sens', t: 'Je ne sens pas le bon muscle' }, { c: 'prise', t: 'La machine est prise' }, { c: 'mal', t: 'J’ai mal' }];
+    { c: 'sens', t: 'Je ne sens pas le bon muscle' }, { c: 'prise', t: 'La machine est prise' }, { c: 'stress', t: 'J’ai peur du regard des autres' }, { c: 'mal', t: 'J’ai mal' }];
 
   // ce qu'on répond, par sujet ; e = la fiche de l'exercice dont on parle, si on la connaît
   const sujets = {
@@ -33,7 +33,7 @@ const Aide = (() => {
     merci: () => [{ x: 'Avec plaisir. Tu as bien fait de demander, continue comme ça.' }],
   };
   const indices = [
-    ['mal', /\b(mal (a|au|aux|dans|quand|en)|j ai mal|ca fait mal|douleur|blesse|coince|pince|tire dans|vertige|malaise|tete qui tourne)\b/],
+    ['mal', /\b(mal (a(?! l aise)|au|aux|dans|quand|en)|j ai mal|ca fait mal|douleurs?|blessee?|coince|pince|tire dans|vertiges?|malaises?|tete qui tourne)\b/],
     ['courbatures', /courbature/], ['prise', /\b(prise|occupee?|quelqu un (est )?(dessus|deja)|remplacer?|a la place|alternative)\b/],
     ['trouver', /\b(trouve pas|c est ou|ou est|laquelle|quelle machine)\b/],
     ['reglage', /\b(regle|regler|reglage|siege|hauteur|dossier)\b/], ['poids', /\b(poids|kilos?|kg|charge|lourd|leger)\b/],
@@ -52,7 +52,8 @@ const Aide = (() => {
     const l = vus.flatMap(c => sujets[c](e)); if (!l.length && e) l.push(...sujets.geste(e), ...sujets.sens(e));
     const deja = new Set(); return l.filter(s => !deja.has(s.x) && deja.add(s.x)).slice(0, 3);
   }
+  const douleur = t => indices[0][1].test(plat(t));
   const reponse = (c, exo) => sujets[c](E.par[exo] || null);
-  return { rapides, proposer, reponse, STOP };
+  return { rapides, proposer, reponse, douleur, STOP };
 })();
 if (typeof module !== 'undefined') module.exports = Aide;

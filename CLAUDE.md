@@ -12,38 +12,38 @@ Avant de commencer une tâche, lis aussi `AGENTS.md` et `equipe/TACHES.md`.
    - `node --test outils/tests/*.test.js` (tous les tests doivent passer)
    - Vérification visuelle en local sur **390 × 844** (mobile).
 
-## Casier 07 sur le site et dans les versions mobiles
+## L'appli
 
-La page principale est désormais **Casier 07**. Le jeu fonctionne localement et sans compte. Vérifie le chargement direct de `/`, l’extrait en un geste, la validation d’une séance et le vote depuis un second navigateur. Contrôle le rendu à 320 et 390 px ainsi que sur ordinateur. Pour vérifier le mode hors ligne, attends que le service worker soit actif puis coupe le serveur de test. Actualise le cache dans `sw.js` quand tu modifies ces fichiers.
+HMG Fitness est une appli web pour débutants en salle, sur invitation. Un groupe par objectif, la même semaine pour tout le groupe, et des assistants coachs qui répondent aux questions. Tout est à la racine : `index.html`, `css/appli.css`, `js/`, `img/`, `icons/`, `sw.js`, `manifest.webmanifest`. Aucun outil de construction.
 
-Le choix à distance et le transfert vers un autre téléphone passent par le projet Supabase `hmgfitness` (Paris). `serveur-casier/casier07.sql` décrit cette base, `bash serveur-casier/tester.sh` la vérifie sur un Postgres local jetable. Le site ne connaît que la clé publiable, dans `js/casier-serveur.js`. Sans réseau, le jeu doit toujours proposer le code à recopier : teste aussi ce cas.
+L'ancien jeu et Casier 07 ont été retirés le 26/12/2026. Leur code reste sur la branche `archive/avant-appli-seule`, leurs données restent dans la base (`serveur-casier/`, `supabase/`) tant que HMG ne demande pas de les effacer.
 
-Le fond vert sombre `#081411` prolonge le métal du casier. Les commandes de lecture reprennent l’orange du casque `#ff633b`. Les caractères clairs et l’action principale utilisent `#f7f4e9`. Garde DM Sans en local, le titre dessiné au pochoir et les visuels de chapitre. Le lecteur reflète les véritables durées de la voix. Quand tu remplaces une piste, recalcule les 48 niveaux correspondants dans `js/casier.js`.
+- `js/api.js` parle à la base, `exercices.js` contient les gestes dessinés et le programme de départ, `seance.js` les règles d'une séance en cours, `aide.js` les réponses toutes prêtes, `appli.js` les écrans, `coach.js` l'espace du responsable. Tout texte venu d'un membre passe par le modèle `H`, qui l'échappe.
+- Trois rôles. Le **responsable** (colonne `coach`, c'est HMG) voit seul les candidatures, les alertes et les pannes. L'**assistant coach** (`membres.assistant`) répond aux questions de tous les groupes : au moins 4 ans de salle, candidature lue par le responsable, preuve possible. Le **membre** s'entraîne et pose ses questions.
+- On n'entre qu'avec le lien personnel ou le code d'un membre (`#e=…`). Chaque membre a le sien et peut le changer. 16 ans minimum.
+- Une question d'aide est lue par tous les assistants et le responsable, jamais en tête à tête.
+- On trie par objectif (`bas`, `haut` ou `tout`), jamais par sexe.
+- `serveur/hmg.sql` décrit toute la base (schéma `hmg`, projet Supabase `hmgfitness`, Paris) et peut être rejoué. Le site n'a qu'une fonction ouverte, `public.hmg(op, t, a)` ; aucune table n'est lisible. Une clé de responsable se crée en ajoutant son empreinte dans `hmg.cles_coach`, jamais dans le dépôt, qui est public.
+- Surveillance : `hmg.regles` repère tout de suite les messages à risque, sans IA. `hmg.veille` sert au passage régulier de Claude, décrit dans `serveur/relecture.md`. Le site ne peut pas l'appeler. Aucune IA payante.
+- `donnees/` explique ce qu'on garde. Quand tu ajoutes une donnée, un délai ou un lecteur, corrige cette page.
+- `appli/` ne contient qu'une redirection pour les anciens liens et un service worker qui se retire.
+- `app/` (Android et iPhone) emballe encore l'ancien jeu et ne se construit plus. L'appli s'installe depuis le navigateur.
 
-## L'appli des équipes (`/appli/`) et la page pour les coachs (`/coach/`)
+## Vérifier
 
-Une version d'essai privée, à part de Casier 07 : un coach mène une équipe de débutants, avec la même semaine pour tous. Elle a ses propres fichiers, son propre service worker (`appli/sw.js`, limité à `/appli/`) et son propre style. Ne mélange pas les deux.
-
-- `appli/js/api.js` parle à la base, `exercices.js` contient les gestes dessinés et le programme de départ, `seance.js` les règles d'une séance en cours, `appli.js` les écrans, `coach.js` l'espace du coach. Tout texte venu d'un membre passe par le modèle `H`, qui l'échappe.
-- Une équipe = un objectif (`bas`, `haut` ou `tout`), son programme et son chat. On trie par objectif, jamais par sexe. Les équipes d'un même coach partagent un `groupe` : un seul lien les montre toutes, le coach passe de l'une à l'autre (`passer`) et un membre peut en changer (`changer`).
-- `serveur/hmg.sql` décrit toute la base (schéma `hmg`, projet Supabase `hmgfitness`, Paris) et peut être rejoué. Le site n'a qu'une fonction ouverte, `public.hmg(op, t, a)` ; aucune table n'est lisible. Une clé de coach se crée en y ajoutant son empreinte dans `hmg.cles_coach`, jamais dans le dépôt, qui est public.
-- Style : photo de salle, `#0c0d0f`, blanc et bleu `#2442ff`, police Host Grotesk en local.
-- Vérifier : `bash serveur/base-locale.sh node serveur/tests/equipes.js` (serveur, sur un Postgres jetable), `node --test serveur/tests/*.test.js`, puis `bash serveur/base-locale.sh node serveur/essai.js` et [l'appli d'essai](http://127.0.0.1:8080/appli/#coach=essai) à 320 et 390 px.
-- `coach/index.html` ne promet ni prix ni partage : rien n'est décidé. Les photos sont créées par IA et c'est écrit en bas de page.
-
-## Tester en local sans toucher à la vraie base Supabase
-Lance un serveur local à la racine du dépôt :
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1
+node --test outils/tests/*.test.js                               # règles de séance et réponses proposées
+bash serveur/base-locale.sh node serveur/tests/equipes.js        # tout le serveur, sur un Postgres jetable
+bash serveur/base-locale.sh node serveur/essai.js                # l'appli complète en local
 ```
-Ouvre [Casier 07](http://127.0.0.1:8080/) sans paramètres. Les liens suivants sont réservés au jeu historique.
-- Mode normal (démo locale sans serveur) : `http://127.0.0.1:8080/ancien.html?invite=HMG1&hmgs=demo`
-- Mode 3D GLB (sur la branche GLB) : `http://127.0.0.1:8080/ancien.html?invite=HMG1&hmgs=demo&decor=glb`
+
+La dernière commande ouvre [l'appli d'essai](http://127.0.0.1:8080/#coach=essai), reliée à une base jetable : rien ne touche à la vraie. Regarde à 320 et 390 px, puis sur ordinateur. Pour vérifier le mode hors ligne, attends que le service worker soit actif puis coupe le serveur. Lance `python3 outils/versions.py` après chaque changement : `sw.js` lit les adresses `?v=` dans la page et n'a pas besoin d'être modifié, sauf pour une nouvelle image ou une nouvelle police (liste `fixes`).
 
 ## Règles de style & périmètre
-- **Palette du jeu historique uniquement** : rouge disque `#ed492c` sur charbon chaud `#14110f`, surfaces `#1d1b18` / `#272421`, polices locales `Archivo Narrow` + `Atkinson Hyperlegible`.
-- **Interdit (look « IA »)** : pas d'emojis dans l'interface (utiliser les icônes SVG trait existantes), pas de `backdrop-filter`, pas de lueurs colorées (`box-shadow` flous, `addGlowSprite`), pas de dégradés décoratifs ni de titres en capitales espacées.
-- **Périmètre protégé** : ne pas modifier les règles du jeu (`outils/tests/`, `js/serveur.js`), la base Supabase (`supabase/`) ni les textes légaux (`confidentialite/`, `regles/`) sans demande explicite de HMG.
+- **Style** : photo de salle, fond `#0c0d0f`, blanc et bleu `#2442ff`, police Host Grotesk en local. Les photos sont créées par IA et c'est écrit dans `donnees/`.
+- **Mots** : « assistant coach » pour les bénévoles, « responsable » pour HMG. Ne présente jamais un assistant comme un coach diplômé. Aucun prix n'est décidé.
+- **Interdit (look « IA »)** : pas d'emojis dans l'interface (utiliser les icônes SVG trait existantes), pas de `backdrop-filter`, pas de lueurs colorées, pas de dégradés décoratifs ni de titres en capitales espacées.
+- **Périmètre protégé** : ne pas modifier l'ancienne base (`supabase/`) ni les anciens textes légaux (`confidentialite/`, `regles/`) sans demande explicite de HMG.
 - Messages de commit en **français**.
 
 Guide pas-à-pas complet pour les nouveaux venus : `equipe/BIENVENUE-POTES.md`.

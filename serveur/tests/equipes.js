@@ -20,13 +20,13 @@ let mino, ines, hugo, autre;
 const groupe = (nom, objectif = 'tout', p = prog()) => ({ nom, objectif, programme: p });
 ok('ouvrir ses groupes demande une clé valable, qui s’use', () => {
   const equipes = [groupe('Les débutants')];
-  assert.equal(h('creer', null, { cle: 'non', nom: 'X', equipes }).err, 'cle');
-  assert.equal(h('creer', null, { cle: 'vieille', nom: 'X', equipes }).err, 'cle');
-  assert.equal(h('creer', null, { cle: 'essai', nom: 'X', equipes: [groupe('E', 'tout', {})] }).err, 'programme');
-  for (const e of [[], {}, null, Array(7).fill(groupe('E'))]) assert.equal(h('creer', null, { cle: 'essai', nom: 'X', equipes: e }).err, 'invalide');
+  assert.equal(h('creer', null, { seize: true, cle: 'non', nom: 'X', equipes }).err, 'cle');
+  assert.equal(h('creer', null, { seize: true, cle: 'vieille', nom: 'X', equipes }).err, 'cle');
+  assert.equal(h('creer', null, { seize: true, cle: 'essai', nom: 'X', equipes: [groupe('E', 'tout', {})] }).err, 'programme');
+  for (const e of [[], {}, null, Array(7).fill(groupe('E'))]) assert.equal(h('creer', null, { seize: true, cle: 'essai', nom: 'X', equipes: e }).err, 'invalide');
   assert.equal(h('cle', null, { cle: 'essai' }).ok, true);
-  mino = h('creer', null, { cle: 'essai', nom: 'Mino', equipes });
-  autre = h('creer', null, { cle: 'essai', nom: 'Zoé', equipes: [groupe('Autre', 'tout', prog('Autre'))] });
+  mino = h('creer', null, { seize: true, cle: 'essai', nom: 'Mino', equipes });
+  autre = h('creer', null, { seize: true, cle: 'essai', nom: 'Zoé', equipes: [groupe('Autre', 'tout', prog('Autre'))] });
   assert.match(mino.jeton, /^[a-f0-9]{64}$/); assert.match(mino.code, /^[0-9A-Z]{12}$/); assert.equal(mino.etat.moi.coach, true);
   assert.equal(h('cle', null, { cle: 'essai' }).ok, false);
 });
@@ -34,14 +34,15 @@ const lien = x => h('etat', x.jeton).moi.lien;
 ok('on n’entre qu’avec le lien personnel d’un membre', () => {
   const v = h('voir', null, { invite: lien(mino) }); assert.deepEqual([v.parrain, v.equipes.length, v.equipes[0].nom], ['Mino', 1, 'Les débutants']);
   assert.equal(h('voir', null, { invite: 'ZZZZ' }).err, 'inconnu'); assert.equal(h('voir', null, {}).err, 'inconnu');
-  assert.equal(h('rejoindre', null, { invite: '', nom: 'X' }).err, 'inconnu'); assert.equal(h('rejoindre', null, { equipe: mino.etat.equipe.id, nom: 'X' }).err, 'inconnu', 'connaître le groupe ne suffit pas');
-  assert.equal(h('rejoindre', null, { invite: lien(mino), equipe: autre.etat.equipe.id, nom: 'X' }).err, 'inconnu', 'le lien n’ouvre pas les groupes d’un autre');
-  ines = h('rejoindre', null, { invite: ' ' + lien(mino).toLowerCase(), nom: '  Inès ' });
+  assert.equal(h('rejoindre', null, { seize: true, invite: '', nom: 'X' }).err, 'inconnu'); assert.equal(h('rejoindre', null, { seize: true, equipe: mino.etat.equipe.id, nom: 'X' }).err, 'inconnu', 'connaître le groupe ne suffit pas');
+  assert.equal(h('rejoindre', null, { seize: true, invite: lien(mino), equipe: autre.etat.equipe.id, nom: 'X' }).err, 'inconnu', 'le lien n’ouvre pas les groupes d’un autre');
+  ines = h('rejoindre', null, { seize: true, invite: ' ' + lien(mino).toLowerCase(), nom: '  Inès ' });
   assert.equal(ines.etat.moi.nom, 'Inès'); assert.equal(ines.etat.programme.data.seances.length, 2);
-  assert.equal(h('rejoindre', null, { invite: lien(mino), nom: 'INÈS' }).err, 'pris');
-  assert.equal(h('rejoindre', null, { invite: lien(mino), nom: ' ' }).err, 'nom');
+  assert.equal(h('rejoindre', null, { seize: true, invite: lien(mino), nom: 'INÈS' }).err, 'pris');
+  assert.equal(h('rejoindre', null, { seize: true, invite: lien(mino), nom: ' ' }).err, 'nom');
+  assert.equal(h('rejoindre', null, { invite: lien(mino), nom: 'Jeune' }).err, 'age'); assert.equal(h('creer', null, { cle: 'essai', nom: 'X', equipes: [groupe('E')] }).err, 'age');
   // un membre invite à son tour, et on sait qui a invité qui
-  hugo = h('rejoindre', null, { invite: lien(ines), nom: 'Hugo' });
+  hugo = h('rejoindre', null, { seize: true, invite: lien(ines), nom: 'Hugo' });
   assert.equal(hugo.etat.membres.find(m => m.nom === 'Hugo').r, ines.etat.moi.id); assert.equal(h('etat', ines.jeton).moi.invites, 1); assert.equal(h('etat', mino.jeton).moi.invites, 1);
   assert.equal(h('etat', mino.jeton).nonlus.equipe, 2);
   const vieux = lien(ines); h('lien_neuf', ines.jeton); assert.equal(h('voir', null, { invite: vieux }).err, 'inconnu'); assert.equal(h('voir', null, { invite: lien(ines) }).parrain, 'Inès');
@@ -75,7 +76,7 @@ ok('le chat : écrire, bravo, lu, effacer', () => {
 });
 let karim;
 ok('assistant coach : 4 ans au moins, le responsable décide, peut demander une preuve', () => {
-  karim = h('rejoindre', null, { invite: lien(hugo), nom: 'Karim' }); const t = karim.jeton, k = { annees: '6', salle: 'Lyon', parcours: 'Je m’entraîne trois fois par semaine depuis 2020.' };
+  karim = h('rejoindre', null, { seize: true, invite: lien(hugo), nom: 'Karim' }); const t = karim.jeton, k = { annees: '6', salle: 'Lyon', parcours: 'Je m’entraîne trois fois par semaine depuis 2020.' };
   assert.equal(h('candidater', t, { ...k, annees: '3' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, annees: 'x' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, parcours: 'court' }).err, 'parcours');
   assert.equal(h('candidater', t, k).moi.candidature.etat, 'attente'); assert.equal(h('candidater', t, k).err, 'deja');
   for (const op of ['bureau', 'decider', 'preuve_voir', 'classer', 'assistant_retirer', 'pannes_vider']) { assert.equal(h(op, t, {}).err, 'interdit'); assert.equal(h(op, ines.jeton, {}).err, 'interdit'); }
@@ -190,9 +191,9 @@ ok('entrées tordues : une réponse propre, jamais une erreur', () => {
 });
 ok('trois groupes d’un coup, un membre en change, les questions passent d’un groupe à l’autre', () => {
   sql("update hmg.cles_coach set reste = 5, fin = now() + interval '1 day' where empreinte = hmg.empreinte('essai')");
-  const c = h('creer', null, { cle: 'essai', nom: 'Alex', equipes: [groupe('Jambes', 'bas'), groupe('Haut', 'haut', prog('Haut')), groupe('Tout', 'tout')] }), t = c.jeton, [bas, haut, tout] = c.etat.equipes, aller = id => h('passer', t, { equipe: id });
+  const c = h('creer', null, { seize: true, cle: 'essai', nom: 'Alex', equipes: [groupe('Jambes', 'bas'), groupe('Haut', 'haut', prog('Haut')), groupe('Tout', 'tout')] }), t = c.jeton, [bas, haut, tout] = c.etat.equipes, aller = id => h('passer', t, { equipe: id });
   assert.deepEqual(c.etat.equipes.map(x => x.objectif), ['bas', 'haut', 'tout']); assert.equal(c.etat.equipe.nom, 'Jambes'); const l = c.etat.moi.lien; assert.equal(h('voir', null, { invite: l }).equipes.length, 3);
-  const k = h('rejoindre', null, { invite: l, equipe: bas.id, nom: 'Kim' }), jean = h('rejoindre', null, { invite: k.etat.moi.lien, equipe: haut.id, nom: 'Jean' }), kim = k.etat.moi.id; assert.equal(jean.etat.equipe.nom, 'Haut');
+  const k = h('rejoindre', null, { seize: true, invite: l, equipe: bas.id, nom: 'Kim' }), jean = h('rejoindre', null, { seize: true, invite: k.etat.moi.lien, equipe: haut.id, nom: 'Jean' }), kim = k.etat.moi.id; assert.equal(jean.etat.equipe.nom, 'Haut');
   h('seance', k.jeton, { jour, seance: 's1', titre: 'Jambes', data: [{ k: 'squat', kg: 8, s: 3 }], ressenti: 2 }); h('ecrire', k.jeton, { fil: kim, texte: 'Je préfère le haut' });
   // un assistant d'un autre groupe répond ; son prénom et son badge sont visibles dans le fil
   h('candidater', jean.jeton, { annees: 4, parcours: 'Quatre ans de musculation.' }); h('decider', t, { id: h('bureau', t).candidatures[0].id, choix: 'accepter' });
@@ -209,6 +210,12 @@ ok('trois groupes d’un coup, un membre en change, les questions passent d’un
   for (let i = 0; i < 4; i++) assert.ok(h('equipe_neuve', t, { equipe: 'E' + i, objectif: 'tout', programme: prog() }).equipe); assert.equal(h('equipe_neuve', t, { equipe: 'trop', objectif: 'tout', programme: prog() }).err, 'plein'); assert.equal(h('equipe_neuve', t, { equipe: 'X', objectif: 'non', programme: prog() }).err, 'invalide');
   aller(h('etat', t).equipes[0].id); assert.ok(h('retirer', t, { membre: kim }).moi, 'exclure dans n’importe quel groupe'); assert.equal(h('etat', k.jeton).err, 'compte');
   for (let i = 0; i < 6; i++) assert.ok(h('partir', t).ok); assert.equal(h('etat', t).err, 'compte'); assert.equal(h('voir', null, { invite: l }).err, 'inconnu');
+});
+ok('se déconnecter ferme ce téléphone, pas les autres ; la plus vieille question passe en tête', () => {
+  const l = lien(autre), a = h('rejoindre', null, { seize: true, invite: l, nom: 'Ana' }), b = h('rejoindre', null, { seize: true, invite: l, nom: 'Bob' }), a2 = h('retrouver', null, { code: a.code });
+  h('ecrire', a.jeton, { fil: a.etat.moi.id, texte: 'Première question' }); h('ecrire', b.jeton, { fil: b.etat.moi.id, texte: 'Deuxième question' });
+  assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Ana', 'Bob']); h('regler', autre.jeton, { fil: a.etat.moi.id }); assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Bob', 'Ana']);
+  assert.equal(h('sortir', a.jeton).ok, true); assert.equal(h('etat', a.jeton).err, 'compte'); assert.equal(h('sortir', a.jeton).err, 'compte'); assert.equal(h('etat', a2.jeton).moi.nom, 'Ana');
 });
 ok('le ménage de nuit s’exécute', () => { sql(sql("select command from cron.job where jobname='hmg_menage'")); });
 console.log(`Serveur : ${n} vérifications passent.`);
