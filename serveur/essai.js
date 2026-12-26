@@ -3,7 +3,7 @@
 // Rien ne touche la vraie base. Au démarrage, une clé de coach d'essai est créée : http://127.0.0.1:8080/#coach=essai
 const http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn, execFileSync } = require('node:child_process');
 const racine = path.resolve(__dirname, '..'), port = +process.env.PORT || 8080, videos = fs.mkdtempSync(path.join(os.tmpdir(), 'hmg-videos-'));
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 const lit = x => x == null ? 'null' : "'" + String(x).replace(/'/g, "''") + "'";
 const sql = q => new Promise((ok, non) => {
   const p = spawn('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1']); let o = '', e = '';
