@@ -741,3 +741,292 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 @media(max-width:374px){nav{padding-left:10px;padding-right:10px}.ilot svg.i{width:23px;height:23px}.ilot .y{padding:0 13px 0 11px;gap:5px}.ilot .y .nom{font-size:13.5px}.grande .dit{padding-left:16px}.affiche .ligne b{font-size:18px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ilot{background:var(--k2)}.studio .rb,.studio .bascule{background:#2b2017}.feuille{background:var(--s)}}
 @media(prefers-reduced-transparency:reduce){.ilot,.studio .rb,.studio .bascule{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}.feuille{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Photos d’évolution */
+
+.vers-evo{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px
+}
+
+/* dans une ligne « a rejoint le groupe », le nom reste collé à la phrase et garde sa cible de 44 px */
+.note .vers-evo{
+  min-width:0;
+  padding:0 2px;
+  margin:-13px 0;
+  font-weight:700;
+  color:var(--t)
+}
+
+.msgs .mg:has(>.vers-evo){
+  grid-template-columns:44px minmax(0,1fr)
+}
+
+.msgs .bu>.vers-evo:first-child{
+  padding:5px 0;
+  text-align:left
+}
+
+.msgs .bu>.vers-evo+button{
+  padding-bottom:10px
+}
+
+.carte.rep.evo-rep{
+  background:var(--k2)!important;
+  color:var(--t);
+  border-radius:18px
+}
+
+.evo-rep button:not(.vers-evo){
+  display:flex;
+  align-items:center;
+  width:100%;
+  justify-content:space-between
+}
+
+.carte.rep.evo-rep small{
+  color:var(--m)
+}
+
+/* Album personnel et validation */
+
+#album,#comparaison{
+  display:grid;
+  gap:12px
+}
+
+.photo-evo,.compare-evo{
+  width:100%;
+  border-radius:18px;
+  background:var(--k3);
+  overflow:hidden
+}
+
+.photo-evo{
+  object-fit:contain;
+  max-height:56vh
+}
+
+#apercuEvo{
+  max-height:25vh
+}
+
+#moisEvo{
+  background:var(--k2);
+  color:var(--t);
+  border:1px solid var(--m);
+  border-radius:14px;
+  width:100%;
+  min-height:50px;
+  padding:12px
+}
+
+.feuille[data-nom=ajoutEvo] .case input:checked:after{
+  border-color:var(--bt)
+}
+
+/* Six cases sur deux rangées */
+
+.cases-evo{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px
+}
+
+.cases-evo>*,.frise-evo button{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  gap:4px;
+  font-size:14px;
+  border:1px solid var(--l);
+  border-radius:14px;
+  background:var(--k2);
+  padding:4px
+}
+
+.cases-evo>*{
+  min-height:162px
+}
+
+.cases-evo>button{
+  color:var(--b2);
+  border:1px dashed var(--m);
+  font-weight:600
+}
+
+.cases-evo .btn{
+  font-size:14px;
+  padding:4px;
+  min-height:44px
+}
+
+.cases-evo img,.frise-evo img{
+  display:block;
+  width:100%;
+  aspect-ratio:1;
+  object-fit:cover;
+  border-radius:10px
+}
+
+/* Frise chronologique */
+
+.frise-evo button[aria-pressed=true]{
+  box-shadow:inset 0 0 0 2px var(--b2);
+  color:var(--b2);
+  font-weight:700
+}
+
+.frise-evo{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(44px,1fr));
+  gap:4px
+}
+
+.frise-evo button{
+  font-size:13px;
+  padding:3px 1px;
+  line-height:1.2
+}
+
+.frise-evo img{
+  width:calc(100% - 4px)
+}
+
+#legendesEvo p+p{
+  margin-top:8px
+}
+
+.feuille[data-nom=evolution]{
+  gap:10px
+}
+
+.feuille[data-nom=evolution] .tete{
+  justify-content:space-between
+}
+
+.feuille[data-nom=evolution] .tete h2{
+  flex:1
+}
+
+/* Les dates restent visibles pendant la comparaison */
+
+.dates-evo{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:14px;
+  color:var(--m)
+}
+
+.dates-evo span:last-child{
+  text-align:right
+}
+
+.dates-evo b{
+  display:block;
+  font-size:16px;
+  color:var(--t)
+}
+
+/* Les deux photos gardent leurs proportions */
+
+.compare-evo{
+  --part:50%;
+  position:relative;
+  aspect-ratio:4/5;
+  max-height:45vh;
+  isolation:isolate
+}
+
+.compare-evo img,.compare-evo input{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  object-fit:contain;
+  background:var(--k3)
+}
+
+.compare-evo img+img{
+  clip-path:inset(0 calc(100% - var(--part)) 0 0)
+}
+
+/* Ligne de séparation */
+
+.compare-evo:before{
+  content:"";
+  position:absolute;
+  z-index:1;
+  top:0;
+  bottom:0;
+  left:var(--part);
+  width:2px;
+  background:var(--b);
+  box-shadow:0 0 0 1px var(--bt);
+  transform:translateX(-50%)
+}
+
+/* La poignée reste entièrement visible aux deux extrémités */
+
+.compare-evo span{
+  position:absolute;
+  z-index:2;
+  left:clamp(23px,var(--part),calc(100% - 23px));
+  top:50%;
+  transform:translate(-50%,-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  border:2px solid var(--bt);
+  background:var(--b);
+  color:var(--bt)
+}
+
+.compare-evo span svg.i{
+  width:19px
+}
+
+/* Le curseur natif couvre toute la photo.
+   Le navigateur gère le clavier et les technologies d’assistance. */
+
+.compare-evo input{
+  z-index:3;
+  opacity:0;
+  cursor:ew-resize;
+  touch-action:pan-y;
+  direction:ltr
+}
+
+.compare-evo:focus-within{
+  outline:3px solid var(--b2);
+  outline-offset:3px
+}
+
+@media(prefers-reduced-motion:reduce){
+  .feuille[data-nom=evolution] *,#album *{
+    transition:none!important
+  }
+}
+
+/* Fonds simples sur les cartes et leurs commandes */
+
+#album .btn.s,
+.feuille[data-nom=evolution] .btn.s,
+[data-a=validerEvo].carte{
+  background:var(--k3)
+}
+
+#album .btn.s:after,
+.feuille[data-nom=evolution] .btn.s:after,
+[data-a=validerEvo].carte:after{
+  content:none
+}

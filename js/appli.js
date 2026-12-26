@@ -117,6 +117,8 @@ async function rafraichir() {
   if (r.err === 'compte') { deconnecter(); toast(erreurs.compte); return; }
   if (r.err) return;
   const avant = JSON.stringify(E), aidait = E && aideur(); poser(r);
+  if (feuille?.nom === 'evolution' && feuille.photos
+    && feuille.photos.length !== (E.evolutions?.[feuille.id] || 0)) fermer();
   if (aidait && !aideur()) { feuille = null; oublierFils(); return aller('accueil', {}, true); }   // plus assistant : les questions des autres quittent l'écran
   if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
@@ -354,6 +356,7 @@ function motDouceur() {
 }
 function carteReponse() {   // un assistant a répondu
   const q = E.reponse; if (!q || aideur()) return '';
+  if (q.a && q.m) return auteurReponse(q, false);
   return H`<button class="carte rep" data-a="onglet" data-v="aide">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom} t’a répondu</b><small>${q.x.length > 110 ? q.x.slice(0, 108) + '…' : q.x || 'Une photo'}</small></div>${ico('fleche')}</button>`;
 }
 function carteAider() {
@@ -366,6 +369,7 @@ function motDuCoach() {
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
   return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
+    ${carteEvolution()}
     ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
 /* ---------- les séances de la semaine */
@@ -430,6 +434,8 @@ ecrans.joue = () => {
 /* « J'ai une question » : une réponse tout de suite, puis un assistant si ça ne suffit pas */
 const presence = () => { const a = E.aidants || { total: 0, ici: 0 }; return a.ici ? H`<span class="ici"></span>${a.ici > 1 ? a.ici + ' personnes peuvent te répondre maintenant' : 'Une personne peut te répondre maintenant'}` : 'Personne n’est en ligne tout de suite. Tu auras la réponse ici.'; };
 function bandeauReponse() {
+  if (E.reponse?.a && E.reponse.m && !aideur())
+    return auteurReponse(E.reponse, true);
   const q = E.reponse; if (q && !aideur()) return H`<button class="carte rep" data-a="lireReponse">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom} t’a répondu</b><small>${q.x || 'Une photo'}</small></div></button>`;
   return Api.lire('attente') && !aideur() ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse s’affichera ici.</p>` : '';
 }
@@ -439,7 +445,7 @@ feuilles.demander = () => { const e = Seance.exo(cours); return H`<h2>Ta questio
   <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un assistant</button><p class="doux" style="font-size:15px;text-align:center">${presence()}<br>Ton groupe ne voit pas ta question.</p><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.rapide = c => { const e = Seance.exo(cours), l = Aide.reponse(c, e.k); ouvrir({ nom: 'reponse', q: l[0] || { x: 'Pose la question à un assistant, il te répond avec tes mots.' }, plus: l.slice(1), c }); };
 feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(x => x.c === f.c);
-  return H`<h2>${f.de ? f.de + ' te répond' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
+  return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
   ${f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
@@ -592,9 +598,15 @@ const deMoi = m => m.m === E.moi.id || E.moi.coach && !!(qui(m.m) || {}).coach; 
 const suit = (a, m) => !!a && a.m === m.m && !['arrivee', 'seance', 'programme'].includes(a.g) && !['seance', 'programme'].includes(m.g) && jourMsg(a.q) === jourMsg(m.q) && new Date(m.q) - new Date(a.q) < 3e5;
 function bulle(m, avant) {
   const a = filCle() ? qui(m.m) : membre(m.m), moi = deMoi(m), nom = a ? a.nom : 'Ancien membre';
+  if (m.g === 'arrivee' && !moi && a?.a)
+    return H`<p class="note">${lienPhoto(a, nom)} ${m.t === 'assistant'
+      ? 'est maintenant assistant coach'
+      : 'a rejoint le groupe'}</p>`;
+
+  const fiche = !moi && a?.a, lie = suit(avant, m);
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant assistant coach' : nom + ' est maintenant assistant coach') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
-  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : av(a)}<div class="bu"><button data-a="message" data-v="${m.id}">${moi ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}</div>${m.b || m.g === 'seance' && !moi ? H`<button class="${'bv ' + (m.moi ? 'y' : '')}" data-a="bravo" data-v="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="Bravo">${ico('coeur')}${m.b ? m.b + ' bravo' + (m.b > 1 ? 's' : '') : 'Bravo'}</button>` : ''}</div>`;
+  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}</div>${m.b || m.g === 'seance' && !moi ? H`<button class="${'bv ' + (m.moi ? 'y' : '')}" data-a="bravo" data-v="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="Bravo">${ico('coeur')}${m.b ? m.b + ' bravo' + (m.b > 1 ? 's' : '') : 'Bravo'}</button>` : ''}</div>`;
 }
 /* les photos d'un fil d'aide ne sont chargées qu'une fois, et jamais gardées sur le téléphone */
 const images = {};
@@ -619,7 +631,7 @@ async function chargerFil() {
   if (r.err === 'interdit') { oublierFils(); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); return toast(erreurs.interdit); }   // le rôle a changé : les questions des autres disparaissent
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
-  const sig = JSON.stringify([r.messages, r.regle]) + aujourdhui(); if (sig === fil.sig) return;
+  const sig = JSON.stringify([r.messages, r.regle, r.gens]) + aujourdhui(); if (sig === fil.sig) return;
   const premier = !fil.liste; fil = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle, sig }; dessinerFil(premier); chargerImages();
   if (!cle && r.messages.some(m => !membre(m.m))) rafraichir();
 }
@@ -658,7 +670,7 @@ actions.effacer = async id => { const r = await Api.appel('effacer', { id: +id }
 
 const lienAppli = () => 'https://hmgfitness.fr/', lienInvite = () => (Api.local ? location.origin + location.pathname : lienAppli()) + '#e=' + E.moi.lien;
 const texteInvite = () => `Viens t’entraîner avec nous sur HMG Fitness : un programme simple et des gens qui répondent à tes questions. Ton invitation : ${lienInvite()}`;
-feuilles.equipe = () => H`<div><h2>${E.equipe.nom}</h2><p class="doux" style="margin-top:6px">Objectif : ${but(E.equipe).toLowerCase()}</p></div><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small>${m.coach ? 'Gère l’appli' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="reglerEquipe">Changer le nom ou l’objectif</button>` : boutonChanger()}<button class="btn v" data-a="fermer">Fermer</button>`;
+feuilles.equipe = () => H`<div><h2>${E.equipe.nom}</h2><p class="doux" style="margin-top:6px">Objectif : ${but(E.equipe).toLowerCase()}</p></div><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${lienPhoto(m, av(m))}<div>${lienPhoto(m, H`<b>${m.nom} ${badge(m)}</b>`)}<small>${m.coach ? 'Gère l’appli' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="reglerEquipe">Changer le nom ou l’objectif</button>` : boutonChanger()}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.equipe = () => ouvrir({ nom: 'equipe' });
 actions.inviter = async () => {
   if (navigator.share) { try { await navigator.share({ text: texteInvite() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -715,6 +727,370 @@ feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jou
 actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await Api.appel('oublier', { semaine, seance }); if (probleme(r)) return; poser(r); progres = progres.filter(x => x.semaine + ' ' + x.seance !== v); fermer(); };
 
 /* ---------- profil */
+
+/* ---------- les photos d’évolution */
+
+Object.assign(erreurs, {
+  six: 'Tu as déjà six photos. Enlève une photo pour en ajouter une autre.',
+  attestation: 'Confirme les trois points avant d’envoyer la photo.',
+  phrase: 'Parle de ton expérience en 80 caractères au plus, sans mesures ni promesse.'
+});
+
+const moisPhoto = (p, court = false) => dateFr(p.mois + '-01', {
+  month: court ? 'short' : 'long',
+  year: 'numeric'
+});
+
+const lienPhoto = (m, contenu) => m && m.a && m.id
+  ? H`<button class="vers-evo" data-a="evolution" data-v="${m.id}"
+      aria-label="${'Voir la fiche ' + de(m.nom)}">${contenu}</button>`
+  : contenu;
+
+const parcoursVisibles = () => Object.keys(E.evolutions || {})
+  .filter(id => E.evolutions[id] >= 2);
+
+function carteEvolution() {
+  const id = parcoursVisibles()[0];
+
+  return !id ? '' : H`
+    <button class="carte" data-a="evolution" data-v="${id}">
+      ${ico('image')}
+      <div>
+        <b>Ils ont commencé comme toi</b>
+        <small>Découvre le parcours des assistants coachs.</small>
+      </div>
+      ${ico('fleche')}
+    </button>`;
+}
+
+function auteurReponse(q, seance) {
+  const m = membre(q.m) || { ...q, id: q.m };
+
+  return H`
+    <div class="carte rep evo-rep">
+      ${lienPhoto(m, av(m))}
+      <div>
+        ${lienPhoto(m, H`<b>${q.nom} t’a répondu</b>`)}
+        <button data-a="${seance ? 'lireReponse' : 'onglet'}"
+          data-v="aide">
+          <small>${q.x || 'Une photo'}</small>
+          ${ico('fleche')}
+        </button>
+      </div>
+    </div>`;
+}
+
+// La fiche se ferme normalement même pendant le chargement.
+actions.evolution = id => { chargerFiche(id); };
+
+async function chargerFiche(id) {
+  const f = { nom: 'evolution', id }, t = jeton();
+
+  ouvrir(f);
+
+  const r = await Api.appel('evolution', { membre: id });
+
+  // La personne a pu fermer la fiche ou changer de compte.
+  if (feuille !== f || jeton() !== t) return;
+
+  if (probleme(r)) {
+    fermer();
+    return;
+  }
+
+  Object.assign(f, {
+    auteur: r.nom,
+    photos: r.photos,
+    droite: r.photos.length - 1
+  });
+
+  dessinerFeuille();
+  $('.feuille .outil').focus({ preventScroll: true });
+}
+
+feuilles.evolution = f => {
+  const l = f.photos, ids = parcoursVisibles(), i = ids.indexOf(f.id);
+
+  if (!l) return H`
+    <p role="status">Chargement…</p>
+    <button class="btn v" data-a="fermer">Fermer</button>`;
+
+  return H`
+    <div class="tete">
+      <h2>${f.auteur}</h2>
+      <button class="outil" data-a="fermer"
+        aria-label="Fermer la fiche">${ico('fermer')}</button>
+    </div>
+
+    <p>Assistant coach bénévole. Chaque corps avance à son rythme.</p>
+
+    ${!l.length
+      ? H`<p class="doux">Aucune photo publiée pour le moment.</p>`
+      : H`<div id="comparaison">${comparer(f)}</div>`}
+
+    ${l.length > 1 ? H`
+      <div class="frise-evo" role="group" aria-label="Photo de droite">
+        ${l.map((p,j) => H`
+          <button data-a="droiteEvo" data-v="${j}"
+            aria-pressed="${String(j === f.droite)}"
+            aria-label="${'À droite, ' + moisPhoto(p) + ', photo ' + (j + 1)}">
+            <img alt="" src="${p.src}">
+            ${moisPhoto(p,true)}
+          </button>`)}
+      </div>` : ''}
+
+    ${l.length > 1 ? H`
+      <div id="legendesEvo" aria-live="polite">
+        ${legendesEvo(f)}
+      </div>` : ''}
+
+    ${i >= 0 && ids.length > 1 ? H`
+      <button class="btn s" data-a="evolution"
+        data-v="${ids[(i+1)%ids.length]}">
+        Voir un autre parcours
+      </button>` : ''}`;
+};
+
+const partsPhoto = n => `Avant ${n} %, après ${100-n} %`;
+
+function comparer(f) {
+  const a = f.photos[0], b = f.photos[f.droite];
+
+  if (f.photos.length === 1) return H`
+    <img class="photo-evo" src="${a.src}"
+      alt="${'Première photo ' + de(f.auteur)}">
+    <p role="status">${moisPhoto(a)} ${a.phrase}</p>`;
+
+  return H`
+    <div class="dates-evo" role="status">
+      <span>Avant<b>${moisPhoto(a)}</b></span>
+      <span>Après<b>${moisPhoto(b)}</b></span>
+    </div>
+
+    <div class="compare-evo">
+      <img src="${b.src}" alt="${'Après, ' + moisPhoto(b)}">
+      <img src="${a.src}" alt="${'Avant, ' + moisPhoto(a)}">
+
+      <span aria-hidden="true">
+        ${ico('retour')}${ico('fleche')}
+      </span>
+
+      <input type="range" min="0" max="100" value="50"
+        aria-label="${'Comparer ' + moisPhoto(a) + ' à ' + moisPhoto(b)}"
+        aria-valuetext="${partsPhoto(50)}"
+        aria-describedby="aideEvo">
+    </div>
+
+    <small id="aideEvo">
+      Glisse la poignée ou utilise les flèches.
+    </small>`;
+}
+
+function legendesEvo(f) {
+  const a = f.photos[0], b = f.photos[f.droite];
+
+  return H`
+    ${a.phrase && H`<p><b>Avant</b> · ${a.phrase}</p>`}
+    ${b !== a && b.phrase && H`<p><b>Après</b> · ${b.phrase}</p>`}`;
+}
+
+// Seule la comparaison change.
+// Le bouton choisi garde le focus du clavier.
+actions.droiteEvo = v => {
+  feuille.droite = +v;
+
+  $('#comparaison').innerHTML = comparer(feuille).s;
+  $('#legendesEvo').innerHTML = legendesEvo(feuille).s;
+
+  for (const b of document.querySelectorAll('.frise-evo button'))
+    b.setAttribute('aria-pressed', String(b.dataset.v === v));
+};
+
+document.addEventListener('input', ({ target: s }) => {
+  if (!s.matches('.compare-evo input')) return;
+
+  s.parentNode.style.setProperty('--part', s.value + '%');
+  s.setAttribute('aria-valuetext', partsPhoto(+s.value));
+});
+
+// Les images restent dans l’écran ou la feuille,
+// jamais dans E ni dans l’historique.
+const pageEvo = titre => H`
+  <main class="page">
+    ${teteRetour(titre)}
+    <div id="album" aria-live="polite">Chargement…</div>
+  </main>`;
+
+async function chargerEvo(op, dessin) {
+  const z = $('#album'), t = jeton(), r = await Api.appel(op);
+
+  if (!z || !z.isConnected || t !== jeton()) return;
+
+  z.innerHTML = probleme(r)
+    ? H`<button class="btn s" data-a="relireEvo">Réessayer</button>`.s
+    : dessin(r).s;
+}
+
+actions.relireEvo = () => rendre();
+actions.mesEvolutions = () => aller('mesEvolutions');
+
+ecrans.mesEvolutions = () => pageEvo('Mon évolution');
+
+apres.mesEvolutions = () => chargerEvo(
+  'mes_evolutions',
+  ({ photos: l }) => H`
+    <p>${E.moi.assistant
+      ? 'Le responsable vérifie chaque photo et sa phrase avant publication dans toutes les équipes du groupe.'
+      : 'Toi seul peux voir ces photos. Tu peux toujours les enlever.'}</p>
+
+    <div class="cases-evo">
+      ${Array.from({ length: 6 }, (_, i) => {
+        const p = l[i];
+
+        return p ? H`
+          <div>
+            <img src="${p.src}" alt="${p.phrase || 'Photo ' + (i+1)}">
+            <b>${moisPhoto(p,true)}</b>
+
+            <small>${!E.moi.assistant
+              ? 'Privée'
+              : p.acceptee ? 'Publiée' : 'En attente'}</small>
+
+            <button class="btn v d" data-a="enleverEvo"
+              data-v="${p.id}"
+              aria-label="${'Enlever la photo ' + (i+1) + ', ' + moisPhoto(p)}">
+              Enlever
+            </button>
+          </div>`
+          : E.moi.assistant ? H`
+            <button data-a="ajoutEvo">
+              ${ico('plus')}Ajouter
+            </button>`
+          : H`<div aria-hidden="true"></div>`;
+      })}
+    </div>
+
+    ${E.moi.assistant ? H`
+      <button class="btn s" data-a="evolution" data-v="${E.moi.id}">
+        Voir comme un membre
+      </button>` : ''}`
+);
+
+actions.ajoutEvo = () => ouvrir({ nom: 'ajoutEvo' });
+
+feuilles.ajoutEvo = () => H`
+  <h2>Ajouter une photo</h2>
+
+  <p class="doux">
+    Choisis un cadrage proche des autres photos.
+    Ne partage ni mesure ni promesse.
+  </p>
+
+  <label class="btn s">${ico('image')}Choisir la photo
+    <input id="fichierEvo" type="file" accept="image/*" hidden></label>
+
+  <img class="photo-evo" id="apercuEvo"
+    alt="Photo à envoyer" hidden>
+
+  <label class="champ">
+    <span>Mois et année de la photo</span>
+    <input id="moisEvo" type="month"
+      placeholder="AAAA-MM" required max="${E.jour.slice(0,7)}">
+  </label>
+
+  <label class="champ">
+    <span>Ma phrase (facultatif, 80 caractères)</span>
+    <textarea rows="2" maxlength="80"
+      id="phraseEvo" placeholder="J’ai trouvé mon rythme."></textarea>
+  </label>
+
+  <label class="case">
+    <input id="accordEvo" type="checkbox" required>
+    J’ai 18 ans ou plus, je suis la seule personne sur la photo et je porte une tenue de sport.
+  </label>
+
+  <button class="btn" data-a="envoyerEvo">
+    Envoyer au responsable
+  </button>
+
+  <button class="btn v" data-a="fermer">Annuler</button>`;
+
+document.addEventListener('change', async ({ target: s }) => {
+  if (s.id !== 'fichierEvo') return;
+
+  const f = s.files[0], img = $('#apercuEvo');
+
+  img.hidden = true;
+  img.removeAttribute('src');
+
+  // Une nouvelle photo demande une nouvelle confirmation.
+  $('#accordEvo').checked = false;
+
+  if (!f) return;
+
+  try {
+    const src = await reduire(f, 1200, 180000);
+
+    if (s.isConnected && s.files[0] === f) {
+      img.src = src;
+      img.hidden = false;
+    }
+  } catch {
+    if (s.isConnected) toast(erreurs.photo);
+  }
+});
+
+async function modifierEvo(op, a, dit) {
+  const t = jeton(), page = vue, f = feuille;
+  const r = await Api.appel(op, a, 45000);
+
+  if (t !== jeton() || page !== vue || f !== feuille) return;
+
+  if (probleme(r)) {
+    if (r.err === 'inconnu') fermer();
+    return;
+  }
+
+  relecture++;
+  poser(r);
+  fermer();
+  toast(dit);
+}
+
+actions.envoyerEvo = () => {
+  const mois = $('#moisEvo').value;
+  const atteste = $('#accordEvo').checked;
+
+  if ($('#apercuEvo').hidden)
+    return toast('Choisis une photo et attends son aperçu.');
+
+  if (!mois || !$('#moisEvo').checkValidity())
+    return toast(erreurs.date);
+
+  if (!atteste) return toast(erreurs.attestation);
+
+  return modifierEvo('evolution_ajouter', {
+    src: $('#apercuEvo').src,
+    mois,
+    atteste,
+    phrase: $('#phraseEvo').value
+  }, 'Photo en attente.');
+};
+
+actions.enleverEvo = id => question(
+  'Enlever cette photo ?',
+  'La photo et sa phrase seront effacées.',
+  'Enlever',
+  'enleverEvoOui',
+  id
+);
+
+actions.enleverEvoOui = id => modifierEvo(
+  'evolution_enlever',
+  { id },
+  'Photo effacée.'
+);
+
 actions.profil = () => ouvrir({ nom: 'profil' });
 actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
 actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'clair' ? null : 'clair'); poserTheme(); dessinerFeuille(); };   // sombre par défaut
@@ -722,6 +1098,10 @@ actions.mesJours = () => ouvrir({ nom: 'jours' });
 feuilles.jours = () => H`<h2>Tes jours de séance</h2><p class="doux">Ils sont marqués sur ta semaine, à l’accueil.</p>${choixJours()}<button class="btn" data-a="fermer">C’est bon</button>`;
 const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
 feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
+  ${E.moi.assistant || E.moi.evolutions ? H`
+    <button class="btn l" data-a="mesEvolutions">
+      ${ico('image')}Mon évolution${ico('fleche')}
+    </button>` : ''}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${boutonCompte()}${blocCandidature()}
   <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') !== 'clair')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}

@@ -237,4 +237,212 @@ ok('se déconnecter ferme ce téléphone, pas les autres ; la plus vieille quest
   assert.equal(h('sortir', a.jeton).ok, true); assert.equal(h('etat', a.jeton).err, 'compte'); assert.equal(h('sortir', a.jeton).err, 'compte'); assert.equal(h('etat', a2.jeton).moi.nom, 'Ana');
 });
 ok('le ménage de nuit s’exécute', () => { sql(sql("select command from cron.job where jobname='hmg_menage'")); });
+
+ok('évolution : accord, modération, groupes, six places et effacement', () => {
+  refuse('select * from hmg.evolutions');
+  refuse('select * from hmg.envois_evolution');
+
+  sql("insert into hmg.cles_coach values (hmg.empreinte('albums'),1,now()+interval '1 day')");
+
+  const c = h('creer', null, {
+    seize: true,
+    cle: 'albums',
+    nom: 'Luc',
+    equipes: [groupe('A'), groupe('B')]
+  });
+
+  const entrer = nom => h('rejoindre', null, {
+    seize: true,
+    invite: lien(c),
+    nom
+  }).jeton;
+
+  const t = entrer('Ali');
+  const v = entrer('Lou');
+  const m = h('etat', t).moi.id;
+  const chef = c.jeton;
+
+  const src = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AL//Z';
+
+  const ajouter = (a = {}, jeton = t) => h('evolution_ajouter', jeton, {
+    src,
+    mois: '2022-10',
+    atteste: true,
+    ...a
+  });
+
+  const voir = j => h('evolution', j, { membre: m });
+  const moi = () => h('mes_evolutions', t).photos;
+  const attente = j => h('evolution_attente', j);
+  const retirer = id => h('evolution_enlever', t, { id });
+
+  const choix = (id, choix = 'accepter', j = chef) =>
+    h('evolution_decider', j, { id, choix });
+
+  // Le membre et le responsable ne peuvent pas déposer de photo.
+  assert.equal(ajouter().err, 'interdit');
+  assert.equal(ajouter({}, chef).err, 'interdit');
+
+  // Donner le badge par le parcours normal.
+  h('candidater', t, {
+    annees: 5,
+    parcours: 'Je pratique en salle depuis cinq ans.'
+  });
+
+  h('decider', chef, {
+    id: h('bureau', chef).candidatures[0].id,
+    choix: 'accepter'
+  });
+
+  // Seul le booléen true est accepté.
+  for (const atteste of [undefined, false, 'true', 1, null])
+    assert.equal(ajouter({ atteste }).err, 'attestation');
+
+  // Mois absent, impossible, mal écrit ou futur.
+  for (const mois of [
+    undefined,
+    '0000-01',
+    '2022-13',
+    '2022-2',
+    '9999-12'
+  ]) assert.equal(ajouter({ mois }).err, 'date');
+
+  // Phrase trop longue, mesure ou mauvais type.
+  for (const phrase of ['a'.repeat(81), '80 kg', {}])
+    assert.equal(ajouter({ phrase }).err, 'phrase');
+
+  // Adresse publique, JPEG tronqué et faux JPEG.
+  for (const x of [
+    undefined,
+    'https://x',
+    src.slice(0, -4),
+    src + '#',
+    'data:image/jpeg;base64,AAAA'
+  ]) assert.equal(ajouter({ src: x }).err, 'photo');
+
+  // Construire la chaîne directement dans Postgres pour éviter
+  // la limite de taille des arguments de la commande psql.
+  assert.equal(sql(`
+    select public.hmg(
+      'evolution_ajouter',
+      '${t}',
+      jsonb_build_object(
+        'atteste',true,
+        'mois','2020-01',
+        'src',${lit(src)} || repeat('A',180000)
+      )
+    )->>'err'
+  `, 'anon'), 'photo');
+
+  // Exactement 80 caractères.
+  const phrase = 'a'.repeat(80);
+
+  assert.equal(ajouter({ phrase }).moi.evolutions, 1);
+
+  const { id } = moi()[0];
+
+  // Une photo déposée reste privée.
+  assert.equal(moi()[0].acceptee, false);
+  assert.deepEqual(voir(t).photos, []);
+  assert.deepEqual(voir(v).photos, []);
+  assert.equal(voir(autre.jeton).err, 'inconnu');
+
+  // Seul le responsable du bon groupe peut la vérifier.
+  assert.equal(attente(t).err, 'interdit');
+  assert.equal(attente(chef).src, src);
+  assert.deepEqual(attente(autre.jeton), {});
+  assert.equal(h('etat', chef).bureau.evolutions, 1);
+
+  assert.equal(choix(id, 'accepter', t).err, 'interdit');
+  assert.equal(choix(id, 'refuser', autre.jeton).err, 'inconnu');
+  assert.equal(choix(id, 'x').err, 'invalide');
+
+  // Un autre membre ne peut pas la retirer.
+  assert.equal(h('evolution_enlever', v, { id }).err, 'inconnu');
+
+  // L'acceptation est définitive pour cette demande.
+  assert.equal(choix(id).bureau.evolutions, 0);
+  assert.equal(choix(id, 'refuser').err, 'inconnu');
+
+  // Une photo plus ancienne ajoutée ensuite passe devant.
+  ajouter({ mois: '2020-02' });
+  choix(attente(chef).id);
+
+  assert.deepEqual(
+    voir(v).photos.map(p => p.mois),
+    ['2020-02', '2022-10']
+  );
+
+  assert.equal(voir(v).photos[1].phrase, phrase);
+  assert.equal(voir(autre.jeton).err, 'inconnu');
+
+  // Le changement d'équipe conserve les photos.
+  assert.equal(h('changer', t, {
+    equipe: c.etat.equipes[1].id
+  }).moi.evolutions, 2);
+
+  // L'ancien coéquipier appartient toujours au même groupe.
+  assert.equal(voir(v).photos.length, 2);
+  assert.equal(h('etat', v).evolutions[m], 2);
+
+  // Le groupe d'un autre responsable ne reçoit aucun compteur.
+  assert.equal(h('etat', autre.jeton).evolutions[m], undefined);
+
+  // Deux photos publiées et quatre en attente occupent les six places.
+  for (let i = 0; i < 4; i++) assert.ok(ajouter().moi);
+
+  assert.equal(ajouter().err, 'six');
+
+  // Les six photos figurent uniquement dans l'export du propriétaire.
+  assert.equal(h('donnees', t).evolutions.length, 6);
+  assert.deepEqual(h('donnees', v).evolutions, []);
+
+  // Aucune image dans l'état complet, quel que soit le rôle.
+  for (const j of [chef,t,v])
+    assert.ok(!JSON.stringify(h('etat', j)).includes(src));
+
+  // Un refus efface effectivement la ligne de la base.
+  const non = attente(chef).id;
+
+  choix(non, 'refuser');
+
+  assert.equal(sql(`
+    select count(*) from hmg.evolutions where id='${non}'
+  `), '0');
+
+  // Le propriétaire peut retirer une photo déjà publiée.
+  assert.ok(retirer(id).moi);
+  assert.equal(voir(v).photos.length, 1);
+
+  // Retirer une photo ne permet pas de contourner le plafond quotidien.
+  for (let i = 0; i < 2; i++) {
+    assert.ok(ajouter().moi);
+    retirer(attente(chef).id);
+  }
+
+  assert.equal(ajouter().err, 'plafond');
+
+  const reste = attente(chef).id;
+
+  // Le retrait du badge coupe immédiatement les lectures des autres.
+  h('assistant_retirer', chef, { membre: m });
+
+  assert.equal(voir(v).err, 'inconnu');
+  assert.equal(voir(chef).err, 'inconnu');
+  assert.deepEqual(attente(chef), {});
+  assert.equal(choix(reste).err, 'inconnu');
+  assert.equal(ajouter().err, 'interdit');
+
+  // L'ancien assistant garde la maîtrise de ses photos.
+  assert.equal(moi().length, 4);
+  assert.equal(retirer(reste).moi.evolutions, 3);
+
+  // La suppression du compte efface les photos et leurs compteurs.
+  h('partir', t);
+
+  for (const table of ['evolutions','envois_evolution'])
+    assert.equal(sql(`
+      select count(*) from hmg.${table} where membre='${m}'
+    `), '0');
+});
 console.log(`Serveur : ${n} vérifications passent.`);
