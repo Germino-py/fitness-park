@@ -392,10 +392,16 @@ let veille = null;
 async function veiller() { const il = vue.nom === 'joue' && cours && cours.phase !== 'fin'; try { if (il && !veille && navigator.wakeLock) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => veille = null); } else if (!il && veille) { await veille.release(); veille = null; } } catch { veille = null; } }
 
 function finSeance() {
-  const l = Seance.bilan(cours), r = cours.ressenti || 0;
-  return H`<main class="page"><div class="tete"><button class="retour" data-a="onglet" data-v="${E.moi.coach ? 'seances' : 'accueil'}" aria-label="Plus tard">${ico('fermer')}</button></div><h1 style="font-size:40px">Séance terminée</h1><p class="doux" style="font-size:17px">${l.length ? H`${cours.titre}, ${pluriel(l.length, 'exercice fait', 'exercices faits')}.` : 'Tu n’as validé aucun exercice.'}</p>
-    ${l.length ? H`<p class="sous">C’était comment ?</p><div class="choix3">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${r === i + 1 ? 'true' : 'false'}">${t}</button>`)}</div>
-    <label class="champ"><span>Un mot pour le groupe</span><textarea id="mot" rows="2" maxlength="300" placeholder="Facultatif">${cours.mot || ''}</textarea></label><div style="flex:1"></div><button class="btn" data-a="envoyerSeance">Envoyer au groupe</button>` : H`<div style="flex:1"></div><button class="btn d s" data-a="abandonner">Supprimer la séance</button>`}</main>`;
+  const liste = Seance.bilan(cours), r = cours.ressenti || 0;
+  const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), complet = n > 0 && n === total;
+  return H`<main class="page bilan"><div class="tete"><button class="retour" data-a="onglet" data-v="${E.moi.coach ? 'seances' : 'accueil'}" aria-label="Plus tard">${ico('fermer')}</button><small>Fin de séance</small></div>
+    ${n ? H`<h1>Bravo, ${E.moi.nom} !</h1>
+    <section class="trace bilanCarte"><div class="cercle" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${100 * n / total} 100"/></svg>${ico(complet ? 'insigne' : 'haltere')}</div>
+      <div><h2>${cours.titre}</h2><p>${pluriel(liste.length, 'exercice')}</p><b>${pluriel(n, 'série')} sur ${total}</b></div>
+      <p>${complet ? 'Tu as validé toutes tes séries !' : 'Chaque série compte. Tu avances à ton rythme.'}</p></section>
+    <p class="sous" id="questionEffort">C’était comment ?</p><div class="choix3" role="group" aria-labelledby="questionEffort">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${String(r === i + 1)}">${t}</button>`)}</div>
+    <label class="champ"><span>Un mot pour le groupe</span><textarea id="mot" rows="2" maxlength="300" placeholder="Facultatif">${cours.mot || ''}</textarea></label><button class="btn" data-a="envoyerSeance">Envoyer au groupe</button>`
+    : H`<h1>À ton rythme</h1><section class="trace depart">${ico('haltere')}<h2>${cours.titre}</h2><p>Tu n’as validé aucune série. Tu pourras réessayer quand tu voudras.</p></section><button class="btn d s" data-a="abandonner">Supprimer la séance</button>`}</main>`;
 }
 actions.ressenti = v => { cours.ressenti = +v; cours.mot = $('#mot').value; garderCours(); rendre(); };
 actions.envoyerSeance = async () => {
@@ -588,12 +594,21 @@ actions.changerOui = async v => { if (await autreEquipe('changer', { equipe: v }
 /* ---------- progrès */
 let progres = null;
 ecrans.progres = () => {
-  const l = progres || [], n = [...Array(8)].map((_, i) => plusJours(lundi(), (i - 7) * 7)), c = n.map(s => l.filter(x => x.semaine === s).length), max = Math.max(3, ...c);
-  const ex = {}; for (const s of l) for (const e of s.data) if (e.kg) (ex[e.nom] = ex[e.nom] || []).push(e.kg);
-  return cadre(H`<main class="page"><div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>${progres === null ? H`<p class="vide">Chargement…</p>` : H`
-    <div class="kpi" style="flex-direction:column;align-items:stretch"><div style="display:flex;align-items:flex-end;gap:12px"><b>${l.length}</b><small style="margin:0 0 4px">${l.length > 1 ? 'séances faites' : 'séance faite'}<br>depuis ton arrivée</small></div><div class="bars g" role="img" aria-label="${'Séances par semaine : ' + c.join(', ')}">${c.map((v, i) => H`<span class="${v ? '' : 'z'}"><i style="height:${Math.max(4, 88 * v / max)}px"></i>${i === 7 ? 'ici' : i % 2 ? jourDe(n[i]).getDate() + '/' + (jourDe(n[i]).getMonth() + 1) : brut('&nbsp;')}</span>`)}</div></div>
-    ${Object.keys(ex).length ? H`<h2 class="sous">Tes charges</h2><div>${Object.entries(ex).map(([nom, k]) => H`<div class="ex"><div><b>${nom}</b><small>${k.length > 1 && k.at(-1) !== k[0] ? (k.at(-1) > k[0] ? `+ ${kilo(k.at(-1) - k[0])} depuis le début` : `Début à ${kilo(k[0])}`) : 'Première charge notée'}</small></div><b style="font-size:21px">${kilo(k.at(-1))}</b></div>`)}</div>` : ''}
-    <h2 class="sous">Tes séances</h2>${l.length ? H`<div>${l.slice().reverse().slice(0, 40).map(s => H`<button class="ex" data-a="detail" data-v="${s.semaine + ' ' + s.seance}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : H`<p class="vide">Ta première séance s’affichera ici.</p>`}`}</main>`);
+  const page = contenu => cadre(H`<main class="page suiviPerso"><div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>${contenu}</main>`);
+  if (progres === null) return page(H`<p class="vide" role="status">Chargement…</p>`);
+  if (!progres.length) return page(H`<section class="trace depart">${ico('calendrier')}<h2>Une séance pour commencer</h2><p>Après ta première séance, tu verras ici tes séances et les charges que tu notes.</p><button class="btn" data-a="onglet" data-v="seances">Voir mes séances</button></section>`);
+  const debut = lundi(), dates = Array.from({ length: 8 }, (_, i) => plusJours(debut, (i - 7) * 7)), nb = dates.map(d => progres.filter(s => s.semaine === d).length);
+  const max = Math.max(1, ...nb), actives = nb.filter(Boolean).length, charges = new Map();
+  let suite = 0; while (suite < 8 && nb[7 - suite]) suite++;
+  for (const s of progres) for (const e of s.data) if (e.kg > 0) { const cle = e.k || 'nom:' + e.nom; charges.set(cle, { nom: e.nom, kg: e.kg, avant: charges.get(cle)?.kg }); }
+  return page(H`<section class="trace rythme"><h2>Cette semaine</h2><p class="score"><strong>${nb[7]}</strong> ${nb[7] > 1 ? 'séances' : 'séance'}</p>
+      <p>${suite > 1 ? `${suite} semaines de suite !` : nb[7] ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p>
+      <h3>Séances par semaine</h3><div class="huit" role="img" aria-label="${dates.map((d, i) => dateFr(d) + ' : ' + nb[i]).join(', ')}">${nb.map(v => H`<div><b>${v}</b><i style="height:${72 * v / max}px"></i></div>`)}</div>
+      <div class="axe"><small>${dateFr(dates[0])}</small><small>Cette semaine</small></div>
+      <p class="regularite">${ico('calendrier')} ${actives ? pluriel(actives, 'semaine') + (actives > 1 ? ' actives' : ' active') + ' sur 8' : 'Aucune séance ces 8 dernières semaines.'}</p></section>
+    ${charges.size ? H`<h2 class="sous">Tes charges</h2><div class="trace lignes">${[...charges.values()].map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${e.avant == null ? 'Premier repère' : 'Avant : ' + kilo(e.avant)}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
+    <h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
+    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${s.semaine + ' ' + s.seance}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>`);
 };
 apres.progres = async () => { const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; } const neuf = JSON.stringify(r.seances) !== JSON.stringify(progres); progres = r.seances; if (neuf && vue.nom === 'progres' && !feuille) rendre(); };
 actions.detail = v => { const s = progres.find(x => x.semaine + ' ' + x.seance === v); if (s) ouvrir({ nom: 'detail', s }); };

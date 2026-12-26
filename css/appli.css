@@ -454,14 +454,6 @@ textarea::placeholder,input::placeholder{opacity:1}
   font-weight:750;
   letter-spacing:-.045em;
 }
-.page:has(>.choix3)>h1:before{
-  content:"";
-  display:block;
-  width:46px;height:6px;
-  margin-bottom:18px;
-  background:var(--b);
-  border-radius:8px;
-}
 .page:has(>.choix3)>.doux{margin-top:-8px;line-height:1.5}
 .page:has(>.choix3)>.sous{margin:12px 0 -6px}
 .choix3 button{min-height:68px;border-radius:18px;font-size:16px}
@@ -529,3 +521,61 @@ textarea::placeholder,input::placeholder{opacity:1}
 }
 /* la barre de l'heure suit le fond de la séance */
 #app:has(>.joue):before{background:var(--k4)}
+
+/* Fin de séance et progrès, dessinés par ChatGPT Astra le 26/12/2026 */
+.trace{background:var(--k2);border:1px solid var(--l);border-radius:22px;padding:20px;font-variant-numeric:tabular-nums}
+.bilan,.suiviPerso{gap:16px}
+.bilan .tete small{font-weight:600}
+.page.bilan>h1{font-size:clamp(32px,9vw,42px)}
+.bilanCarte{display:grid;grid-template-columns:104px minmax(0,1fr);gap:18px;align-items:center}
+.cercle{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.cercle>svg:first-child{width:100%;height:100%;transform:rotate(-90deg)}
+.cercle circle{fill:none;stroke:var(--k3);stroke-width:9}
+.cercle circle+circle{stroke:var(--b);stroke-linecap:round}
+.cercle svg.i{position:absolute;width:37px;height:37px;color:var(--b2)}
+.bilanCarte h2{font-size:21px;line-height:1.15}
+.bilanCarte div p{color:var(--m);margin:7px 0 3px;font-size:15px}
+.bilanCarte div b{color:var(--b2);font-size:17px}
+.bilanCarte>p{grid-column:1/-1;border-top:1px solid var(--l);padding-top:16px;font-weight:600;line-height:1.45}
+.bilan .choix3 button{min-height:64px;font-weight:650}
+.bilan .choix3 .y{background:var(--pale);color:var(--b2);border:2px solid var(--b2)}
+.bilan textarea{border-color:var(--m)}
+.bilan>.btn{margin-top:auto;min-height:56px}
+.depart{display:grid;gap:15px;text-align:center;padding:30px 20px}
+.depart>svg.i{width:68px;height:68px;padding:16px;margin:auto;background:var(--pale);color:var(--b2);border-radius:22px}
+.depart h2{font-size:24px}
+.depart p{color:var(--m);line-height:1.55}
+.depart .btn{margin-top:8px}
+.rythme h2{font-size:18px}
+.rythme .score{display:flex;align-items:baseline;gap:10px;margin:12px 0 8px}
+.rythme .score strong{color:var(--b2);font-size:60px;font-weight:750;letter-spacing:-.055em;line-height:1}
+.score{font-size:20px;font-weight:600}
+.score+p{color:var(--m);font-size:15px}
+.rythme h3{border-top:1px solid var(--l);padding-top:18px;margin-top:20px;font-size:16px}
+.huit{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;gap:8px;height:112px;border-bottom:1px solid var(--l)}
+.huit>div{display:grid;justify-items:center;gap:6px}
+.huit b{font-size:14px;color:var(--m);font-weight:600}
+.huit i{width:75%;max-width:28px;background:var(--b2);border-radius:7px 7px 0 0}
+.huit>div:last-child i{background:var(--b)}
+.huit>div:last-child b{color:var(--b2);font-weight:800}
+.axe{display:flex;justify-content:space-between;margin-top:8px}
+.axe small{font-size:13px;font-weight:550}
+.regularite{margin-top:18px;display:flex;align-items:center;gap:10px;padding:13px;background:var(--pale);color:var(--b2);border-radius:15px;font-size:15px;font-weight:650}
+.regularite svg.i{width:21px;height:21px}
+.suiviPerso .sous{display:flex;align-items:center;justify-content:space-between}
+.suiviPerso .sous small{font-weight:550;letter-spacing:0}
+.lignes{padding:0 16px}
+.lignes .ex{padding:17px 0;gap:12px;min-height:70px}
+.lignes .ex small{margin-top:5px;line-height:1.4}
+.lignes .ex strong{font-size:19px;color:var(--b2);flex:none}
+.lignes .ex svg{color:var(--m);width:20px}
+@media(max-width:374px){
+  .trace{padding:15px}
+  .bilanCarte{grid-template-columns:82px minmax(0,1fr);gap:13px}
+  .bilanCarte h2{font-size:18px}
+  .bilanCarte div b{font-size:15px}
+  .lignes{padding:0 13px}
+  .lignes .ex strong{font-size:17px}
+  .huit{gap:5px}
+  .regularite{font-size:14px;padding:11px}
+}
