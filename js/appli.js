@@ -153,7 +153,7 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')]; appli.innerHTML = ecrans[vue.nom]().s;
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y;
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme(!!$('.porte,.joue'));
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue') ? '#000000' : $('.porte') ? '#0c0d0f' : '');
 }
 const apres = {};
 function dessinerFeuille() {

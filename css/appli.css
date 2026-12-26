@@ -2,8 +2,8 @@
 /* Le style est celui dessiné par ChatGPT Astra, choisi par HMG le 26/12/2026. Clair par défaut, sombre au choix dans le profil (js/theme.js).
    --k page, --s menu et feuilles, --c fond du chat, --bu bulles, --k2 cartes, --k3 boutons discrets, --k4 fond des mouvements, --l traits, --t texte, --m texte doux, --i et --i2 choix actif. */
 :root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#2442ff;--nuit:#0c0d0f}
-:root{color-scheme:light;--fond:#e2e5eb;--k:#f5f6f9;--s:#fff;--c:#f1f3f8;--bu:#fff;--k2:#fff;--k3:#e9ecf2;--k4:#14161b;--l:#dce0e8;--t:#11141b;--m:#555f70;--b2:#1835d4;--actif:#2442ff;--r:#b32036;--ok:#00805b;--pale:#e9edff;--i:#11141b;--i2:#fff;--champ:#aab1bf;--carton:#11141b;--ba:#d7f6eb;--ba2:#005542;--br:#eeeaff;--br2:#49319b}
-[data-theme=sombre]{color-scheme:dark;--fond:#050607;--k:#0c0d0f;--s:#131519;--c:#0c0d0f;--bu:#22252c;--k2:#1a1c21;--k3:#282b33;--k4:#262a32;--l:#2e323a;--t:#fff;--m:#a8aeb9;--b2:#9aa9ff;--actif:#93a4ff;--r:#ff7d70;--ok:#3ddc78;--pale:#1b2244;--i:#fff;--i2:#0c0d0f;--champ:#474d58;--carton:#1a1c21;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#2f2759;--br2:#cdc1ff}
+:root{color-scheme:light;--fond:#e2e5eb;--k:#f5f6f9;--s:#fff;--c:#f1f3f8;--bu:#fff;--k2:#fff;--k3:#e9ecf2;--k4:#000;--l:#dce0e8;--t:#11141b;--m:#555f70;--b2:#1835d4;--actif:#2442ff;--r:#b32036;--ok:#00805b;--pale:#e9edff;--i:#11141b;--i2:#fff;--champ:#aab1bf;--carton:#11141b;--ba:#d7f6eb;--ba2:#005542;--br:#eeeaff;--br2:#49319b}
+[data-theme=sombre]{color-scheme:dark;--fond:#050607;--k:#0c0d0f;--s:#131519;--c:#0c0d0f;--bu:#22252c;--k2:#1a1c21;--k3:#282b33;--k4:#000;--l:#2e323a;--t:#fff;--m:#a8aeb9;--b2:#9aa9ff;--actif:#93a4ff;--r:#ff7d70;--ok:#3ddc78;--pale:#1b2244;--i:#fff;--i2:#0c0d0f;--champ:#474d58;--carton:#1a1c21;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#2f2759;--br2:#cdc1ff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
 body{margin:0;height:100%;color:var(--t);font:400 16px/1.4 "Host Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;background:var(--fond);overflow-wrap:anywhere}
@@ -251,3 +251,281 @@ input::placeholder,textarea::placeholder{color:var(--m)}
 /* ordinateur */
 @media(min-width:900px){body{display:grid;align-items:center}#app{height:min(100% - 48px,900px);margin:24px auto;max-width:440px;border-radius:38px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* Finitions dessinées par ChatGPT Astra le 26/12/2026, essayées sur tous les écrans et dans les deux thèmes.
+   Le fond des mouvements est noir pur, comme celui des mannequins : on ne voit aucun cadre autour d'eux. */
+#app{width:100%}
+#app :focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+#app :is(.grande,.scene,.repos,.studio,.me) :focus-visible{
+  outline-color:currentColor;
+}
+button{-webkit-user-select:none;user-select:none}
+.btn{font-weight:700;letter-spacing:-.012em}
+.btn,.carte,.puce{transition:background-color .15s,opacity .15s}
+.btn:active,button:active{opacity:.82}
+:is(.page,.feuille,.msgs){scrollbar-width:thin}
+:is(.page,.feuille){scroll-padding-block:20px}
+
+/* 01 — Accueil, priorité à la séance */
+.page.accueil{gap:18px;padding-bottom:30px}
+.accueil .jour{gap:5px 12px}
+.accueil .jour time{font-weight:550}
+.accueil .jour h1{line-height:1.12}
+.accueil [data-a=profil]{border-radius:50%}
+.accueil .jour .av{width:48px;height:48px;font-size:18px}
+.accueil>.carte.pale,.accueil>.grande~*{order:1}
+.accueil>.grande{
+  --photo:clamp(146px,23dvh,230px);
+  border-radius:24px;
+  padding:0 18px 18px;
+}
+.accueil .grande img{
+  width:calc(100% + 36px);
+  margin:0 -18px 18px;
+  object-position:50% 20%;
+}
+.accueil .grande h2{
+  font-size:clamp(26px,7.8vw,34px);
+  font-weight:750;
+  letter-spacing:-.04em;
+}
+.accueil .grande p{margin:8px 0 18px;line-height:1.45}
+.accueil .grande .btn{min-height:56px;border-radius:16px}
+.accueil .grande .legende{border-radius:0 10px 10px 0}
+.accueil>.carte.pale{padding:16px;border-radius:20px}
+.accueil>.carte.pale small,.accueil>.mot small{line-height:1.55}
+.accueil>.carte.mot{padding:6px 2px}
+
+/* 02 — Semaine */
+.accueil .sem{gap:5px;font-variant-numeric:tabular-nums}
+.accueil .sem span{padding:8px 0 15px;border-radius:16px}
+.accueil .sem i{margin-top:5px;font-size:19px;line-height:1.2}
+.accueil .sem .n{font-weight:700}
+.accueil .sem .d i:after{bottom:7px}
+.accueil .sem .n i{font-weight:800}
+nav button{gap:4px}
+nav .y:before{inset:-1px 28% auto;height:3px}
+
+/* 03 — Conversation du groupe */
+.chat:has([data-a=equipe]) .haut{padding-bottom:14px}
+.chat [data-a=equipe]{gap:12px}
+.chat [data-a=equipe] .pile .av{border-color:var(--s)}
+.chat [data-a=equipe]>svg{color:var(--m)}
+.chat .msgs{padding:16px var(--bord);gap:16px}
+.msgs .mg{max-width:94%;gap:4px 9px}
+.msgs .mg.me{max-width:85%}
+.msgs .mg .av{margin-top:3px}
+.msgs .bu{
+  padding:0 13px;
+  line-height:1.45;
+  border-radius:6px 19px 19px 19px;
+}
+.msgs .mg.me .bu{border-radius:19px 6px 19px 19px}
+.msgs .mg.lie{margin-top:-12px}
+.msgs .mg.lie .bu{border-top-left-radius:14px}
+.msgs .mg.me.lie .bu{border-top-right-radius:14px}
+.msgs .bu>button:first-child{padding:10px 0}
+.msgs .bu>button:first-child>b{margin-bottom:5px;font-weight:700}
+.msgs .bu time{
+  float:none;
+  display:inline-block;
+  margin:0 0 0 10px;
+  font-size:12px;
+  font-weight:500;
+  vertical-align:baseline;
+}
+.msgs .note{font-weight:600;padding:5px 12px}
+.msgs .at{padding:11px 12px;border-radius:12px}
+.msgs .at small{margin-top:3px}
+.msgs .bv{
+  background:var(--bu);
+  border-radius:22px;
+  padding:0 13px;
+  font-size:14px;
+}
+.msgs .bv.y{background:var(--pale);color:var(--b2)}
+.msgs .vide{line-height:1.55}
+
+/* 04 — Zone de saisie */
+.chat .ecrire{padding-inline:var(--bord);gap:10px}
+.chat .ecrire textarea{
+  border:1px solid var(--m);
+  background:var(--k2);
+  border-radius:25px;
+  padding:12px 16px;
+  min-height:50px;
+}
+.chat .ecrire textarea:focus{
+  border-color:var(--b2);
+  outline:2px solid var(--b2);
+  outline-offset:0;
+}
+.chat .envoi{width:50px;height:50px}
+.chat .envoi svg{stroke-width:2.2}
+textarea::placeholder,input::placeholder{opacity:1}
+
+/* 05 — Mannequins et fiche exercice */
+.mini,.studio,.scene,.repos .suite,.scene>video{
+  background-color:var(--k4);
+}
+.mini{border-radius:16px}
+.mini img{inset:4%;width:92%;height:92%;object-fit:contain}
+.mouv img,.suite img,.scene>video{object-fit:contain}
+.studio.large{
+  height:clamp(240px,43dvh,420px);
+  padding:28px 12px 14px;
+  border-radius:24px 24px 0 0;
+}
+.studio.court{border-radius:20px}
+.feuille[data-nom=fiche]{gap:16px}
+.feuille[data-nom=fiche] .studio.large{margin-top:-36px}
+.feuille[data-nom=fiche] h2{
+  font-size:clamp(25px,7.2vw,31px);
+  line-height:1.12;
+}
+.bascule{padding:4px;border-radius:16px}
+.bascule button{padding-inline:22px}
+.dose{margin-top:10px;font-size:17px;font-weight:700}
+.muscles{margin-top:8px;line-height:1.5;font-weight:550}
+.etapes li{padding:13px 0;line-height:1.5}
+.etapes li+li{border-top:1px solid var(--l)}
+.etapes li>span:first-child{
+  width:30px;height:30px;
+  background:var(--pale);
+  color:var(--b2);
+  font-weight:750;
+}
+.evite{padding:16px;border-radius:18px;background:var(--k)}
+.evite b{color:var(--r)}
+.evite p{margin-top:5px;line-height:1.5}
+.tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tuiles button{background:var(--k2);padding:7px 7px 13px}
+.tuiles .mini{height:clamp(105px,32vw,150px)}
+.tuiles b{line-height:1.3}
+
+/* 06 — Séance et récupération */
+.joue,.joue .repos{background:var(--k4)}
+.joue .barre{position:relative;flex:none;order:-1}
+.joue .scene{
+  display:flex;
+  flex-direction:column;
+  min-height:calc(var(--haut) + 210px);
+}
+.joue .scene>.mouv,.joue .scene>video{
+  position:relative;
+  inset:auto;
+  flex:1 0 115px;
+  height:0;
+  width:calc(100% - 24px);
+  margin:8px auto 12px;
+}
+.joue .seg{gap:5px}
+.joue .seg i{height:5px}
+.joue .etape{font-weight:650;font-variant-numeric:tabular-nums}
+.joue .rb.texte{max-width:60%;line-height:1.2}
+.bas2{border-radius:26px 26px 0 0;gap:12px}
+.bas2 h1{line-height:1.12;font-weight:750}
+.bas2 .trois{
+  background:var(--k);
+  padding:15px 3px;
+  border-radius:18px;
+}
+.bas2 .trois b{font-size:clamp(23px,7vw,32px);font-weight:750}
+.bas2 .trois>div:first-child b{color:var(--b2)}
+.bas2 .trois small{display:block;margin-top:5px;line-height:1.2}
+.bas2 .pas{border-radius:17px;padding:5px}
+.bas2 .pas button{min-height:48px}
+.bas2 .pas b{font-weight:750}
+.bas2 .carte [data-a=fiche]{line-height:1.45}
+.bas2 .carte small+small{display:block}
+.bas2>.btn:not(.q){min-height:56px;border-radius:16px}
+.joue .repos{padding-top:18px;gap:12px}
+.repos .compte{font-weight:700;font-size:clamp(88px,32vw,150px)}
+.repos .jauge{height:7px;margin:12px 0 18px}
+.repos .suite{border-radius:20px;overflow:hidden}
+
+/* 07 — Fin de séance */
+.page:has(>[data-a=envoyerSeance],>[data-a=abandonner]){
+  gap:18px;
+  padding-bottom:calc(var(--bas) + 24px);
+}
+.page:has(>.choix3)>h1{
+  line-height:1.06;
+  font-weight:750;
+  letter-spacing:-.045em;
+}
+.page:has(>.choix3)>h1:before{
+  content:"";
+  display:block;
+  width:46px;height:6px;
+  margin-bottom:18px;
+  background:var(--b);
+  border-radius:8px;
+}
+.page:has(>.choix3)>.doux{margin-top:-8px;line-height:1.5}
+.page:has(>.choix3)>.sous{margin:12px 0 -6px}
+.choix3 button{min-height:68px;border-radius:18px;font-size:16px}
+.choix3 button.y{background:var(--pale);color:var(--b2);
+  border:2px solid var(--b2);font-weight:750}
+.choix3+.champ{margin-top:6px}
+.choix3+.champ textarea{border-color:var(--m);border-radius:18px}
+[data-a=envoyerSeance]{min-height:58px;border-radius:17px}
+
+/* 08 — Profil */
+.feuille[data-nom=profil] .identite{padding:10px 0 14px}
+.identite h2{line-height:1.15;overflow-wrap:anywhere}
+.identite small{margin-top:6px;line-height:1.35}
+.identite~h3{margin:16px 0 0;font-size:19px}
+.identite~.btn.l{min-height:56px;padding-inline:16px}
+.identite~[role=switch]{border-radius:17px 17px 0 0}
+.identite~[role=switch]+[role=switch]{
+  margin-top:-12px;
+  border-top:0;
+  border-radius:0 0 17px 17px;
+}
+.identite~.code{padding:20px 10px;font-weight:700}
+.identite~.code+.btn.l{margin-top:-12px;border-top:0;min-height:50px}
+.identite~[data-a=partir]{margin-top:8px}
+.identite~.carte.col{gap:6px}
+
+/* Petits écrans */
+@media(max-width:374px){
+  .page.accueil{gap:13px}
+  .accueil .sem{gap:3px}
+  .accueil .sem span{border-radius:13px;padding-top:6px}
+  .accueil .sem i{font-size:17px}
+  .accueil .grande{padding-inline:14px;padding-bottom:14px}
+  .accueil .grande img{width:calc(100% + 28px);margin-inline:-14px}
+  .chat .msgs{padding-inline:10px}
+  .msgs .mg{grid-template-columns:30px minmax(0,1fr);column-gap:7px}
+  .msgs .mg.me{grid-template-columns:minmax(0,1fr)}
+  .msgs .mg .av{width:30px;height:30px}
+  .msgs .bu{padding-inline:10px}
+  .bascule button{padding-inline:16px}
+  .bas2 .trois b{font-size:22px}
+  .bas2 .trois small{font-size:12px}
+  .joue .barre{padding-inline:12px}
+  .joue .rb.texte{padding-inline:10px;gap:5px}
+  .identite{gap:10px}
+  .identite .av{width:54px;height:54px}
+  .identite h2{font-size:22px}
+}
+@media(max-height:700px){
+  .accueil>.grande{--photo:135px}
+  .bas2{gap:8px;padding-top:14px}
+  .bas2 .trois{padding-block:10px}
+  .bas2>.btn:not(.q){min-height:50px}
+  .joue .repos{gap:7px;padding-top:10px}
+  .repos .compte{font-size:86px}
+}
+@media(min-width:900px){
+  #app{max-width:500px;border-radius:30px}
+  .page.accueil{gap:20px}
+  .accueil>.grande{--photo:220px}
+  .studio.large{height:380px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+/* la barre de l'heure suit le fond de la séance */
+#app:has(>.joue):before{background:var(--k4)}
