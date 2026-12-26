@@ -107,6 +107,10 @@ input::placeholder,textarea::placeholder{color:#858b95}
 .choix3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.choix3 button{background:var(--k2);border-radius:20px;min-height:64px;text-align:center;font-weight:600}.choix3 .y{background:#fff;color:var(--k)}
 .etapes li{display:flex;gap:12px;padding:9px 0}.etapes li>span:first-child{flex:none;width:27px;height:27px;border-radius:50%;background:var(--k3);display:grid;place-items:center;font-size:14px;font-weight:600}
 
+.buts{display:grid;gap:8px}.buts button{min-height:50px;padding:6px 18px;border-radius:17px;background:var(--k2);font-weight:600;font-size:16px}.feuille .buts button{background:var(--k3)}.buts .y,.feuille .buts .y{background:#fff;color:var(--k)}
+
+.colle{position:sticky;bottom:-26px;margin:0 -18px -26px;padding:12px 18px calc(var(--bas) + 20px);background:var(--k);z-index:2}
+
 /* chat */
 .onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--k2);border-radius:99px;padding:4px;flex:none}
 .onglets button{min-height:44px;border-radius:99px;text-align:center;font-weight:600;color:var(--m);display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px}

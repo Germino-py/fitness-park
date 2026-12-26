@@ -19,11 +19,17 @@ test('un exercice passé ne compte pas, un exercice commencé compte ses séries
 test('machine prise : autre geste, même nombre de séries', () => {
   const c = S.creer(s(), '2026-12-26', { fente: 4 }, 0); S.remplacer(c, EXOS.neuf('fente', 3, 10, 60), { fente: 4 }); assert.equal(S.exo(c).k, 'fente'); assert.equal(S.exo(c).series, 2); assert.equal(S.exo(c).kg, 4);
 });
+test('même base pour tous, puis une fin selon l’objectif', () => {
+  const x = { id: 's1', titre: 'A', exos: [{ k: 'a' }, { k: 'b1', pour: 'bas' }, { k: 'h1', pour: 'haut' }, { k: 'b2', pour: 'bas' }, { k: 'c' }, { k: 'z', pour: 'autre' }] }, k = o => S.pourMoi(x, o).exos.map(e => e.k).join(' ');
+  assert.equal(k('bas'), 'a c z b1 b2'); assert.equal(k('haut'), 'a c z h1'); assert.equal(k('tout'), 'a c z b1 h1'); assert.equal(k(undefined), k('tout'));
+  assert.equal(S.aFins(x), true); assert.equal(S.aFins(s()), false); assert.deepEqual(S.pourMoi(s(), 'bas').exos, s().exos);
+  assert.equal(S.ranger(x.exos).map(e => e.k).join(' '), 'a c z b1 b2 h1');
+});
 test('chaque exercice a son geste, ses consignes et des remplaçants qui existent', () => {
   for (const e of EXOS.liste) {
     assert.ok(EXOS.gestes[e.k], e.k); assert.ok(e.nom && e.zone && e.mat && e.piege && e.etapes.length >= 2, e.k);
     for (const a of e.alt) assert.ok(EXOS.par[a] && a !== e.k, `${e.k} vers ${a}`);
     for (const t of [0, .25, .5, .99]) assert.ok(!/NaN|undefined/.test(EXOS.dessin(e.k, t)), e.k);
   }
-  const d = EXOS.depart(); assert.equal(d.seances.length, 3); for (const x of d.seances) { assert.ok(S.minutes(x) >= 20); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); }
+  const d = EXOS.depart(); assert.equal(d.seances.length, 3); for (const x of d.seances) { for (const o of ['bas', 'haut', 'tout']) { const m = S.pourMoi(x, o); assert.ok(S.minutes(m) >= 25 && S.minutes(m) <= 45, `${x.titre} ${o} ${S.minutes(m)}`); assert.equal(new Set(m.exos.map(e => e.k)).size, m.exos.length); } for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); }
 });

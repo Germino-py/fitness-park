@@ -39,6 +39,10 @@ const quoiFaire = e => pluriel(e.series, 'série') + ' de ' + (e.temps ? temps(e
 const av = (m, plus = '') => { const p = m && photos[m.id]; return H`<span class="${'av t' + (m ? m.t : 0) + ' ' + plus}" ${p && p.p === m.p && p.p ? brut(`style="background-image:url(${p.src})"`) : ''}>${m && !(p && p.p === m.p && p.p) ? m.nom.slice(0, 1).toUpperCase() : ''}</span>`; };
 const de = nom => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(nom) ? 'd’' : 'de ') + nom;
 
+/* La fin de séance dépend de l'objectif choisi, jamais du sexe. */
+const BUTS = { bas: 'Jambes et fessiers', haut: 'Haut du corps', tout: 'Un peu de tout' };
+const monBut = () => BUTS[E.moi.objectif] ? E.moi.objectif : 'tout', aMoi = s => Seance.pourMoi(s, monBut());
+const choixBut = (y, action) => H`<div class="buts" role="group" aria-label="Ta fin de séance">${Object.entries(BUTS).map(([k, t]) => H`<button type="button" data-a="${action}" data-v="${k}" class="${y === k ? 'y' : ''}" aria-pressed="${y === k ? 'true' : 'false'}">${t}</button>`)}</div>`;
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom.', pris: 'Ce prénom est déjà pris dans l’équipe. Ajoute une lettre.', complet: 'L’équipe est complète.',
   inconnu: 'Introuvable. Vérifie le code.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien de coach n’est plus valable.', programme: 'Il manque quelque chose dans le programme.',
   date: 'Cette date n’est pas possible.', interdit: 'Seul le coach peut faire ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.' };
@@ -149,15 +153,16 @@ const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retou
 actions.retour = retour;
 const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J’ai 15 ans ou plus et j’ai lu <a href="confidentialite/" target="_blank" rel="noopener">comment mes données sont utilisées</a>.</span></label><p class="doux" style="font-size:15px">Si tu as une douleur, tu t’arrêtes. En cas de problème de santé, demande d’abord à ton médecin.</p>`;
 ecrans.rejoindre = () => H`<main class="page">${porte.info ? H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button></div><div><h1>${porte.info.coach} t’invite dans son équipe</h1><p class="doux" style="margin-top:10px;font-size:17px">${porte.info.equipe}, ${pluriel(porte.info.membres, 'personne')} pour l’instant.</p></div>
-  <label class="champ" style="margin-top:14px"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name" placeholder="Comme l’équipe t’appelle"></label>${accord}<button class="btn" data-a="rejoindre">Rejoindre l’équipe</button>`
+  <label class="champ" style="margin-top:14px"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name" placeholder="Comme l’équipe t’appelle"></label><div class="champ"><span>Tu veux travailler quoi en plus ?</span>${choixBut(porte.objectif || 'tout', 'butPorte')}<p class="doux" style="font-size:15px;margin-top:8px">Le début de séance est le même pour toute l’équipe. La fin suit ton choix.</p></div>${accord}<button class="btn" data-a="rejoindre">Rejoindre l’équipe</button>`
   : H`${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton coach. Sinon, colle-le ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>`}</main>`;
 async function voirInvite(code) { porte = { code }; const r = await Api.appel('voir', { invite: code }); if (probleme(r)) return; porte = { code, info: r }; rendre(); }
 actions.voirInvite = () => { const v = $('#invite').value, m = v.match(/[#&]e=([^&\s]+)/); return voirInvite(m ? m[1] : v); };
+actions.butPorte = v => { porte.objectif = v; for (const b of document.querySelectorAll('.buts button')) { b.classList.toggle('y', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); } };
 function entrer(r) { Api.garder('jeton', r.jeton); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
 actions.rejoindre = async () => {
   const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom);
   if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('rejoindre', { invite: porte.code, nom }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  const r = await Api.appel('rejoindre', { invite: porte.code, nom, objectif: porte.objectif || 'tout' }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
 ecrans.coacher = () => H`<main class="page"><div class="tete"><span class="logo" style="position:static">HMG Fitness</span></div><h1>Crée ton équipe</h1><p class="doux">Tu seras le coach. Un premier programme pour débutants est déjà prêt, tu pourras tout changer.</p>
   <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label><label class="champ"><span>Le nom de l’équipe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Les potes du samedi"></label>${accord}<button class="btn" data-a="creer">Créer l’équipe</button></main>`;
@@ -185,10 +190,10 @@ function semaine() {
 }
 const boutonProfil = () => H`<button data-a="profil" aria-label="Mon profil">${av(membre(E.moi.id))}</button>`;
 function carteSeance() {
-  const p = programme(), s = cours ? p.seances.find(x => x.id === cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
+  const p = programme(), s = cours ? { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
   if (!s) return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${n ? 'Ta semaine est faite' : 'Le programme arrive'}</h2><p>${n ? 'Bravo. Repose-toi, la prochaine semaine commence lundi.' : 'Ton coach prépare les premières séances.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir l’équipe</button>` : ''}</div>`;
   const i = p.seances.findIndex(x => x.id === s.id);
-  return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${s.titre}</h2><p>${i >= 0 ? `Séance ${i + 1} sur ${n}, environ ` : 'Environ '}${Seance.minutes(s)} minutes</p>${cours ? H`<button class="btn" data-a="reprendre">Reprendre</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer</button>`}</div>`;
+  return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${s.titre}</h2><p>${i >= 0 ? `Séance ${i + 1} sur ${n}, environ ` : 'Environ '}${Seance.minutes(cours ? s : aMoi(s))} minutes</p>${cours ? H`<button class="btn" data-a="reprendre">Reprendre</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer</button>`}</div>`;
 }
 function dejaFaite(id) {
   const l = [...new Set(faites().filter(x => x.s === id && x.m !== E.moi.id).map(x => x.m))].map(membre).filter(Boolean);
@@ -207,14 +212,18 @@ const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="
 ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length} ${f > 1 ? 'faites' : 'faite'}` : ''}</p>
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
-    ${p.seances.map(s => H`<button class="carte" data-a="seance" data-v="${s.id}"><span class="mini">${geste((s.exos.find(e => EXOS.gestes[e.k] && EXOS.par[e.k].zone !== 'Échauffement') || s.exos[0]).k)}</span><div><b style="font-size:18px">${s.titre}</b><small>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</small></div>${rond(estFaite(s.id))}</button>`)}
+    ${p.seances.map(s => H`<button class="carte" data-a="seance" data-v="${s.id}"><span class="mini">${geste((s.exos.find(e => EXOS.gestes[e.k] && EXOS.par[e.k].zone !== 'Échauffement') || s.exos[0]).k)}</span><div><b style="font-size:18px">${s.titre}</b><small>${pluriel(aMoi(s).exos.length, 'exercice')}, environ ${Seance.minutes(aMoi(s))} min</small></div>${rond(estFaite(s.id))}</button>`)}
     ${p.seances.length ? '' : H`<p class="vide">Ton coach prépare le programme.</p>`}${motDuCoach()}
-    ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><div><b>${s.titre}</b><small>${s.exos.map(e => e.nom).join(', ')}</small></div></div>`)}` : ''}</main>`); };
+    ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><div><b>${s.titre}</b><small>${aMoi(s).exos.map(e => e.nom).join(', ')}</small></div></div>`)}` : ''}</main>`); };
 actions.seance = v => aller('seance', { id: v });
-ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
+const ligneExo = e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small></div></button>`;
+ecrans.seance = () => { const tout = programme().seances.find(x => x.id === vue.id), s = tout && aMoi(tout); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
   return H`<main class="page">${teteRetour(s.titre)}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
-    <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small></div></button>`)}</div>
-    <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div style="position:sticky;bottom:0"><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
+    ${Seance.aFins(tout) ? H`<div><h2 class="sous" style="margin-top:4px">Avec toute l’équipe</h2>${s.exos.filter(e => !e.pour).map(ligneExo)}</div><div><h2 class="sous">Ta fin de séance</h2><button class="carte" data-a="choisirBut" style="margin:10px 0 4px"><div><b>${BUTS[monBut()]}</b><small>Selon ton objectif</small></div><span class="puce s">Changer</span></button>${s.exos.filter(e => e.pour).map(ligneExo)}</div>` : H`<div>${s.exos.map(ligneExo)}</div>`}
+    <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div class="colle"><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
+actions.choisirBut = () => ouvrir({ nom: 'but' });
+feuilles.but = () => H`<h2>Ta fin de séance</h2><p class="doux">Le début est le même pour toute l’équipe. Choisis ce que tu veux travailler en plus.</p>${choixBut(monBut(), 'but')}<button class="btn v" data-a="fermer">Fermer</button>`;
+actions.but = async v => { if (v !== monBut()) { const r = await Api.appel('profil', { objectif: v }); if (probleme(r)) return; poser(r); } if (feuille && feuille.nom === 'but') fermer(); else dessinerFeuille(); };
 feuilles.fiche = f => { const e = EXOS.par[f.k]; return H`<h2>${e ? e.nom : f.titre}</h2>${e ? H`<div style="background:var(--k2);border-radius:22px"><svg viewBox="0 0 240 200" data-geste="${e.k}" style="display:block;width:100%;max-height:250px"><g>${brut(EXOS.dessin(e.k, .47))}</g></svg></div><p class="doux">${e.zone}. ${e.mat}.</p><ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><p><b>À éviter :</b> ${e.piege}</p>` : H`<p class="doux">Cet exercice a été ajouté par ton coach. Pose-lui ta question si tu as un doute.</p>`}<button class="btn s" data-a="fermer">Fermer</button>`; };
 actions.fiche = (k, b) => ouvrir({ nom: 'fiche', k, titre: b.dataset.w });
 actions.fermer = fermer;
@@ -226,7 +235,7 @@ function reveillerSon() { try { ctx = ctx || new (window.AudioContext || window.
 function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
 const lancer = async id => {
   const s = programme().seances.find(x => x.id === id); if (!s) return;
-  reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); direConsigne();
+  reveillerSon(); cours = Seance.creer(aMoi(s), aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); direConsigne();
 };
 actions.commencer = v => cours && cours.sid !== v && cours.exos.some(e => e.faites) ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v);
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
@@ -426,6 +435,7 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 actions.profil = () => ouvrir({ nom: 'profil' });
 feuilles.profil = () => H`<div style="display:flex;align-items:center;gap:14px">${av(membre(E.moi.id))}<h2 style="flex:1">${E.moi.nom}</h2></div>
   <div class="duo"><label class="btn s">Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn s" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
+  <p class="sous">Ta fin de séance</p>${choixBut(monBut(), 'but')}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>
   <p class="sous">Ton code de secours</p>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}

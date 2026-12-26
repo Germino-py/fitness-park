@@ -13,7 +13,7 @@ ecrans.suivi = () => {
       : H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>Ton équipe est prête</h2><p>Il ne manque que les membres. Envoie-leur ton lien, ils entrent en deux touches.</p><button class="btn" data-a="inviter">Inviter mon équipe</button></div>`}
     ${relancer.length ? H`<h2 class="sous">À relancer</h2>${relancer.map(s => H`<div class="carte">${av(membre(s.id))}<div><b>${membre(s.id).nom}</b><small>${s.derniere ? joursSans(s) + ' jours sans séance' : 'Pas encore commencé'}</small></div><button class="puce" data-a="prive" data-v="${s.id}">Écrire</button></div>`)}` : ''}
     ${questions.length ? H`<h2 class="sous">${questions.length > 1 ? 'Questions' : 'Question'}</h2>${questions.map(q => H`<button class="carte" data-a="prive" data-v="${q.m}">${av(membre(q.m))}<div><b>${membre(q.m).nom}</b><small>« ${q.texte.length > 120 ? q.texte.slice(0, 118) + '…' : q.texte} »</small></div>${ico('fleche')}</button>`)}` : ''}
-    ${eleves.length ? H`<h2 class="sous">Toute l’équipe</h2><div>${eleves.map(m => { const s = suivi.find(x => x.id === m.id) || {}, n = f.filter(x => x.m === m.id).length; return H`<button class="ex" data-a="prive" data-v="${m.id}">${av(m)}<div><b>${m.nom}</b><small>${n ? pluriel(n, 'séance') + ' cette semaine' : 'Pas encore venu cette semaine'}${s.ressenti ? ', la dernière était ' + ['facile', 'bien', 'dure'][s.ressenti - 1] : ''}</small></div>${rond(n > 0)}</button>`; })}</div><button class="btn s" data-a="inviter">${ico('partage')}Inviter quelqu’un</button>` : ''}
+    ${eleves.length ? H`<h2 class="sous">Toute l’équipe</h2><div>${eleves.map(m => { const s = suivi.find(x => x.id === m.id) || {}, n = f.filter(x => x.m === m.id).length; return H`<button class="ex" data-a="prive" data-v="${m.id}">${av(m)}<div><b>${m.nom}</b><small>${n ? pluriel(n, 'séance') + ' cette semaine' : 'Pas encore venu cette semaine'}${s.ressenti ? ', la dernière était ' + ['facile', 'bien', 'dure'][s.ressenti - 1] : ''}${s.objectif && s.objectif !== 'tout' ? '. Objectif : ' + BUTS[s.objectif].toLowerCase() : ''}</small></div>${rond(n > 0)}</button>`; })}</div><button class="btn s" data-a="inviter">${ico('partage')}Inviter quelqu’un</button>` : ''}
     ${E.prochain && E.prochain.semaine > lundi() ? H`<div class="carte"><div><b>La semaine prochaine est prête</b><small>L’équipe la voit déjà.</small></div>${rond(true)}</div>` : H`<button class="btn b" data-a="semaineProchaine">Préparer la semaine prochaine</button>`}</main>`);
 };
 actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller('programme'); };
@@ -36,14 +36,14 @@ function noter(data, jetees = []) {
   for (const k in b) if (k < lundi()) delete b[k];
   if (!Api.garder('brouillon', b)) toast('Le téléphone n’a plus de place pour garder tes changements.');
 }
-const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; noter(d, Array.isArray(jetees) ? jetees : []); };
+const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; for (const s of d.seances) s.exos = Seance.ranger(s.exos); noter(d, Array.isArray(jetees) ? jetees : []); };
 ecrans.programme = () => {
   const s = semaineVue(), suivante = s !== lundi(), p = plan();
   return cadre(H`<main class="page"><div class="tete"><h1>Programme</h1>${boutonProfil()}</div>
     <div class="onglets"><button data-a="semaine" data-v="0" class="${suivante ? '' : 'y'}">Cette semaine</button><button data-a="semaine" data-v="1" class="${suivante ? 'y' : ''}">La prochaine</button></div>
     <p class="doux">Semaine du ${dateFr(s)}${p && p.data ? (p.modifie ? ', changements pas encore envoyés' : p.publie ? ', publiée' : p.suite ? ', la même que la semaine passée' : ', pas encore publiée') : ''}</p>
     ${!p ? H`<p class="vide">Chargement…</p>` : p.vide ? H`<div class="carte col"><h2>Rien de prêt pour l’instant</h2><p class="doux">Sans nouveau programme, l’équipe refait la semaine en cours.</p><button class="btn b" data-a="reprendreSemaine">Partir de cette semaine</button><button class="btn s" data-a="semaineVide">Partir d’une page vide</button></div>`
-      : H`${p.data.seances.map((x, i) => H`<button class="carte" data-a="editer" data-v="${x.id}"><div><b style="font-size:19px">${x.titre || 'Sans titre'}</b><small>${x.exos.length ? x.exos.map(e => e.nom).join(', ') : 'Aucun exercice'}</small></div>${ico('fleche')}</button>`)}
+      : H`${p.data.seances.map((x, i) => H`<button class="carte" data-a="editer" data-v="${x.id}"><div><b style="font-size:19px">${x.titre || 'Sans titre'}</b><small>${x.exos.length ? x.exos.filter(e => !partie(e)).map(e => e.nom).join(', ') : 'Aucun exercice'}${Seance.aFins(x) ? ', puis une fin selon l’objectif' : ''}</small></div>${ico('fleche')}</button>`)}
       ${p.data.seances.length < 7 ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}
       <label class="champ" style="margin-top:8px"><span>Ton mot pour l’équipe</span><textarea id="motCoach" rows="3" maxlength="300" placeholder="Ce qu’on travaille cette semaine">${p.data.mot || ''}</textarea></label>${blocVoix(p.data.voix, 'mot')}
       <div style="flex:1"></div>${p.modifie || !p.publie && !p.suite ? H`<button class="btn b" data-a="publier">${p.publie ? 'Envoyer les changements' : 'Publier pour l’équipe'}</button>` : ''}${p.modifie && !p.publie ? H`<button class="btn s" data-a="garderProgramme">Garder sans publier</button>` : ''}${p.modifie ? H`<button class="btn v" data-a="annulerBrouillon">Annuler mes changements</button>` : ''}`}</main>`);
@@ -62,9 +62,9 @@ actions.ajouterSeance = () => { const s = neuveSeance(); modifier(d => { d.seanc
 actions.annulerBrouillon = () => question('Annuler tes changements ?', 'Le programme redevient comme avant.', 'Annuler mes changements', 'annulerOui');
 actions.annulerOui = () => { const b = brouillons(); delete b[semaineVue()]; Api.garder('brouillon', b); fermer(); };
 async function envoyerProgramme(publier) {
-  const p = plan(), s = semaineVue(), vide = p.data.seances.find(x => !x.titre.trim() || !x.exos.length);
+  const p = plan(), s = semaineVue(), vide = p.data.seances.find(x => !x.titre.trim() || !x.exos.some(e => !partie(e)));
   if (!p.data.seances.length) return toast('Ajoute au moins une séance.');
-  if (vide) { toast(vide.titre.trim() ? `« ${vide.titre} » n’a aucun exercice.` : 'Une séance n’a pas de titre.'); return aller('editer', { id: vide.id }); }
+  if (vide) { toast(vide.titre.trim() ? `« ${vide.titre} » n’a aucun exercice pour tout le monde.` : 'Une séance n’a pas de titre.'); return aller('editer', { id: vide.id }); }
   const jetees = (brouillons()[s] || {}).jetees || [], r = await Api.appel('programmer', { semaine: s, data: p.data, publier });
   if (probleme(r)) return;
   const b = brouillons(); delete b[s]; Api.garder('brouillon', b); recu[s] = { semaine: s, data: p.data, publie: publier || p.publie }; poser(r); rendre();
@@ -78,23 +78,23 @@ actions.garderProgramme = () => envoyerProgramme(false);
 
 /* ---------- une séance du programme */
 const seanceEditee = d => d.seances.find(s => s.id === vue.id);
+const PARTIES = [['', 'Avec toute l’équipe', 'Ajoute au moins un exercice pour tous.'], ['bas', 'Fin jambes et fessiers', 'Rien de spécial pour l’instant.'], ['haut', 'Fin haut du corps', 'Rien de spécial pour l’instant.']], partie = e => ['bas', 'haut'].includes(e.pour) ? e.pour : '';
 ecrans.editer = () => {
   const p = plan(), s = p && p.data && seanceEditee(p.data); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’existe plus.</p></main>`;
   return H`<main class="page">${teteRetour('Modifier la séance')}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.titre}" placeholder="Jambes et dos" autocomplete="off"></label>
-    ${s.exos.length ? H`<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes. Touche un exercice pour le régler.</p>` : H`<p class="vide">Ajoute le premier exercice.</p>`}
-    <div>${s.exos.map((e, i) => H`<div class="ex"><button data-a="reglerExo" data-v="${i}" style="display:flex;gap:13px;align-items:center;flex:1"><span class="mini">${geste(e.k)}</span><span style="flex:1"><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.voix ? ', ta voix' : ''}${e.video ? ', ta vidéo' : ''}</small></span></button><button class="outil" data-a="monterExo" data-v="${i}" aria-label="${'Monter ' + e.nom}" ${i ? '' : brut('disabled')}>${ico('haut')}</button></div>`)}</div>
-    ${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo">${ico('plus')}Ajouter un exercice</button>` : ''}<div style="flex:1"></div>
+    <p class="doux">Tout le monde commence pareil. Ensuite, chacun fait la fin qui correspond à son objectif. Touche un exercice pour le régler.</p>
+    ${PARTIES.map(([q, titre, aide]) => { const l = s.exos.map((e, i) => [e, i]).filter(([e]) => partie(e) === q); return H`<h2 class="sous">${titre}</h2>${l.length ? '' : H`<p class="doux">${aide}</p>`}<div>${l.map(([e, i], n) => H`<div class="ex"><button data-a="reglerExo" data-v="${i}" style="display:flex;gap:13px;align-items:center;flex:1"><span class="mini">${geste(e.k)}</span><span style="flex:1"><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.voix ? ', ta voix' : ''}${e.video ? ', ta vidéo' : ''}</small></span></button><button class="outil" data-a="monterExo" data-v="${i}" aria-label="${'Monter ' + e.nom}" ${n ? '' : brut('disabled')}>${ico('haut')}</button></div>`)}</div>${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo" data-v="${q}" aria-label="${'Ajouter un exercice : ' + titre}">${ico('plus')}Ajouter</button>` : ''}`; })}<div style="flex:1"></div>
     <button class="btn" data-a="retour">C’est bon</button>${p.data.seances.length > 1 ? H`<button class="btn v d" data-a="supprimerSeance">Supprimer la séance</button>` : ''}</main>`;
 };
 actions.editer = v => aller('editer', { id: v });
 actions.monterExo = v => { modifier(d => { const x = seanceEditee(d).exos, i = +v; [x[i - 1], x[i]] = [x[i], x[i - 1]]; }); rendre(); };
 actions.supprimerSeance = () => question('Supprimer la séance ?', 'Elle sera retirée du programme quand tu publieras.', 'Supprimer', 'supprimerSeanceOui');
 actions.supprimerSeanceOui = () => { const id = vue.id; let v = []; modifier(d => { v = d.seances.find(s => s.id === id).exos.map(e => e.video).filter(Boolean); d.seances = d.seances.filter(s => s.id !== id); return v; }); feuille = null; retour(); };
-actions.choisirExo = () => ouvrir({ nom: 'choisir' });
+actions.choisirExo = q => ouvrir({ nom: 'choisir', pour: q });
 feuilles.choisir = () => { const zones = [...new Set(EXOS.liste.map(e => e.zone))];
   return H`<h2>Ajouter un exercice</h2>${zones.map(z => H`<p class="sous">${z}</p><div>${EXOS.liste.filter(e => e.zone === z).map(e => H`<button class="ex" data-a="ajouterExo" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${e.mat}</small></div>${ico('plus')}</button>`)}</div>`)}
     <p class="sous">Il n’est pas dans la liste ?</p><input type="text" id="exoLibre" maxlength="60" placeholder="Nom de l’exercice" aria-label="Nom de l’exercice" autocomplete="off"><button class="btn s" data-a="ajouterLibre">Ajouter le mien</button><button class="btn v" data-a="fermer">Fermer</button>`; };
-function poserExo(e) { let i; modifier(d => { const x = seanceEditee(d).exos; x.push(e); i = x.length - 1; }); feuille = null; rendre(); ouvrir({ nom: 'regler', i }); }
+function poserExo(e) { const q = feuille.pour; if (q) e.pour = q; modifier(d => { seanceEditee(d).exos.push(e); }); const i = seanceEditee(plan().data).exos.findLastIndex(x => partie(x) === q); feuille = null; rendre(); ouvrir({ nom: 'regler', i }); }
 actions.ajouterExo = k => { const e = EXOS.par[k]; poserExo(EXOS.neuf(k, 3, e.temps ? (e.zone === 'Échauffement' ? 300 : 30) : 10, e.zone === 'Échauffement' ? 0 : 60)); };
 actions.ajouterLibre = () => { const nom = $('#exoLibre').value.trim(); if (!nom) return toast('Écris le nom de l’exercice.'); poserExo({ k: 'x' + Math.random().toString(36).slice(2, 10), nom, series: 3, reps: 10, repos: 60 }); };
 
@@ -104,6 +104,7 @@ const reglage = (q, titre, val) => H`<div class="pas"><button data-a="regler" da
 feuilles.regler = () => { const e = exoRegle(plan().data), connu = !!EXOS.par[e.k];
   return H`<h2>${e.nom}</h2>${reglage('series', 'séries', e.series)}${reglage('reps', e.temps ? 'durée' : 'répétitions', e.temps ? temps(e.reps) : e.reps)}${reglage('repos', 'repos', temps(e.repos))}
     ${connu ? '' : H`<div class="onglets"><button data-a="enTemps" data-v="0" class="${e.temps ? '' : 'y'}">En répétitions</button><button data-a="enTemps" data-v="1" class="${e.temps ? 'y' : ''}">En temps</button></div>`}
+    <div class="champ"><span>Pour qui ?</span><div class="buts">${[['', 'Tout le monde'], ['bas', 'Jambes et fessiers'], ['haut', 'Haut du corps']].map(([k, t]) => H`<button type="button" data-a="pourQui" data-v="${k}" class="${partie(e) === k ? 'y' : ''}" aria-pressed="${partie(e) === k ? 'true' : 'false'}">${t}</button>`)}</div></div>
     <label class="champ"><span>Ta consigne</span><textarea id="conseil" rows="2" maxlength="140" placeholder="Descends doucement, dos droit">${e.conseil || ''}</textarea></label>
     <div><p style="font-weight:600;margin-bottom:8px">Ta voix</p>${blocVoix(e.voix, 'exo')}</div>
     <div><p style="font-weight:600;margin-bottom:8px">Ta vidéo</p>${e.video ? H`<video src="${Api.videoUrl(e.video)}" muted loop playsinline controls style="width:100%;max-height:300px;border-radius:20px;background:#000;display:block"></video><button class="btn v" data-a="retirerVideo">Retirer la vidéo</button>` : H`<label class="btn s">${ico('camera')}<span id="avance">Filmer ou choisir</span><input type="file" id="video" accept="video/mp4,video/quicktime,video/webm" hidden></label><p class="doux" style="font-size:14px;margin-top:8px">10 à 20 secondes, 40 Mo au plus. Toute personne qui a l’adresse de la vidéo peut la voir.</p>`}</div>
@@ -112,6 +113,7 @@ actions.reglerExo = v => ouvrir({ nom: 'regler', i: +v });
 const bornes = { series: [1, 10, () => 1], reps: [1, 100, () => 1], temps: [5, 3600, v => v >= 120 ? 60 : v >= 60 ? 15 : 5], repos: [0, 300, () => 15] };
 actions.regler = (q, b) => { const sens = +b.dataset.w; modifier(d => { const e = exoRegle(d), [mi, ma, pas] = bornes[q === 'reps' && e.temps ? 'temps' : q], v = e[q]; e[q] = Math.min(ma, Math.max(mi, v + sens * pas(sens < 0 ? v - 1 : v))); }); dessinerFeuille(); };
 actions.enTemps = v => { modifier(d => { const e = exoRegle(d); if (+v && !e.temps) { e.temps = true; e.reps = 30; } else if (!+v && e.temps) { delete e.temps; e.reps = 10; } }); dessinerFeuille(); };
+actions.pourQui = v => { const marque = {}; modifier(d => { const e = exoRegle(d); if (v) e.pour = v; else delete e.pour; const l = Seance.ranger(seanceEditee(d).exos); marque.i = l.indexOf(e); }); feuille.i = marque.i; dessinerFeuille(); };
 actions.retirerExo = () => { modifier(d => { const x = seanceEditee(d).exos, v = x[feuille.i].video; x.splice(feuille.i, 1); return v ? [v] : []; }); fermer(); };
 actions.retirerVideo = () => { modifier(d => { const e = exoRegle(d), v = e.video; delete e.video; return [v]; }); dessinerFeuille(); };
 async function maVideo(f) {

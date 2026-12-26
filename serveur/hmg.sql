@@ -25,6 +25,8 @@ create table if not exists hmg.membres (
   photo text check (octet_length(photo) <= 60000), photo_v int not null default 0,
   code bytea not null unique,                                                           -- empreinte du code de secours
   arrive timestamptz not null default now());
+-- la fin de séance choisie : un peu de tout, bas du corps ou haut du corps
+alter table hmg.membres add column if not exists objectif text not null default 'tout' check (objectif in ('tout', 'bas', 'haut'));
 create unique index if not exists un_coach on hmg.membres (equipe) where coach;
 create index if not exists membres_equipe on hmg.membres (equipe);
 create table if not exists hmg.appareils (
@@ -148,7 +150,7 @@ declare
 begin
   select * into e from hmg.equipes where id = m.equipe;
   r := jsonb_build_object(
-    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach),
+    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'objectif', m.objectif),
     'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'invite', e.invite),
     'jour', auj, 'lundi', lun,
     'membres', (select jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'coach', coach, 't', teinte, 'p', photo_v) order by coach desc, arrive, id)
@@ -170,7 +172,7 @@ begin
         where g.equipe = m.equipe and g.prive is not null and (m.coach or g.prive = m.id) and g.auteur <> m.id
         and g.id > coalesce((select dernier from hmg.lus where membre = m.id and fil = g.prive), 0) group by g.prive) z), '{}')));
   if m.coach then
-    r := r || jsonb_build_object('suivi', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'arrive', (x.arrive at time zone 'Europe/Paris')::date,
+    r := r || jsonb_build_object('suivi', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'objectif', x.objectif, 'arrive', (x.arrive at time zone 'Europe/Paris')::date,
         'derniere', d.j, 'total', d.n, 'ressenti', d.f) order by coalesce(d.j, (x.arrive at time zone 'Europe/Paris')::date))
       from hmg.membres x left join lateral (select max(jour) j, count(*) n, (array_agg(ressenti order by fait desc))[1] f
         from hmg.seances where membre = x.id) d on true where x.equipe = m.equipe and not x.coach), '[]'),
@@ -218,7 +220,8 @@ begin
       if not hmg.plafond('arrivees', 500) then return '{"err":"plafond"}'; end if;
     end if;
     c := hmg.hasard(12);
-    insert into hmg.membres (equipe, nom, coach, teinte, code) values (e.id, txt, op = 'creer', n % 8, hmg.empreinte(c)) returning * into m;
+    insert into hmg.membres (equipe, nom, coach, teinte, code, objectif) values (e.id, txt, op = 'creer', n % 8, hmg.empreinte(c),
+      case when a->>'objectif' in ('bas', 'haut') then a->>'objectif' else 'tout' end) returning * into m;
     insert into hmg.messages (equipe, auteur, genre) values (e.id, m.id, 'arrivee') returning id into b;
     insert into hmg.lus values (m.id, e.id, b);
     return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
@@ -322,6 +325,10 @@ begin
       if a->>'photo' is not null and (octet_length(a->>'photo') > 60000 or a->>'photo' !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$') then return '{"err":"photo"}'; end if;
       update hmg.membres set photo = a->>'photo', photo_v = case when a->>'photo' is null then 0 else (select max(photo_v) from hmg.membres where equipe = m.equipe) + 1 end where id = m.id;
     end if;
+    if a ? 'objectif' then
+      if coalesce(a->>'objectif', '') not in ('tout', 'bas', 'haut') then return '{"err":"invalide"}'; end if;
+      update hmg.membres set objectif = a->>'objectif' where id = m.id;
+    end if;
     select * into m from hmg.membres where id = m.id;
     return hmg.etat(m);
 
@@ -331,7 +338,7 @@ begin
     return jsonb_build_object('code', c);
 
   elsif op = 'donnees' then
-    return jsonb_build_object('nom', m.nom, 'coach', m.coach, 'arrivee', m.arrive, 'photo', m.photo,
+    return jsonb_build_object('nom', m.nom, 'coach', m.coach, 'objectif', m.objectif, 'arrivee', m.arrive, 'photo', m.photo,
       'equipe', (select nom from hmg.equipes where id = m.equipe),
       'appareils', (select coalesce(jsonb_agg(vu), '[]') from hmg.appareils where membre = m.id),
       'seances', (select coalesce(jsonb_agg(to_jsonb(s) - 'membre' order by s.fait), '[]') from hmg.seances s where membre = m.id),

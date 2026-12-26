@@ -3,6 +3,12 @@
    pour reprendre au même endroit si l'appli se ferme. Les heures sont en millisecondes. */
 const Seance = (() => {
   const charge = kg => typeof kg === 'number' && isFinite(kg) ? Math.min(400, Math.max(0, kg)) : null;
+  // une séance a une partie pour tous, puis une fin par objectif (exo.pour = 'bas' ou 'haut') ; « tout » prend le premier de chaque fin
+  const fin = (s, but) => s.exos.filter(e => e.pour === but);
+  const pourMoi = (s, objectif) => ({ ...s, exos: [...s.exos.filter(e => !['bas', 'haut'].includes(e.pour)),
+    ...(objectif === 'bas' || objectif === 'haut' ? fin(s, objectif) : [...fin(s, 'bas').slice(0, 1), ...fin(s, 'haut').slice(0, 1)])] });
+  const aFins = s => s.exos.some(e => ['bas', 'haut'].includes(e.pour));
+  const ranger = exos => ['', 'bas', 'haut'].flatMap(q => exos.filter(e => (['bas', 'haut'].includes(e.pour) ? e.pour : '') === q));
   function creer(s, jour, charges = {}, maintenant = Date.now()) {
     return { sid: s.id, titre: s.titre, jour, debut: maintenant, phase: 'serie', i: 0, s: 1, fin: 0, total: 0,
       exos: s.exos.map(e => ({ ...e, kg: charge(charges[e.k]), faites: 0, saute: false })) };
@@ -30,7 +36,7 @@ const Seance = (() => {
   function reculer(c) { if (c.phase === 'fin') { c.phase = 'serie'; return c; } if (c.i > 0) { c.i--; c.s = Math.min(exo(c).faites + 1, exo(c).series); exo(c).saute = false; } c.phase = 'serie'; c.fin = 0; return c; }
   function remplacer(c, neuf, charges = {}) {   // la machine est prise : même nombre de séries, autre geste
     const e = exo(c);
-    c.exos[c.i] = { ...neuf, series: e.series, repos: e.repos, reps: !!neuf.temps === !!e.temps ? e.reps : neuf.reps, kg: charge(charges[neuf.k]), faites: 0, saute: false };
+    c.exos[c.i] = { ...neuf, series: e.series, repos: e.repos, reps: !!neuf.temps === !!e.temps ? e.reps : neuf.reps, ...(e.pour ? { pour: e.pour } : {}), kg: charge(charges[neuf.k]), faites: 0, saute: false };
     c.s = 1; c.phase = 'serie'; c.fin = 0; return c;
   }
   // ce qui part à la base : les exercices vraiment faits
@@ -38,6 +44,6 @@ const Seance = (() => {
   const pas = kg => (kg ?? 0) < 10 ? 1 : 2.5;
   const duree = e => e.series * ((e.temps ? e.reps : e.reps * 4) + e.repos) + 45;
   const minutes = s => Math.max(5, Math.round(s.exos.reduce((n, e) => n + duree(e), 0) / 300) * 5);
-  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge };
+  return { pourMoi, aFins, ranger, creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge };
 })();
 if (typeof module !== 'undefined') module.exports = Seance;

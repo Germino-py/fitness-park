@@ -127,10 +127,14 @@ const EXOS = (() => {
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   // le programme de départ : trois séances pour débuter, que le coach modifie comme il veut
+  const bas = e => ({ ...e, pour: 'bas' }), haut = e => ({ ...e, pour: 'haut' });
   const depart = () => ({ mot: 'On commence doucement. Prends des poids faciles et apprends les gestes.', seances: [
-    { id: 's1', titre: 'Jambes et dos', minutes: 45, exos: [x('velo', 1, 300, 30), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('pont', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
-    { id: 's2', titre: 'Haut du corps', minutes: 45, exos: [x('marche', 1, 300, 30), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
-    { id: 's3', titre: 'Corps entier', minutes: 45, exos: [x('velo', 1, 300, 30), x('presse', 3, 10, 75), x('pompe', 3, 8, 75), x('roumain', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] },
+    { id: 's1', titre: 'Jambes et dos', exos: [x('velo', 1, 300, 30), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('gainage', 3, 20, 45),
+      bas(x('pont', 3, 12, 60)), bas(x('fente', 2, 10, 60)), haut(x('rowing', 3, 10, 75)), haut(x('curl', 2, 12, 60))] },
+    { id: 's2', titre: 'Poitrine et épaules', exos: [x('marche', 1, 300, 30), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75),
+      bas(x('roumain', 3, 10, 75)), bas(x('pont', 3, 12, 60)), haut(x('triceps', 3, 12, 60)), haut(x('curl', 2, 12, 60))] },
+    { id: 's3', titre: 'Corps entier', exos: [x('velo', 1, 300, 30), x('presse', 3, 10, 75), x('pompe', 3, 8, 75), x('tirage', 3, 10, 75), x('chien', 2, 8, 45),
+      bas(x('roumain', 3, 10, 75)), bas(x('extension', 2, 12, 60)), haut(x('epaules', 3, 10, 75)), haut(x('triceps', 2, 12, 60))] },
   ] });
   return { par, liste: Object.values(par), gestes, dessin, neuf: x, depart };
 })();

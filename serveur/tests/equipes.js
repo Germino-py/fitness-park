@@ -38,6 +38,11 @@ ok('rejoindre avec le lien, sans prénom en double', () => {
   hugo = h('rejoindre', null, { invite: invite(), nom: 'Hugo' });
   assert.equal(h('etat', mino.jeton).nonlus.equipe, 2);
 });
+ok('chacun choisit son objectif, seul le coach voit celui des autres', () => {
+  const e = h('profil', ines.jeton, { objectif: 'bas' }); assert.equal(e.moi.objectif, 'bas'); assert.equal(h('profil', ines.jeton, { objectif: 'x' }).err, 'invalide');
+  assert.equal(hugo.etat.moi.objectif, 'tout'); assert.equal(h('etat', mino.jeton).suivi.find(x => x.id === ines.etat.moi.id).objectif, 'bas');
+  assert.ok(!JSON.stringify(h('etat', hugo.jeton)).includes('"bas"')); assert.equal(h('donnees', ines.jeton).objectif, 'bas');
+});
 ok('le code de secours ouvre un autre téléphone', () => {
   const r = h('retrouver', null, { code: ines.code.replace(/(.{4})/g, '$1-').toLowerCase() });
   assert.equal(r.etat.moi.id, ines.etat.moi.id); assert.notEqual(r.jeton, ines.jeton);
