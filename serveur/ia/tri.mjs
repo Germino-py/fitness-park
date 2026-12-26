@@ -1,7 +1,7 @@
 // Ce que l'IA doit faire des messages : la consigne, la forme de sa réponse, et le tri de ce qu'elle rend.
 // Aucun réseau ici : vérifié par outils/tests/ia.test.js.
 
-// les fiches de js/exercices.js, pour joindre le bon geste dessiné
+// les fiches de js/exercices.js, pour joindre le bon mouvement
 export const FICHES = {
   squat: 'Squat avec haltère', presse: 'Presse à cuisses', fente: 'Fente arrière', roumain: 'Soulevé de terre roumain', extension: 'Extension de jambes', pont: 'Pont de fessiers',
   tirage: 'Tirage vertical', rowing: 'Tirage horizontal', developpe: 'Développé assis', pompe: 'Pompes sur banc', epaules: 'Développé épaules', curl: 'Curl biceps', triceps: 'Extension triceps',

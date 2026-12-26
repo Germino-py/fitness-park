@@ -19,11 +19,17 @@ test('un exercice passé ne compte pas, un exercice commencé compte ses séries
 test('machine prise : autre geste, même nombre de séries', () => {
   const c = S.creer(s(), '2026-12-26', { fente: 4 }, 0); S.remplacer(c, EXOS.neuf('fente', 3, 10, 60), { fente: 4 }); assert.equal(S.exo(c).k, 'fente'); assert.equal(S.exo(c).series, 2); assert.equal(S.exo(c).kg, 4);
 });
-test('chaque exercice a son geste, ses consignes et des remplaçants qui existent', () => {
+test('chaque exercice a ses mouvements en 3D, ses consignes et des remplaçants qui existent', () => {
+  const racine = path.join(__dirname, '../..'), sw = fs.readFileSync(path.join(racine, 'sw.js'), 'utf8');
   for (const e of EXOS.liste) {
-    assert.ok(EXOS.gestes[e.k], e.k); assert.ok(e.nom && e.zone && e.mat && e.piege && e.etapes.length >= 2, e.k);
+    assert.ok(e.nom && e.zone && e.mat && e.piege && e.muscles && e.etapes.length >= 2, e.k);
     for (const a of e.alt) assert.ok(EXOS.par[a] && a !== e.k, `${e.k} vers ${a}`);
-    for (const t of [0, .25, .5, .99]) assert.ok(!/NaN|undefined/.test(EXOS.dessin(e.k, t)), e.k);
+    for (const m of ['h', 'f']) {   // animée et fixe, assez légères pour la 4G
+      const poids = fixe => fs.statSync(path.join(racine, EXOS.image(e.k, m, fixe))).size;
+      assert.ok(poids(false) < 1.1e6, `${e.k} ${m} ${poids(false)}`); assert.ok(poids(true) < 25e3, `${e.k} ${m} mini`);
+      assert.ok(fs.readFileSync(path.join(racine, EXOS.image(e.k, m))).includes('ANIM'), e.k);
+    }
+    assert.ok(new RegExp(`['\\s]${e.k}['\\s]`).test(sw), `${e.k} hors ligne`);
   }
 });
 test('une semaine de départ par objectif, sans numéro de séance en commun', () => {

@@ -130,29 +130,34 @@ function rendre() {
   const cle = JSON.stringify([vue.nom, vue.id, vue.fil]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
   if (!E || !jeton()) { if (!['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom)) vue = { nom: 'porte' }; }
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
-  appli.innerHTML = ecrans[vue.nom]().s;
+  const vus = [...document.querySelectorAll('.mouv')]; appli.innerHTML = ecrans[vue.nom]().s;
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y;
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); animer(); veiller();
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller();
 }
 const apres = {};
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
-  const w = $('.voile'), y = w ? w.firstChild.scrollTop : 0; if (w) { w.replaceWith(v); v.firstChild.style.animation = 'none'; v.firstChild.scrollTop = y; } else appli.append(v); animer();
+  const w = $('.voile'), y = w ? w.firstChild.scrollTop : 0; if (w) { w.replaceWith(v); v.firstChild.style.animation = 'none'; v.firstChild.scrollTop = y; } else appli.append(v);
 }
 
-/* ---------- les gestes dessinés bougent */
-let boucle = 0;
-function animer() {
-  cancelAnimationFrame(boucle);
-  const l = [...document.querySelectorAll('svg[data-geste]')]; if (!l.length) return;
-  const calme = matchMedia('(prefers-reduced-motion:reduce)').matches; let dernier = 0;
-  const pas = q => {
-    if (q - dernier > 30) { dernier = q; for (const s of l) if (s.isConnected) { const g = EXOS.gestes[s.dataset.geste]; s.lastChild.innerHTML = EXOS.dessin(s.dataset.geste, calme ? .2 : (q / 1000 / g.s) % 1); } }
-    if (!calme && l.some(s => s.isConnected)) boucle = requestAnimationFrame(pas);
-  };
-  boucle = requestAnimationFrame(pas);
+/* ---------- les mouvements en 3D : l'image fixe dans les listes, l'image animée quand on ouvre l'exercice */
+let fige = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const modele = k => Api.lire('modele') || 'hf'[EXOS.liste.findIndex(e => e.k === k) % 2];   // tant qu'on n'a rien choisi, un homme et une femme en alternance
+const geste = k => EXOS.par[k] ? H`<img src="${EXOS.image(k, modele(k), true)}" alt="" decoding="async">` : ico('haltere');
+const mouvement = k => H`<button class="mouv" data-a="figer" data-v="${k}" aria-label="${(fige ? 'Lancer' : 'Arrêter') + ' le mouvement'}" style="${`background-image:url(${EXOS.image(k, modele(k), true)})`}"><img src="${EXOS.image(k, modele(k), fige)}" alt="${EXOS.par[k].nom}">${fige ? H`<span class="lec">${LECTURE}</span>` : ''}</button>`;
+actions.figer = () => { fige = !fige; for (const m of document.querySelectorAll('.mouv')) m.outerHTML = mouvement(m.dataset.v).s; };
+actions.modele = v => { Api.garder('modele', v); rendre(); };
+// l'image animée remplace l'image fixe une fois arrivée ; sans réseau, l'image fixe reste
+const deGeste = e => e.target.parentNode && e.target.parentNode.classList && e.target.parentNode.classList.contains('mouv');
+document.addEventListener('load', e => { if (deGeste(e)) e.target.parentNode.classList.add('pret'); }, true);
+document.addEventListener('error', e => { if (deGeste(e)) e.target.hidden = true; }, true);
+// l'écran se redessine souvent : le mouvement déjà lancé reprend sa place au lieu de repartir de zéro
+function garderMouvements(vus) { for (const n of document.querySelectorAll('.mouv')) { const v = vus.find(x => x !== n && !x.isConnected && x.firstChild.src === n.firstChild.src); if (v) n.replaceWith(v); } }
+const prets = new Set();
+async function prechargerGestes(l) {   // les mouvements de la séance restent sur le téléphone : à la salle, le réseau est souvent mauvais
+  const c = navigator.connection; if (!navigator.serviceWorker || !navigator.serviceWorker.controller || c && c.saveData) return;
+  for (const e of l) { const u = EXOS.par[e.k] && EXOS.image(e.k, modele(e.k)); if (!u || prets.has(u)) continue; prets.add(u); try { await fetch(u); } catch { prets.delete(u); return; } }
 }
-const geste = (k, bouge) => EXOS.gestes[k] ? brut(`<svg viewBox="0 0 240 200" ${bouge ? `data-geste="${k}"` : ''} role="img" aria-label="Le geste en dessin">${bouge ? '<path d="M8 178H232" stroke="#3a3e46" stroke-width="2"/>' : ''}<g>${EXOS.dessin(k, .47)}</g></svg>`) : ico('haltere');
 
 /* ---------- la porte d'entrée */
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
@@ -245,15 +250,21 @@ const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="
 ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length} ${f > 1 ? 'faites' : 'faite'}` : ''}</p>
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
-    ${p.seances.map(s => H`<button class="carte" data-a="seance" data-v="${s.id}"><span class="mini">${geste((s.exos.find(e => EXOS.gestes[e.k] && EXOS.par[e.k].zone !== 'Échauffement') || s.exos[0]).k)}</span><div><b style="font-size:18px">${s.titre}</b><small>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</small></div>${rond(estFaite(s.id))}</button>`)}
+    ${p.seances.map(s => H`<button class="carte col" data-a="seance" data-v="${s.id}"><span class="ligne"><span><b>${s.titre}</b><small>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</small></span>${rond(estFaite(s.id))}</span><span class="bande">${s.exos.slice(0, 6).map(e => H`<span class="mini">${geste(e.k)}</span>`)}</span></button>`)}
     ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}
     ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><div><b>${s.titre}</b><small>${s.exos.map(e => e.nom).join(', ')}</small></div></div>`)}` : ''}</main>`); };
 actions.seance = v => aller('seance', { id: v });
+apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
 ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
   return H`<main class="page">${teteRetour(s.titre)}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
     <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small></div></button>`)}</div>
     <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div style="position:sticky;bottom:0"><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
-feuilles.fiche = f => { const e = EXOS.par[f.k]; return H`<h2>${e ? e.nom : f.titre}</h2>${e ? H`<div style="background:var(--k2);border-radius:22px"><svg viewBox="0 0 240 200" data-geste="${e.k}" style="display:block;width:100%;max-height:250px"><g>${brut(EXOS.dessin(e.k, .47))}</g></svg></div><p class="doux">${e.zone}. ${e.mat}.</p><ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><p><b>À éviter :</b> ${e.piege}</p>` : H`<p class="doux">Cet exercice a été ajouté par le responsable. Pose ta question dans Aide si tu as un doute.</p>`}<button class="btn s" data-a="fermer">Fermer</button>`; };
+const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
+feuilles.fiche = f => { const e = EXOS.par[f.k];
+  if (!e) return H`<h2>${f.titre}</h2><p class="doux">Cet exercice a été ajouté par le responsable. Pose ta question dans Aide si tu as un doute.</p><button class="btn s" data-a="fermer">Fermer</button>`;
+  return H`<div class="studio">${mouvement(e.k)}${choixModele(e.k)}</div><div><h2>${e.nom}</h2><p class="muscles">En bleu, ce que tu travailles : ${e.muscles}.</p></div>
+    <ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><div class="evite"><b>À éviter</b><p>${e.piege}</p></div>
+    <p class="doux">Matériel : ${e.mat.toLowerCase()}.</p>${e.alt.length ? H`<div><p class="sous" style="margin:0 0 10px">À faire à la place</p><div class="tuiles">${e.alt.map(k => H`<button data-a="fiche" data-v="${k}"><span class="mini">${geste(k)}</span><b>${EXOS.par[k].nom}</b></button>`)}</div></div>` : ''}<button class="btn s" data-a="fermer">Fermer</button>`; };
 actions.fiche = (k, b) => ouvrir({ nom: 'fiche', k, titre: b.dataset.w });
 actions.fermer = fermer;
 
@@ -264,17 +275,16 @@ function reveillerSon() { try { ctx = ctx || new (window.AudioContext || window.
 function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx || Api.lire('discret')) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
 const lancer = async id => {
   const s = programme().seances.find(x => x.id === id); if (!s) return;
-  reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); direConsigne();
+  reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); prechargerGestes(cours.exos); direConsigne();
 };
 actions.commencer = v => { const faite = cours && cours.exos.some(e => e.faites); return cours && cours.sid === v && (faite || cours.jour === aujourdhui()) ? actions.reprendre() : faite ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v); };
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
 actions.lancer = v => { feuille = null; return lancer(v); };
-actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); };
+actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
 const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i || cours.phase === 'fin' ? 'y' : i === cours.i ? 'y' : ''}" ${i === cours.i && cours.phase !== 'fin' ? brut('style="opacity:.75"') : ''}></i>`)}</div>`;
 function sceneExo(e) {
   if (e.video) return H`<video src="${Api.videoUrl(e.video)}" autoplay muted loop playsinline></video>`;
-  if (vue.photo !== false && e.k === 'squat') return H`<img class="photo" src="img/squat.jpg" alt="Une femme fait un squat avec un haltère">`;
-  return H`<img class="flou" src="img/salle.jpg" alt="">${EXOS.gestes[e.k] ? geste(e.k, true) : ''}`;
+  return H`<img class="flou" src="img/salle.jpg" alt="">${EXOS.par[e.k] ? mouvement(e.k) : ''}`;
 }
 const consigne = e => e.conseil || (EXOS.par[e.k] ? EXOS.par[e.k].etapes[1] : '');
 ecrans.joue = () => {
@@ -282,7 +292,7 @@ ecrans.joue = () => {
   if (cours.phase === 'fin') return finSeance();
   const e = Seance.exo(cours), barre = H`<div class="barre">${segments()}<div><button class="rb" data-a="quitterSeance" aria-label="Quitter la séance">${ico('fermer')}</button><button class="rb" data-a="optionsExo" aria-label="Autres choix">${ico('change')}</button></div></div>`;
   if (cours.phase === 'repos') { const r = Seance.reste(cours);
-    return H`<main class="joue">${barre}<div class="repos"><p style="font-size:20px;font-weight:600">Repos</p><div class="compte" id="compte" role="timer">${r}</div><div class="jauge"><i id="jauge" style="width:${100 * r / cours.total}%"></i></div><p class="doux">Ensuite</p><h2>${e.nom}</h2><p class="doux">Série ${cours.s} sur ${e.series}, ${e.temps ? temps(e.reps) : pluriel(e.reps, 'répétition')}${e.kg ? H`, ${kilo(e.kg)}` : ''}</p></div>
+    return H`<main class="joue">${barre}<div class="repos"><p style="font-size:20px;font-weight:600">Repos</p><div class="compte" id="compte" role="timer">${r}</div><div class="jauge"><i id="jauge" style="width:${100 * r / cours.total}%"></i></div><p class="doux">Ensuite</p>${EXOS.par[e.k] ? H`<span class="suite">${geste(e.k)}</span>` : ''}<h2>${e.nom}</h2><p class="doux">Série ${cours.s} sur ${e.series}, ${e.temps ? temps(e.reps) : pluriel(e.reps, 'répétition')}${e.kg ? H`, ${kilo(e.kg)}` : ''}</p></div>
       <div class="bas2" style="margin-top:0">${bandeauReponse()}<div class="duo"><button class="btn s" data-a="plusRepos">+ 15 secondes</button><button class="btn" data-a="finRepos">Je suis prêt</button></div></div></main>`; }
   const chrono = cours.phase === 'chrono';
   return H`<main class="joue"><div class="scene">${sceneExo(e)}${barre}</div><div class="bas2"><h1>${e.nom}</h1>
@@ -303,7 +313,7 @@ feuilles.demander = () => { const e = Seance.exo(cours); return H`<h2>Ta questio
   <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un assistant</button><p class="doux" style="font-size:15px;text-align:center">${presence()}<br>Ton groupe ne voit pas ta question.</p><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.rapide = c => { const e = Seance.exo(cours), l = Aide.reponse(c, e.k); ouvrir({ nom: 'reponse', q: l[0] || { x: 'Pose la question à un assistant, il te répond avec tes mots.' }, plus: l.slice(1), c }); };
 feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(x => x.c === f.c);
-  return H`<h2>${f.de ? f.de + ' te répond' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="gst"><svg viewBox="0 0 240 200" data-geste="${f.q.e}"><g>${brut(EXOS.dessin(f.q.e, .47))}</g></svg></div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
+  return H`<h2>${f.de ? f.de + ' te répond' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
   ${f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
@@ -434,7 +444,7 @@ function dessinerProps() {
   const z = $('#propositions'); if (!z) return; chercherProps(); const b = $('#regle'), d = (fil.liste || []).at(-1);
   if (b) b.hidden = !(d && d.m === vue.fil && d.id > (fil.regle || 0));
   const p = props.l[props.i], sig = props.cle + props.i; if (z.dataset.sig === sig) return; z.dataset.sig = sig;
-  z.innerHTML = p ? H`<div class="prop"><div>${p.e && EXOS.gestes[p.e] ? H`<span class="mini">${geste(p.e)}</span>` : ''}<p><b>Réponse proposée</b>${p.x}</p></div><div><button class="puce b" data-a="envoyerProp">Envoyer</button><button class="puce s" data-a="modifierProp">Modifier</button>${props.l.length > 1 ? H`<button class="puce s" data-a="autreProp">Une autre</button>` : ''}</div></div>`.s : '';
+  z.innerHTML = p ? H`<div class="prop"><div>${p.e && EXOS.par[p.e] ? H`<span class="mini">${geste(p.e)}</span>` : ''}<p><b>Réponse proposée</b>${p.x}</p></div><div><button class="puce b" data-a="envoyerProp">Envoyer</button><button class="puce s" data-a="modifierProp">Modifier</button>${props.l.length > 1 ? H`<button class="puce s" data-a="autreProp">Une autre</button>` : ''}</div></div>`.s : '';
   const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
 }
 actions.autreProp = () => { props.i = (props.i + 1) % props.l.length; dessinerProps(); };
