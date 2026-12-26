@@ -9,7 +9,7 @@ const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2'], minis = exercices.
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), r = await fetch(PAGE, { cache: 'reload' }), html = await r.clone().text();
   await c.put(PAGE, r);
-  const liens = [...html.matchAll(/(?:src|href)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest)"/g)].map(x => x[1]);
+  const liens = [...html.matchAll(/(?:src|href)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest[^"]*)"/g)].map(x => x[1]);
   await c.addAll([...liens, ...fixes]); await Promise.allSettled(minis.map(u => c.add(u))); await self.skipWaiting();   // une miniature ratée ne bloque pas l'installation
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {

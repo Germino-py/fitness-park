@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Met à jour les ?v=… des fichiers css/ et js/ appelés par les pages HTML (empreinte du contenu).
+"""Met à jour les ?v=… des fichiers css/ et js/, et du manifeste, appelés par les pages HTML (empreinte du contenu).
 À lancer avant chaque publication : python3 outils/versions.py
 Ainsi un navigateur (ou le service worker) ne garde jamais une ancienne version d'un fichier modifié."""
 import hashlib, pathlib, re, sys
 racine = pathlib.Path(__file__).resolve().parent.parent
-motif = re.compile(r'((?:href|src)=")((?:\.\./)*(?:css|js)/[^"?]+)\?v=[0-9a-z]*(")')
+motif = re.compile(r'((?:href|src)=")((?:\.\./)*(?:(?:css|js)/[^"?]+|manifest\.webmanifest))\?v=[0-9a-z]*(")')
 changes = 0
 for page in [racine / "index.html", *racine.glob("*/index.html")]:
     if "app/" in str(page.relative_to(racine)) or "node_modules" in str(page): continue
