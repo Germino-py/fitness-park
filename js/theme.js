@@ -4,6 +4,6 @@
 function poserTheme(noir) {
   let sombre = true; try { sombre = localStorage.getItem('hmgeq-theme') !== '"clair"'; } catch { /* pas de mémoire : sombre */ }
   document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair';
-  document.querySelector('meta[name=theme-color]').content = noir || (sombre ? '#0d0805' : '#f7f2ec');
+  document.querySelector('meta[name=theme-color]').content = noir || (sombre ? '#0d0b09' : '#f7f2ec');
 }
 poserTheme();

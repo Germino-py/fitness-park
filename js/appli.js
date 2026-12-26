@@ -162,7 +162,7 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], g = $('.goutte'), x = g ? g.getBoundingClientRect().x : null; appli.innerHTML = ecrans[vue.nom]().s; glisser(x);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue') || $('.porte') ? '#0d0805' : '');
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue') || $('.porte') ? '#0d0b09' : '');
 }
 const apres = {};
 function dessinerFeuille() {
@@ -291,17 +291,18 @@ ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
 
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
-ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length;
+ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length, la = cours ? null : (aFaire() || {}).id;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length} ${f > 1 ? 'faites' : 'faite'}` : ''}</p>
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
-    ${p.seances.map((s, i) => H`<button class="affiche" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="faite">${ico('coche')}Faite</span>` : H`<span class="rb plein">${ico('fleche')}</span>`}</span></button>`)}
+    ${p.seances.map((s, i) => s.id === la ? H`<button class="affiche" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span><span class="rb plein">${ico('fleche')}</span></span></button>`
+      : H`<button class="affiche petite" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}</small><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="rond y" role="img" aria-label="Séance faite"></span>` : ico('fleche')}</span></button>`)}
     ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}
     ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><span class="mini">${mouvements(s).length ? geste(mouvements(s)[0]) : ico('haltere')}</span><div><b>${s.titre}</b>${infos(s)}</div></div>`)}` : ''}</main>`); };
 actions.seance = v => aller('seance', { id: v });
 apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
 ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
   return H`<main class="page">${teteRetour(s.titre)}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
-    <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small></div></button>`)}</div>
+    <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small>${(E.charges || {})[e.k] ? H`<small class="avant">${kilo(E.charges[e.k])} la dernière fois</small>` : ''}</div></button>`)}</div>
     <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div style="position:sticky;bottom:0"><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
 const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
 feuilles.fiche = f => { const e = EXOS.par[f.k];
@@ -410,19 +411,19 @@ setInterval(() => {
 let veille = null;
 async function veiller() { const il = vue.nom === 'joue' && cours && cours.phase !== 'fin'; try { if (il && !veille && navigator.wakeLock) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => veille = null); } else if (!il && veille) { await veille.release(); veille = null; } } catch { veille = null; } }
 
+let fetee = null;   // l'anneau ne se remplit qu'une fois, pas à chaque réponse touchée
+const anneau = (part, contenu, neuf) => H`<div class="${'cercle' + (neuf ? ' neuf' : '')}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${part > 0 ? H`<circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(100, 100 * part)} 100"/>` : ''}</svg><p>${contenu}</p></div>`;
 function finSeance() {
-  const liste = Seance.bilan(cours), r = cours.ressenti || 0;
-  const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), complet = n > 0 && n === total;
+  const liste = Seance.bilan(cours), r = cours.ressenti || 0, neuf = fetee !== cours; fetee = cours;
+  const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), avant = E.charges || {}, kg = liste.filter(e => e.kg);
   return H`<main class="page bilan"><div class="tete"><button class="retour" data-a="onglet" data-v="${E.moi.coach ? 'seances' : 'accueil'}" aria-label="Plus tard">${ico('fermer')}</button><small>Fin de séance</small></div>
-    ${n ? H`<h1>Bravo, ${E.moi.nom} !</h1>
-    <section class="trace bilanCarte"><div class="cercle" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${100 * n / total} 100"/></svg>${ico(complet ? 'insigne' : 'haltere')}</div>
-      <div><h2>${cours.titre}</h2><p>${pluriel(liste.length, 'exercice')}</p><b>${pluriel(n, 'série')} sur ${total}</b></div>
-      <p>${complet ? 'Tu as validé toutes tes séries !' : 'Chaque série compte. Tu avances à ton rythme.'}</p></section>
+    ${n ? H`<section class="victoire">${anneau(n / total, H`<b>${n}<span>/${total}</span></b><small>séries</small>`, neuf)}<h1>Bravo, ${E.moi.nom} !</h1><p>${cours.titre}, ${pluriel(liste.length, 'exercice')}. ${n === total ? 'Tu as tout validé.' : 'Chaque série compte.'}</p></section>
+    ${kg.length ? H`<div class="trace lignes">${kg.map(e => H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${!avant[e.k] ? 'Première charge notée' : e.kg > avant[e.k] ? 'Plus lourd que la dernière fois' : e.kg === avant[e.k] ? 'Comme la dernière fois' : 'Dernière fois : ' + kilo(avant[e.k])}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
     <p class="sous" id="questionEffort">C’était comment ?</p><div class="choix3" role="group" aria-labelledby="questionEffort">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${String(r === i + 1)}">${t}</button>`)}</div>
-    <label class="champ"><span>Un mot pour le groupe</span><textarea id="mot" rows="2" maxlength="300" placeholder="Facultatif">${cours.mot || ''}</textarea></label><button class="btn" data-a="envoyerSeance">Envoyer au groupe</button>`
+    <details class="motGroupe" ${cours.motOuvert || cours.mot ? 'open' : ''}><summary>${ico('plus')}Ajouter un mot pour le groupe</summary><textarea id="mot" rows="2" maxlength="300" aria-label="Un mot pour le groupe" placeholder="Première fois que je finis tout !">${cours.mot || ''}</textarea></details><button class="btn" data-a="envoyerSeance">Envoyer au groupe</button>`
     : H`<h1>À ton rythme</h1><section class="trace depart">${ico('haltere')}<h2>${cours.titre}</h2><p>Tu n’as validé aucune série. Tu pourras réessayer quand tu voudras.</p></section><button class="btn d s" data-a="abandonner">Supprimer la séance</button>`}</main>`;
 }
-actions.ressenti = v => { cours.ressenti = +v; cours.mot = $('#mot').value; garderCours(); rendre(); };
+actions.ressenti = v => { cours.ressenti = +v; cours.mot = $('#mot').value; cours.motOuvert = $('.motGroupe').open; garderCours(); rendre(); };
 actions.envoyerSeance = async () => {
   if (!cours) return;
   const s = { jour: cours.jour, seance: cours.sid, titre: cours.titre, data: Seance.bilan(cours), ressenti: cours.ressenti || 2, mot: $('#mot').value.trim() };
@@ -616,16 +617,16 @@ ecrans.progres = () => {
   const page = contenu => cadre(H`<main class="page suiviPerso"><div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>${contenu}</main>`);
   if (progres === null) return page(H`<p class="vide" role="status">Chargement…</p>`);
   if (!progres.length) return page(H`<section class="trace depart">${ico('calendrier')}<h2>Une séance pour commencer</h2><p>Après ta première séance, tu verras ici tes séances et les charges que tu notes.</p><button class="btn" data-a="onglet" data-v="seances">Voir mes séances</button></section>`);
-  const debut = lundi(), dates = Array.from({ length: 8 }, (_, i) => plusJours(debut, (i - 7) * 7)), nb = dates.map(d => progres.filter(s => s.semaine === d).length);
-  const max = Math.max(1, ...nb), actives = nb.filter(Boolean).length, charges = new Map();
-  let suite = 0; while (suite < 8 && nb[7 - suite]) suite++;
-  for (const s of progres) for (const e of s.data) if (e.kg > 0) { const cle = e.k || 'nom:' + e.nom; charges.set(cle, { nom: e.nom, kg: e.kg, avant: charges.get(cle)?.kg }); }
-  return page(H`<section class="trace rythme"><h2>Cette semaine</h2><p class="score"><strong>${nb[7]}</strong> ${nb[7] > 1 ? 'séances' : 'séance'}</p>
-      <p>${suite > 1 ? `${suite} semaines de suite !` : nb[7] ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p>
-      <h3>Séances par semaine</h3><div class="huit" role="img" aria-label="${dates.map((d, i) => dateFr(d) + ' : ' + nb[i]).join(', ')}">${nb.map(v => H`<div><b>${v}</b><i style="height:${72 * v / max}px"></i></div>`)}</div>
-      <div class="axe"><small>${dateFr(dates[0])}</small><small>Cette semaine</small></div>
-      <p class="regularite">${ico('calendrier')} ${actives ? pluriel(actives, 'semaine') + (actives > 1 ? ' actives' : ' active') + ' sur 8' : 'Aucune séance ces 8 dernières semaines.'}</p></section>
-    ${charges.size ? H`<h2 class="sous">Tes charges</h2><div class="trace lignes">${[...charges.values()].map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${e.avant == null ? 'Premier repère' : 'Avant : ' + kilo(e.avant)}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
+  // on ne montre que les semaines écoulées depuis la première séance : un débutant ne voit pas une rangée de zéros
+  const debut = lundi(), premiere = progres.reduce((a, s) => s.semaine < a ? s.semaine : a, debut), toutes = Array.from({ length: 8 }, (_, i) => plusJours(debut, (i - 7) * 7)), dates = toutes.filter(d => d >= premiere), nb = dates.map(d => progres.filter(s => s.semaine === d).length), k = dates.length;
+  const max = Math.max(1, ...nb), charges = new Map(), semaine = progres.filter(s => s.semaine === debut), n = semaine.length, prevues = programme().seances.length, series = semaine.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), exos = new Set(semaine.flatMap(s => s.data.map(e => e.k || e.nom))).size;
+  let suite = 0; while (suite < k && nb[k - 1 - suite]) suite++;
+  for (const s of progres) for (const e of s.data) if (e.kg > 0) { const cle = e.k || 'nom:' + e.nom; charges.set(cle, { k: e.k, nom: e.nom, kg: e.kg, avant: charges.get(cle)?.kg }); }
+  return page(H`<section class="trace rythme"><div class="tour">${anneau(prevues ? n / prevues : n ? 1 : 0, H`<b>${n}${prevues ? H`<span>/${prevues}</span>` : ''}</b><small>${prevues > 1 || n > 1 ? 'séances' : 'séance'}</small>`)}<div><h2>${suite > 1 ? `${suite} semaines de suite` : 'Cette semaine'}</h2><p>${prevues && n >= prevues ? 'Ta semaine est complète. Bravo !' : n ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p></div></div>
+      ${n ? H`<div class="trois"><div><b>${series}</b><small>${series > 1 ? 'séries' : 'série'}</small></div><div><b>${exos}</b><small>${exos > 1 ? 'exercices' : 'exercice'}</small></div></div>` : ''}
+      ${k > 1 ? H`<h3>Séances par semaine</h3><div class="huit" role="img" aria-label="${dates.map((d, i) => dateFr(d) + ' : ' + nb[i]).join(', ')}">${nb.map(v => H`<div><b>${v || ''}</b><i style="height:${v ? 72 * v / max : 4}px"></i></div>`)}</div>
+      <div class="axe"><small>${dateFr(dates[0])}</small><small>Cette semaine</small></div>` : H`<p class="regularite">${ico('calendrier')} C’est ta première semaine. Les suivantes s’ajouteront ici.</p>`}</section>
+    ${charges.size ? H`<h2 class="sous">Tes charges</h2><div class="trace lignes">${[...charges.values()].map(e => H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${e.avant == null ? 'Premier repère' : 'Avant : ' + kilo(e.avant)}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
     <h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
     <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${s.semaine + ' ' + s.seance}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>`);
 };
