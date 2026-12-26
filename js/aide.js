@@ -33,7 +33,7 @@ const Aide = (() => {
     merci: () => [{ x: 'Avec plaisir. Tu as bien fait de demander, continue comme ça.' }],
   };
   const indices = [
-    ['mal', /\b(mal (a(?! l aise)|au|aux|dans|quand|en)|j ai mal|ca fait mal|douleurs?|blessee?|coince|pince|tire dans|vertiges?|malaises?|tete qui tourne)\b/],
+    ['mal', /\b(mal (a(?! l aise)|au|aux|dans|quand|en)|j ai mal|ca fait mal|douleurs?|blessee?|coince|pince|tire dans|vertiges?|malaises?|tete qui tourne|evanoui(r|e)?|a respirer|respire mal|poitrine|coeur (qui )?(s emballe|bat trop)|plus de souffle)\b/],
     ['courbatures', /courbature/], ['prise', /\b(prise|occupee?|quelqu un (est )?(dessus|deja)|remplacer?|a la place|alternative)\b/],
     ['trouver', /\b(trouve pas|c est ou|ou est|laquelle|quelle machine)\b/],
     ['reglage', /\b(regle|regler|reglage|siege|hauteur|dossier)\b/], ['poids', /\b(poids|kilos?|kg|charge|lourd|leger)\b/],

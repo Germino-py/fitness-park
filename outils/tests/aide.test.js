@@ -23,6 +23,6 @@ test('chaque question rapide a une réponse courte pour chaque exercice', () => 
 });
 
 test('une douleur est reconnue, une simple question ne l’est pas', () => {
-  for (const t of ['J’ai mal', 'j ai mal au genou', 'ça fait mal', 'une douleur dans le dos', 'j’ai des vertiges']) assert.equal(Aide.douleur(t), true, t);
+  for (const t of ['J’ai mal', 'j ai mal au genou', 'ça fait mal', 'une douleur dans le dos', 'Je n’arrive plus à respirer', 'j’ai failli m’évanouir', 'ça serre dans la poitrine', 'j’ai des vertiges']) assert.equal(Aide.douleur(t), true, t);
   for (const t of ['Quel poids je prends ?', 'La machine est prise', 'je suis mal à l’aise']) assert.equal(Aide.douleur(t), false, t);
 });

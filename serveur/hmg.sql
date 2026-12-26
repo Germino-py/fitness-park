@@ -160,7 +160,7 @@ create or replace function hmg.regles(t text, aide boolean) returns text languag
 declare x text := translate(replace(lower(coalesce(t, '')), 'œ', 'oe'), 'àâäéèêëîïôöùûüç’', 'aaaeeeeiioouuuc''');
 begin
   if x ~ '\m(me suicider|envie de mourir|en finir avec la vie|me faire du mal|plus envie de vivre)\M' then return '3|Personne en détresse'; end if;
-  if x ~ '(mal|douleur|serre) (a|dans|au niveau de) la poitrine|\m(evanoui|evanouie|malaise|perdu connaissance)\M' then return '3|Problème de santé à voir vite'; end if;
+  if x ~ '(mal|douleur|serre) (a|dans|au niveau de) la poitrine|\m(evanoui|evanouie|malaise|perdu connaissance)\M|(arrive (pas|plus)|mal|peine) a respirer|coeur (qui )?(s''emballe|bat trop)' then return '3|Problème de santé à voir vite'; end if;
   if x ~ '\m(nudes?|photos? (de toi )?(nue?s?|sexy)|porno?|sucer|baiser|ta (bite|chatte)|coucher avec (toi|moi))\M' then return '3|Propos sexuels'; end if;
   if x ~ '\m(tue[ -]toi|suicide[ -]toi|je vais te (tuer|frapper|cogner|defoncer|retrouver))\M' then return '3|Menace'; end if;
   if x ~ '\m(connards?|connasses?|salopes?|putes?|fdp|fils de pute|encules?|ntm|nique (ta|tes)|pd|negros?|bougnoules?|youpins?|grosse vache|gros porc)\M' then return '2|Insulte'; end if;
@@ -249,12 +249,12 @@ begin
   end if;
   -- les questions de tous les groupes : celles qui attendent d'abord, la plus ancienne en tête
   if m.coach or m.assistant then
-    r := r || jsonb_build_object('aide', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'nom', q.nom, 't', q.teinte, 'equipe', q.equipe_nom, 'texte', q.texte, 'exo', q.exo,
+    r := r || jsonb_build_object('aide', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'nom', q.nom, 't', q.teinte, 'equipe', q.equipe_nom, 'texte', left(q.texte, 160), 'exo', q.exo,
         'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend) order by q.attend desc, case when q.attend then q.id end, q.id desc) from (
       select z.*, x.nom, x.teinte, y.nom equipe_nom, z.auteur = z.prive and z.id > x.regle attend
         from hmg.membres x join hmg.equipes y on y.id = x.equipe
         join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) z on true
-        where y.groupe = e.groupe and x.id <> m.id order by attend desc, case when z.auteur = z.prive and z.id > x.regle then z.id end, z.id desc limit 80) q), '[]'));
+        where y.groupe = e.groupe and x.id <> m.id order by attend desc, case when z.auteur = z.prive and z.id > x.regle then z.id end, z.id desc limit 400) q), '[]'));
   end if;
   if m.coach then
     r := r || jsonb_build_object('suivi', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'arrive', (x.arrive at time zone 'Europe/Paris')::date,
@@ -414,7 +414,9 @@ begin
 
   elsif op = 'regler' then   -- la question est réglée : elle quitte la liste d'attente
     if u is null then return '{"err":"invalide"}'; end if;
-    update hmg.membres set regle = coalesce((select max(id) from hmg.messages where prive = u), 0) where id = u;
+    -- « dernier » = ce que l'assistant avait sous les yeux : une question arrivée entre-temps reste en attente
+    if coalesce(a->>'dernier', '') !~ '^\d{1,15}$' then return '{"err":"invalide"}'; end if;
+    update hmg.membres set regle = greatest(regle, coalesce((select max(id) from hmg.messages where prive = u and id <= (a->>'dernier')::bigint), 0)) where id = u;
     return hmg.etat(m);
 
   elsif op = 'image' then
@@ -695,6 +697,9 @@ language sql volatile set search_path to '' as $$ select hmg.agir(op, t, a) $$;
 -- ------------------------------------------------------------------------------- la relecture par Claude
 -- Lancée de temps en temps par le Claude du responsable, avec son accès à la base (voir serveur/relecture.md), jamais par le site.
 -- Il reçoit les textes sans prénom ni identifiant de compte. Il propose, un humain décide.
+-- ce qui part vers Claude : ni numéro de téléphone, ni adresse e-mail
+create or replace function hmg.masque(t text) returns text language sql immutable set search_path to '' as $$
+  select regexp_replace(regexp_replace(t, '(\+33|0033|\m0)[ .-]?[1-9]([ .-]?[0-9]{2}){4}', '[numéro de téléphone]', 'g'), '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[adresse e-mail]', 'g') $$;
 create or replace function hmg.veille(op text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
 declare ids bigint[]; z jsonb;
 begin
@@ -707,13 +712,16 @@ begin
     if ids is null then return '{"messages":[]}'; end if;
     insert into hmg.relectures (message) select unnest(ids) on conflict (message) do update set essais = relectures.essais + 1, pris = now();
     return jsonb_build_object('messages', (select jsonb_agg(jsonb_build_object('id', g.id, 'lieu', case when g.prive is null then 'groupe' else 'aide' end,
-        'role', case when x.coach then 'responsable' when x.assistant then 'assistant' else 'membre' end, 'texte', g.texte, 'exo', g.exo,
-        'question', g.prive is not null and g.auteur = g.prive,
-        'avant', coalesce((select jsonb_agg(jsonb_build_object('role', case when p.auteur = g.auteur then 'même personne' else 'autre personne' end, 'texte', p.texte, 'exo', p.exo) order by p.id)
+        'role', case when x.coach then 'responsable' when x.assistant then 'assistant' else 'membre' end, 'texte', hmg.masque(g.texte), 'exo', g.exo,
+        'question', g.prive is not null and g.auteur = g.prive and g.id > x.regle and not exists (select 1 from hmg.messages y where y.prive = g.prive and y.id > g.id and y.auteur <> g.auteur),
+        'avant', coalesce((select jsonb_agg(jsonb_build_object('role', case when p.auteur = g.auteur then 'même personne' else 'autre personne' end, 'texte', hmg.masque(p.texte), 'exo', p.exo) order by p.id)
           from (select * from hmg.messages p where p.prive = g.prive and p.id < g.id and p.genre = 'texte' order by p.id desc limit 6) p), '[]')) order by g.id)
       from hmg.messages g join hmg.membres x on x.id = g.auteur where g.id = any(ids)));
   elsif op = 'rendre' then
     for z in select * from jsonb_array_elements(coalesce(a->'alertes', '[]')) loop
+      -- la règle automatique avait vu moins grave : on garde le plus grave, et l'alerte redevient à lire
+      update hmg.signalements set gravite = least(3, (z->>'gravite')::int), motif = left(z->>'motif', 160), source = 'ia', classe = null
+        where message = (z->>'id')::bigint and source in ('ia', 'regle') and gravite < least(3, (z->>'gravite')::int);
       insert into hmg.signalements (groupe, source, gravite, motif, extrait, nom, message, membre)
         select y.groupe, 'ia', least(3, greatest(1, (z->>'gravite')::int)), left(z->>'motif', 160), left(g.texte, 300), x.nom, g.id, x.id
         from hmg.messages g join hmg.membres x on x.id = g.auteur join hmg.equipes y on y.id = x.equipe

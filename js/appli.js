@@ -62,7 +62,8 @@ async function chercherPhotos() {
   const r = await Api.appel('photos'); if (r.err) return;
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
-function deconnecter() { if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); rendre(); }
+function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
+function deconnecter() { if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); rendre(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
 const file = () => Api.lire('file', []);
@@ -87,7 +88,9 @@ async function rafraichir() {
   if (n !== relecture) return;
   if (r.err === 'compte') { deconnecter(); toast(erreurs.compte); return; }
   if (r.err) return;
-  const avant = JSON.stringify(E); poser(r); if (avant !== JSON.stringify(E)) rendreSiCalme();
+  const avant = JSON.stringify(E), aidait = E && aideur(); poser(r);
+  if (aidait && !aideur()) { feuille = null; oublierFils(); return aller('accueil', {}, true); }   // plus assistant : les questions des autres quittent l'écran
+  if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
 // ne redessine pas pendant qu'on écrit, qu'une feuille est ouverte ou qu'une séance est en cours
 function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
@@ -263,7 +266,7 @@ const lancer = async id => {
   const s = programme().seances.find(x => x.id === id); if (!s) return;
   reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); direConsigne();
 };
-actions.commencer = v => !cours || !cours.exos.some(e => e.faites) ? lancer(v) : cours.sid === v ? actions.reprendre() : ouvrir({ nom: 'remplacerCours', id: v });
+actions.commencer = v => { const faite = cours && cours.exos.some(e => e.faites); return cours && cours.sid === v && (faite || cours.jour === aujourdhui()) ? actions.reprendre() : faite ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v); };
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
 actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); };
@@ -305,8 +308,9 @@ feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
   ${f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
 async function envoyerQuestion(texte) {
+  const mal = Aide.douleur(texte); if (mal && !(feuille && feuille.c === 'mal')) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal' });   // la consigne d'arrêt d'abord, même sans réseau
   const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k }); if (probleme(r)) return;
-  Api.garder('attente', Date.now()); const mal = Aide.douleur(texte); if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else fermer(); toast(mal ? 'Les assistants sont prévenus. Arrête cet exercice.' : 'C’est envoyé. Continue, la réponse s’affichera ici.');
+  Api.garder('attente', Date.now()); if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else fermer(); toast(mal ? 'Les assistants sont prévenus. Arrête cet exercice.' : 'C’est envoyé. La réponse s’affichera ici.');
 }
 actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return t ? envoyerQuestion(t) : toast('Écris ta question.'); };
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
@@ -412,7 +416,7 @@ function repondre() {
   const m = qui(vue.fil), q = (E.aide || []).find(x => x.m === vue.fil);
   return H`<div class="chat"><div class="haut"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>${m ? av(m) : ''}<span style="flex:1"><b style="font-size:19px;display:block;line-height:1.15">${m ? m.nom : ''}</b><small>${q ? q.equipe : E.equipe.nom}</small></span><button class="puce s" data-a="regler1" id="regle" hidden>Réglé</button></div></div>${messages}<div id="propositions"></div>${saisie('Écrire ta réponse', true)}</div>`;
 }
-actions.regler1 = async () => { const r = await Api.appel('regler', { fil: vue.fil }); if (probleme(r)) return; poser(r); toast('C’est réglé.'); aller('aide', {}, true); };
+actions.regler1 = async () => { const r = await Api.appel('regler', { fil: vue.fil, dernier: (fil.liste || []).reduce((n, m) => Math.max(n, m.id), 0) }); if (probleme(r)) return; poser(r); toast('C’est réglé.'); aller('aide', {}, true); };
 actions.prive = v => aller('aide', { fil: v });
 
 /* les réponses proposées : celles de Claude d'abord, puis celles tirées des fiches. L'assistant envoie, modifie ou ignore. */
@@ -467,7 +471,7 @@ async function chargerFil() {
   const cle = filCle(), nom = vue.nom, r = await Api.appel('fil', cle ? { fil: cle } : {});
   if (cle !== filCle() || vue.nom !== nom || !lireFil()) return;
   if (r.err === 'compte') { deconnecter(); return toast(erreurs.compte); }
-  if (r.err === 'interdit') { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); return toast(erreurs.interdit); }   // le rôle a changé : les questions des autres disparaissent
+  if (r.err === 'interdit') { oublierFils(); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); return toast(erreurs.interdit); }   // le rôle a changé : les questions des autres disparaissent
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
   const sig = JSON.stringify([r.messages, r.regle]) + aujourdhui(); if (sig === fil.sig) return;

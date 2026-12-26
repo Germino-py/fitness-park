@@ -92,14 +92,16 @@ ok('assistant coach : 4 ans au moins, le responsable décide, peut demander une 
 });
 ok('une question est lue par les assistants et le responsable, pas par le groupe', () => {
   const i = ines.etat.moi.id, { id } = h('ecrire', ines.jeton, { fil: i, texte: 'La machine est prise', exo: 'presse' });
-  assert.equal(h('fil', hugo.jeton, { fil: i }).err, 'interdit'); assert.equal(h('ecrire', hugo.jeton, { fil: i, texte: 'x' }).err, 'interdit'); assert.equal(h('regler', hugo.jeton, { fil: i }).err, 'interdit');
+  assert.equal(h('fil', hugo.jeton, { fil: i }).err, 'interdit'); assert.equal(h('ecrire', hugo.jeton, { fil: i, texte: 'x' }).err, 'interdit'); assert.equal(h('regler', hugo.jeton, { fil: i, dernier: 1 }).err, 'interdit');
   assert.equal(h('fil', autre.jeton, { fil: i }).err, 'interdit'); assert.equal(h('bravo', hugo.jeton, { id }).err, 'inconnu'); assert.equal(h('etat', hugo.jeton).aide, undefined);
   assert.ok(!JSON.stringify(h('fil', hugo.jeton)).includes('machine est prise'));
   for (const x of [mino, karim]) { const q = h('etat', x.jeton).aide[0]; assert.deepEqual([q.texte, q.exo, q.attend, q.nom], ['La machine est prise', 'presse', true, 'Inès']); }
   h('ecrire', karim.jeton, { fil: i, texte: 'Fais le squat', exo: 'squat' });
   assert.equal(h('etat', mino.jeton).aide[0].attend, false); let e = h('etat', ines.jeton); assert.equal(e.nonlus.aide, 1); assert.deepEqual([e.reponse.nom, e.reponse.x, e.reponse.e], ['Karim', 'Fais le squat', 'squat']);
   const f = h('fil', ines.jeton, { fil: i }); assert.equal(f.gens[karim.etat.moi.id].a, true); assert.equal(f.messages.at(-1).e, 'squat'); assert.equal(h('etat', ines.jeton).reponse, null);
-  h('ecrire', ines.jeton, { fil: i, texte: 'merci' }); assert.equal(h('etat', karim.jeton).aide[0].attend, true); assert.equal(h('regler', karim.jeton, { fil: i }).aide[0].attend, false);
+  const vu = h('ecrire', ines.jeton, { fil: i, texte: 'merci' }).id; assert.equal(h('etat', karim.jeton).aide[0].attend, true); assert.equal(h('regler', karim.jeton, { fil: i }).err, 'invalide');
+  sql(`update hmg.messages set envoye = envoye - interval '1 minute' where auteur = '${i}'`); const tard = h('ecrire', ines.jeton, { fil: i, texte: 'Et le repos ?' }).id; assert.equal(h('regler', karim.jeton, { fil: i, dernier: vu }).aide[0].attend, true, 'une question arrivée entre-temps reste en attente');
+  assert.equal(h('regler', karim.jeton, { fil: i, dernier: tard }).aide[0].attend, false);
   assert.equal(h('ecrire', ines.jeton, { fil: i, texte: 'x', exo: '<b>' }).id > 0, true); assert.equal(h('fil', ines.jeton, { fil: i }).messages.at(-1).e, null);
 });
 ok('une photo seulement dans un fil d’aide, lue par qui peut lire le fil', () => {
@@ -128,6 +130,10 @@ ok('la relecture par Claude : sans prénom, une seule fois, et elle ne fait que 
   v('rendre', { ids: l.map(x => x.id), alertes: [{ id, gravite: 9, motif: 'Essai' }], reponses: [{ id, texte: 'Léger.', exo: 'squat' }] }); assert.equal(v('prendre').messages.length, 0);
   assert.deepEqual(h('fil', karim.jeton, { fil: i }).messages.at(-1).s, { x: 'Léger.', e: 'squat' }); assert.equal(h('fil', ines.jeton, { fil: i }).messages.at(-1).s, null, 'le débutant ne voit pas la proposition');
   assert.equal(h('bureau', mino.jeton).alertes[0].source, 'ia');
+  // plus grave que la règle : l'alerte monte, sans doublon ; les coordonnées ne partent pas vers Claude
+  sql(`update hmg.messages set envoye = envoye - interval '2 minutes'`); const w = h('ecrire', ines.jeton, { fil: i, texte: 'regarde https://exemple.test ou a@b.fr ou 06 12 34 56 78' }).id, y = v('prendre').messages.find(x => x.id === w);
+  assert.equal(y.texte, 'regarde https://exemple.test ou [adresse e-mail] ou [numéro de téléphone]'); const n0 = h('bureau', mino.jeton).alertes.length;
+  v('rendre', { ids: [w], alertes: [{ id: w, gravite: 3, motif: 'Grave' }, { id: w, gravite: 1, motif: 'Moins' }] }); const f = h('bureau', mino.jeton).alertes; assert.equal(f.length, n0); assert.deepEqual([f[0].gravite, f[0].motif, f[0].source], [3, 'Grave', 'ia']);
 });
 ok('vingt messages par minute au plus', () => {
   let r; for (let i = 0; i < 22; i++) r = h('ecrire', hugo.jeton, { texte: 'm' + i }); assert.equal(r.err, 'doucement');
@@ -214,7 +220,7 @@ ok('trois groupes d’un coup, un membre en change, les questions passent d’un
 ok('se déconnecter ferme ce téléphone, pas les autres ; la plus vieille question passe en tête', () => {
   const l = lien(autre), a = h('rejoindre', null, { seize: true, invite: l, nom: 'Ana' }), b = h('rejoindre', null, { seize: true, invite: l, nom: 'Bob' }), a2 = h('retrouver', null, { code: a.code });
   h('ecrire', a.jeton, { fil: a.etat.moi.id, texte: 'Première question' }); h('ecrire', b.jeton, { fil: b.etat.moi.id, texte: 'Deuxième question' });
-  assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Ana', 'Bob']); h('regler', autre.jeton, { fil: a.etat.moi.id }); assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Bob', 'Ana']);
+  assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Ana', 'Bob']); h('regler', autre.jeton, { fil: a.etat.moi.id, dernier: 999999 }); assert.deepEqual(h('etat', autre.jeton).aide.map(q => q.nom), ['Bob', 'Ana']);
   assert.equal(h('sortir', a.jeton).ok, true); assert.equal(h('etat', a.jeton).err, 'compte'); assert.equal(h('sortir', a.jeton).err, 'compte'); assert.equal(h('etat', a2.jeton).moi.nom, 'Ana');
 });
 ok('le ménage de nuit s’exécute', () => { sql(sql("select command from cron.job where jobname='hmg_menage'")); });
