@@ -15,5 +15,4 @@ Mino (le propriétaire) n'a pas d'argent pour d'autres IA : on économise les cr
 4. Si tes crédits/quotas sont presque épuisés, écris-le sous la tâche en cours (« Crédits bas ») avec où tu en es,
    et pousse ce qui marche déjà. Claude reprendra la suite.
 5. Ne touche pas aux tests, au serveur Supabase ni aux textes légaux sans tâche qui le demande.
-6. Pas d'emojis, de lueurs (`box-shadow` colorés flous, `addGlowSprite`), de dégradés décoratifs ni de verre flouté :
-   c'est ce qui fait « IA » (voir `equipe/brief-antigravity-etape-1.md`).
+6. Pas d'emojis. Le style (noir, orange et verre) et ses limites sont dans `CLAUDE.md`, « Règles de style ».
