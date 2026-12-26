@@ -38,6 +38,16 @@ const Seance = (() => {
   const pas = kg => (kg ?? 0) < 10 ? 1 : 2.5;
   const duree = e => e.series * ((e.temps ? e.reps : e.reps * 4) + e.repos) + 45;
   const minutes = s => Math.max(5, Math.round(s.exos.reduce((n, e) => n + duree(e), 0) / 300) * 5);
-  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge };
+  /* La séance du groupe, réglée pour l'objectif de la personne : mêmes exercices, même ordre, même numéro.
+     Force : 8 répétitions et deux minutes de repos au moins sur les gros exercices. L'ACSM conseille 8 à 12 répétitions aux débutants : jamais moins ici.
+     Gras : dix minutes de cardio tranquille à la fin. Muscle : la séance telle quelle. */
+  const GROS = ['squat', 'presse', 'roumain', 'thrust', 'tirage', 'rowing', 'developpe', 'couche', 'incline', 'epaules'];
+  function regler(s, cible, cardio) {
+    let exos = s.exos;
+    if (cible === 'force') exos = exos.map(e => GROS.includes(e.k) && (e.reps > 8 || e.repos < 120) ? { ...e, reps: Math.min(8, e.reps), repos: Math.max(120, e.repos) } : e);
+    else if (cible === 'gras' && exos.length) { const k = ['marche', 'velo'].find(x => !exos.some(e => e.k === x)); if (k) exos = [...exos, cardio(k)]; }
+    return exos.length !== s.exos.length || exos.some((e, i) => e !== s.exos[i]) ? { ...s, exos, regle: cible } : s;
+  }
+  return { regler, creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge };
 })();
 if (typeof module !== 'undefined') module.exports = Seance;

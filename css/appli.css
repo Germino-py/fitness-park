@@ -260,7 +260,7 @@ button{-webkit-user-select:none;user-select:none}
 :is(.page,.feuille){scroll-padding-block:20px}
 
 /* 01 — Accueil, priorité à la séance */
-.page.accueil{gap:18px;padding-bottom:30px}
+.page.accueil{gap:18px}
 .accueil .jour{gap:5px 12px}
 .accueil .jour time{font-weight:550}
 .accueil .jour h1{line-height:1.12}
@@ -729,8 +729,13 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.6vw,8px)}.jours button{min-width:0;aspect-ratio:1;border-radius:50%;text-align:center;font-size:18px;font-weight:550;background:var(--k2);box-shadow:inset 0 0 0 1px var(--l);transition:background .15s,color .15s}.jours .y{background:var(--b);color:var(--bt);box-shadow:none;font-weight:700}
 .semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}
 .arrivee #nom{min-height:66px;border-radius:20px;font-size:22px;font-weight:550}
-.page.pret{padding-top:calc(var(--haut) + 30px);gap:14px}.pret .titre{margin-bottom:6px}.pret .affiche:not(.petite) .scenette{height:clamp(120px,35vw,150px)}
-.pret .affiche{animation:entre .5s calc(.12s + var(--i)*.09s) cubic-bezier(.2,.9,.3,1) backwards}.pret .affiche .scenette{--sol:var(--calme)}.pret .affiche .ligne small{display:block;color:var(--t);font-weight:600;font-size:15px;margin-bottom:3px}
+/* trois réponses courtes, au milieu de l'écran, à portée du pouce */
+.cartes.seules{align-content:center}.seules .dit b{font-size:20px}
+.page.pret{padding-top:calc(var(--haut) + 30px);gap:18px}.pret .scenette{--sol:var(--calme);height:clamp(150px,46vw,210px);border-radius:26px;flex:none}.pret .pied p{text-align:center;padding-bottom:10px;font-size:16px}
+.recap{list-style:none;border-radius:24px;background:var(--k2);padding:4px 18px}.recap li{display:flex;gap:15px;padding:16px 0}.recap li+li{border-top:1px solid var(--l)}.recap svg.i{flex:none;width:25px;height:25px;margin-top:1px;color:var(--m)}.recap b{display:block;font-size:18px;font-weight:600;line-height:1.25}.recap small{display:block;margin-top:3px;font-size:15px;line-height:1.38;color:var(--m)}
+@media(max-height:600px){.pret .pied p{display:none}}
+/* sans groupe, l'accueil sert à en choisir un */
+.affiche[data-a=groupe] .scenette{height:clamp(112px,32vw,140px)}.grandTitre{font-size:clamp(24px,7vw,29px);letter-spacing:-.03em;font-weight:650;margin-bottom:5px}
 .accueil .sem .p i{position:relative}.accueil .sem .p i:after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--b)}
 .btn.l small{margin-left:auto;font-size:15px}.btn.l small+svg:last-child{margin-left:0}
 
