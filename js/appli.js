@@ -12,11 +12,32 @@ const typo = s => s.replace(/ ([?!:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a
 const H = (m, ...v) => new Brut(m.reduce((r, x, i) => r + typo(x) + (i < v.length ? dedans(v[i]) : ''), ''));
 const brut = s => new Brut(s);
 
+// Tabler Icons 3.34.1, licence MIT (js/LICENCE-Tabler-MIT.txt), https://tabler.io/icons
 const traits = {
-  maison: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', haltere: 'M3 12h18M6 7v10M18 7v10', bulle: 'M4 5h16v11H10l-5 4v-4H4z', courbe: 'M4 19l5-7 4 4 7-10', suivi: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
-  retour: 'M15 5l-7 7 7 7', fermer: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', moins: 'M5 12h14', envoi: 'M12 19V5M6 11l6-6 6 6', coeur: 'M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.400-7 10-7 10z',
-  calendrier: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', haut: 'M12 19V6M6 11l6-6 6 6', bas: 'M12 5v13M6 13l6 6 6-6', micro: 'M12 4a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', camera: 'M4 7h11v10H4zM15 11l5-3v8l-5-3', poubelle: 'M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13', change: 'M5 9h13l-3-3M19 15H6l3 3', fleche: 'M9 5l7 7-7 7', partage: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',
-  aide: 'M4 5h16v11H10l-5 4v-4H4zM9.500 9.200a2.500 2.500 0 1 1 3.400 2.300c-.6.3-.9.600-.9 1.200M12 14.600v.1', image: 'M4 6h16v13H4zM4 16l5-5 4 4 3-3 4 4M15.500 9.500v.1', alerte: 'M12 4l9 16H3zM12 10v4M12 17v.1', insigne: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
+  maison: 'M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6',
+  haltere: 'M2 12h1M6 8h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1zM9 12h6M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1zM18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M22 12h-1',
+  bulle: 'M21 14l-3-3h-7a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v10M14 15v2a1 1 0 0 1-1 1h-7l-3 3v-10a1 1 0 0 1 1-1h2',
+  courbe: 'M3 17l6-6l4 4l8-8M14 7l7 0l0 7',
+  suivi: 'M3 3v18h18M20 18v3M16 16v5M12 13v8M8 16v5M3 11c6 0 5-5 9-5s3 5 9 5',
+  retour: 'M15 6l-6 6l6 6',
+  fermer: 'M18 6l-12 12M6 6l12 12',
+  plus: 'M12 5v14M5 12h14',
+  moins: 'M5 12h14',
+  envoi: 'M10 14l11-11M21 3l-6.5 18a.55 .55 0 0 1-1 0l-3.5-7l-7-3.5a.55 .55 0 0 1 0-1l18-6.5',
+  coeur: 'M19.5 12.572l-7.5 7.428l-7.5-7.428a5 5 0 1 1 7.5-6.566a5 5 0 1 1 7.5 6.572',
+  calendrier: 'M4 5m0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2zM16 3l0 4M8 3l0 4M4 11h16M8 15h2v2h-2z',
+  haut: 'M12 5v14M18 11l-6-6M6 11l6-6',
+  bas: 'M12 5v14M18 13l-6 6M6 13l6 6',
+  micro: 'M9 2m0 3a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h0a3 3 0 0 1-3-3zM5 10a7 7 0 0 0 14 0M8 21l8 0M12 17l0 4',
+  camera: 'M15 10l4.553-2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1-1.447 .894l-4.553-2.276v-4zM3 6m0 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z',
+  poubelle: 'M4 7h16M10 11l0 6M14 11l0 6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3',
+  change: 'M7 10h14l-4-4M17 14h-14l4 4',
+  fleche: 'M9 6l6 6l-6 6',
+  partage: 'M8 9h-1a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1M12 14v-11M9 6l3-3l3 3',
+  aide: 'M4 14v-3a8 8 0 1 1 16 0v3M18 19c0 1.657-2.686 3-6 3M4 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3zM15 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3z',
+  image: 'M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12zM3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3',
+  alerte: 'M12 9v4M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87l-8.106-13.536a1.914 1.914 0 0 0-3.274 0zM12 16h.01',
+  insigne: 'M11.46 20.846a12 12 0 0 1-7.96-14.846a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06M15 19l2 2l4-4',
 };
 const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${traits[n]}"/></svg>`);
 const LECTURE = brut('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>'), PAUSE = brut('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>');
@@ -121,7 +142,7 @@ function fermer() { feuille = null; arreterSon(); const v = $('.voile'); if (v) 
 const ecrans = {}, feuilles = {}, actions = {};
 const onglets = () => E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
-const nav = () => { const n = nonLus(); return H`<nav aria-label="Menu">${onglets().map(([v, i, t2]) => H`<button data-a="onglet" data-v="${v}" class="${vue.nom === v ? 'y' : ''}" ${vue.nom === v ? brut('aria-current="page"') : ''}>${ico(i)}${t2}${n[v] && !(vue.nom === v && v === 'chat') ? H`<span class="point">${n[v] > 99 ? '99' : n[v]}</span>` : ''}</button>`)}</nav>`; };
+const nav = () => { const n = nonLus(); return H`<nav aria-label="Menu" class="${E.moi.coach ? 'resp' : ''}">${onglets().map(([v, i, t2]) => H`<button data-a="onglet" data-v="${v}" class="${vue.nom === v ? 'y' : ''}" ${vue.nom === v ? brut('aria-current="page"') : ''}>${ico(i)}${t2}${n[v] && !(vue.nom === v && v === 'chat') ? H`<span class="point">${n[v] > 99 ? '99' : n[v]}</span>` : ''}</button>`)}</nav>`; };
 function majNav() { const n = appli.querySelector('nav'); if (n && E) n.outerHTML = nav(); }
 const cadre = (corps, menu = true) => H`${corps}${menu ? nav() : ''}`;
 
@@ -132,11 +153,11 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')]; appli.innerHTML = ecrans[vue.nom]().s;
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y;
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller();
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme(!!$('.porte,.joue'));
 }
 const apres = {};
 function dessinerFeuille() {
-  const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
+  const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
   const w = $('.voile'), y = w ? w.firstChild.scrollTop : 0; if (w) { w.replaceWith(v); v.firstChild.style.animation = 'none'; v.firstChild.scrollTop = y; } else appli.append(v);
 }
 
@@ -212,25 +233,25 @@ actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.
 /* ---------- accueil du membre */
 function semaine() {
   const l = lundi(), a = aujourdhui(), j = new Set(miennes().map(x => x.j));
-  return H`<div class="sem" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i); return H`<span class="${(j.has(d) ? 'd ' : '') + (d === a ? 'n' : '')}">${c}<i>${jourDe(d).getDate()}</i></span>`; })}</div>`;
+  return H`<div class="sem" role="group" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i), fait = j.has(d); return H`<span class="${(fait ? 'd ' : '') + (d === a ? 'n' : '')}" role="img" aria-label="${dateFr(d, { weekday: 'long', day: 'numeric' }) + (fait ? ', séance faite' : '')}" ${d === a ? brut('aria-current="date"') : ''}>${c}<i>${jourDe(d).getDate()}</i></span>`; })}</div>`;
 }
 const boutonProfil = () => H`<button data-a="profil" aria-label="Mon profil">${av(membre(E.moi.id))}</button>`;
 function carteSeance() {
   const p = programme(), s = cours ? p.seances.find(x => x.id === cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
   if (!s) return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${n ? 'Ta semaine est faite' : 'Le programme arrive'}</h2><p>${n ? 'Bravo. Repose-toi, la prochaine semaine commence lundi.' : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</div>`;
   const i = p.seances.findIndex(x => x.id === s.id);
-  return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${s.titre}</h2><p>${i >= 0 ? `Séance ${i + 1} sur ${n}, environ ` : 'Environ '}${Seance.minutes(s)} minutes</p>${cours ? H`<button class="btn" data-a="reprendre">Reprendre</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer</button>`}</div>`;
+  return H`<div class="grande"><img src="img/duo.jpg" alt=""><div class="legende"><strong>HMG</strong><span>${cours ? 'En cours' : i < 0 ? 'Ta séance' : `Séance ${i + 1} sur ${n}`}</span></div><h2>${s.titre}</h2><p>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</p>${cours ? H`<button class="btn" data-a="reprendre">Reprendre${ico('fleche')}</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer${ico('fleche')}</button>`}</div>`;
 }
 function dejaFaite(id) {
   const l = [...new Set(faites().filter(x => x.s === id && x.m !== E.moi.id).map(x => x.m))].map(membre).filter(Boolean);
-  return H`<button class="carte" data-a="onglet" data-v="chat"><div><b>${l.length ? (l.length > 1 ? pluriel(l.length, 'personne') + ' l’ont déjà faite' : l[0].nom + ' l’a déjà faite') : 'Personne ne l’a encore faite'}</b><small>dans ton groupe</small></div>${l.length ? H`<span class="pile">${l.slice(0, 4).map(m => av(m))}</span>` : ico('fleche')}</button>`;
+  return H`<button class="carte" data-a="onglet" data-v="chat">${l.length ? H`<span class="pile">${l.slice(0, 4).map(m => av(m))}</span>` : ''}<div><b>${l.length ? (l.length > 1 ? pluriel(l.length, 'personne') + ' l’ont déjà faite' : l[0].nom + ' l’a déjà faite') : 'Personne ne l’a encore faite'}</b><small>dans ton groupe</small></div>${ico('fleche')}</button>`;
 }
 // ce que ChatGPT nous a conseillé pour les débutants : rassurer à la première séance, ne jamais culpabiliser après
 const debut = () => !Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere');
 function motDouceur() {
   if (E.moi.coach || E.moi.assistant || cours) return '';
-  if (debut()) return H`<div class="carte"><div><b>Ta première séance</b><small>Un seul objectif : découvrir les exercices. Aucun record à battre, et tu peux poser une question à chaque exercice.</small></div></div>`;
-  if (Api.lire('premiere') && !miennes().length && (jourDe(aujourdhui()).getDay() + 6) % 7 >= 3 && aFaire()) return H`<div class="carte"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
+  if (debut()) return H`<div class="carte pale"><div><b>Ta première séance</b><small>Un seul objectif : découvrir les exercices. Aucun record à battre, et tu peux poser une question à chaque exercice.</small></div></div>`;
+  if (Api.lire('premiere') && !miennes().length && (jourDe(aujourdhui()).getDay() + 6) % 7 >= 3 && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
 }
 function carteReponse() {   // un assistant a répondu
@@ -243,10 +264,10 @@ function carteAider() {
 }
 function motDuCoach() {
   const p = programme(), c = coach(); if (!c || !p.mot && !p.voix) return '';
-  return H`<div class="carte">${av(c)}<div><b>Le mot de ${c.nom}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
+  return H`<div class="carte mot">${av(c)}<div><b>Le mot de ${c.nom}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
-ecrans.accueil = () => { const s = aFaire();
-  return cadre(H`<main class="page"><div class="tete"><h1>Salut ${E.moi.nom}</h1>${boutonProfil()}</div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
+ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
+  return cadre(H`<main class="page accueil"><div class="tete jour"><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time><h1>Salut ${E.moi.nom}</h1>${boutonProfil()}</div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
     ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
 /* ---------- les séances de la semaine */
@@ -286,17 +307,17 @@ actions.commencer = v => { const faite = cours && cours.exos.some(e => e.faites)
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
 actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
-const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i || cours.phase === 'fin' ? 'y' : i === cours.i ? 'y' : ''}" ${i === cours.i && cours.phase !== 'fin' ? brut('style="opacity:.75"') : ''}></i>`)}</div>`;
+const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i ? 'y' : i === cours.i ? 'ici2' : ''}"></i>`)}</div>`;
 function sceneExo(e) {
   if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), true)}"` : ''} autoplay muted loop playsinline></video>`;
-  return H`<img class="flou" src="img/salle.jpg" alt="">${EXOS.par[e.k] ? mouvement(e.k) : ''}`;
+  return EXOS.par[e.k] ? mouvement(e.k) : H`<img class="flou" src="img/salle.jpg" alt="">`;
 }
 apres.joue = () => { const v = $('.scene>video'); if (v) v.play().catch(x => { if (x.name === 'NotAllowedError') v.controls = true; }); };   // iPhone en économie d'énergie : un bouton lecture
 const consigne = e => e.conseil || (EXOS.par[e.k] ? EXOS.par[e.k].etapes[1] : '');
 ecrans.joue = () => {
   if (!cours) return ecrans[E.moi.coach ? 'suivi' : 'accueil']();
   if (cours.phase === 'fin') return finSeance();
-  const e = Seance.exo(cours), barre = H`<div class="barre">${segments()}<div><button class="rb" data-a="quitterSeance" aria-label="Quitter la séance">${ico('fermer')}</button><button class="rb texte" data-a="optionsExo">${ico('change')}${/Machine|Poulie|Vélo|Tapis de course|banc/.test((EXOS.par[e.k] || {}).mat) ? 'Machine prise ?' : 'Changer'}</button></div></div>`;
+  const e = Seance.exo(cours), barre = H`<div class="barre">${segments()}<div><button class="rb" data-a="quitterSeance" aria-label="Quitter la séance">${ico('fermer')}</button><span class="etape" aria-hidden="true" data-long="Exercice ${cours.i + 1} sur ${cours.exos.length}" data-court="${cours.i + 1} / ${cours.exos.length}"></span><button class="rb texte" data-a="optionsExo">${ico('change')}${/Machine|Poulie|Vélo|Tapis de course|banc/.test((EXOS.par[e.k] || {}).mat) ? 'Machine prise ?' : 'Changer'}</button></div></div>`;
   if (cours.phase === 'repos') { const r = Seance.reste(cours);
     return H`<main class="joue">${barre}<div class="repos"><p style="font-size:20px;font-weight:600">Repos</p><div class="compte" id="compte" role="timer">${r}</div><div class="jauge"><i id="jauge" style="width:${100 * r / cours.total}%"></i></div><p class="doux">Ensuite</p>${EXOS.par[e.k] ? H`<span class="suite">${geste(e.k)}</span>` : ''}<h2>${e.nom}</h2><p class="doux">Série ${cours.s} sur ${e.series}, ${e.temps ? temps(e.reps) : pluriel(e.reps, 'répétition')}${e.kg ? H`, ${kilo(e.kg)}` : ''}</p></div>
       <div class="bas2" style="margin-top:0">${bandeauReponse()}<div class="duo"><button class="btn s" data-a="plusRepos">+ 15 secondes</button><button class="btn" data-a="finRepos">Je suis prêt</button></div></div></main>`; }
@@ -416,11 +437,11 @@ const lireFil = () => vue.nom === 'chat' || vue.nom === 'aide' && !!filCle();
 const saisie = (place, photo) => H`<form class="ecrire" data-f="ecrire">${photo ? H`<label class="outil" aria-label="Ajouter une photo">${ico('image')}<input type="file" id="photoAide" accept="image/*" hidden></label>` : ''}<textarea id="texte" rows="1" maxlength="1000" aria-label="Ton message" placeholder="${place}">${vue.texte || ''}</textarea><button class="envoi" aria-label="Envoyer">${ico('envoi')}</button></form>`;
 const messages = brut('<div class="msgs" id="msgs" role="log" aria-label="Messages"></div>');
 ecrans.chat = () => cadre(H`<div class="chat sousnav"><div class="haut"><button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button></div>${messages}${saisie('Écrire au groupe')}</div>`);
-ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux" style="font-size:15px">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}
-  <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}</button>`)}</div>${saisie('Ta question', true)}</div>`);
+ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${ico('aide')}${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}
+  <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}${ico('fleche')}</button>`)}</div>${saisie('Ta question', true)}</div>`);
 actions.phrase = t => { const z = $('#texte'); z.value = t; vue.texte = t; taille(z); z.focus(); };
 const depuis = q => { const n = Math.floor((Date.now() - new Date(q)) / 60000); return n < 1 ? 'à l’instant' : n < 60 ? 'il y a ' + n + '\u00a0min' : n < 1440 ? 'il y a ' + Math.floor(n / 60) + '\u00a0h' : jourMsg(q).toLowerCase(); };
-const ligneAide = q => H`<button class="${'carte' + (q.attend ? ' rep' : '')}" data-a="prive" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${q.exo && EXOS.par[q.exo] ? EXOS.par[q.exo].nom + ' : ' : ''}${(q.texte || (q.image ? 'Une photo' : '')).slice(0, 110)}</small><small style="opacity:.75">${q.equipe}, ${depuis(q.q)}</small></div>${ico('fleche')}</button>`;
+const ligneAide = q => H`<button class="${'carte' + (q.attend ? ' rep' : '')}" data-a="prive" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${q.exo && EXOS.par[q.exo] ? EXOS.par[q.exo].nom + ' : ' : ''}${(q.texte || (q.image ? 'Une photo' : '')).slice(0, 110)}</small><small>${q.equipe}, ${depuis(q.q)}</small></div>${ico('fleche')}</button>`;
 function listeAide() {
   const l = E.aide || [], a = l.filter(q => q.attend), f = l.filter(q => !q.attend);
   return cadre(H`<main class="page"><div class="tete"><h1>Aider</h1>${boutonProfil()}</div><p class="doux">Les questions de tous les groupes. Les autres assistants et le responsable lisent aussi ces discussions.</p>
@@ -462,24 +483,26 @@ apres.chat = apres.aide = () => { if (!lireFil()) return; if (fil.cle !== filCle
 const heure = q => new Date(q).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 function jourMsg(q) { const d = iso(new Date(q)), n = ecart(d, aujourdhui()); return n === 0 ? 'Aujourd’hui' : n === 1 ? 'Hier' : dateFr(d, { weekday: 'long', day: 'numeric', month: 'long' }); }
 const deMoi = m => m.m === E.moi.id || E.moi.coach && !!(qui(m.m) || {}).coach;   // le responsable a une ligne par groupe
-function bulle(m) {
+// deux messages de la même personne à moins de cinq minutes se touchent : son nom et sa photo ne sont pas répétés
+const suit = (a, m) => !!a && a.m === m.m && !['arrivee', 'seance', 'programme'].includes(a.g) && !['seance', 'programme'].includes(m.g) && jourMsg(a.q) === jourMsg(m.q) && new Date(m.q) - new Date(a.q) < 3e5;
+function bulle(m, avant) {
   const a = filCle() ? qui(m.m) : membre(m.m), moi = deMoi(m), nom = a ? a.nom : 'Ancien membre';
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant assistant coach' : nom + ' est maintenant assistant coach') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
-  const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x;
-  return H`<div class="${'mg ' + (moi ? 'me' : '')}">${moi ? '' : av(a)}<div class="bu"><button data-a="message" data-v="${m.id}">${moi ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}</button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span></button>` : ''}</div>${m.b || m.g === 'seance' && !moi ? H`<button class="${'bv ' + (m.moi ? 'y' : '')}" data-a="bravo" data-v="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="Bravo">${ico('coeur')}${m.b ? m.b + ' bravo' + (m.b > 1 ? 's' : '') : 'Bravo'}</button>` : ''}</div>`;
+  const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
+  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : av(a)}<div class="bu"><button data-a="message" data-v="${m.id}">${moi ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}</div>${m.b || m.g === 'seance' && !moi ? H`<button class="${'bv ' + (m.moi ? 'y' : '')}" data-a="bravo" data-v="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="Bravo">${ico('coeur')}${m.b ? m.b + ' bravo' + (m.b > 1 ? 's' : '') : 'Bravo'}</button>` : ''}</div>`;
 }
 /* les photos d'un fil d'aide ne sont chargées qu'une fois, et jamais gardées sur le téléphone */
 const images = {};
 async function chargerImages() { for (const m of fil.liste || []) if (m.i && !(m.id in images)) { images[m.id] = ''; const r = await Api.appel('image', { id: m.id }); if (r.src) { images[m.id] = r.src; dessinerFil(); } else if (r.err === 'reseau') delete images[m.id]; } }
 actions.voirImage = id => images[id] && ouvrir({ nom: 'image', src: images[id] });
 feuilles.image = f => H`<img src="${f.src}" alt="Photo envoyée" style="width:100%;border-radius:20px"><button class="btn v" data-a="fermer">Fermer</button>`;
-const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : 'Pose ta question, même la plus simple. Tous les assistants coachs et le responsable peuvent la lire et te répondre. Ton groupe ne la voit pas.';
+const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : H`<b>Pose ta question, même la plus simple.</b>Tous les assistants coachs et le responsable peuvent la lire et te répondre. Ton groupe ne la voit pas.`;
 function dessinerFil(forcer) {
   const z = $('#msgs'); if (!z) return;
   const enBas = forcer || z.scrollHeight - z.scrollTop - z.clientHeight < 90;
   if (!fil.liste) { z.innerHTML = '<p class="vide">Chargement…</p>'; return; }
-  let j = ''; const v = [];
-  for (const m of fil.liste) { const d = jourMsg(m.q); if (d !== j) { j = d; v.push(H`<p class="note">${d}</p>`); } v.push(bulle(m)); }
+  let j = '', avant = null; const v = [];
+  for (const m of fil.liste) { const d = jourMsg(m.q); if (d !== j) { j = d; v.push(H`<p class="note">${d}</p>`); } v.push(bulle(m, avant)); avant = m; }
   z.innerHTML = H`${v}${!fil.liste.length ? H`<p class="vide">${vide()}</p>` : ''}`.s;
   const ra = $('#rapides'); if (ra) ra.hidden = !!fil.liste.length;
   dessinerProps(); if (enBas) z.scrollTop = z.scrollHeight;
@@ -536,7 +559,7 @@ actions.inviter = async () => {
   if (navigator.share) { try { await navigator.share({ text: texteInvite() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   ouvrir({ nom: 'inviter' });
 };
-feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><p class="doux" style="text-align:center">Ou donne ce code : <b style="color:#fff">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
+feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierLien = () => copier(lienInvite(), 'Lien copié.');
 const question = (titre, texte, bouton, action, v = '', style = 's d') => ouvrir({ nom: 'question', titre, texte, bouton, action, v, style });
 feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="${'btn ' + f.style}" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
@@ -579,14 +602,16 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 
 /* ---------- profil */
 actions.profil = () => ouvrir({ nom: 'profil' });
-actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); ouvrir({ nom: 'profil' }); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
-feuilles.profil = () => H`<div style="display:flex;align-items:center;gap:14px">${av(membre(E.moi.id))}<h2 style="flex:1">${E.moi.nom}</h2></div>
-  <div class="duo"><label class="btn s">Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn s" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
-  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach ? '' : boutonChanger()}${blocCandidature()}
-  <button class="btn s" data-a="discret" aria-pressed="${Api.lire('discret') ? 'true' : 'false'}">${Api.lire('discret') ? 'Remettre les sons de la séance' : 'Couper les sons de la séance'}</button>
-  <p class="sous">Ton code de secours</p>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
+actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
+actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
+const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
+feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
+  <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
+  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${blocCandidature()}
+  <h3>Préférences</h3>${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
+  <h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
-  <a class="btn s" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits</a><button class="btn s" data-a="exporter">Télécharger mes données</button><button class="btn s" data-a="fermerCompte">Me déconnecter de ce téléphone</button><button class="btn s d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button><button class="btn v" data-a="fermer">Fermer</button>`;
+  <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
 /* ---------- devenir assistant coach : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
@@ -597,7 +622,7 @@ const blocCandidature = () => {
 };
 actions.candidater = () => aller('candidater');
 ecrans.candidater = () => { const k = E.moi.candidature;
-  if (k && k.etat === 'preuve') return H`<main class="page">${teteRetour('Ta preuve')}<div class="carte"><div><b>Le responsable demande</b><small style="font-size:16px;color:#fff">${k.demande}</small></div></div><label class="champ"><span>Ta réponse</span><textarea id="preuveTexte" rows="4" maxlength="600"></textarea></label>
+  if (k && k.etat === 'preuve') return H`<main class="page">${teteRetour('Ta preuve')}<div class="carte"><div><b>Le responsable demande</b><small style="font-size:16px;color:var(--t)">${k.demande}</small></div></div><label class="champ"><span>Ta réponse</span><textarea id="preuveTexte" rows="4" maxlength="600"></textarea></label>
     ${vue.preuve ? H`<img src="${vue.preuve}" alt="Ta preuve" style="width:100%;max-height:300px;object-fit:contain;border-radius:20px;background:#000">` : ''}<label class="btn s">${ico('image')}${vue.preuve ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" id="preuve" accept="image/*" hidden></label><p class="doux" style="font-size:15px">Par exemple une photo de ton abonnement ou de tes anciennes séances. Cache ton nom de famille, ton adresse et tout numéro. Seul le responsable la voit, et elle est effacée dès sa décision.</p><button class="btn" data-a="envoyerPreuve">Envoyer</button></main>`;
   if (E.moi.assistant || k && k.etat === 'attente') return H`<main class="page">${teteRetour('Candidature')}${blocCandidature()}</main>`;
   return H`<main class="page">${teteRetour('Devenir assistant coach')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des débutants, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole.</p>

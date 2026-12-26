@@ -41,7 +41,8 @@ bash serveur/base-locale.sh node serveur/essai.js                # l'appli compl
 La dernière commande ouvre [l'appli d'essai](http://127.0.0.1:8080/#coach=essai), reliée à une base jetable : rien ne touche à la vraie. Regarde à 320 et 390 px, puis sur ordinateur. Pour vérifier le mode hors ligne, attends que le service worker soit actif puis coupe le serveur. Lance `python3 outils/versions.py` après chaque changement : `sw.js` lit les adresses `?v=` dans la page et n'a pas besoin d'être modifié, sauf pour une nouvelle image ou une nouvelle police (liste `fixes`).
 
 ## Règles de style & périmètre
-- **Style** : photo de salle, fond `#0c0d0f`, blanc et bleu `#2442ff`, police Host Grotesk en local. Les photos sont créées par IA et c'est écrit dans `donnees/`.
+- **Style** : celui de ChatGPT Astra, choisi par HMG le 26/12/2026. Thème clair par défaut, thème sombre au choix dans le profil. Bleu `#2442ff`, police Host Grotesk en local, icônes Tabler (MIT). L'entrée et la séance en cours gardent un fond noir dans les deux thèmes. Les photos sont créées par IA et c'est écrit dans `donnees/`.
+- **Couleurs** : toujours par les variables en haut de `css/appli.css` (`--k`, `--s`, `--t`…), jamais écrites en dur dans un écran, sinon le thème sombre casse. `js/theme.js` pose le thème avant l'affichage. Vérifie chaque écran dans les deux thèmes.
 - **Mots** : « assistant coach » pour les bénévoles, « responsable » pour HMG. Ne présente jamais un assistant comme un coach diplômé. Aucun prix n'est décidé.
 - **Interdit (look « IA »)** : pas d'emojis dans l'interface (utiliser les icônes SVG trait existantes), pas de `backdrop-filter`, pas de lueurs colorées, pas de dégradés décoratifs ni de titres en capitales espacées.
 - **Périmètre protégé** : ne pas modifier l'ancienne base (`supabase/`) ni les anciens textes légaux (`confidentialite/`, `regles/`) sans demande explicite de HMG.
