@@ -88,7 +88,10 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function deconnecter() { if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); rendre(); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+// un deuxième compte peut attendre sur ce téléphone (« autre ») : il s'ouvre quand le premier se ferme
+function deconnecter() { const a = Api.lire('autre'); vider(); Api.garder('autre', null); if (a) ouvrirCompte(a); else rendre(); }
+function ouvrirCompte(a) { for (const k of ['jeton', 'code', 'etat']) Api.garder(k, a[k]); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
 const file = () => Api.lire('file', []);
@@ -595,7 +598,7 @@ actions.nouveauLien = () => question('Changer le lien ?', 'L’ancien ne marcher
 actions.lienOui = async () => { const r = await Api.appel('lien_neuf'); if (probleme(r)) return; poser(r); ouvrir({ nom: 'inviter' }); };
 actions.reglerEquipe = () => { porte.objectif = E.equipe.objectif || 'tout'; ouvrir({ nom: 'reglerEquipe' }); };
 feuilles.reglerEquipe = () => H`<h2>Le groupe</h2><label class="champ"><span>Son nom</span><input type="text" id="saisie" maxlength="40" value="${E.equipe.nom}" autocomplete="off"></label><div class="champ"><span>Son objectif</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}<p class="doux" style="font-size:15px;margin-top:8px">Le programme ne change pas tout seul. Pense à l’adapter.</p></div><button class="btn" data-a="reglerEquipeOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
-feuilles.saisie = f => H`<h2>${f.titre}</h2><input type="text" id="saisie" maxlength="${f.max}" value="${f.valeur}" aria-label="${f.titre}" autocomplete="off"><button class="btn" data-a="${f.action}">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
+feuilles.saisie = f => H`<h2>${f.titre}</h2><input type="text" id="saisie" maxlength="${f.max}" value="${f.valeur}" aria-label="${f.titre}" autocomplete="off"><button class="btn" data-a="${f.action}">${f.bouton || 'Enregistrer'}</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.reglerEquipeOui = async () => { const r = await Api.appel('equipe', { nom: $('#saisie').value, objectif: porte.objectif }); if (probleme(r)) return; poser(r); fermer(); };
 
 /* ---------- passer d'un groupe à l'autre : un membre en change, le responsable ouvre n'importe lequel */
@@ -642,11 +645,28 @@ actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'clair' ? null
 const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
 feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
-  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${blocCandidature()}
+  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${boutonCompte()}${blocCandidature()}
   <h3>Préférences</h3>${reglage2('theme', 'Thème sombre', Api.lire('theme') !== 'clair')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
   <h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
+/* ---------- deux comptes sur un téléphone : le responsable essaie l'appli comme un membre, puis revient d'un geste */
+const boutonCompte = () => { const a = Api.lire('autre'); return a || E.moi.coach ? H`<button class="btn l" data-a="autreCompte">${ico('change')}${!a ? 'Voir l’appli comme un membre' : a.etat.moi.coach ? 'Revenir en responsable' : 'Passer en ' + a.etat.moi.nom}${ico('fleche')}</button>` : ''; };
+actions.autreCompte = () => Api.lire('autre') ? basculer() : ouvrir({ nom: 'invite' });
+feuilles.invite = () => H`<h2>Voir l’appli comme un membre</h2><p class="doux">Un profil « Invité » s’ajoute dans « ${E.equipe.nom} ». Tu passes de l’un à l’autre depuis ton profil, sans code. Le groupe le voit comme un membre normal.</p><button class="btn" data-a="inviteNeuf">Créer mon profil invité</button><button class="btn s" data-a="inviteCode">J’ai déjà un code</button><button class="btn v" data-a="fermer">Annuler</button>`;
+actions.inviteCode = () => ouvrir({ nom: 'saisie', titre: 'Le code de secours du profil', valeur: '', max: 20, action: 'inviteCodeOui', bouton: 'Ouvrir ce profil' });
+actions.inviteCodeOui = async () => { const code = $('#saisie').value, r = await Api.appel('retrouver', { code }); if (probleme(r)) return; if (r.etat.moi.id === E.moi.id) return toast('C’est le code du compte déjà ouvert.'); await basculer({ jeton: r.jeton, etat: r.etat, code: code.toUpperCase().replace(/[^0-9A-Z]/g, '') }); };
+actions.inviteNeuf = async () => {   // le responsable a déjà déclaré avoir 16 ans ou plus en ouvrant ses groupes
+  if (cours) return toast('Finis d’abord ta séance en cours.');
+  let r; for (let i = 1; i < 6; i++) { r = await Api.appel('rejoindre', { invite: E.moi.lien, equipe: E.equipe.id, nom: i > 1 ? 'Invité ' + i : 'Invité', seize: true }); if (r.err !== 'pris') break; }
+  if (!probleme(r)) await basculer(r);
+};
+async function basculer(vers = Api.lire('autre')) {
+  if (cours) return toast('Finis d’abord ta séance en cours.');
+  await envoyerFile(); if (file().length) return toast(erreurs.reseau);   // une séance gardée part d'abord avec son compte
+  if (!Api.garder('autre', { jeton: jeton(), code: Api.lire('code'), etat: E })) return toast('Ce téléphone n’a plus de place. Rien n’a changé.');
+  vider(); ouvrirCompte(vers); toast(E.moi.coach ? 'Te revoilà responsable.' : `Tu es ${E.moi.nom}, un membre du groupe.`);
+}
 /* ---------- devenir assistant coach : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
