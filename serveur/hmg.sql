@@ -42,6 +42,14 @@ create table if not exists hmg.appareils (
   empreinte bytea primary key, membre uuid not null references hmg.membres on delete cascade,
   vu timestamptz not null default now());
 create index if not exists appareils_membre on hmg.appareils (membre);
+-- les deux profils avec lesquels le responsable essaie l'appli
+alter table hmg.membres add column if not exists essai text check (essai in ('assistant', 'membre'));
+-- les six chiffres du responsable, sur un téléphone qu'il a déjà ouvert : la base garde l'empreinte du secret du téléphone,
+-- et celle du secret et des chiffres ensemble. Sans le téléphone, les chiffres n'ouvrent rien et ne se retrouvent pas.
+create table if not exists hmg.codes_courts (
+  appareil bytea primary key, membre uuid not null references hmg.membres on delete cascade,
+  code bytea not null, rates smallint not null default 0, vu timestamptz not null default now());
+create index if not exists codes_courts_membre on hmg.codes_courts (membre);
 create table if not exists hmg.programmes (
   equipe uuid not null references hmg.equipes on delete cascade,
   semaine date not null check (extract(isodow from semaine) = 1),
@@ -324,11 +332,11 @@ begin
     count(*) filter (where x.assistant and x.id <> m.id and x.vu > now() - interval '5 minutes') + (coalesce(bool_or(x.vu > now() - interval '5 minutes') filter (where x.coach), false) and not m.coach)::int
     into aidants, ici from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe;
   r := jsonb_build_object(
-    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'lien', m.lien,
+    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'essai', m.essai, 'lien', m.lien,
       'evolutions', (
         select count(*) from hmg.evolutions where membre = m.id
       ),
-      'invites', (select count(*) from hmg.membres where parrain = m.id or m.coach and parrain in (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = e.groupe)),
+      'invites', (select count(*) from hmg.membres where essai is null and (parrain = m.id or m.coach and parrain in (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = e.groupe))),
       'candidature', (select jsonb_build_object('etat', etat, 'demande', demande) from hmg.candidatures where membre = m.id)),
     'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
     'aidants', jsonb_build_object('total', aidants, 'ici', ici),
@@ -409,7 +417,7 @@ end $$;
 create or replace function hmg.agir(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   m hmg.membres; e hmg.equipes; x hmg.membres; g hmg.messages;
-  j text; c text; n int; u uuid; d date; b bigint; txt text; gr uuid; v jsonb; mots text;
+  j text; c text; n int; u uuid; d date; b bigint; txt text; gr uuid; v jsonb; mots text; bon boolean;
 begin
   a := coalesce(a, '{}');
   if op is null or jsonb_typeof(a) <> 'object' or octet_length(a::text) > 1000000 then return '{"err":"invalide"}'; end if;
@@ -473,6 +481,18 @@ begin
   elsif op = 'retrouver' then
     select * into m from hmg.membres where code = hmg.empreinte(hmg.code_net(a->>'code'));
     if not found then return '{"err":"inconnu"}'; end if;
+    return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'etat', hmg.etat(m));
+  elsif op = 'court_ouvrir' then   -- six chiffres, sur un téléphone déjà connu ; cinq erreurs et il faut le code de secours
+    txt := coalesce(a->>'appareil', '');
+    select rates, membre, code = hmg.empreinte(txt || ':' || coalesce(a->>'code', '')) into n, u, bon from hmg.codes_courts where appareil = hmg.empreinte(txt) for update;
+    if not found then return '{"err":"inconnu"}'; end if;
+    if n >= 5 then return '{"err":"bloque"}'; end if;
+    if not bon then
+      update hmg.codes_courts set rates = rates + 1 where appareil = hmg.empreinte(txt);
+      return case when n = 4 then '{"err":"bloque"}'::jsonb else jsonb_build_object('err', 'faux', 'reste', 4 - n) end;
+    end if;
+    update hmg.codes_courts set rates = 0, vu = now() where appareil = hmg.empreinte(txt);
+    select * into m from hmg.membres where id = u;
     return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'etat', hmg.etat(m));
   end if;
 
@@ -755,6 +775,7 @@ begin
     if m.coach then update hmg.membres set code = uuid_send(gen_random_uuid()) where coach and id <> m.id
       and equipe in (select id from hmg.equipes where groupe = (select groupe from hmg.equipes where id = m.equipe)); end if;
     update hmg.membres set code = hmg.empreinte(c) where id = m.id;
+    delete from hmg.codes_courts k using hmg.membres z, hmg.equipes y where m.coach and z.id = k.membre and y.id = z.equipe and y.groupe = gr;
     return jsonb_build_object('code', c);
 
   elsif op = 'donnees' then
@@ -794,7 +815,10 @@ begin
         and y.groupe = (select groupe from hmg.equipes where id = m.equipe) order by y.cree, y.id limit 1;
       txt := (select coalesce(jsonb_agg(nom), '[]') from hmg.videos where equipe = m.equipe)::text;
       update hmg.videos set etat = 'retrait' where equipe = m.equipe;
-      if x.id is not null then update hmg.appareils set membre = x.id where membre = m.id; end if;   -- ses téléphones passent dans une équipe qui reste
+      if x.id is not null then   -- ses téléphones passent dans une équipe qui reste
+        update hmg.appareils set membre = x.id where membre = m.id;
+        update hmg.codes_courts set membre = x.id where membre = m.id;
+      end if;
       delete from hmg.equipes where id = m.equipe;
       if x.id is not null then
         -- le code de secours suit le coach dans une équipe qui reste (16 octets = pas de code connu, voir equipe_neuve)
@@ -809,9 +833,36 @@ begin
 
   -- ---- le responsable seulement
   if not m.coach then return '{"err":"interdit"}'; end if;
+  if op = 'mode' then   -- ouvrir son profil assistant ou son profil membre, créé la première fois
+    txt := a->>'quoi';
+    if txt is null or txt not in ('assistant', 'membre') then return '{"err":"invalide"}'; end if;
+    perform 1 from hmg.equipes where groupe = gr order by id for update;
+    select z.* into x from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.essai = txt order by z.arrive, z.id limit 1;
+    if not found then
+      select count(*) into n from hmg.membres where equipe = m.equipe;
+      if n >= 60 then return '{"err":"complet"}'; end if;
+      select k.nom into c from (select case when txt = 'assistant' then 'Assistant' else 'Invité' end || case when i > 1 then ' ' || i else '' end as nom, i from generate_series(1, 61) i) k
+        where not exists (select 1 from hmg.membres z where z.equipe = m.equipe and lower(z.nom) = lower(k.nom)) order by k.i limit 1;
+      insert into hmg.membres (equipe, nom, teinte, code, parrain, essai, assistant) values (m.equipe, c, n % 8, uuid_send(gen_random_uuid()), m.id, txt, txt = 'assistant') returning * into x;
+      insert into hmg.lus values (x.id, x.equipe, coalesce((select max(id) from hmg.messages where equipe = x.equipe and prive is null), 0));
+    elsif txt = 'assistant' and not x.assistant then
+      update hmg.membres set assistant = true where id = x.id returning * into x;
+    end if;
+    return jsonb_build_object('jeton', hmg.ouvrir(x.id), 'etat', hmg.etat(x));
+
+  elsif op = 'court' then   -- choisir ou retirer ses six chiffres sur ce téléphone
+    txt := coalesce(a->>'appareil', ''); c := a->>'code';
+    if txt !~ '^[a-f0-9]{64}$' or c !~ '^\d{6}$' or not a ? 'code' then return '{"err":"invalide"}'; end if;
+    if c is null then delete from hmg.codes_courts where appareil = hmg.empreinte(txt); return '{"ok":true}'; end if;
+    if c ~ '^(\d)\1{5}$' or c in ('123456', '654321') then return '{"err":"simple"}'; end if;
+    insert into hmg.codes_courts (appareil, membre, code) values (hmg.empreinte(txt), m.id, hmg.empreinte(txt || ':' || c))
+      on conflict (appareil) do update set membre = excluded.membre, code = excluded.code, rates = 0, vu = now();
+    delete from hmg.codes_courts where membre = m.id and appareil not in (select k.appareil from hmg.codes_courts k where k.membre = m.id order by k.vu desc, k.appareil limit 10);
+    return '{"ok":true}';
+
   -- Une seule grande photo à la fois,
   -- sans la conserver dans le bureau.
-  if op = 'evolution_attente' then
+  elsif op = 'evolution_attente' then
     return coalesce((
       select jsonb_build_object(
         'id', p.id,

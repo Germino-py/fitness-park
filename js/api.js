@@ -10,11 +10,11 @@ const Api = (() => {
   const garder = (k, v) => { try { v == null ? localStorage.removeItem('hmgeq-' + k) : localStorage.setItem('hmgeq-' + k, JSON.stringify(v)); return true; } catch { return false; } };
 
   // rend toujours un objet ; {err:'reseau'} si la base n'a pas répondu
-  async function appel(op, a = {}, delai = 15000) {
+  async function appel(op, a = {}, delai = 15000, t = lire('jeton')) {
     const arret = new AbortController(), minuteur = setTimeout(() => arret.abort(), delai);
     try {
       const r = await fetch(base + '/rest/v1/rpc/hmg', { method: 'POST', signal: arret.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
-        headers: { apikey: cle, 'content-type': 'application/json' }, body: JSON.stringify({ op, t: lire('jeton'), a }) });
+        headers: { apikey: cle, 'content-type': 'application/json' }, body: JSON.stringify({ op, t, a }) });
       const x = r.ok ? await r.json() : null; if (!r.ok && op !== 'panne' && moi.surErreur) moi.surErreur(r.status, op);
       return x && typeof x === 'object' ? x : { err: 'reseau' };
     } catch { return { err: 'reseau' }; } finally { clearTimeout(minuteur); }

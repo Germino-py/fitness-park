@@ -41,6 +41,7 @@ const traits = {
   horloge: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3',
   crayon: 'M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4',
   coche: 'M5 12l5 5l10-10',
+  cadenas: 'M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2zM11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0M8 11v-4a4 4 0 1 1 8 0v4',
   insigne: 'M11.46 20.846a12 12 0 0 1-7.96-14.846a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06M15 19l2 2l4-4',
 };
 const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${traits[n]}"/></svg>`);
@@ -76,6 +77,7 @@ const detail = e => { const c = combien(e.membres); return e.nom === but(e) ? c[
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom ou un pseudo.', age: 'L’appli est réservée aux 16 ans et plus.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
   inconnu: 'Introuvable. Vérifie le code.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose dans le programme.',
   date: 'Cette date n’est pas possible.', interdit: 'Tu n’as pas accès à ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.',
+  simple: 'Trop facile à deviner. Choisis d’autres chiffres.', bloque: 'Trop d’essais. Entre ton code de secours.',
   annees: 'Il faut au moins 4 ans de salle régulière.', parcours: 'Raconte ton parcours en une ou deux phrases.', deja: 'Ta candidature est déjà envoyée.' };
 let finToast, quandToast = 0;
 function toast(t) { const z = $('#toast'); quandToast = Date.now(); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
@@ -89,8 +91,11 @@ async function chercherPhotos() {
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
 function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'jours', 'niveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
-// un deuxième compte peut attendre sur ce téléphone (« autre ») : il s'ouvre quand le premier se ferme
-function deconnecter() { const a = Api.lire('autre'); vider(); Api.garder('autre', null); if (a) ouvrirCompte(a); else rendre(); }
+/* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
+const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
+{ const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
+// le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
+function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
 function ouvrirCompte(a) { for (const k of ['jeton', 'code', 'etat', 'jours', 'niveau']) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -149,7 +154,7 @@ const retour = () => history.state && history.length > 1 ? history.back() : alle
 function ouvrir(f) { feuille = f; const v = $('.voile'); if (v) v.remove(); dessinerFeuille(); }
 function fermer() { feuille = null; arreterSon(); const v = $('.voile'); if (v) v.remove(); rendre(); }
 
-const ecrans = {}, feuilles = {}, actions = {};
+const ecrans = {}, feuilles = {}, actions = {}, apres = {};
 const onglets = () => E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
 const nav = () => { const n = nonLus(); return H`<nav aria-label="Menu"><div class="ilot">${onglets().map(([v, i, t2]) => {
@@ -192,13 +197,12 @@ const cadre = (corps, menu = true) => H`${corps}${menu ? nav() : ''}`;
 let dernierEcran = '';
 function rendre() {
   const cle = JSON.stringify([vue.nom, vue.id, vue.fil, vue.etape]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
-  if (!E || !jeton()) { if (!['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom)) vue = { nom: 'porte' }; }
-  else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
+  if (!E || !jeton()) { if (!['porte', 'rejoindre', 'coacher', 'retrouver', 'court'].includes(vue.nom) || vue.choisir) vue = { nom: 'porte' }; }
+  else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); appli.innerHTML = ecrans[vue.nom]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
   dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre';
 }
-const apres = {};
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
   const w = $('.voile'), y = w ? w.firstChild.scrollTop : 0; if (w) { w.replaceWith(v); v.firstChild.style.animation = 'none'; v.firstChild.scrollTop = y; } else appli.append(v);
@@ -237,7 +241,8 @@ let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
 const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="fond scenette">${scene(['curl-h', 'squat-f'])}</div><span class="logo">HMG Fitness</span><div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
 ecrans.porte = () => entree('Plus jamais seul à la salle', 'Un programme simple, un groupe qui vise la même chose que toi, et des assistants coachs qui répondent à tes questions.',
-  H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p>`);
+  Api.lire('court') ? H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`
+    : H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p>`);
 actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1></div>`;
 actions.retour = retour;
@@ -311,7 +316,30 @@ actions.creer = async () => {
   const r = await Api.appel('creer', { cle: porte.cle, nom, seize: true, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
 ecrans.retrouver = () => H`<main class="page">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
-actions.retrouver = async () => { const code = $('#code').value, r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); };
+actions.retrouver = async () => {
+  const code = $('#code').value; if (/^\s*(\d\s*){6}$/.test(code)) return Api.lire('court') ? aller('court') : toast('Sur un nouveau téléphone, entre d’abord ton code de secours. Tes 6 chiffres marcheront ensuite.');
+  const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); aller(!E.moi.coach ? 'accueil' : Api.lire('court') ? 'suivi' : 'court', { choisir: true }, true);
+};
+/* Les six chiffres du responsable, comme pour déverrouiller un téléphone. « court » est le secret de ce téléphone : sans lui, les chiffres n'ouvrent rien. */
+ecrans.court = () => H`<main class="page court">${teteRetour(vue.choisir ? vue.un ? 'Encore une fois' : 'Choisis 6 chiffres' : 'Ton code')}<p class="doux">${vue.choisir ? vue.un ? 'Entre les mêmes chiffres pour vérifier.' : 'Ils rouvriront tes trois modes sur ce téléphone, sans lien. Ailleurs, ils n’ouvrent rien.' : 'Entre tes 6 chiffres.'}</p>
+  <label class="six"><input type="text" id="six" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Tes 6 chiffres"><span aria-hidden="true">${[...'123456'].map(() => H`<i></i>`)}</span></label>
+  ${vue.choisir ? H`<button class="btn v" data-a="onglet" data-v="suivi">Plus tard</button>` : H`<button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`}</main>`;
+apres.court = () => $('#six').focus({ preventScroll: true });
+function nonSix(mot) { const z = $('.six'); z.firstChild.value = ''; points(z.firstChild); if (z.animate && !fige) z.animate([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 380); if (navigator.vibrate) navigator.vibrate(60); toast(mot); }
+const points = i => [...i.nextElementSibling.children].forEach((x, n) => x.classList.toggle('y', n < i.value.length));
+async function six(i) {
+  i.value = i.value.replace(/\D/g, ''); points(i); const code = i.value; if (code.length < 6 || i.disabled) return;
+  if (vue.choisir && !vue.un) { if (/^(\d)\1{5}$/.test(code) || ['123456', '654321'].includes(code)) return nonSix(erreurs.simple); vue.un = code; rendre(); return; }
+  if (vue.choisir && code !== vue.un) { vue.un = null; rendre(); return nonSix('Ce n’est pas le même code. Recommence.'); }
+  i.disabled = true; const appareil = Api.lire('court') || [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const r = await Api.appel(vue.choisir ? 'court' : 'court_ouvrir', { appareil, code }); i.disabled = false; if (!i.isConnected) return;
+  if (vue.choisir) { if (probleme(r)) { vue.un = null; return rendre(); } Api.garder('court', appareil); aller('suivi', {}, true); return toast('C’est noté. Ces 6 chiffres rouvrent l’appli sur ce téléphone.'); }
+  if (r.err === 'faux') { nonSix(`Ce n’est pas ça. Il te reste ${pluriel(r.reste, 'essai')}.`); return i.focus(); }
+  if (r.err === 'bloque' || r.err === 'inconnu') { Api.garder('court', null); aller('retrouver', {}, true); return toast(r.err === 'bloque' ? erreurs.bloque : 'Ces 6 chiffres ne marchent plus ici. Entre ton code de secours.'); }
+  if (probleme(r)) { i.value = ''; return points(i); }
+  entrer(r); aller('modes', {}, true);
+}
+actions.choisirCourt = () => aller('court', { choisir: true });
 const codeLisible = () => (Api.lire('code') || '').replace(/(.{4})(?=.)/g, '$1-');
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, iphone = () => /iPhone|iPad/.test(navigator.userAgent);
 let invitation = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; });
@@ -1103,28 +1131,28 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
       ${ico('image')}Mon évolution${ico('fleche')}
     </button>` : ''}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
-  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${boutonCompte()}${blocCandidature()}
+  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${boutonMode()}${blocCandidature()}
   <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') !== 'clair')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
-  <h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
+  ${E.moi.essai ? '' : H`<h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>${E.moi.coach ? H`<button class="btn l" data-a="choisirCourt">${ico('cadenas')}${Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres'}${ico('fleche')}</button>` : ''}`}
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
-/* ---------- deux comptes sur un téléphone : le responsable essaie l'appli comme un membre, puis revient d'un geste */
-const boutonCompte = () => { const a = Api.lire('autre'); return a || E.moi.coach ? H`<button class="btn l" data-a="autreCompte">${ico('change')}${!a ? 'Voir l’appli comme un membre' : a.etat.moi.coach ? 'Revenir en responsable' : 'Passer en ' + a.etat.moi.nom}${ico('fleche')}</button>` : ''; };
-actions.autreCompte = () => Api.lire('autre') ? basculer() : ouvrir({ nom: 'invite' });
-feuilles.invite = () => H`<h2>Voir l’appli comme un membre</h2><p class="doux">Un profil « Invité » s’ajoute dans « ${E.equipe.nom} ». Tu passes de l’un à l’autre depuis ton profil, sans code. Le groupe le voit comme un membre normal.</p><button class="btn" data-a="inviteNeuf">Créer mon profil invité</button><button class="btn s" data-a="inviteCode">J’ai déjà un code</button><button class="btn v" data-a="fermer">Annuler</button>`;
-actions.inviteCode = () => ouvrir({ nom: 'saisie', titre: 'Le code de secours du profil', valeur: '', max: 20, action: 'inviteCodeOui', bouton: 'Ouvrir ce profil' });
-actions.inviteCodeOui = async () => { const code = $('#saisie').value, r = await Api.appel('retrouver', { code }); if (probleme(r)) return; if (r.etat.moi.id === E.moi.id) return toast('C’est le code du compte déjà ouvert.'); await basculer({ jeton: r.jeton, etat: r.etat, code: code.toUpperCase().replace(/[^0-9A-Z]/g, '') }); };
-actions.inviteNeuf = async () => {   // le responsable a déjà déclaré avoir 16 ans ou plus en ouvrant ses groupes
-  if (cours) return toast('Finis d’abord ta séance en cours.');
-  let r; for (let i = 1; i < 6; i++) { r = await Api.appel('rejoindre', { invite: E.moi.lien, equipe: E.equipe.id, nom: i > 1 ? 'Invité ' + i : 'Invité', seize: true }); if (r.err !== 'pris') break; }
-  if (!probleme(r)) await basculer(r);
-};
-async function basculer(vers = Api.lire('autre')) {
+/* ---------- les trois modes du responsable : il essaie l'appli comme un assistant ou comme un membre, puis revient d'un geste.
+   Ce sont de vrais profils du groupe. La base les crée la première fois, et les rouvre sur ses autres téléphones. */
+const MODES = { responsable: ['Responsable', 'Tes groupes, les candidatures et les alertes.', 'suivi'], assistant: ['Assistant coach', 'Tu réponds aux questions des débutants.', 'insigne'], membre: ['Membre', 'Tu t’entraînes comme un débutant.', 'haltere'] };
+const boutonMode = () => E.moi.coach || comptes().responsable ? H`<button class="btn l" data-a="modes">${ico('change')}Changer de mode<small>${MODES[role()][0]}</small>${ico('fleche')}</button>` : '';
+const choixMode = () => H`<div class="choix modes" role="radiogroup" aria-label="Ton mode">${Object.entries(MODES).map(([v, [t, mot, i]]) => H`<button type="button" role="radio" class="${'rang' + (v === role() ? ' y' : '')}" aria-checked="${v === role() ? 'true' : 'false'}" data-a="mode" data-v="${v}">${ico(i)}<span><b>${t}</b><small>${mot}</small></span></button>`)}</div>`;
+actions.modes = () => ouvrir({ nom: 'modes' });
+feuilles.modes = () => H`<h2>Changer de mode</h2><p class="doux">Tes profils Assistant et Invité sont dans le groupe comme les autres. Toi seul passes de l’un à l’autre.</p>${choixMode()}<button class="btn v" data-a="fermer">Fermer</button>`;
+ecrans.modes = () => H`<main class="page"><div class="tete"><h1>Quel mode ?</h1></div><p class="doux">Tu pourras en changer dans ton profil.</p>${choixMode()}</main>`;
+actions.mode = async v => {
+  if (v === role()) return vue.nom === 'modes' ? aller(v === 'responsable' ? 'suivi' : 'accueil', {}, true) : fermer();
   if (cours) return toast('Finis d’abord ta séance en cours.');
   await envoyerFile(); if (file().length) return toast(erreurs.reseau);   // une séance gardée part d'abord avec son compte
-  if (!Api.garder('autre', { jeton: jeton(), code: Api.lire('code'), etat: E, jours: Api.lire('jours'), niveau: Api.lire('niveau') })) return toast('Ce téléphone n’a plus de place. Rien n’a changé.');
-  vider(); ouvrirCompte(vers); toast(E.moi.coach ? 'Te revoilà responsable.' : `Tu es ${E.moi.nom}, un membre du groupe.`);
-}
+  const l = comptes(), moi = { jeton: jeton(), code: Api.lire('code'), etat: E, jours: Api.lire('jours'), niveau: Api.lire('niveau') };
+  let vers = l[v]; if (!vers) { const chef = E.moi.coach ? moi : l.responsable; vers = await Api.appel('mode', { quoi: v }, 15000, chef.jeton); if (probleme(vers)) return; }
+  l[role()] = moi; delete l[v]; if (!Api.garder('comptes', l)) return toast('Ce téléphone n’a plus de place. Rien n’a changé.');
+  vider(); ouvrirCompte(vers); toast(v === 'responsable' ? 'Te revoilà responsable.' : v === 'assistant' ? 'Tu es assistant coach.' : 'Tu es un membre du groupe.');
+};
 /* ---------- devenir assistant coach : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
@@ -1162,12 +1190,16 @@ async function maPhoto(f) {
   } catch { toast(erreurs.photo); }
 }
 actions.sansPhoto = async () => { const r = await Api.appel('profil', { photo: null }); if (probleme(r)) return; delete photos[E.moi.id]; Api.garder('photos', photos); poser(r); fermer(); };
-actions.codeNeuf = () => question('Créer un nouveau code ?', 'L’ancien code ne marchera plus.', 'Créer un nouveau code', 'codeOui');
-actions.codeOui = async () => { const r = await Api.appel('code'); if (probleme(r)) return; Api.garder('code', r.code); ouvrir({ nom: 'profil' }); };
+actions.codeNeuf = () => question('Créer un nouveau code ?', E.moi.coach ? 'L’ancien code et tes 6 chiffres ne marcheront plus.' : 'L’ancien code ne marchera plus.', 'Créer un nouveau code', 'codeOui');
+actions.codeOui = async () => { const r = await Api.appel('code'); if (probleme(r)) return; Api.garder('code', r.code); if (E.moi.coach) Api.garder('court', null); ouvrir({ nom: 'profil' }); };
 actions.installer = async () => { if (invitation) { invitation.prompt(); invitation = null; } };
 actions.exporter = async () => { const r = await Api.appel('donnees'); if (probleme(r)) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'mes-donnees-hmg.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-actions.fermerCompte = () => codeLisible() ? question('Te déconnecter ?', 'Note d’abord ton code de secours : ' + codeLisible() + '. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter', 'deconnecterOui') : question('Te déconnecter ?', 'Crée d’abord un nouveau code de secours et note-le. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter quand même', 'deconnecterOui');
-actions.deconnecterOui = async () => { const r = await Api.appel('sortir'); if (r.err === 'reseau') return toast('Pas de réseau. Connecte-toi pour fermer ton compte sur ce téléphone.'); deconnecter(); };
+actions.fermerCompte = () => boutonMode() ? question('Te déconnecter ?', 'Tes trois modes se ferment sur ce téléphone. ' + (Api.lire('court') ? 'Tes 6 chiffres suffiront pour revenir ici.' : 'Pour revenir, il faudra ton code de secours de responsable. Choisis plutôt 6 chiffres avant de partir, en mode Responsable.'), 'Me déconnecter', 'deconnecterOui') : codeLisible() ? question('Te déconnecter ?', 'Note d’abord ton code de secours : ' + codeLisible() + '. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter', 'deconnecterOui') : question('Te déconnecter ?', 'Crée d’abord un nouveau code de secours et note-le. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter quand même', 'deconnecterOui');
+actions.deconnecterOui = async () => {
+  const l = comptes();   // le compte ouvert en dernier : s'il ne part pas, rien n'a changé
+  for (const j of [...Object.values(l).map(x => x.jeton), jeton()]) { const r = await Api.appel('sortir', {}, 15000, j); if (r.err === 'reseau') return toast('Pas de réseau. Connecte-toi pour fermer ton compte sur ce téléphone.'); }
+  Api.garder('comptes', null); deconnecter();
+};
 actions.partir = () => E.moi.coach ? question('Supprimer « ' + E.equipe.nom + ' » ?', 'Tous les comptes, les séances, les messages et les vidéos du groupe seront effacés pour tout le monde. Tu ne pourras pas revenir en arrière.', 'Tout supprimer', 'partirOui') : question('Supprimer ton compte ?', 'Tes séances et tes messages seront effacés tout de suite. Tu ne pourras pas revenir en arrière.', 'Supprimer mon compte', 'partirOui');
 actions.partirOui = async () => { const r = await Api.appel('partir'); if (probleme(r)) return; for (const v of r.videos || []) await Api.jeter(v); try { await caches.delete('hmg-voix'); } catch { /* rien à vider */ } if (r.etat) { nouvelleEquipe(r.etat); aller('suivi', {}, true); toast(`C’est effacé. Tu es dans « ${E.equipe.nom} ».`); return; } deconnecter(); toast('Tout est effacé.'); };
 
@@ -1186,7 +1218,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'texte' && matchMedia('(hover:hover)').matches) { e.preventDefault(); ecrire(); }
   if (e.key === 'Enter' && e.target.matches('input[type=text]')) { const b = e.target.closest('.page,.feuille').querySelector('.btn:not(.s):not(.v):not(.b)'); if (b) b.click(); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'texte') { taille(e.target); vue.texte = e.target.value; } if (e.target.id === 'mot' && cours) { cours.mot = e.target.value; garderCours(); } });
+document.addEventListener('input', e => { if (e.target.id === 'texte') { taille(e.target); vue.texte = e.target.value; } if (e.target.id === 'six') six(e.target); if (e.target.id === 'mot' && cours) { cours.mot = e.target.value; garderCours(); } });
 document.addEventListener('change', e => { if (e.target.id === 'photo' && e.target.files[0]) maPhoto(e.target.files[0]); if (e.target.id === 'photoAide' && e.target.files[0]) { photoAide(e.target.files[0]); e.target.value = ''; } if (e.target.id === 'preuve' && e.target.files[0]) reduire(e.target.files[0], 1400, 390000).then(x => { const t = $('#preuveTexte').value; vue.preuve = x; rendre(); $('#preuveTexte').value = t; }, () => toast(erreurs.photo)); });
 
 /* ---------- quand l'appli casse, le responsable le voit dans son espace. Rien sur la personne n'est envoyé. */
@@ -1217,7 +1249,7 @@ async function demarrer() {
     else if (l.coach) { porte = { cle: l.coach }; vue = { nom: 'coacher' }; rendre(); const r = await Api.appel('cle', { cle: l.coach }); if (r.ok === false) { vue = { nom: 'porte' }; rendre(); toast(erreurs.cle); } }
     else { porte = { code: l.e }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(l.e); }
   } else if (!E && Api.lire('invite')) { porte = { code: Api.lire('invite') }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(porte.code); }   // la page s'est rechargée pendant l'arrivée
-  else rendre();
+  else { if (!E && Api.lire('court')) vue = { nom: 'court' }; rendre(); }   // un téléphone connu demande tout de suite les six chiffres
   rafraichir();
   if ('serviceWorker' in navigator && !Api.local || new URLSearchParams(location.search).has('sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
