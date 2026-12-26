@@ -10,9 +10,9 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
-  refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)");
+  refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
 });
 sql("insert into hmg.cles_coach values (hmg.empreinte('essai'), 2, now() + interval '1 day'), (hmg.empreinte('vieille'), 5, now() - interval '1 day')");
@@ -124,7 +124,7 @@ ok('les pannes remontent sans compte, une ligne par panne', () => {
   h('panne', null, { quoi: 'x is not a function' }); h('panne', null, { quoi: 'x is not a function' }); assert.equal(h('panne', null, {}).ok, false);
   const p = h('bureau', mino.jeton).sante.pannes; assert.equal(p.length, 1); assert.equal(p[0].n, 2); h('pannes_vider', mino.jeton); assert.equal(h('etat', mino.jeton).bureau.pannes, 0);
 });
-ok('la relecture par Claude : sans prénom, une seule fois, et elle ne fait que proposer', () => {
+ok('la lecture par l’IA : sans prénom, une seule fois, et elle ne fait que proposer', () => {
   const v = (op, a = {}) => JSON.parse(sql(`select hmg.veille(${lit(op)}, ${lit(JSON.stringify(a))}::jsonb)`)), i = ines.etat.moi.id, { id } = h('ecrire', ines.jeton, { fil: i, texte: 'Je mets combien ?', exo: 'squat' });
   let l = []; for (let x; (x = v('prendre').messages).length;) l.push(...x); const q = l.find(x => x.id === id); assert.deepEqual([q.lieu, q.role, q.question, q.exo], ['aide', 'membre', true, 'squat']); assert.ok(!/Inès|Hugo|Karim|Mino/.test(JSON.stringify(l)));
   v('rendre', { ids: l.map(x => x.id), alertes: [{ id, gravite: 9, motif: 'Essai' }], reponses: [{ id, texte: 'Léger.', exo: 'squat' }] }); assert.equal(v('prendre').messages.length, 0);
@@ -134,6 +134,19 @@ ok('la relecture par Claude : sans prénom, une seule fois, et elle ne fait que 
   sql(`update hmg.messages set envoye = envoye - interval '2 minutes'`); const w = h('ecrire', ines.jeton, { fil: i, texte: 'regarde https://exemple.test ou a@b.fr ou 06 12 34 56 78' }).id, y = v('prendre').messages.find(x => x.id === w);
   assert.equal(y.texte, 'regarde https://exemple.test ou [adresse e-mail] ou [numéro de téléphone]'); const n0 = h('bureau', mino.jeton).alertes.length;
   v('rendre', { ids: [w], alertes: [{ id: w, gravite: 3, motif: 'Grave' }, { id: w, gravite: 1, motif: 'Moins' }] }); const f = h('bureau', mino.jeton).alertes; assert.equal(f.length, n0); assert.deepEqual([f[0].gravite, f[0].motif, f[0].source], [3, 'Grave', 'ia']);
+});
+ok('l’IA est réveillée à chaque message, une panne ne coûte pas d’essai, et la dépense est bornée', () => {
+  const appels = () => +sql('select count(*) from net.appels'), i = ines.etat.moi.id, ia = (op, a = {}, mot = sql("select valeur from hmg.reglages where cle = 'ia_mot'")) => JSON.parse(sql(`set role service_role; select public.hmg_ia(${lit(op)}, ${lit(mot)}, ${lit(JSON.stringify(a))}::jsonb)`));
+  sql(`update hmg.messages set envoye = envoye - interval '2 minutes'`); assert.equal(appels(), 0, 'éteinte sans adresse');
+  sql("insert into hmg.reglages values ('ia_adresse', 'http://ia.test')"); const { id } = h('ecrire', ines.jeton, { fil: i, texte: 'Le dos rond, c’est grave ?' });
+  assert.equal(appels(), 1); assert.equal(sql("select headers->>'x-hmg-mot' = (select valeur from hmg.reglages where cle = 'ia_mot') and url = 'http://ia.test' from net.appels"), 't');
+  h('ecrire', mino.jeton, { texte: 'Message du responsable' }); assert.deepEqual([ia('prendre', {}, 'faux').err, ia('mot', {}, 'faux').err, ia('mot').ok], ['interdit', 'interdit', true]);
+  for (let k = 0; k < 5; k++) { assert.deepEqual(ia('prendre').messages.map(x => x.id), [id]); ia('panne', { quoi: 'IA : plus de crédit', ids: [id] }); sql(`update hmg.relectures set pris = pris - interval '3 minutes'`); }
+  assert.equal(h('bureau', mino.jeton).sante.pannes.find(p => p.quoi === 'IA : plus de crédit').n, 5);
+  const n = appels(); sql('select hmg.reveiller()'); assert.equal(appels(), n + 1, 'la reprise toutes les cinq minutes');
+  assert.equal(ia('prendre').messages.length, 1); ia('rendre', { ids: [id], reponses: [{ id, texte: 'Garde le dos droit.' }] }); sql('select hmg.reveiller()'); assert.equal(appels(), n + 1, 'rien à lire, rien à payer');
+  sql("update hmg.compteurs set n = 500 where quoi = 'ia'"); h('ecrire', ines.jeton, { fil: i, texte: 'Encore une question' }); assert.equal(appels(), n + 1, 'plafond du jour');
+  sql("delete from hmg.reglages where cle = 'ia_adresse'"); sql(`update hmg.messages set envoye = envoye - interval '2 minutes'`); h('pannes_vider', mino.jeton);
 });
 ok('vingt messages par minute au plus', () => {
   let r; for (let i = 0; i < 22; i++) r = h('ecrire', hugo.jeton, { texte: 'm' + i }); assert.equal(r.err, 'doucement');

@@ -24,7 +24,7 @@ L'ancien jeu et Casier 07 ont été retirés le 26/12/2026. Leur code reste sur 
 - Une question d'aide est lue par tous les assistants et le responsable, jamais en tête à tête.
 - On trie par objectif (`bas`, `haut` ou `tout`), jamais par sexe.
 - `serveur/hmg.sql` décrit toute la base (schéma `hmg`, projet Supabase `hmgfitness`, Paris) et peut être rejoué. Le site n'a qu'une fonction ouverte, `public.hmg(op, t, a)` ; aucune table n'est lisible. Une clé de responsable se crée en ajoutant son empreinte dans `hmg.cles_coach`, jamais dans le dépôt, qui est public.
-- Surveillance : `hmg.regles` repère tout de suite les messages à risque, sans IA. `hmg.veille` sert au passage régulier de Claude, décrit dans `serveur/relecture.md`. Le site ne peut pas l'appeler. Aucune IA payante.
+- Surveillance : `hmg.regles` repère tout de suite les messages à risque, sans IA. la fonction Supabase `ia` (`serveur/ia/`) fait lire chaque nouveau message à Claude Haiku, qui propose des réponses aux assistants et des alertes au responsable. Le site ne peut pas l'appeler. Sa clé est un secret Supabase, et sa dépense est bornée.
 - `donnees/` explique ce qu'on garde. Quand tu ajoutes une donnée, un délai ou un lecteur, corrige cette page.
 - `appli/` ne contient qu'une redirection pour les anciens liens et un service worker qui se retire.
 - `app/` (Android et iPhone) emballe encore l'ancien jeu et ne se construit plus. L'appli s'installe depuis le navigateur.

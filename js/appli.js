@@ -419,7 +419,7 @@ function repondre() {
 actions.regler1 = async () => { const r = await Api.appel('regler', { fil: vue.fil, dernier: (fil.liste || []).reduce((n, m) => Math.max(n, m.id), 0) }); if (probleme(r)) return; poser(r); toast('C’est réglé.'); aller('aide', {}, true); };
 actions.prive = v => aller('aide', { fil: v });
 
-/* les réponses proposées : celles de Claude d'abord, puis celles tirées des fiches. L'assistant envoie, modifie ou ignore. */
+/* les réponses proposées : celles de l'IA d'abord, puis celles tirées des fiches. L'assistant envoie, modifie ou ignore. */
 let props = { cle: '', l: [], i: 0 };
 function chercherProps() {
   const l = fil.liste || [], d = l.at(-1);

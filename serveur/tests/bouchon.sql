@@ -10,3 +10,6 @@ alter default privileges in schema public grant execute on functions to anon, au
 create table cron.job (jobname text primary key, schedule text, command text);
 create function cron.schedule(text, text, text) returns void language sql as
   'insert into cron.job values ($1, $2, $3) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command';
+create schema net; create table net.appels (id bigint generated always as identity, url text, body jsonb, headers jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000) returns bigint language sql as
+  'insert into net.appels (url, body, headers) values ($1, $2, $4) returning id';
