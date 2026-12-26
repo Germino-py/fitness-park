@@ -22,7 +22,7 @@ const EXOS = (() => {
     velo: ['Vélo', 'Échauffement', 'Vélo', ['Règle la selle à hauteur de hanche.', 'Pédale tranquillement : tu dois pouvoir parler.', 'Accélère un peu sur la dernière minute.'], 'Partir trop vite.', ['marche'], 1],
     marche: ['Marche sur tapis', 'Échauffement', 'Tapis de course', ['Commence à plat, à ton rythme.', 'Monte un peu la pente si c’est trop facile.', 'Tiens la barre au début si besoin, puis balance les bras.'], 'Regarder ses pieds.', ['velo'], 1],
   };
-  // ce que l'image montre en bleu
+  // ce que l'image montre en orange
   const muscles = {
     squat: 'l’avant des cuisses et les fessiers', presse: 'l’avant des cuisses et les fessiers', fente: 'l’avant des cuisses et les fessiers',
     roumain: 'l’arrière des cuisses et les fessiers', extension: 'l’avant des cuisses', pont: 'les fessiers',
@@ -31,9 +31,11 @@ const EXOS = (() => {
     chien: 'le bas du dos et les fessiers', velo: 'les cuisses et les fessiers', marche: 'les jambes et les fessiers',
   };
   // le numéro ?v= change quand les images changent, ici et dans sw.js : sinon un téléphone garde les anciennes
-  const image = (k, modele, fixe) => `img/gestes/${k}-${modele}${fixe ? '-mini' : ''}.webp?v=2`;
+  const image = (k, modele, sorte) => `img/gestes/${k}-${modele}${sorte ? '-' + sorte : ''}.webp?v=3`;   // sorte : rien = animée, mini = sa première image, pose = la même sans le vide autour
+  // la hauteur de chaque pose par rapport à quelqu'un debout : côte à côte, les mannequins gardent la même taille
+  const hauteur = { squat: 74, presse: 82, fente: 94, roumain: 80, extension: 80, pont: 40, tirage: 100, rowing: 86, developpe: 82, pompe: 58, epaules: 90, curl: 96, triceps: 100, gainage: 32, chien: 50, velo: 88, marche: 94 };
   const par = {};
-  for (const [k, v] of Object.entries(liste)) par[k] = { k, nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], poids: !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k) };
+  for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], poids: !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k) };
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   // le programme de départ : trois séances pour débuter, que le coach modifie comme il veut

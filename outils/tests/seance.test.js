@@ -25,8 +25,8 @@ test('chaque exercice a ses mouvements en 3D, ses consignes et des remplaçants 
     assert.ok(e.nom && e.zone && e.mat && e.piege && e.muscles && e.etapes.length >= 2, e.k);
     for (const a of e.alt) assert.ok(EXOS.par[a] && a !== e.k, `${e.k} vers ${a}`);
     for (const m of ['h', 'f']) {   // animée et fixe, assez légères pour la 4G
-      const poids = fixe => fs.statSync(path.join(racine, fichier(EXOS.image(e.k, m, fixe)))).size;
-      assert.ok(poids(false) < 1.1e6, `${e.k} ${m} ${poids(false)}`); assert.ok(poids(true) < 25e3, `${e.k} ${m} mini`);
+      const poids = sorte => fs.statSync(path.join(racine, fichier(EXOS.image(e.k, m, sorte)))).size;
+      assert.ok(poids() < 1.1e6, `${e.k} ${m} ${poids()}`); for (const s of ['mini', 'pose']) assert.ok(poids(s) < 25e3, `${e.k} ${m} ${s}`);
       assert.ok(fs.readFileSync(path.join(racine, fichier(EXOS.image(e.k, m)))).includes('ANIM'), e.k);
     }
     assert.ok(new RegExp(`['\\s]${e.k}['\\s]`).test(sw), `${e.k} hors ligne`);

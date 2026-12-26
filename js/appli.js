@@ -37,6 +37,10 @@ const traits = {
   aide: 'M4 14v-3a8 8 0 1 1 16 0v3M18 19c0 1.657-2.686 3-6 3M4 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3zM15 14a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3z',
   image: 'M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12zM3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3',
   alerte: 'M12 9v4M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87l-8.106-13.536a1.914 1.914 0 0 0-3.274 0zM12 16h.01',
+  ami: 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4',
+  horloge: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3',
+  crayon: 'M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4',
+  coche: 'M5 12l5 5l10-10',
   insigne: 'M11.46 20.846a12 12 0 0 1-7.96-14.846a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06M15 19l2 2l4-4',
 };
 const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${traits[n]}"/></svg>`);
@@ -142,7 +146,12 @@ function fermer() { feuille = null; arreterSon(); const v = $('.voile'); if (v) 
 const ecrans = {}, feuilles = {}, actions = {};
 const onglets = () => E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
-const nav = () => { const n = nonLus(); return H`<nav aria-label="Menu" class="${E.moi.coach ? 'resp' : ''}">${onglets().map(([v, i, t2]) => H`<button data-a="onglet" data-v="${v}" class="${vue.nom === v ? 'y' : ''}" ${vue.nom === v ? brut('aria-current="page"') : ''}>${ico(i)}${t2}${n[v] && !(vue.nom === v && v === 'chat') ? H`<span class="point">${n[v] > 99 ? '99' : n[v]}</span>` : ''}</button>`)}</nav>`; };
+const nav = () => { const n = nonLus(), l = onglets(), ici = l.findIndex(o => o[0] === vue.nom); return H`<nav aria-label="Menu" class="${E.moi.coach ? 'resp' : ''}">${ici < 0 ? '' : H`<i class="goutte" style="${'--n:' + ici}"></i>`}${l.map(([v, i, t2]) => H`<button data-a="onglet" data-v="${v}" class="${vue.nom === v ? 'y' : ''}" ${vue.nom === v ? brut('aria-current="page"') : ''}>${ico(i)}${t2}${n[v] && !(vue.nom === v && v === 'chat') ? H`<span class="point">${n[v] > 99 ? '99' : n[v]}</span>` : ''}</button>`)}</nav>`; };
+// la goutte orange glisse d'un onglet à l'autre au lieu de sauter
+function glisser(x) {
+  const g = $('.goutte'), d = g && x != null ? x - g.getBoundingClientRect().x : 0; if (!d || fige || !g.animate) return;
+  g.animate([{ transform: `translateX(${d}px)` }, { transform: `translateX(${d * .35}px) scale(1.22,.86)`, offset: .45 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.3,1)' });
+}
 function majNav() { const n = appli.querySelector('nav'); if (n && E) n.outerHTML = nav(); }
 const cadre = (corps, menu = true) => H`${corps}${menu ? nav() : ''}`;
 
@@ -151,9 +160,9 @@ function rendre() {
   const cle = JSON.stringify([vue.nom, vue.id, vue.fil]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
   if (!E || !jeton()) { if (!['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom)) vue = { nom: 'porte' }; }
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
-  const vus = [...document.querySelectorAll('.mouv')]; appli.innerHTML = ecrans[vue.nom]().s;
-  const p2 = $('.page'); if (p2 && y) p2.scrollTop = y;
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue') ? '#000000' : $('.porte') ? '#0c0d0f' : '');
+  const vus = [...document.querySelectorAll('.mouv')], g = $('.goutte'), x = g ? g.getBoundingClientRect().x : null; appli.innerHTML = ecrans[vue.nom]().s; glisser(x);
+  const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue') || $('.porte') ? '#0d0805' : '');
 }
 const apres = {};
 function dessinerFeuille() {
@@ -164,8 +173,12 @@ function dessinerFeuille() {
 /* ---------- les mouvements en 3D : l'image fixe dans les listes, l'image animée quand on ouvre l'exercice */
 let fige = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const modele = k => Api.lire('modele') || 'hf'[EXOS.liste.findIndex(e => e.k === k) % 2];   // tant qu'on n'a rien choisi, un homme et une femme en alternance
-const geste = k => EXOS.par[k] ? H`<img src="${EXOS.image(k, modele(k), true)}" alt="" decoding="async">` : ico('haltere');
-const mouvement = k => H`<button class="mouv" data-a="figer" data-v="${k}" aria-label="${(fige ? 'Lancer' : 'Arrêter') + ' le mouvement'}" style="${`background-image:url(${EXOS.image(k, modele(k), true)})`}"><img src="${EXOS.image(k, modele(k), fige)}" alt="${EXOS.par[k].nom}">${fige ? H`<span class="lec">${LECTURE}</span>` : ''}</button>`;
+const geste = k => EXOS.par[k] ? H`<img src="${EXOS.image(k, modele(k), 'pose')}" alt="" decoding="async" style="${'--h:' + EXOS.par[k].h}">` : ico('haltere');
+const mouvement = k => H`<button class="mouv" data-a="figer" data-v="${k}" aria-label="${(fige ? 'Lancer' : 'Arrêter') + ' le mouvement'}" style="${`background-image:url(${EXOS.image(k, modele(k), 'mini')})`}"><img src="${EXOS.image(k, modele(k), fige && 'mini')}" alt="${EXOS.par[k].nom}">${fige ? H`<span class="lec">${LECTURE}</span>` : ''}</button>`;
+/* une séance se montre par ses mouvements, côte à côte ; l'échauffement n'en fait pas partie */
+const mouvements = s => s.exos.filter(e => EXOS.par[e.k] && EXOS.par[e.k].zone !== 'Échauffement').map(e => e.k);
+const rangee = (s, n = 3) => H`<span class="rangee">${mouvements(s).length ? mouvements(s).slice(0, n).map(geste) : ico('haltere')}</span>`;
+const infos = s => H`<span class="infos"><span>${ico('haltere')}${pluriel(s.exos.length, 'exercice')}</span>${s.exos.length ? H`<span>${ico('horloge')}${Seance.minutes(s)} min</span>` : ''}</span>`;
 actions.figer = () => { fige = !fige; for (const m of document.querySelectorAll('.mouv')) m.outerHTML = mouvement(m.dataset.v).s; };
 actions.modele = v => { Api.garder('modele', v); rendre(); };
 // l'image animée remplace l'image fixe une fois arrivée ; sans réseau, l'image fixe reste
@@ -187,7 +200,7 @@ async function prechargerGestes(l) {   // les mouvements de la séance restent s
 /* ---------- la porte d'entrée */
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
 let porte = {};
-ecrans.porte = () => H`<main class="page porte"><img class="fond" src="img/salle.jpg" alt=""><span class="logo">HMG Fitness</span><div class="bas"><h1>Plus jamais seul à la salle</h1><p>Un programme simple, un groupe qui vise la même chose que toi, et des assistants coachs qui répondent à tes questions.</p>
+ecrans.porte = () => H`<main class="page porte"><div class="fond scenette"><span class="rangee">${['curl-h', 'squat-f'].map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span></div><span class="logo">HMG Fitness</span><div class="bas"><h1>Plus jamais seul à la salle</h1><p>Un programme simple, un groupe qui vise la même chose que toi, et des assistants coachs qui répondent à tes questions.</p>
   <button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p></div></main>`;
 actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1></div>`;
@@ -233,14 +246,20 @@ actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.
 /* ---------- accueil du membre */
 function semaine() {
   const l = lundi(), a = aujourdhui(), j = new Set(miennes().map(x => x.j));
-  return H`<div class="sem" role="group" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i), fait = j.has(d); return H`<span class="${(fait ? 'd ' : '') + (d === a ? 'n' : '')}" role="img" aria-label="${dateFr(d, { weekday: 'long', day: 'numeric' }) + (fait ? ', séance faite' : '')}" ${d === a ? brut('aria-current="date"') : ''}>${c}<i>${jourDe(d).getDate()}</i></span>`; })}</div>`;
+  return H`<div class="sem" role="group" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i), fait = j.has(d); return H`<span class="${(fait ? 'd ' : '') + (d === a ? 'n' : '')}" role="img" aria-label="${dateFr(d, { weekday: 'long', day: 'numeric' }) + (fait ? ', séance faite' : '')}" ${d === a ? brut('aria-current="date"') : ''}>${c}<i>${fait ? ico('coche') : jourDe(d).getDate()}</i></span>`; })}</div>`;
 }
 const boutonProfil = () => H`<button data-a="profil" aria-label="Mon profil">${av(membre(E.moi.id))}</button>`;
 function carteSeance() {
   const p = programme(), s = cours ? p.seances.find(x => x.id === cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
-  if (!s) return H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>${n ? 'Ta semaine est faite' : 'Le programme arrive'}</h2><p>${n ? 'Bravo. Repose-toi, la prochaine semaine commence lundi.' : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</div>`;
-  const i = p.seances.findIndex(x => x.id === s.id);
-  return H`<div class="grande"><img src="img/duo.jpg" alt=""><div class="legende"><strong>HMG</strong><span>${cours ? 'En cours' : i < 0 ? 'Ta séance' : `Séance ${i + 1} sur ${n}`}</span></div><h2>${s.titre}</h2><p>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</p>${cours ? H`<button class="btn" data-a="reprendre">Reprendre${ico('fleche')}</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer${ico('fleche')}</button>`}</div>`;
+  if (!s) return H`<section class="grande repos2">${n ? rangee(p.seances[0], 3) : ''}<h2>${n ? 'Ta semaine est faite' : 'Le programme arrive'}</h2><p>${n ? 'Bravo. Repose-toi, la prochaine semaine commence lundi.' : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</section>`;
+  const i = p.seances.findIndex(x => x.id === s.id), k = mouvements(s)[0];
+  return H`<section class="grande">${k ? H`<div class="podium">${mouvement(k)}</div>` : ''}<div class="dit"><p>${cours ? 'En cours' : i < 0 ? 'Ta séance' : `Séance ${i + 1} sur ${n}`}</p><h2>${s.titre}</h2>${infos(s)}</div>
+    ${cours ? H`<button class="btn" data-a="reprendre">Reprendre${ico('fleche')}</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer${ico('fleche')}</button>`}</section>`;
+}
+// les autres séances de la semaine, en images
+function autresSeances() {
+  const p = programme(), la = cours ? cours.sid : (aFaire() || {}).id, l = p.seances.filter(s => s.id !== la); if (!l.length) return '';
+  return H`<div class="tetiere"><h2 class="sous">Cette semaine</h2><button data-a="onglet" data-v="seances">Tout voir</button></div><div class="defile">${l.map(s => H`<button class="vignette" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 2)}<span class="num">${p.seances.indexOf(s) + 1}</span>${estFaite(s.id) ? rond(true) : ''}</span><b>${s.titre}</b>${infos(s)}</button>`)}</div>`;
 }
 function dejaFaite(id) {
   const l = [...new Set(faites().filter(x => x.s === id && x.m !== E.moi.id).map(x => x.m))].map(membre).filter(Boolean);
@@ -267,17 +286,17 @@ function motDuCoach() {
   return H`<div class="carte mot">${av(c)}<div><b>Le mot de ${c.nom}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
-  return cadre(H`<main class="page accueil"><div class="tete jour"><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time><h1>Salut ${E.moi.nom}</h1>${boutonProfil()}</div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
-    ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
+  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
+    ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
 ecrans.seances = () => { const p = programme(), pr = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null, f = miennes().length;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length} ${f > 1 ? 'faites' : 'faite'}` : ''}</p>
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
-    ${p.seances.map(s => H`<button class="carte col" data-a="seance" data-v="${s.id}"><span class="ligne"><span><b>${s.titre}</b><small>${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} min</small></span>${rond(estFaite(s.id))}</span><span class="bande">${s.exos.slice(0, 6).map(e => H`<span class="mini">${geste(e.k)}</span>`)}</span></button>`)}
+    ${p.seances.map((s, i) => H`<button class="affiche" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="faite">${ico('coche')}Faite</span>` : H`<span class="rb plein">${ico('fleche')}</span>`}</span></button>`)}
     ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}
-    ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><div><b>${s.titre}</b><small>${s.exos.map(e => e.nom).join(', ')}</small></div></div>`)}` : ''}</main>`); };
+    ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><span class="mini">${mouvements(s).length ? geste(mouvements(s)[0]) : ico('haltere')}</span><div><b>${s.titre}</b>${infos(s)}</div></div>`)}` : ''}</main>`); };
 actions.seance = v => aller('seance', { id: v });
 apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
 ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
@@ -288,7 +307,7 @@ const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle
 feuilles.fiche = f => { const e = EXOS.par[f.k];
   if (!e) return H`<h2>${f.titre}</h2><p class="doux">Cet exercice a été ajouté par le responsable. Pose ta question dans Aide si tu as un doute.</p><button class="btn s" data-a="fermer">Fermer</button>`;
   const s = vue.nom === 'joue' && cours ? cours : vue.nom === 'seance' ? programme().seances.find(x => x.id === vue.id) : null, x = s && s.exos.find(y => y.k === e.k);
-  return H`<div class="studio large">${mouvement(e.k)}</div>${choixModele(e.k)}<div><h2>${e.nom}</h2>${x ? H`<p class="dose">${quoiFaire(x)}, repos ${temps(x.repos)}</p>` : ''}<p class="muscles">En bleu, ce que tu travailles : ${e.muscles}.</p></div>
+  return H`<div class="studio large">${mouvement(e.k)}${choixModele(e.k)}<button class="rb" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div><div><h2>${e.nom}</h2>${x ? H`<p class="infos"><span>${ico('change')}${quoiFaire(x)}</span><span>${ico('horloge')}repos ${temps(x.repos)}</span></p>` : H`<p class="infos"><span>${ico('haltere')}${e.mat}</span></p>`}<p class="muscles">En orange, ce que tu travailles : ${e.muscles}.</p></div>
     <ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><div class="evite"><b>À éviter</b><p>${e.piege}</p></div>
     <p class="doux">Matériel : ${e.mat.toLowerCase()}.</p>${e.alt.length ? H`<div><p class="sous" style="margin:0 0 10px">À faire à la place</p><div class="tuiles">${e.alt.map(k => H`<button data-a="fiche" data-v="${k}"><span class="mini">${geste(k)}</span><b>${EXOS.par[k].nom}</b></button>`)}</div></div>` : ''}<button class="btn s" data-a="fermer">Fermer</button>`; };
 actions.fiche = (k, b) => ouvrir({ nom: 'fiche', k, titre: b.dataset.w });
@@ -309,8 +328,8 @@ actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
 const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i ? 'y' : i === cours.i ? 'ici2' : ''}"></i>`)}</div>`;
 function sceneExo(e) {
-  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), true)}"` : ''} autoplay muted loop playsinline></video>`;
-  return EXOS.par[e.k] ? mouvement(e.k) : H`<img class="flou" src="img/salle.jpg" alt="">`;
+  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), 'mini')}"` : ''} autoplay muted loop playsinline></video>`;
+  return EXOS.par[e.k] ? mouvement(e.k) : H`<span class="libre">${ico('haltere')}</span>`;
 }
 apres.joue = () => { const v = $('.scene>video'); if (v) v.play().catch(x => { if (x.name === 'NotAllowedError') v.controls = true; }); };   // iPhone en économie d'énergie : un bouton lecture
 const consigne = e => e.conseil || (EXOS.par[e.k] ? EXOS.par[e.k].etapes[1] : '');
@@ -618,12 +637,12 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 /* ---------- profil */
 actions.profil = () => ouvrir({ nom: 'profil' });
 actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
-actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
+actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'clair' ? null : 'clair'); poserTheme(); dessinerFeuille(); };   // sombre par défaut
 const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
 feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${E.moi.coach || !autres().length ? '' : H`<button class="btn l" data-a="changer">${ico('change')}Changer de groupe${ico('fleche')}</button>`}${blocCandidature()}
-  <h3>Préférences</h3>${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
+  <h3>Préférences</h3>${reglage2('theme', 'Thème sombre', Api.lire('theme') !== 'clair')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
   <h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
