@@ -42,3 +42,21 @@ test('une semaine de départ par objectif, sans numéro de séance en commun', (
   }
   assert.equal(new Set(ids).size, 9); assert.deepEqual(EXOS.depart().seances.map(x => x.id), EXOS.depart('tout').seances.map(x => x.id));
 });
+test('l’objectif règle la séance sans changer ses exercices', () => {
+  const cardio = k => EXOS.neuf(k, 1, 600, 30);
+  for (const but of ['bas', 'haut', 'tout']) for (const x of EXOS.depart(but).seances) {
+    const avant = JSON.stringify(x), force = S.regler(x, 'force', cardio), gras = S.regler(x, 'gras', cardio);
+    assert.equal(S.regler(x, 'muscle', cardio), x); assert.equal(S.regler(x, null, cardio), x);
+    assert.deepEqual([force.id, gras.id], [x.id, x.id]);
+    // la force : mêmes exercices, mêmes séries, jamais moins de 8 répétitions, deux minutes de repos au moins sur les gros exercices
+    assert.equal(force.regle, 'force', x.titre); assert.equal(force.exos.map(e => e.k + e.series).join(), x.exos.map(e => e.k + e.series).join());
+    force.exos.forEach((e, i) => { const y = x.exos[i]; assert.ok(e.reps >= 8 && e.repos >= y.repos, e.k); if (e.reps !== y.reps) assert.ok(e.reps === 8 && e.repos >= 120 && !e.temps, e.k); });
+    // le gras : la même séance, puis dix minutes de cardio qui n'y étaient pas déjà
+    assert.equal(gras.exos.length, x.exos.length + 1); x.exos.forEach((e, i) => assert.equal(gras.exos[i], e));
+    const fin = gras.exos.at(-1); assert.ok(['marche', 'velo'].includes(fin.k) && fin.temps && fin.reps === 600); assert.equal(new Set(gras.exos.map(e => e.k)).size, gras.exos.length);
+    assert.equal(JSON.stringify(x), avant, 'le programme du groupe reste intact');
+    for (const y of [force, gras]) assert.ok(S.minutes(y) <= 60, `${x.titre} ${S.minutes(y)}`);
+  }
+  const vide = { id: 'v', titre: 'Vide', exos: [] }; for (const c of ['force', 'gras']) assert.equal(S.regler(vide, c, cardio), vide);
+  const libre = { id: 'l', titre: 'Libre', exos: [{ nom: 'Corde à sauter', series: 3, reps: 30, repos: 60, temps: true }] }; assert.equal(S.regler(libre, 'force', cardio), libre);
+});
