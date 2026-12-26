@@ -10,11 +10,17 @@ const EXOS = (() => {
     roumain: ['Soulevé de terre roumain', 'Cuisses et fessiers', 'Haltères', ['Genoux à peine pliés, haltères contre les cuisses.', 'Recule les fesses, dos plat, jusqu’aux tibias.', 'Serre les fessiers pour te redresser.'], 'Le dos qui s’arrondit.', ['pont', 'presse']],
     extension: ['Extension de jambes', 'Cuisses', 'Machine', ['Genoux au bord du siège, boudin sur les chevilles.', 'Tends les jambes sans à-coup.', 'Redescends lentement.'], 'Donner de l’élan avec le bassin.', ['squat', 'presse']],
     pont: ['Pont de fessiers', 'Fessiers', 'Un tapis', ['Allonge-toi, genoux pliés, pieds à plat.', 'Monte le bassin en serrant les fessiers.', 'Tiens une seconde en haut, puis redescends.'], 'Creuser le bas du dos pour monter plus haut.', ['roumain', 'presse']],
+    ischios: ['Leg curl allongé', 'Cuisses', 'Machine', ['Sur le ventre, genoux au bord du banc, boudin juste au-dessus des talons.', 'Plie les genoux pour ramener les talons vers les fesses.', 'Redescends lentement, sans laisser claquer le poids.'], 'Le bassin qui se décolle du banc.', ['roumain', 'pont']],
+    thrust: ['Hip thrust', 'Fessiers', 'Banc et barre', ['Haut du dos contre le banc, barre sur les hanches avec une mousse.', 'Monte le bassin jusqu’à être droit des épaules aux genoux.', 'Serre les fessiers une seconde, puis redescends.'], 'Creuser le bas du dos en haut.', ['pont', 'roumain']],
     tirage: ['Tirage vertical', 'Dos', 'Machine', ['Cale tes cuisses, attrape la barre un peu plus large que les épaules.', 'Tire la barre vers le haut de la poitrine.', 'Remonte en contrôlant, bras presque tendus.'], 'Se balancer en arrière pour tirer.', ['rowing', 'curl']],
     rowing: ['Tirage horizontal', 'Dos', 'Machine', ['Assis, dos droit, genoux un peu pliés.', 'Tire la poignée vers le nombril, serre les omoplates.', 'Reviens lentement, sans arrondir le dos.'], 'Tirer avec le bas du dos au lieu des bras.', ['tirage', 'roumain']],
     developpe: ['Développé assis', 'Poitrine', 'Machine', ['Poignées à hauteur de poitrine, dos collé.', 'Pousse devant toi en soufflant.', 'Reviens lentement, sans laisser claquer le poids.'], 'Les épaules qui montent vers les oreilles.', ['pompe', 'epaules']],
+    couche: ['Développé couché', 'Poitrine', 'Banc et barre', ['Allongé, les yeux sous la barre, pieds à plat au sol.', 'Descends la barre vers le milieu de la poitrine.', 'Pousse jusqu’à tendre les bras. Commence avec la barre seule.'], 'Charger lourd sans personne à côté pour t’aider.', ['developpe', 'pompe']],
+    incline: ['Développé incliné', 'Poitrine', 'Haltères et banc incliné', ['Dossier à 30 degrés, haltères à hauteur d’épaules.', 'Pousse vers le haut sans cogner les haltères.', 'Redescends lentement jusqu’aux épaules.'], 'Un dossier trop droit, qui fait travailler les épaules à la place.', ['couche', 'developpe']],
+    ecarte: ['Écartés à la machine', 'Poitrine', 'Machine', ['Dos collé, poignées à hauteur de poitrine.', 'Referme les bras devant toi, coudes à peine pliés.', 'Reviens lentement, sans laisser partir les bras trop loin derrière.'], 'Pousser avec les bras au lieu de les refermer.', ['developpe', 'pompe']],
     pompe: ['Pompes sur banc', 'Poitrine', 'Un banc', ['Mains sur le banc, corps bien droit.', 'Descends la poitrine vers le banc.', 'Pousse pour remonter. Plus c’est haut, plus c’est facile.'], 'Le bassin qui s’affaisse.', ['developpe', 'epaules']],
     epaules: ['Développé épaules', 'Épaules', 'Haltères', ['Assis, dos collé, haltères à hauteur d’oreilles.', 'Pousse au-dessus de la tête.', 'Redescends lentement jusqu’aux oreilles.'], 'Cambrer le dos en poussant.', ['developpe', 'pompe']],
+    laterales: ['Élévations latérales', 'Épaules', 'Haltères', ['Debout, un haltère léger dans chaque main, bras le long du corps.', 'Monte les bras sur les côtés, jusqu’à hauteur d’épaules.', 'Redescends lentement.'], 'Hausser les épaules ou prendre de l’élan.', ['epaules', 'developpe']],
     curl: ['Curl biceps', 'Bras', 'Haltères', ['Debout, coudes collés au corps.', 'Monte les haltères sans bouger les coudes.', 'Redescends lentement.'], 'Prendre de l’élan avec le dos.', ['tirage', 'rowing']],
     triceps: ['Extension triceps', 'Bras', 'Poulie', ['Debout, coudes collés au corps.', 'Pousse la poignée vers le bas, bras tendus.', 'Remonte jusqu’à 90 degrés, pas plus.'], 'Les coudes qui s’écartent.', ['pompe', 'developpe']],
     gainage: ['Gainage', 'Ventre', 'Un tapis', ['Sur les avant-bras, coudes sous les épaules.', 'Corps droit des épaules aux talons.', 'Serre le ventre et respire normalement.'], 'Les fesses trop hautes ou le dos creusé.', ['chien', 'pont'], 1],
@@ -28,12 +34,13 @@ const EXOS = (() => {
     roumain: 'l’arrière des cuisses et les fessiers', extension: 'l’avant des cuisses', pont: 'les fessiers',
     tirage: 'le dos et les épaules', rowing: 'le milieu du dos', developpe: 'la poitrine et les épaules', pompe: 'la poitrine et l’arrière des bras',
     epaules: 'les épaules et l’arrière des bras', curl: 'les biceps', triceps: 'l’arrière des bras', gainage: 'le ventre',
+    couche: 'la poitrine', incline: 'le haut de la poitrine', ecarte: 'la poitrine', laterales: 'les épaules', ischios: 'l’arrière des cuisses', thrust: 'les fessiers',
     chien: 'le bas du dos et les fessiers', velo: 'les cuisses et les fessiers', marche: 'les jambes et les fessiers',
   };
   // le numéro ?v= change quand les images changent, ici et dans sw.js : sinon un téléphone garde les anciennes
   const image = (k, modele, sorte) => `img/gestes/${k}-${modele}${sorte ? '-' + sorte : ''}.webp?v=3`;   // sorte : rien = animée, mini = sa première image, pose = la même sans le vide autour
   // la hauteur de chaque pose par rapport à quelqu'un debout : côte à côte, les mannequins gardent la même taille
-  const hauteur = { squat: 74, presse: 82, fente: 94, roumain: 80, extension: 80, pont: 40, tirage: 100, rowing: 86, developpe: 82, pompe: 58, epaules: 90, curl: 96, triceps: 100, gainage: 32, chien: 50, velo: 88, marche: 94 };
+  const hauteur = { squat: 74, presse: 82, fente: 94, roumain: 80, extension: 80, pont: 40, tirage: 100, rowing: 86, developpe: 82, pompe: 58, epaules: 90, curl: 96, triceps: 100, gainage: 32, chien: 50, velo: 88, marche: 94, couche: 77, incline: 80, ecarte: 94, laterales: 98, ischios: 86, thrust: 58 };
   const par = {};
   for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], poids: !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k) };
 
@@ -43,17 +50,17 @@ const EXOS = (() => {
   const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30);
   const departs = {
     bas: () => [
-      { id: 'b1', titre: 'Fessiers et cuisses', exos: [velo(), x('squat', 3, 10, 75), x('roumain', 3, 10, 75), x('pont', 3, 12, 60), x('extension', 2, 12, 60), x('gainage', 3, 20, 45)] },
+      { id: 'b1', titre: 'Fessiers et cuisses', exos: [velo(), x('squat', 3, 10, 75), x('thrust', 3, 10, 75), x('roumain', 3, 10, 75), x('extension', 2, 12, 60), x('gainage', 3, 20, 45)] },
       { id: 'b2', titre: 'Haut du corps et fessiers', exos: [marche(), x('developpe', 3, 10, 75), x('tirage', 3, 10, 75), x('epaules', 2, 10, 75), x('pont', 3, 12, 60), x('chien', 3, 8, 45)] },
-      { id: 'b3', titre: 'Jambes complètes', exos: [velo(), x('presse', 3, 10, 75), x('fente', 3, 10, 60), x('roumain', 3, 10, 75), x('pont', 3, 12, 60), x('gainage', 3, 20, 45)] }],
+      { id: 'b3', titre: 'Jambes complètes', exos: [velo(), x('presse', 3, 10, 75), x('fente', 3, 10, 60), x('ischios', 3, 12, 60), x('pont', 3, 12, 60), x('gainage', 3, 20, 45)] }],
     haut: () => [
-      { id: 'h1', titre: 'Poitrine et épaules', exos: [marche(), x('developpe', 3, 10, 75), x('epaules', 3, 10, 75), x('pompe', 3, 8, 75), x('triceps', 3, 12, 60), x('gainage', 3, 20, 45)] },
+      { id: 'h1', titre: 'Poitrine et épaules', exos: [marche(), x('couche', 3, 10, 90), x('incline', 3, 10, 75), x('laterales', 3, 12, 60), x('triceps', 3, 12, 60), x('gainage', 3, 20, 45)] },
       { id: 'h2', titre: 'Dos et bras', exos: [velo(), x('tirage', 3, 10, 75), x('rowing', 3, 10, 75), x('curl', 3, 12, 60), x('triceps', 2, 12, 60), x('chien', 3, 8, 45)] },
-      { id: 'h3', titre: 'Corps entier', exos: [velo(), x('squat', 3, 10, 75), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('curl', 2, 12, 60), x('gainage', 3, 20, 45)] }],
+      { id: 'h3', titre: 'Corps entier', exos: [velo(), x('squat', 3, 10, 75), x('epaules', 3, 10, 75), x('rowing', 3, 10, 75), x('ecarte', 2, 12, 60), x('gainage', 3, 20, 45)] }],
     tout: () => [
-      { id: 't1', titre: 'Jambes et dos', exos: [velo(), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('pont', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
-      { id: 't2', titre: 'Haut du corps', exos: [marche(), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
-      { id: 't3', titre: 'Corps entier', exos: [velo(), x('presse', 3, 10, 75), x('pompe', 3, 8, 75), x('roumain', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] }],
+      { id: 't1', titre: 'Jambes et dos', exos: [velo(), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('ischios', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
+      { id: 't2', titre: 'Haut du corps', exos: [marche(), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
+      { id: 't3', titre: 'Corps entier', exos: [velo(), x('presse', 3, 10, 75), x('incline', 3, 10, 75), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] }],
   };
   const depart = but => ({ mot: 'On commence doucement. Prends des poids faciles et apprends les gestes.', seances: (departs[but] || departs.tout)() });
   return { par, liste: Object.values(par), image, neuf: x, depart };

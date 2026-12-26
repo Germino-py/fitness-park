@@ -42,8 +42,9 @@ const Aide = (() => {
     ['resultat', /\b(resultats?|combien de mois|quand je vais voir|progresse pas|maigrir|perdre)\b/], ['stress', /\b(peur|stress|honte|regardent?|ose pas|nul|gene|timide|ridicule)\b/],
     ['geste', /\b(comment (on|je|tu)? ?(fait|fais|faire)|mouvement|geste|explique|comprends? pas|technique|bien fait|dos droit)\b/], ['merci', /\b(merci|super|top|parfait)\b/],
   ];
-  const surnoms = { squat: ['squat'], presse: ['presse', 'leg press'], fente: ['fente'], roumain: ['roumain', 'souleve de terre', 'deadlift', 'rdl'], extension: ['extension de jambes', 'leg extension'], pont: ['pont', 'hip thrust'], tirage: ['tirage', 'traction', 'lat pull'], rowing: ['rowing', 'tirage horizontal', 'tirage assis'],
-    developpe: ['developpe assis', 'developpe', 'chest press', 'pec'], pompe: ['pompe'], epaules: ['epaule'], curl: ['curl', 'biceps'], triceps: ['triceps'], gainage: ['gainage', 'planche'], velo: ['velo'], marche: ['tapis', 'marche'] };
+  const surnoms = { squat: ['squat'], presse: ['presse', 'leg press'], fente: ['fente'], roumain: ['roumain', 'souleve de terre', 'deadlift', 'rdl'], extension: ['extension de jambes', 'leg extension'], pont: ['pont'], thrust: ['hip thrust', 'hip-thrust', 'thrust'], ischios: ['leg curl', 'ischio', 'curl allonge', 'curl jambe'], tirage: ['tirage', 'traction', 'lat pull'], rowing: ['rowing', 'tirage horizontal', 'tirage assis'],
+    developpe: ['developpe assis', 'developpe', 'chest press', 'pec'], couche: ['developpe couche', 'bench', 'le dc', 'du dc', 'au dc'], incline: ['developpe incline', 'couche incline', 'banc incline', 'dc incline'], ecarte: ['ecarte a la machine', 'ecartes', 'butterfly', 'pec deck', 'papillon'], laterales: ['elevations laterales', 'elevation laterale', 'laterales', 'laterale'],
+    pompe: ['pompe'], epaules: ['epaule'], curl: ['curl', 'biceps'], triceps: ['triceps'], gainage: ['gainage', 'planche'], velo: ['velo'], marche: ['tapis', 'marche'] };
   // l'exercice cité dans le texte : le surnom le plus long gagne
   const citer = t => { const p = plat(t); let k = null, n = 0; for (const [c, l] of Object.entries(surnoms)) for (const s of l) if (s.length > n && p.includes(s)) { k = c; n = s.length; } return k; };
   function proposer(texte, exo) {
