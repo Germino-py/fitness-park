@@ -43,7 +43,7 @@ const traits = {
   coche: 'M5 12l5 5l10-10',
   insigne: 'M11.46 20.846a12 12 0 0 1-7.96-14.846a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06M15 19l2 2l4-4',
 };
-const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${traits[n]}"/></svg>`);
+const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${traits[n]}"/></svg>`);
 const LECTURE = brut('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>'), PAUSE = brut('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>');
 
 /* ---------- l'état */
@@ -150,13 +150,41 @@ function fermer() { feuille = null; arreterSon(); const v = $('.voile'); if (v) 
 const ecrans = {}, feuilles = {}, actions = {};
 const onglets = () => E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
-const nav = () => { const n = nonLus(), l = onglets(), ici = l.findIndex(o => o[0] === vue.nom); return H`<nav aria-label="Menu" class="${E.moi.coach ? 'resp' : ''}">${ici < 0 ? '' : H`<i class="goutte" style="${'--n:' + ici}"></i>`}${l.map(([v, i, t2]) => H`<button data-a="onglet" data-v="${v}" class="${vue.nom === v ? 'y' : ''}" ${vue.nom === v ? brut('aria-current="page"') : ''}>${ico(i)}${t2}${n[v] && !(vue.nom === v && v === 'chat') ? H`<span class="point">${n[v] > 99 ? '99' : n[v]}</span>` : ''}</button>`)}</nav>`; };
-// la goutte orange glisse d'un onglet à l'autre au lieu de sauter
-function glisser(x) {
-  const g = $('.goutte'), d = g && x != null ? x - g.getBoundingClientRect().x : 0; if (!d || fige || !g.animate) return;
-  g.animate([{ transform: `translateX(${d}px)` }, { transform: `translateX(${d * .35}px) scale(1.22,.86)`, offset: .45 }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.3,1)' });
+const nav = () => { const n = nonLus(); return H`<nav aria-label="Menu"><div class="ilot">${onglets().map(([v, i, t2]) => {
+  const y = vue.nom === v, k = n[v] && !(y && v === 'chat') ? n[v] : 0;
+  return H`<button data-a="onglet" data-v="${v}" class="${y ? 'y' : ''}" aria-label="${t2}${k ? ', ' + k + ' à lire' : ''}" ${y ? brut('aria-current="page"') : ''}>${y ? brut('<i class="goutte"></i>') : ''}<span class="ic">${ico(i)}${k ? H`<span class="point">${k > 99 ? '99' : k}</span>` : ''}</span><span class="nom">${t2}</span></button>`; })}</div></nav>`; };
+/* le menu coule d'un onglet à l'autre : le bord qui avance part vite, l'autre suit avec un petit rebond, et les icônes se poussent */
+const ressort = CSS.supports('transition-timing-function', 'linear(0,1)') ? 'linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.1%,1.067 22%,1.085 25.6%,1.072 29.9%,1.017 41.5%,.998 51%,.995 60%,1)' : 'cubic-bezier(.3,1.35,.5,1)';
+const placesMenu = () => { const m = $('.ilot'); if (!m) return null; const g = $('.goutte'), o = {}; for (const b of m.children) o[b.dataset.v] = b.firstElementChild.className === 'ic' ? b.firstElementChild.getBoundingClientRect().x : b.querySelector('.ic').getBoundingClientRect().x; return { o, g: g && g.getBoundingClientRect(), v: g && g.parentNode.dataset.v }; };
+function glisser(avant) {
+  const m = $('.ilot'), g = $('.goutte'); if (!avant || !m || !g || !avant.g || fige || !g.animate || avant.v === g.parentNode.dataset.v && Math.abs(avant.g.x - g.getBoundingClientRect().x) < 1) return;
+  const r = g.getBoundingClientRect(), droite = r.x > avant.g.x, vite = { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }, lent = { duration: 760, easing: ressort };
+  g.animate([{ left: avant.g.x - r.x + 'px' }, { left: '0px' }], droite ? lent : vite);
+  g.animate([{ right: r.right - avant.g.right + 'px' }, { right: '0px' }], droite ? vite : lent);
+  for (const b of m.children) {
+    const i = b.querySelector('.ic'), d = avant.o[b.dataset.v] - i.getBoundingClientRect().x; if (d) i.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], lent);
+  }
+  const y = g.parentNode; if (avant.v === y.dataset.v) return;
+  y.querySelector('.nom').animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 90, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+  y.querySelector('path').animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 520, delay: 60, easing: 'ease-out', fill: 'backwards' });
 }
-function majNav() { const n = appli.querySelector('nav'); if (n && E) n.outerHTML = nav(); }
+/* le doigt peut aussi glisser sur le menu : la goutte le suit, et l'onglet s'ouvre quand il se lève */
+let doigt = null;
+document.addEventListener('pointerdown', e => { const m = e.target.closest && e.target.closest('.ilot'); if (m && e.isPrimary && !fige) doigt = { x: e.clientX, m, glisse: false }; });
+document.addEventListener('pointermove', e => {
+  if (!doigt || !e.isPrimary || !doigt.m.isConnected) return; if (!doigt.glisse && Math.abs(e.clientX - doigt.x) < 9) return;
+  const m = doigt.m, g = m.querySelector('.goutte'), c = m.getBoundingClientRect(); if (!g) return; doigt.glisse = true; m.classList.add('tenu');
+  const p = g.parentNode.getBoundingClientRect(), l = 62, x = Math.max(c.x + 6, Math.min(c.right - 6 - l, e.clientX - l / 2));
+  g.style.left = x - p.x + 'px'; g.style.right = p.right - x - l + 'px';
+  let pres = null, dm = 1e9; for (const b of m.children) { const r = b.querySelector('.ic').getBoundingClientRect(), d = Math.abs(r.x + r.width / 2 - x - l / 2); b.classList.remove('vise'); if (d < dm) { dm = d; pres = b; } } pres.classList.add('vise'); doigt.v = pres.dataset.v;
+});
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, e => {
+  const d = doigt; if (!d || !e.isPrimary) return; doigt = null; if (!d.glisse || !d.m.isConnected) return;
+  evite = Date.now(); if (t === 'pointerup' && d.v !== vue.nom) actions.onglet(d.v); else { const a = placesMenu(); majNav(); glisser(a); }
+});
+let evite = 0;   // un glissé ne compte pas aussi comme un appui
+document.addEventListener('click', e => { if (Date.now() - evite < 350 && e.target.closest('.ilot')) { e.stopPropagation(); e.preventDefault(); } }, true);
+function majNav() { const n = appli.querySelector('nav'); if (n && E && !(doigt && doigt.glisse)) n.outerHTML = nav(); }
 const cadre = (corps, menu = true) => H`${corps}${menu ? nav() : ''}`;
 
 let dernierEcran = '';
@@ -164,7 +192,7 @@ function rendre() {
   const cle = JSON.stringify([vue.nom, vue.id, vue.fil, vue.etape]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
   if (!E || !jeton()) { if (!['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom)) vue = { nom: 'porte' }; }
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver'].includes(vue.nom) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
-  const vus = [...document.querySelectorAll('.mouv')], g = $('.goutte'), x = g ? g.getBoundingClientRect().x : null; appli.innerHTML = ecrans[vue.nom]().s; glisser(x);
+  const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); appli.innerHTML = ecrans[vue.nom]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
   dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[vue.nom]) apres[vue.nom](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre';
 }
