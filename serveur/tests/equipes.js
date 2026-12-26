@@ -10,7 +10,7 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['codes_courts', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
   refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
@@ -444,5 +444,48 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
     assert.equal(sql(`
       select count(*) from hmg.${table} where membre='${m}'
     `), '0');
+});
+ok('le responsable a son profil assistant et son profil membre, et personne d’autre', () => {
+  const equipes = [groupe('Bas du corps', 'bas'), groupe('Haut du corps', 'haut')];
+  sql("insert into hmg.cles_coach values (hmg.empreinte('modes'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'modes', nom: 'Nora', equipes }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Assistant' });
+  for (const quoi of [null, '', 'coach', 'responsable']) assert.equal(h('mode', chef.jeton, { quoi }).err, 'invalide');
+  for (const j of [pote.jeton, mino.jeton.replace(/^./, c => c === 'a' ? 'b' : 'a')]) assert.match(h('mode', j, { quoi: 'assistant' }).err, /interdit|compte/);
+  const messages = () => +sql(`select count(*) from hmg.messages where equipe='${chef.etat.equipe.id}'`), avant = messages();
+  const a = h('mode', chef.jeton, { quoi: 'assistant' }), v = h('mode', chef.jeton, { quoi: 'membre' });
+  assert.deepEqual([a.etat.moi.nom, a.etat.moi.assistant, a.etat.moi.coach, a.etat.moi.essai], ['Assistant 2', true, false, 'assistant'], 'le prénom était pris');
+  assert.deepEqual([v.etat.moi.nom, v.etat.moi.assistant, v.etat.moi.coach, v.etat.moi.essai], ['Invité', false, false, 'membre']);
+  assert.equal(messages(), avant, 'le groupe n’est pas dérangé par une arrivée'); assert.equal(a.etat.nonlus.equipe, 0);
+  assert.equal(chef.etat.moi.essai, null); assert.equal(a.code, undefined);
+  // la fois d'après, les mêmes profils, même depuis un autre groupe ou après un changement de groupe
+  h('changer', v.jeton, { equipe: chef.etat.equipes.find(e => e.id !== v.etat.equipe.id).id });
+  assert.equal(h('mode', chef.jeton, { quoi: 'membre' }).etat.moi.id, v.etat.moi.id);
+  h('assistant_retirer', chef.jeton, { membre: a.etat.moi.id });
+  const encore = h('mode', chef.jeton, { quoi: 'assistant' }); assert.equal(encore.etat.moi.id, a.etat.moi.id); assert.equal(encore.etat.moi.assistant, true);
+  assert.equal(h('mode', a.jeton, { quoi: 'membre' }).err, 'interdit', 'un profil d’essai n’ouvre pas les autres');
+  // un profil supprimé revient à la demande
+  h('partir', v.jeton); assert.notEqual(h('mode', chef.jeton, { quoi: 'membre' }).etat.moi.id, v.etat.moi.id);
+});
+ok('six chiffres rouvrent le compte du responsable, seulement sur un téléphone déjà connu', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('court'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'court', nom: 'Nora', equipes: [groupe('Bas du corps', 'bas'), groupe('Haut du corps', 'haut')] }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Léo' });
+  const tel = 'a1'.repeat(32), autreTel = 'b2'.repeat(32), code = '730518', ouvre = (appareil, c) => h('court_ouvrir', null, { appareil, code: c });
+  assert.equal(h('court', pote.jeton, { appareil: tel, code }).err, 'interdit'); assert.equal(h('court', null, { appareil: tel, code }).err, 'compte');
+  for (const a of [{}, { appareil: tel }, { appareil: tel, code: '12345' }, { appareil: tel, code: '1234567' }, { appareil: tel, code: '12a456' }, { appareil: 'court', code }]) assert.equal(h('court', chef.jeton, a).err, 'invalide');
+  for (const c of ['000000', '123456', '654321']) assert.equal(h('court', chef.jeton, { appareil: tel, code: c }).err, 'simple');
+  assert.equal(h('court', chef.jeton, { appareil: tel, code }).ok, true);
+  assert.equal(sql(`select count(*) from hmg.codes_courts where code = hmg.empreinte('${code}') or appareil = hmg.empreinte('${code}')`), '0', 'les six chiffres seuls ne se retrouvent pas dans la base');
+  const r = ouvre(tel, code); assert.equal(r.etat.moi.id, chef.etat.moi.id); assert.notEqual(r.jeton, chef.jeton); assert.equal(h('etat', r.jeton).moi.coach, true);
+  for (const a of [[autreTel, code], [null, code], ['', code]]) assert.equal(ouvre(...a).err, 'inconnu', 'ailleurs, les six chiffres n’ouvrent rien');
+  assert.equal(h('retrouver', null, { code }).err, 'inconnu');
+  // cinq erreurs, puis plus rien, même avec le bon code
+  assert.deepEqual([1, 2].map(() => ouvre(tel, '111222').reste), [4, 3]); assert.ok(ouvre(tel, code).jeton, 'le bon code remet le compteur à zéro');
+  assert.deepEqual([1, 2, 3, 4, 5].map(() => ouvre(tel, '111222').err), ['faux', 'faux', 'faux', 'faux', 'bloque']); assert.equal(ouvre(tel, code).err, 'bloque');
+  assert.equal(h('etat', chef.jeton).moi.coach, true, 'le compte déjà ouvert le reste');
+  assert.equal(h('court', chef.jeton, { appareil: tel, code: '481516' }).ok, true); assert.equal(ouvre(tel, code).err, 'faux'); assert.ok(ouvre(tel, '481516').jeton);
+  // il survit au groupe effacé, et disparaît quand on le retire ou quand le code de secours change
+  h('partir', chef.jeton); assert.equal(ouvre(tel, '481516').etat.equipe.nom, 'Haut du corps');
+  const j = ouvre(tel, '481516').jeton; h('court', j, { appareil: tel, code: null }); assert.equal(ouvre(tel, '481516').err, 'inconnu');
+  h('court', j, { appareil: tel, code }); h('code', j); assert.equal(ouvre(tel, code).err, 'inconnu', 'un nouveau code de secours ferme les codes courts');
 });
 console.log(`Serveur : ${n} vérifications passent.`);

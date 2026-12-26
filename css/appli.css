@@ -1030,3 +1030,13 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 [data-a=validerEvo].carte:after{
   content:none
 }
+
+/* les trois modes du responsable, et ses six chiffres */
+.modes button{min-height:78px;padding:14px 18px}.modes .rang>span{flex:1}.modes b{font-size:18px}.modes svg.i{width:27px;height:27px;color:var(--b2)}.modes .y svg.i{color:inherit}
+.court{gap:18px}.court .btn.v{margin-top:auto}
+.six{position:relative;display:block;margin:34px auto 0;width:min(100%,290px)}
+.six input{position:absolute;inset:0;width:100%;opacity:.01;font-size:24px;text-align:center}
+.six span{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 6px}
+.six i{width:20px;height:20px;border-radius:50%;border:2px solid var(--champ);transition:background .12s,border-color .12s,transform .12s}.six i.y{background:var(--b);border-color:var(--b);transform:scale(1.12)}
+.six input:focus-visible+span{outline:3px solid var(--b2);outline-offset:8px;border-radius:18px}
+[data-a=modes] small{white-space:nowrap;flex:none}
