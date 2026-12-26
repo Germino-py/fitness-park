@@ -127,11 +127,23 @@ const EXOS = (() => {
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   // le programme de départ : trois séances pour débuter, que le coach modifie comme il veut
-  const depart = () => ({ mot: 'On commence doucement. Prends des poids faciles et apprends les gestes.', seances: [
-    { id: 's1', titre: 'Jambes et dos', minutes: 45, exos: [x('velo', 1, 300, 30), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('pont', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
-    { id: 's2', titre: 'Haut du corps', minutes: 45, exos: [x('marche', 1, 300, 30), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
-    { id: 's3', titre: 'Corps entier', minutes: 45, exos: [x('velo', 1, 300, 30), x('presse', 3, 10, 75), x('pompe', 3, 8, 75), x('roumain', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] },
-  ] });
+  // une semaine de départ par objectif ; les numéros diffèrent, pour qu'une séance faite dans une équipe ne coche rien dans une autre
+  const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30);
+  const departs = {
+    bas: () => [
+      { id: 'b1', titre: 'Fessiers et cuisses', exos: [velo(), x('squat', 3, 10, 75), x('roumain', 3, 10, 75), x('pont', 3, 12, 60), x('extension', 2, 12, 60), x('gainage', 3, 20, 45)] },
+      { id: 'b2', titre: 'Haut du corps et fessiers', exos: [marche(), x('developpe', 3, 10, 75), x('tirage', 3, 10, 75), x('epaules', 2, 10, 75), x('pont', 3, 12, 60), x('chien', 3, 8, 45)] },
+      { id: 'b3', titre: 'Jambes complètes', exos: [velo(), x('presse', 3, 10, 75), x('fente', 3, 10, 60), x('roumain', 3, 10, 75), x('pont', 3, 12, 60), x('gainage', 3, 20, 45)] }],
+    haut: () => [
+      { id: 'h1', titre: 'Poitrine et épaules', exos: [marche(), x('developpe', 3, 10, 75), x('epaules', 3, 10, 75), x('pompe', 3, 8, 75), x('triceps', 3, 12, 60), x('gainage', 3, 20, 45)] },
+      { id: 'h2', titre: 'Dos et bras', exos: [velo(), x('tirage', 3, 10, 75), x('rowing', 3, 10, 75), x('curl', 3, 12, 60), x('triceps', 2, 12, 60), x('chien', 3, 8, 45)] },
+      { id: 'h3', titre: 'Corps entier', exos: [velo(), x('squat', 3, 10, 75), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('curl', 2, 12, 60), x('gainage', 3, 20, 45)] }],
+    tout: () => [
+      { id: 't1', titre: 'Jambes et dos', exos: [velo(), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('pont', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
+      { id: 't2', titre: 'Haut du corps', exos: [marche(), x('developpe', 3, 10, 75), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
+      { id: 't3', titre: 'Corps entier', exos: [velo(), x('presse', 3, 10, 75), x('pompe', 3, 8, 75), x('roumain', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] }],
+  };
+  const depart = but => ({ mot: 'On commence doucement. Prends des poids faciles et apprends les gestes.', seances: (departs[but] || departs.tout)() });
   return { par, liste: Object.values(par), gestes, dessin, neuf: x, depart };
 })();
 if (typeof module !== 'undefined') module.exports = EXOS;

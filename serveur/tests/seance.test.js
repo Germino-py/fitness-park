@@ -25,5 +25,12 @@ test('chaque exercice a son geste, ses consignes et des remplaçants qui existen
     for (const a of e.alt) assert.ok(EXOS.par[a] && a !== e.k, `${e.k} vers ${a}`);
     for (const t of [0, .25, .5, .99]) assert.ok(!/NaN|undefined/.test(EXOS.dessin(e.k, t)), e.k);
   }
-  const d = EXOS.depart(); assert.equal(d.seances.length, 3); for (const x of d.seances) { assert.ok(S.minutes(x) >= 20); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); }
+});
+test('une semaine de départ par objectif, sans numéro de séance en commun', () => {
+  const ids = [];
+  for (const but of ['bas', 'haut', 'tout']) {
+    const d = EXOS.depart(but); assert.equal(d.seances.length, 3);
+    for (const x of d.seances) { ids.push(x.id); assert.ok(S.minutes(x) >= 25 && S.minutes(x) <= 45, x.titre + ' ' + S.minutes(x)); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length); }
+  }
+  assert.equal(new Set(ids).size, 9); assert.deepEqual(EXOS.depart().seances.map(x => x.id), EXOS.depart('tout').seances.map(x => x.id));
 });

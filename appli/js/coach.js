@@ -1,6 +1,6 @@
 'use strict';
 /* L'espace du coach : le suivi de l'équipe, puis le programme (deux semaines : celle en cours et la suivante).
-   Les changements non publiés restent sur le téléphone, dans « brouillon », jusqu'à l'envoi. */
+   Les changements non publiés restent sur le téléphone, dans « brouillon », jusqu'à l'envoi, équipe par équipe. */
 
 /* ---------- le suivi */
 const joursSans = s => ecart(s.derniere || s.arrive, aujourdhui());
@@ -9,6 +9,7 @@ ecrans.suivi = () => {
   const parJour = [...Array(7)].map((_, i) => f.filter(x => x.j === plusJours(lundi(), i)).length), max = Math.max(2, ...parJour);
   const suivi = (E.suivi || []).filter(s => membre(s.id)), relancer = suivi.filter(s => joursSans(s) >= 5), questions = (E.questions || []).filter(q => membre(q.m));
   return cadre(H`<main class="page"><div class="tete"><h1>Bonjour ${E.moi.nom}</h1>${boutonProfil()}</div>
+    <button class="carte" data-a="equipes"><div><b>${E.equipe.nom}</b><small>${but(E.equipe)}</small></div>${ailleurs() ? H`<span class="point">${ailleurs()}</span>` : ''}<span class="puce s">${autres().length ? 'Changer' : 'Autre équipe'}</span></button>
     ${eleves.length ? H`<div class="kpi"><div><b>${venus.size}/${eleves.length}</b><small>${venus.size > 1 ? 'déjà venus' : 'déjà venu'}<br>cette semaine</small></div><div class="bars" role="img" aria-label="${'Séances par jour, de lundi à dimanche : ' + parJour.join(', ')}">${parJour.map((n, i) => H`<span><i style="height:${Math.max(4, 58 * n / max)}px${n ? '' : ';background:var(--k3)'}"></i>${'LMMJVSD'[i]}</span>`)}</div></div>`
       : H`<div class="grande"><img src="img/duo.jpg" alt=""><h2>Ton équipe est prête</h2><p>Il ne manque que les membres. Envoie-leur ton lien, ils entrent en deux touches.</p><button class="btn" data-a="inviter">Inviter mon équipe</button></div>`}
     ${relancer.length ? H`<h2 class="sous">À relancer</h2>${relancer.map(s => H`<div class="carte">${av(membre(s.id))}<div><b>${membre(s.id).nom}</b><small>${s.derniere ? joursSans(s) + ' jours sans séance' : 'Pas encore commencé'}</small></div><button class="puce" data-a="prive" data-v="${s.id}">Écrire</button></div>`)}` : ''}
@@ -18,9 +19,24 @@ ecrans.suivi = () => {
 };
 actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller('programme'); };
 
+/* ---------- plusieurs équipes, une par objectif */
+const coupOeil = id => (E.autres || {})[id] || { venus: 0, nonlus: 0 };
+const ailleurs = () => autres().reduce((n, e) => n + coupOeil(e.id).nonlus, 0);   // messages pas lus dans les autres équipes
+actions.equipes = () => ouvrir({ nom: 'equipes' });
+feuilles.equipes = () => H`<h2>${autres().length ? 'Tes équipes' : 'Une équipe par objectif'}</h2>${autres().length ? H`<div class="choix">${E.equipes.map(e => { const c = coupOeil(e.id), ici = e.id === E.equipe.id; return H`<button data-a="${ici ? 'fermer' : 'passer'}" data-v="${e.id}" class="${'rang ' + (ici ? 'y' : '')}" ${ici ? brut('aria-current="true"') : ''}><span><b>${e.nom}</b><small>${but(e)}. ${e.membres ? `${c.venus}/${e.membres} ${c.venus > 1 ? 'venus' : 'venu'} cette semaine` : 'Personne pour l’instant'}</small></span>${!ici && c.nonlus ? H`<span class="point">${c.nonlus}</span>` : ''}</button>`; })}</div>` : H`<p class="doux">Jambes et fessiers, haut du corps, tout le corps : chaque équipe a son programme et son chat. Tes amis gardent le même lien et choisissent leur équipe en arrivant.</p>`}
+  ${E.equipes && E.equipes.length < 6 ? H`<button class="btn ${autres().length ? 's' : ''}" data-a="equipeNeuve">${ico('plus')}Créer une autre équipe</button>` : ''}<button class="btn v" data-a="fermer">Fermer</button>`;
+actions.passer = async v => { if (await autreEquipe('passer', { equipe: v })) aller('suivi', {}, true); };
+actions.equipeNeuve = () => { porte = {}; aller('equipeNeuve'); };
+ecrans.equipeNeuve = () => H`<main class="page">${teteRetour('Une autre équipe')}<p class="doux">Elle a son programme et son chat. Un premier programme pour débutants est déjà prêt selon l’objectif.</p>${champsEquipe()}<div style="flex:1"></div><button class="btn" data-a="creerEquipe">Créer l’équipe</button></main>`;
+actions.creerEquipe = async () => {
+  if (!equipeOk()) return;
+  if (await autreEquipe('equipe_neuve', { equipe: $('#equipe').value, objectif: porte.objectif, programme: EXOS.depart(porte.objectif) })) { porte = {}; aller('suivi', {}, true); toast(`« ${E.equipe.nom} » est prête.`); }
+};
+
 /* ---------- le programme */
 let semaineEditee = null, recu = {};   // recu[semaine] = ce que la base connaît : {data, publie} ou {vide}
-const brouillons = () => Api.lire('brouillon', {});
+const brouillons = () => Api.lire('brouillon', {})[E.equipe.id] || {};
+const garderBrouillons = b => Api.garder('brouillon', { ...Api.lire('brouillon', {}), [E.equipe.id]: b });
 const copie = x => JSON.parse(JSON.stringify(x));
 const semaineVue = () => semaineEditee && semaineEditee >= lundi() ? semaineEditee : lundi();
 function plan() {   // ce qu'on voit à l'écran pour la semaine choisie
@@ -34,7 +50,7 @@ function noter(data, jetees = []) {
   const s = semaineVue(), b = brouillons(), p = plan();
   b[s] = { data, publie: p ? !!p.publie : false, jetees: [...(b[s] && b[s].jetees || []), ...jetees] };
   for (const k in b) if (k < lundi()) delete b[k];
-  if (!Api.garder('brouillon', b)) toast('Le téléphone n’a plus de place pour garder tes changements.');
+  if (!garderBrouillons(b)) toast('Le téléphone n’a plus de place pour garder tes changements.');
 }
 const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; noter(d, Array.isArray(jetees) ? jetees : []); };
 ecrans.programme = () => {
@@ -55,19 +71,19 @@ apres.programme = async () => {
   recu[s] = r; if (vue.nom === 'programme' && !feuille && !/TEXTAREA/.test((document.activeElement || {}).tagName)) rendre();
 };
 actions.semaine = v => { arreterSon(); semaineEditee = +v ? plusJours(lundi(), 7) : lundi(); rendre(); };
-actions.reprendreSemaine = () => { const d = copie((E.programme || { data: EXOS.depart() }).data); d.mot = ''; delete d.voix; noter(d); rendre(); };
+actions.reprendreSemaine = () => { const d = copie((E.programme || { data: EXOS.depart(E.equipe.objectif) }).data); d.mot = ''; delete d.voix; noter(d); rendre(); };
 actions.semaineVide = () => { noter({ mot: '', seances: [neuveSeance()] }); rendre(); };
 const neuveSeance = () => ({ id: 's' + Math.random().toString(36).slice(2, 10), titre: '', exos: [] });
 actions.ajouterSeance = () => { const s = neuveSeance(); modifier(d => { d.seances.push(s); }); aller('editer', { id: s.id }); };
 actions.annulerBrouillon = () => question('Annuler tes changements ?', 'Le programme redevient comme avant.', 'Annuler mes changements', 'annulerOui');
-actions.annulerOui = () => { const b = brouillons(); delete b[semaineVue()]; Api.garder('brouillon', b); fermer(); };
+actions.annulerOui = () => { const b = brouillons(); delete b[semaineVue()]; garderBrouillons(b); fermer(); };
 async function envoyerProgramme(publier) {
   const p = plan(), s = semaineVue(), vide = p.data.seances.find(x => !x.titre.trim() || !x.exos.length);
   if (!p.data.seances.length) return toast('Ajoute au moins une séance.');
   if (vide) { toast(vide.titre.trim() ? `« ${vide.titre} » n’a aucun exercice.` : 'Une séance n’a pas de titre.'); return aller('editer', { id: vide.id }); }
   const jetees = (brouillons()[s] || {}).jetees || [], r = await Api.appel('programmer', { semaine: s, data: p.data, publier });
   if (probleme(r)) return;
-  const b = brouillons(); delete b[s]; Api.garder('brouillon', b); recu[s] = { semaine: s, data: p.data, publie: publier || p.publie }; poser(r); rendre();
+  const b = brouillons(); delete b[s]; garderBrouillons(b); recu[s] = { semaine: s, data: p.data, publie: publier || p.publie }; poser(r); rendre();
   toast(publier ? (p.publie ? 'L’équipe voit tes changements.' : 'C’est publié. L’équipe est prévenue dans le chat.') : 'C’est gardé. L’équipe ne le voit pas encore.');
   // les vidéos remplacées partent si plus aucun programme ne s'en sert
   const encore = JSON.stringify([E.programme, E.prochain, b, recu]);
