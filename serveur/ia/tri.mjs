@@ -5,6 +5,7 @@
 export const FICHES = {
   squat: 'Squat avec haltère', presse: 'Presse à cuisses', fente: 'Fente arrière', roumain: 'Soulevé de terre roumain', extension: 'Extension de jambes', pont: 'Pont de fessiers',
   tirage: 'Tirage vertical', rowing: 'Tirage horizontal', developpe: 'Développé assis', pompe: 'Pompes sur banc', epaules: 'Développé épaules', curl: 'Curl biceps', triceps: 'Extension triceps',
+  couche: 'Développé couché', incline: 'Développé incliné', ecarte: 'Écartés à la machine', laterales: 'Élévations latérales', ischios: 'Leg curl allongé', thrust: 'Hip thrust',
   gainage: 'Gainage', chien: 'Bras et jambe opposés', velo: 'Vélo', marche: 'Marche sur tapis',
 };
 

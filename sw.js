@@ -3,7 +3,7 @@
    Il remplace celui de l'ancien jeu : à la première ouverture, il efface ses fichiers et recharge la page. */
 const CACHE = 'hmg-site', VOIX = 'hmg-voix', PAGE = './';
 // chaque exercice a deux images fixes par modèle, gardées dès l'installation ; les images animées, plus lourdes, le sont à la première séance qui les montre
-const exercices = 'squat presse fente roumain extension pont tirage rowing developpe pompe epaules curl triceps gainage chien velo marche'.split(' ');
+const exercices = 'squat presse fente roumain extension pont tirage rowing developpe pompe epaules curl triceps gainage chien velo marche couche incline ecarte laterales ischios thrust'.split(' ');
 const gestes = '?v=3';   // la version des images, la même que dans js/exercices.js
 const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2'], minis = exercices.flatMap(k => ['h-mini', 'f-mini', 'h-pose', 'f-pose'].map(x => `img/gestes/${k}-${x}.webp${gestes}`));
 self.addEventListener('install', e => e.waitUntil((async () => {

@@ -26,3 +26,6 @@ test('une douleur est reconnue, une simple question ne l’est pas', () => {
   for (const t of ['J’ai mal', 'j ai mal au genou', 'ça fait mal', 'une douleur dans le dos', 'Je n’arrive plus à respirer', 'j’ai failli m’évanouir', 'ça serre dans la poitrine', 'j’ai des vertiges']) assert.equal(Aide.douleur(t), true, t);
   for (const t of ['Quel poids je prends ?', 'La machine est prise', 'je suis mal à l’aise']) assert.equal(Aide.douleur(t), false, t);
 });
+test('les gestes les plus demandés sont reconnus par leur petit nom', () => {
+  for (const [t, k] of [['comment on fait le DC ?', 'couche'], ['dc incliné je comprends pas', 'incline'], ['le butterfly je sens rien', 'ecarte'], ['élévation latérale quel poids ?', 'laterales'], ['leg curl je sens pas', 'ischios'], ['curl je sens pas', 'curl'], ['hip thrust comment faire', 'thrust'], ['pont comment faire', 'pont']]) assert.equal(un(t)[0].e, k, t);
+});
