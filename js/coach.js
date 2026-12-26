@@ -7,9 +7,26 @@ const joursSans = s => ecart(s.derniere || s.arrive, aujourdhui());
 ecrans.suivi = () => {
   const eleves = E.membres.filter(m => !m.coach), f = faites().filter(x => eleves.some(m => m.id === x.m)), venus = new Set(f.map(x => x.m));
   const parJour = [...Array(7)].map((_, i) => f.filter(x => x.j === plusJours(lundi(), i)).length), max = Math.max(2, ...parJour);
-  const suivi = (E.suivi || []).filter(s => membre(s.id)), relancer = suivi.filter(s => joursSans(s) >= 5), z = E.bureau || {}, aVoir = (z.candidatures || 0) + (z.alertes || 0) + (z.pannes || 0);
+  const suivi = (E.suivi || []).filter(s => membre(s.id)),
+    relancer = suivi.filter(s => joursSans(s) >= 5),
+    z = E.bureau || {},
+    aVoir = (z.evolutions || 0) + (z.candidatures || 0)
+      + (z.alertes || 0) + (z.pannes || 0);
   return cadre(H`<main class="page"><div class="tete"><h1>Bonjour ${E.moi.nom}</h1>${boutonProfil()}</div>
-    <button class="${'carte' + (aVoir ? ' rep' : '')}" data-a="bureau">${ico('insigne')}<div><b>Ton espace privé</b><small>${aVoir ? [z.candidatures && pluriel(z.candidatures, 'candidature'), z.alertes && pluriel(z.alertes, 'alerte'), z.pannes && pluriel(z.pannes, 'panne')].filter(Boolean).join(', ') : 'Candidatures, alertes, santé de l’appli. Rien à signaler.'}</small></div>${ico('fleche')}</button>
+    <button class="${'carte' + (aVoir ? ' rep' : '')}" data-a="bureau">
+      ${ico('insigne')}
+      <div>
+        <b>Ton espace privé</b>
+        <small>${aVoir ? [
+          z.evolutions && pluriel(z.evolutions, 'photo'),
+          z.candidatures && pluriel(z.candidatures, 'candidature'),
+          z.alertes && pluriel(z.alertes, 'alerte'),
+          z.pannes && pluriel(z.pannes, 'panne')
+        ].filter(Boolean).join(', ')
+          : 'Candidatures, alertes, santé de l’appli. Rien à signaler.'}</small>
+      </div>
+      ${ico('fleche')}
+    </button>
     <button class="carte" data-a="equipes"><div><b>${E.equipe.nom}</b><small>${E.membres.length > 1 ? pluriel(eleves.length, 'membre') : 'Personne pour l’instant'}</small></div>${ailleurs() ? H`<span class="point">${ailleurs()}</span>` : ''}<span class="puce s">${autres().length ? 'Changer' : 'Autre groupe'}</span></button>
     ${eleves.length ? H`<div class="kpi"><div><b>${venus.size}/${eleves.length}</b><small>${venus.size > 1 ? 'déjà venus' : 'déjà venu'}<br>cette semaine</small></div><div class="bars" role="img" aria-label="${'Séances par jour, de lundi à dimanche : ' + parJour.join(', ')}">${parJour.map((n, i) => H`<span><i style="height:${Math.max(4, 58 * n / max)}px${n ? '' : ';background:var(--k3)'}"></i>${'LMMJVSD'[i]}</span>`)}</div></div>`
       : H`<div class="grande repos2"><h2>Ton groupe est prêt</h2><p>Il ne manque que les membres. Envoie ton lien, ils choisissent leur groupe en arrivant.</p><button class="btn" data-a="inviter">Inviter des gens</button></div>`}
@@ -21,6 +38,73 @@ actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller(
 
 /* ---------- l'espace privé : personne d'autre ne voit cet écran, et la base le refuse à tout autre compte */
 let bureau = null;
+
+actions.validerEvo = () => aller('validerEvo');
+
+ecrans.validerEvo = () => pageEvo('Photos à valider');
+
+apres.validerEvo = async () => {
+  const z = $('#album');
+
+  await chargerEvo('evolution_attente', p => !p.id
+    ? H`<p>Tout est à jour.</p>`
+    : H`
+      <h2>${p.nom}</h2>
+
+      <p>${p.equipe} · ${moisPhoto(p)}</p>
+
+      <img class="photo-evo" src="${p.src}"
+        alt="${'Photo proposée par ' + p.nom}">
+
+      <p>${p.phrase}</p>
+
+      <small>
+        La personne se déclare majeure, seule et en tenue de sport.
+        Vérifie la photo et la phrase.
+        Refuse les mesures, notes, classements et promesses.
+      </small>
+
+      <div class="duo">
+        <button class="btn" disabled data-a="accepterEvo"
+          data-v="${p.id}">Accepter</button>
+
+        <button class="btn s d" data-a="refuserEvo"
+          data-v="${p.id}">Refuser</button>
+      </div>`);
+
+  const img = z.querySelector('img');
+
+  if (!img || !z.isConnected) return;
+
+  // Impossible d’accepter une image que le navigateur n’a pas décodée.
+  try {
+    await img.decode();
+    z.querySelector('[data-a=accepterEvo]').disabled = false;
+  } catch {
+    if (z.isConnected) toast(erreurs.photo);
+  }
+};
+
+actions.accepterEvo = id => modifierEvo(
+  'evolution_decider',
+  { id, choix: 'accepter' },
+  'Photo publiée.'
+);
+
+actions.refuserEvo = id => question(
+  'Refuser cette photo ?',
+  'La photo et sa phrase seront effacées.',
+  'Refuser',
+  'refuserEvoOui',
+  id
+);
+
+actions.refuserEvoOui = id => modifierEvo(
+  'evolution_decider',
+  { id, choix: 'refuser' },
+  'Photo refusée et effacée.'
+);
+
 const SOURCES = { membre: 'Signalé', regle: 'Repéré automatiquement', ia: 'Repéré par l’IA' };
 actions.bureau = () => aller('bureau');
 apres.bureau = async () => { const r = await Api.appel('bureau'); if (probleme(r) || vue.nom !== 'bureau') return; const neuf = JSON.stringify(r) !== JSON.stringify(bureau); bureau = r; if (neuf && !feuille) rendre(); };
@@ -28,6 +112,14 @@ ecrans.bureau = () => {
   const b = bureau; if (!b) return H`<main class="page">${teteRetour('Ton espace privé')}<p class="vide">Chargement…</p></main>`;
   const z = b.sante, k = b.candidatures;
   return H`<main class="page">${teteRetour('Ton espace privé')}<p class="doux">Toi seul vois cette page.</p>
+    <button class="carte" data-a="validerEvo">
+      ${ico('image')}
+      <div>
+        <b>Photos à valider</b>
+        <small>${pluriel(E.bureau?.evolutions || 0, 'photo')} en attente</small>
+      </div>
+      ${ico('fleche')}
+    </button>
     <h2 class="sous">Comportements à surveiller</h2>${b.alertes.length ? b.alertes.map(a => H`<div class="carte col danger"><div style="display:flex;gap:13px;align-items:center"><span class="${'grav g' + a.gravite}">${ico('alerte')}</span><div style="flex:1"><b>${a.motif}</b><small>${a.nom || 'Compte supprimé'}, ${depuis(a.q)}. ${SOURCES[a.source]}${a.par ? ' par ' + a.par : a.source === 'membre' ? ' par un membre' : ''}</small></div></div>${a.extrait ? H`<p class="cite">${a.extrait}</p>` : ''}
       <div class="duo">${a.fil ? H`<button class="btn s" data-a="prive" data-v="${a.fil}">Voir l’échange</button>` : a.m ? H`<button class="btn s" data-a="prive" data-v="${a.m}">Lui écrire</button>` : ''}<button class="btn s" data-a="classer" data-v="${a.id}">Rien de grave</button></div><div class="duo">${a.message ? H`<button class="btn v d" data-a="retirerMessage" data-v="${a.message}" data-w="${a.id}">Retirer le message</button>` : ''}${a.m ? H`<button class="btn v d" data-a="exclure" data-v="${a.m}" data-w="${a.nom}">Exclure</button>` : ''}</div></div>`) : H`<p class="doux">Rien de suspect.</p>`}
     <h2 class="sous">Candidatures</h2>${k.length ? k.map(c => H`<div class="carte col"><div style="display:flex;gap:13px;align-items:center">${av({ t: c.t, nom: c.nom })}<div style="flex:1"><b>${c.nom}, ${c.annees} ans de salle</b><small>${[c.salle, c.equipe].filter(Boolean).join(', ')}</small></div></div><p>${c.parcours}</p>
