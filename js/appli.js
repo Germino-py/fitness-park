@@ -236,10 +236,13 @@ async function prechargerGestes(l) {   // les mouvements de la séance restent s
 }
 
 /* ---------- la porte d'entrée */
+// la marque, choisie par HMG : un H fait de deux moitiés pareilles, un éclair au milieu. Le même dessin que dans icons/
+const moitie = 'M288 282H423A66 66 0 0 1 489 348V550H658Q674 550 661 560L489 682V906A66 66 0 0 1 423 972H288A66 66 0 0 1 222 906V348A66 66 0 0 1 288 282Z';
+const marque = plus => H`<span class="logo ${plus || ''}">${brut(`<svg viewBox="222 282 810 690" aria-hidden="true"><path d="${moitie}"/><path transform="rotate(180 627 627)" d="${moitie}"/></svg>`)}HMG Fitness</span>`;
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
 let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
-const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="fond scenette">${scene(['curl-h', 'squat-f'])}</div><span class="logo">HMG Fitness</span><div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
+const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="fond scenette">${scene(['curl-h', 'squat-f'])}</div>${marque()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
 ecrans.porte = () => entree('Plus jamais seul à la salle', 'Un programme simple, un groupe qui vise la même chose que toi, et des assistants coachs qui répondent à tes questions.',
   Api.lire('court') ? H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`
     : H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p>`);
@@ -309,7 +312,7 @@ actions.versCode = () => aller('code', {}, true);
 const champsEquipe = () => H`<div class="champ"><span>L’objectif du groupe</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}</div><label class="champ"><span>Le nom du groupe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Haut du corps, soir"></label>`;
 actions.objectif = (v, b) => { porte.objectif = v; cocher(b); };
 const equipeOk = () => { const t = !porte.objectif ? 'Choisis l’objectif du groupe.' : !$('#equipe').value.trim() ? 'Donne un nom au groupe.' : ''; if (t) toast(t); return !t; };
-ecrans.coacher = () => H`<main class="page"><div class="tete"><span class="logo" style="position:static">HMG Fitness</span></div><h1>Ouvre ton appli</h1><p class="doux" style="font-size:17px">Tu es le responsable. Trois groupes sont créés avec leur programme de départ : ${Object.values(BUTS).map(b => b.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Tu pourras tout changer.</p>
+ecrans.coacher = () => H`<main class="page"><div class="tete">${marque('pose')}</div><h1>Ouvre ton appli</h1><p class="doux" style="font-size:17px">Tu es le responsable. Trois groupes sont créés avec leur programme de départ : ${Object.values(BUTS).map(b => b.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' et $1')}. Tu pourras tout changer.</p>
   <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label>${accord}<button class="btn" data-a="creer">Ouvrir mes groupes</button></main>`;
 actions.creer = async () => {
   const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');

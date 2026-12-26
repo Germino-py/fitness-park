@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="222 282 810 690" width="810" height="690" role="img" aria-labelledby="titre">
+  <title id="titre">HMG Fitness</title>
+  
+  <g fill="#1F0D00">
+    <path d="M288 282H423A66 66 0 0 1 489 348V550H658Q674 550 661 560L489 682V906A66 66 0 0 1 423 972H288A66 66 0 0 1 222 906V348A66 66 0 0 1 288 282Z"/>
+    <path transform="rotate(180 627 627)" d="M288 282H423A66 66 0 0 1 489 348V550H658Q674 550 661 560L489 682V906A66 66 0 0 1 423 972H288A66 66 0 0 1 222 906V348A66 66 0 0 1 288 282Z"/>
+  </g>
+</svg>
