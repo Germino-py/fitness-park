@@ -150,13 +150,17 @@ actions.modele = v => { Api.garder('modele', v); rendre(); };
 // l'image animée remplace l'image fixe une fois arrivée ; sans réseau, l'image fixe reste
 const deGeste = e => e.target.parentNode && e.target.parentNode.classList && e.target.parentNode.classList.contains('mouv');
 document.addEventListener('load', e => { if (deGeste(e)) e.target.parentNode.classList.add('pret'); }, true);
-document.addEventListener('error', e => { if (deGeste(e)) e.target.hidden = true; }, true);
+document.addEventListener('error', e => {
+  if (deGeste(e)) e.target.hidden = true;
+  if (e.target.matches && e.target.matches('.scene>video') && cours && EXOS.par[Seance.exo(cours).k]) e.target.outerHTML = mouvement(Seance.exo(cours).k).s;   // la vidéo du responsable n'arrive pas : le mouvement en 3D
+}, true);
 // l'écran se redessine souvent : le mouvement déjà lancé reprend sa place au lieu de repartir de zéro
-function garderMouvements(vus) { for (const n of document.querySelectorAll('.mouv')) { const v = vus.find(x => x !== n && !x.isConnected && x.firstChild.src === n.firstChild.src); if (v) n.replaceWith(v); } }
+function garderMouvements(vus) { for (const n of document.querySelectorAll('.mouv')) { const v = vus.find(x => x !== n && !x.isConnected && !x.firstChild.hidden && x.firstChild.src === n.firstChild.src); if (v) n.replaceWith(v); } }
+addEventListener('online', () => { for (const m of document.querySelectorAll('.mouv')) if (m.firstChild.hidden) m.outerHTML = mouvement(m.dataset.v).s; if (cours) prechargerGestes(cours.exos); });
 const prets = new Set();
 async function prechargerGestes(l) {   // les mouvements de la séance restent sur le téléphone : à la salle, le réseau est souvent mauvais
   const c = navigator.connection; if (!navigator.serviceWorker || !navigator.serviceWorker.controller || c && c.saveData) return;
-  for (const e of l) { const u = EXOS.par[e.k] && EXOS.image(e.k, modele(e.k)); if (!u || prets.has(u)) continue; prets.add(u); try { await fetch(u); } catch { prets.delete(u); return; } }
+  for (const e of l) { const u = EXOS.par[e.k] && EXOS.image(e.k, modele(e.k)); if (!u || prets.has(u)) continue; prets.add(u); try { if (!(await fetch(u)).ok) prets.delete(u); } catch { prets.delete(u); } }
 }
 
 /* ---------- la porte d'entrée */
@@ -262,7 +266,8 @@ ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id)
 const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
 feuilles.fiche = f => { const e = EXOS.par[f.k];
   if (!e) return H`<h2>${f.titre}</h2><p class="doux">Cet exercice a été ajouté par le responsable. Pose ta question dans Aide si tu as un doute.</p><button class="btn s" data-a="fermer">Fermer</button>`;
-  return H`<div class="studio">${mouvement(e.k)}${choixModele(e.k)}</div><div><h2>${e.nom}</h2><p class="muscles">En bleu, ce que tu travailles : ${e.muscles}.</p></div>
+  const s = vue.nom === 'joue' && cours ? cours : vue.nom === 'seance' ? programme().seances.find(x => x.id === vue.id) : null, x = s && s.exos.find(y => y.k === e.k);
+  return H`<div class="studio large">${mouvement(e.k)}</div>${choixModele(e.k)}<div><h2>${e.nom}</h2>${x ? H`<p class="dose">${quoiFaire(x)}, repos ${temps(x.repos)}</p>` : ''}<p class="muscles">En bleu, ce que tu travailles : ${e.muscles}.</p></div>
     <ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><div class="evite"><b>À éviter</b><p>${e.piege}</p></div>
     <p class="doux">Matériel : ${e.mat.toLowerCase()}.</p>${e.alt.length ? H`<div><p class="sous" style="margin:0 0 10px">À faire à la place</p><div class="tuiles">${e.alt.map(k => H`<button data-a="fiche" data-v="${k}"><span class="mini">${geste(k)}</span><b>${EXOS.par[k].nom}</b></button>`)}</div></div>` : ''}<button class="btn s" data-a="fermer">Fermer</button>`; };
 actions.fiche = (k, b) => ouvrir({ nom: 'fiche', k, titre: b.dataset.w });
@@ -283,22 +288,23 @@ actions.lancer = v => { feuille = null; return lancer(v); };
 actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
 const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i || cours.phase === 'fin' ? 'y' : i === cours.i ? 'y' : ''}" ${i === cours.i && cours.phase !== 'fin' ? brut('style="opacity:.75"') : ''}></i>`)}</div>`;
 function sceneExo(e) {
-  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" autoplay muted loop playsinline></video>`;
+  if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), true)}"` : ''} autoplay muted loop playsinline></video>`;
   return H`<img class="flou" src="img/salle.jpg" alt="">${EXOS.par[e.k] ? mouvement(e.k) : ''}`;
 }
+apres.joue = () => { const v = $('.scene>video'); if (v) v.play().catch(x => { if (x.name === 'NotAllowedError') v.controls = true; }); };   // iPhone en économie d'énergie : un bouton lecture
 const consigne = e => e.conseil || (EXOS.par[e.k] ? EXOS.par[e.k].etapes[1] : '');
 ecrans.joue = () => {
   if (!cours) return ecrans[E.moi.coach ? 'suivi' : 'accueil']();
   if (cours.phase === 'fin') return finSeance();
-  const e = Seance.exo(cours), barre = H`<div class="barre">${segments()}<div><button class="rb" data-a="quitterSeance" aria-label="Quitter la séance">${ico('fermer')}</button><button class="rb" data-a="optionsExo" aria-label="Autres choix">${ico('change')}</button></div></div>`;
+  const e = Seance.exo(cours), barre = H`<div class="barre">${segments()}<div><button class="rb" data-a="quitterSeance" aria-label="Quitter la séance">${ico('fermer')}</button><button class="rb texte" data-a="optionsExo">${ico('change')}${/Machine|Poulie|Vélo|Tapis de course|banc/.test((EXOS.par[e.k] || {}).mat) ? 'Machine prise ?' : 'Changer'}</button></div></div>`;
   if (cours.phase === 'repos') { const r = Seance.reste(cours);
     return H`<main class="joue">${barre}<div class="repos"><p style="font-size:20px;font-weight:600">Repos</p><div class="compte" id="compte" role="timer">${r}</div><div class="jauge"><i id="jauge" style="width:${100 * r / cours.total}%"></i></div><p class="doux">Ensuite</p>${EXOS.par[e.k] ? H`<span class="suite">${geste(e.k)}</span>` : ''}<h2>${e.nom}</h2><p class="doux">Série ${cours.s} sur ${e.series}, ${e.temps ? temps(e.reps) : pluriel(e.reps, 'répétition')}${e.kg ? H`, ${kilo(e.kg)}` : ''}</p></div>
       <div class="bas2" style="margin-top:0">${bandeauReponse()}<div class="duo"><button class="btn s" data-a="plusRepos">+ 15 secondes</button><button class="btn" data-a="finRepos">Je suis prêt</button></div></div></main>`; }
   const chrono = cours.phase === 'chrono';
   return H`<main class="joue"><div class="scene">${sceneExo(e)}${barre}</div><div class="bas2"><h1>${e.nom}</h1>
     <div class="trois"><div><b id="compte">${e.temps ? temps(chrono ? Seance.reste(cours) : e.reps) : e.reps}</b><small>${e.temps ? (chrono ? 'il reste' : 'durée') : 'répétitions'}</small></div><div><b>${cours.s} / ${e.series}</b><small>série</small></div><div><b>${temps(e.repos)}</b><small>repos</small></div></div>
-    ${aPoids(e) ? H`<div class="pas"><button data-a="poids" data-v="-1" aria-label="Moins lourd">${ico('moins')}</button><button data-a="saisirPoids" style="display:block"><b>${e.kg ? kilo(e.kg) : 'Noter ma charge'}</b><small>${e.kg ? 'ta charge' : 'en kilos'}</small></button><button data-a="poids" data-v="1" aria-label="Plus lourd">${ico('plus')}</button></div>` : ''}
-    ${bandeauReponse()}<div class="carte"><button data-a="fiche" data-v="${e.k || ''}" data-w="${e.nom}" style="flex:1"><b>Le bon geste</b><small>${consigne(e) || 'Prends ton temps, le geste d’abord.'}</small></button>${e.voix ? H`<button class="lec" data-a="ecouter" data-v="${e.voix}" aria-label="Écouter la consigne">${LECTURE}</button>` : ''}</div>
+    ${aPoids(e) ? H`<div class="pas"><button data-a="poids" data-v="-1" aria-label="Moins lourd">${ico('moins')}</button><button data-a="saisirPoids" style="display:block"><b>${e.kg ? kilo(e.kg) : 'Noter ma charge'}</b><small>${derniere(e)}</small></button><button data-a="poids" data-v="1" aria-label="Plus lourd">${ico('plus')}</button></div>` : ''}
+    ${bandeauReponse()}<div class="carte"><button data-a="fiche" data-v="${e.k || ''}" data-w="${e.nom}" style="flex:1"><b>Le bon geste</b><small>${consigne(e) || 'Prends ton temps, le geste d’abord.'}</small>${EXOS.par[e.k] ? H`<small><span>À éviter :</span> ${EXOS.par[e.k].piege}</small>` : ''}</button>${e.voix ? H`<button class="lec" data-a="ecouter" data-v="${e.voix}" aria-label="Écouter la consigne">${LECTURE}</button>` : ''}</div>
     ${e.temps ? (chrono ? H`<button class="btn s" data-a="stopChrono">Arrêter</button>` : H`<button class="btn" data-a="chrono">Démarrer ${temps(e.reps)}</button>`) : H`<button class="btn" data-a="serie">${cours.s === e.series ? 'Dernière série faite' : 'Série faite'}</button>`}<button class="btn v q" data-a="demander">${ico('aide')}J’ai une question</button></div></main>`;
 };
 /* « J'ai une question » : une réponse tout de suite, puis un assistant si ça ne suffit pas */
@@ -324,6 +330,7 @@ async function envoyerQuestion(texte) {
 }
 actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return t ? envoyerQuestion(t) : toast('Écris ta question.'); };
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
+const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? 'comme la dernière fois' : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : 'première fois ? prends léger'; };
 const aPoids = e => EXOS.par[e.k] ? EXOS.par[e.k].poids : !e.temps;
 const suite = f => (...a) => { f(...a); garderCours(); rendre(); };
 actions.serie = suite(() => { reveillerSon(); const i = cours.i; Seance.serieFaite(cours); if (cours.i !== i && cours.phase === 'serie') direConsigne(); });
