@@ -1,5 +1,7 @@
 -- =====================================================================================================
--- HMG Fitness, les équipes (projet Supabase « hmgfitness », Paris). Peut être rejoué sans rien perdre.
+-- HMG Fitness (projet Supabase « hmgfitness », Paris). Peut être rejoué sans rien perdre.
+-- Trois rôles : le responsable (colonne « coach », une ligne par équipe), les assistants coachs, les membres.
+-- On n'entre qu'avec le lien personnel de quelqu'un qui est déjà là.
 -- Le site n'a qu'une clé publique : elle n'ouvre que la fonction public.hmg(op, t, a). Aucune table n'est lisible.
 --   op = l'action, t = le jeton secret de l'appareil (seule son empreinte est gardée), a = les paramètres.
 -- Toute réponse est un objet ; en cas de refus : {"err": "…"}.
@@ -14,12 +16,12 @@ create table if not exists hmg.cles_coach (
 create table if not exists hmg.equipes (
   id uuid primary key default gen_random_uuid(),
   nom text not null check (char_length(nom) between 1 and 40),
-  invite text not null unique,
   cree timestamptz not null default now(), vivante timestamptz not null default now());
 -- chaque équipe a un objectif ; les équipes d'un même coach partagent le même « groupe », et un membre passe librement de l'une à l'autre
 alter table hmg.equipes add column if not exists objectif text not null default 'tout' check (objectif in ('tout', 'bas', 'haut'));
 alter table hmg.equipes add column if not exists groupe uuid not null default gen_random_uuid();
 create index if not exists equipes_groupe on hmg.equipes (groupe);
+alter table hmg.equipes drop column if exists invite;   -- remplacé par le lien personnel de chaque membre
 create table if not exists hmg.membres (
   id uuid primary key default gen_random_uuid(),
   equipe uuid not null references hmg.equipes on delete cascade,
@@ -31,6 +33,11 @@ create table if not exists hmg.membres (
   arrive timestamptz not null default now());
 create unique index if not exists un_coach on hmg.membres (equipe) where coach;
 create index if not exists membres_equipe on hmg.membres (equipe);
+alter table hmg.membres add column if not exists assistant boolean not null default false;   -- candidature acceptée par le responsable
+alter table hmg.membres add column if not exists parrain uuid references hmg.membres on delete set null;
+alter table hmg.membres add column if not exists vu timestamptz not null default now();       -- pour dire qui est en ligne
+alter table hmg.membres add column if not exists regle bigint not null default 0;             -- ses questions sont réglées jusqu'à ce message
+create index if not exists membres_parrain on hmg.membres (parrain);
 create table if not exists hmg.appareils (
   empreinte bytea primary key, membre uuid not null references hmg.membres on delete cascade,
   vu timestamptz not null default now());
@@ -50,7 +57,7 @@ create table if not exists hmg.seances (
 create table if not exists hmg.messages (
   id bigint generated always as identity primary key,
   equipe uuid not null references hmg.equipes on delete cascade,
-  prive uuid references hmg.membres on delete cascade,                                  -- vide : toute l'équipe ; sinon : ce membre et le coach
+  prive uuid references hmg.membres on delete cascade,                                  -- vide : toute l'équipe ; sinon : le fil d'aide de ce membre, lu aussi par tous les assistants
   auteur uuid not null references hmg.membres on delete cascade,
   genre text not null check (genre in ('texte', 'seance', 'programme', 'arrivee')),
   texte text not null default '' check (char_length(texte) <= 1000),
@@ -59,6 +66,35 @@ create table if not exists hmg.messages (
 create index if not exists messages_fil on hmg.messages (equipe, prive, id);
 create index if not exists messages_prive on hmg.messages (prive);
 create index if not exists messages_auteur on hmg.messages (auteur, envoye);
+alter table hmg.messages add column if not exists exo text check (exo ~ '^[a-z0-9]{1,16}$');   -- l'exercice dont on parle
+create table if not exists hmg.images (                                                 -- photos envoyées dans un fil d'aide, gardées 14 jours
+  message bigint primary key references hmg.messages on delete cascade,
+  src text not null check (octet_length(src) <= 260000), cree timestamptz not null default now());
+create table if not exists hmg.candidatures (                                           -- devenir assistant coach
+  id uuid primary key default gen_random_uuid(),
+  membre uuid not null unique references hmg.membres on delete cascade,
+  annees smallint not null check (annees between 4 and 60), salle text not null, parcours text not null,
+  etat text not null default 'attente' check (etat in ('attente', 'preuve', 'acceptee', 'refusee')),
+  demande text, reponse text, preuve text check (octet_length(preuve) <= 400000),       -- la preuve est effacée dès la décision
+  cree timestamptz not null default now());
+create table if not exists hmg.signalements (                                           -- visibles par le responsable seulement, 90 jours au plus
+  id bigint generated always as identity primary key, groupe uuid not null,
+  source text not null check (source in ('membre', 'regle', 'ia')), gravite smallint not null default 1 check (gravite between 1 and 3),
+  motif text not null, extrait text not null default '', nom text not null default '',
+  message bigint references hmg.messages on delete set null,
+  membre uuid references hmg.membres on delete set null, par uuid references hmg.membres on delete set null,
+  cree timestamptz not null default now(), classe timestamptz);
+create index if not exists signalements_groupe on hmg.signalements (groupe, id) where classe is null;
+create index if not exists signalements_message on hmg.signalements (message);
+create index if not exists signalements_membre on hmg.signalements (membre);
+create index if not exists signalements_par on hmg.signalements (par);
+create table if not exists hmg.relectures (                                             -- ce que Claude a déjà relu
+  message bigint primary key references hmg.messages on delete cascade,
+  essais smallint not null default 1, pris timestamptz not null default now(), fait boolean not null default false);
+create table if not exists hmg.suggestions (                                            -- réponse proposée aux assistants, jamais envoyée toute seule
+  message bigint primary key references hmg.messages on delete cascade,
+  texte text not null, exo text, cree timestamptz not null default now());
+create table if not exists hmg.pannes (quoi text primary key, n int not null default 1, premier timestamptz not null default now(), dernier timestamptz not null default now());
 create table if not exists hmg.bravos (
   message bigint not null references hmg.messages on delete cascade,
   membre uuid not null references hmg.membres on delete cascade, primary key (message, membre));
@@ -116,6 +152,28 @@ begin
     on conflict (jour, quoi) do update set n = compteurs.n + 1 where compteurs.n < maxi;
   return found;
 end $$;
+-- le lien personnel : c'est la seule façon d'entrer
+alter table hmg.membres add column if not exists lien text not null default hmg.hasard(10);
+create unique index if not exists membres_lien on hmg.membres (lien);
+-- des règles simples, qui marchent sans IA : rend « gravité|motif », ou rien
+create or replace function hmg.regles(t text, aide boolean) returns text language plpgsql immutable set search_path to '' as $$
+declare x text := translate(replace(lower(coalesce(t, '')), 'œ', 'oe'), 'àâäéèêëîïôöùûüç’', 'aaaeeeeiioouuuc''');
+begin
+  if x ~ '\m(me suicider|envie de mourir|en finir avec la vie|me faire du mal|plus envie de vivre)\M' then return '3|Personne en détresse'; end if;
+  if x ~ '(mal|douleur|serre) (a|dans|au niveau de) la poitrine|\m(evanoui|evanouie|malaise|perdu connaissance)\M' then return '3|Problème de santé à voir vite'; end if;
+  if x ~ '\m(nudes?|photos? (de toi )?(nue?s?|sexy)|porno?|sucer|baiser|ta (bite|chatte)|coucher avec (toi|moi))\M' then return '3|Propos sexuels'; end if;
+  if x ~ '\m(tue[ -]toi|suicide[ -]toi|je vais te (tuer|frapper|cogner|defoncer|retrouver))\M' then return '3|Menace'; end if;
+  if x ~ '\m(connards?|connasses?|salopes?|putes?|fdp|fils de pute|encules?|ntm|nique (ta|tes)|pd|negros?|bougnoules?|youpins?|grosse vache|gros porc)\M' then return '2|Insulte'; end if;
+  if x ~ '\m(steroides?|testosterone|trenbolone|clenbuterol|anavar|dianabol|winstrol|sarms?|ostarine|hormones? de croissance)\M' then return '2|Produit dopant'; end if;
+  if x ~ 'https?://' and regexp_replace(x, 'https?://(www\.)?hmgfitness\.fr', '', 'g') ~ 'https?://' then return '1|Lien vers un autre site'; end if;
+  if aide then   -- dans un fil d'aide, rien ne justifie de passer en privé ailleurs
+    if x ~ '(\+33|0033|\m0)[ .-]?[1-9]([ .-]?[0-9]{2}){4}' then return '2|Numéro de téléphone'; end if;
+    if x ~ '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' then return '2|Adresse e-mail'; end if;
+    if x ~ '\m(snap|snapchat|insta|instagram|whatsapp|telegram|tiktok|discord)\M' then return '2|Demande de passer sur une autre appli'; end if;
+    if x ~ 'tu habites ou|ton adresse|viens chez moi|chez toi ou chez moi|t''?as quel age|tu as quel age|envoie(-| )moi une photo de toi' then return '2|Question trop personnelle'; end if;
+  end if;
+  return null;
+end $$;
 create or replace function hmg.ouvrir(m uuid) returns text language plpgsql set search_path to '' as $$
 declare j text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
@@ -145,21 +203,28 @@ begin
   return (select count(distinct x->>'id') = count(*) from jsonb_array_elements(d->'seances') x);
 end $$;
 
--- les équipes du même coach, pour choisir la sienne ou passer de l'une à l'autre
+-- les groupes ouverts, pour choisir le sien ou passer de l'un à l'autre
 create or replace function hmg.soeurs(gr uuid) returns jsonb language sql stable set search_path to '' as
-$$ select jsonb_agg(jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif, 'invite', e.invite,
+$$ select jsonb_agg(jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif,
     'membres', (select count(*) from hmg.membres where equipe = e.id and not coach)) order by e.cree, e.id) from hmg.equipes e where e.groupe = gr $$;
 -- --------------------------------------------------------------------------------------- l'état complet
 create or replace function hmg.etat(m hmg.membres) returns jsonb language plpgsql stable set search_path to '' as $$
 declare
-  e hmg.equipes; auj date := hmg.aujourdhui(); lun date := hmg.lundi(hmg.aujourdhui()); r jsonb;
+  e hmg.equipes; auj date := hmg.aujourdhui(); lun date := hmg.lundi(hmg.aujourdhui()); r jsonb; aidants int; ici int;
 begin
   select * into e from hmg.equipes where id = m.equipe;
+  -- le responsable a une ligne par équipe : il ne compte qu'une fois
+  select count(*) filter (where x.assistant and x.id <> m.id) + (bool_or(x.coach) and not m.coach)::int,
+    count(*) filter (where x.assistant and x.id <> m.id and x.vu > now() - interval '5 minutes') + (coalesce(bool_or(x.vu > now() - interval '5 minutes') filter (where x.coach), false) and not m.coach)::int
+    into aidants, ici from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe;
   r := jsonb_build_object(
-    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach),
-    'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'invite', e.invite, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
+    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'lien', m.lien,
+      'invites', (select count(*) from hmg.membres where parrain = m.id or m.coach and parrain in (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = e.groupe)),
+      'candidature', (select jsonb_build_object('etat', etat, 'demande', demande) from hmg.candidatures where membre = m.id)),
+    'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
+    'aidants', jsonb_build_object('total', aidants, 'ici', ici),
     'jour', auj, 'lundi', lun,
-    'membres', (select jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'coach', coach, 't', teinte, 'p', photo_v) order by coach desc, arrive, id)
+    'membres', (select jsonb_agg(jsonb_build_object('id', id, 'nom', nom, 'coach', coach, 'a', assistant, 'r', parrain, 't', teinte, 'p', photo_v) order by coach desc, assistant desc, arrive, id)
       from hmg.membres where equipe = m.equipe),
     'programme', (select jsonb_build_object('semaine', semaine, 'data', data) from hmg.programmes
       where equipe = m.equipe and publie is not null and semaine <= lun order by semaine desc limit 1),
@@ -174,22 +239,36 @@ begin
     'nonlus', jsonb_build_object(
       'equipe', (select count(*) from hmg.messages where equipe = m.equipe and prive is null and auteur <> m.id
         and id > coalesce((select dernier from hmg.lus where membre = m.id and fil = m.equipe), 0)),
-      'prives', coalesce((select jsonb_object_agg(prive, n) from (select g.prive, count(*) n from hmg.messages g
-        where g.equipe = m.equipe and g.prive is not null and (m.coach or g.prive = m.id) and g.auteur <> m.id
-        and g.id > coalesce((select dernier from hmg.lus where membre = m.id and fil = g.prive), 0) group by g.prive) z), '{}')));
+      'aide', (select count(*) from hmg.messages where prive = m.id and auteur <> m.id
+        and id > coalesce((select dernier from hmg.lus where membre = m.id and fil = m.id), 0))));
+  -- la dernière réponse reçue et pas encore lue, pour l'afficher pendant la séance
+  if not m.coach then
+    r := r || jsonb_build_object('reponse', (select jsonb_build_object('id', g.id, 'nom', x.nom, 't', x.teinte, 'coach', x.coach, 'a', x.assistant, 'x', g.texte, 'e', g.exo)
+      from hmg.messages g join hmg.membres x on x.id = g.auteur where g.prive = m.id and g.auteur <> m.id
+        and g.id > coalesce((select dernier from hmg.lus where membre = m.id and fil = m.id), 0) order by g.id desc limit 1));
+  end if;
+  -- les questions de tous les groupes, celles qui attendent d'abord
+  if m.coach or m.assistant then
+    r := r || jsonb_build_object('aide', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'nom', q.nom, 't', q.teinte, 'equipe', q.equipe_nom, 'texte', q.texte, 'exo', q.exo,
+        'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend) order by q.attend desc, q.id desc) from (
+      select z.*, x.nom, x.teinte, y.nom equipe_nom, z.auteur = z.prive and z.id > x.regle attend
+        from hmg.membres x join hmg.equipes y on y.id = x.equipe
+        join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) z on true
+        where y.groupe = e.groupe and x.id <> m.id order by attend desc, z.id desc limit 80) q), '[]'));
+  end if;
   if m.coach then
     r := r || jsonb_build_object('suivi', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'arrive', (x.arrive at time zone 'Europe/Paris')::date,
         'derniere', d.j, 'total', d.n, 'ressenti', d.f) order by coalesce(d.j, (x.arrive at time zone 'Europe/Paris')::date))
       from hmg.membres x left join lateral (select max(jour) j, count(*) n, (array_agg(ressenti order by fait desc))[1] f
         from hmg.seances where membre = x.id) d on true where x.equipe = m.equipe and not x.coach), '[]'),
-      'questions', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'texte', q.texte) order by q.id desc) from (
-        select distinct on (g.prive) g.* from hmg.messages g where g.equipe = m.equipe and g.prive is not null order by g.prive, g.id desc) q
-        where q.auteur <> m.id), '[]'),
+      'bureau', jsonb_build_object('candidatures', (select count(*) from hmg.candidatures c join hmg.membres x on x.id = c.membre join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and c.etat = 'attente'),
+        'alertes', (select count(*) from hmg.signalements where groupe = e.groupe and classe is null),
+        'pannes', (select count(*) from hmg.pannes where dernier > now() - interval '1 day')),
       -- un coup d'œil sur chaque équipe : qui est venu cette semaine, et les messages pas encore lus
       'autres', (select jsonb_object_agg(s.id, jsonb_build_object(
           'venus', (select count(distinct x.id) from hmg.membres x join hmg.seances z on z.membre = x.id where x.equipe = s.id and not x.coach and z.semaine = lun),
-          'nonlus', (select count(*) from hmg.messages g where g.equipe = s.id and g.auteur <> c.id
-            and g.id > coalesce((select dernier from hmg.lus where membre = c.id and fil = coalesce(g.prive, s.id)), 0))))
+          'nonlus', (select count(*) from hmg.messages g where g.equipe = s.id and g.prive is null and g.auteur <> c.id
+            and g.id > coalesce((select dernier from hmg.lus where membre = c.id and fil = s.id), 0))))
         from hmg.equipes s join hmg.membres c on c.equipe = s.id and c.coach where s.groupe = e.groupe));
   end if;
   return r;
@@ -199,41 +278,62 @@ end $$;
 create or replace function hmg.agir(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   m hmg.membres; e hmg.equipes; x hmg.membres; g hmg.messages;
-  j text; c text; n int; u uuid; d date; b bigint; txt text;
+  j text; c text; n int; u uuid; d date; b bigint; txt text; gr uuid; v jsonb; mots text;
 begin
   a := coalesce(a, '{}');
   if op is null or jsonb_typeof(a) <> 'object' or octet_length(a::text) > 1000000 then return '{"err":"invalide"}'; end if;
 
   -- ---- sans compte
-  if op = 'voir' then
-    select * into e from hmg.equipes where invite = hmg.code_net(a->>'invite');
+  if op = 'voir' then   -- à qui est ce lien, et quels groupes il ouvre
+    select z.* into m from hmg.membres z where z.lien = hmg.code_net(a->>'invite');
     if not found then return '{"err":"inconnu"}'; end if;
-    return jsonb_build_object('equipe', e.nom, 'coach', (select nom from hmg.membres where equipe = e.id and coach),
-      'membres', (select count(*) from hmg.membres where equipe = e.id), 'objectif', e.objectif, 'equipes', hmg.soeurs(e.groupe));
+    return jsonb_build_object('parrain', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'equipe', m.equipe,
+      'equipes', hmg.soeurs((select groupe from hmg.equipes where id = m.equipe)));
+  elsif op = 'panne' then   -- une erreur de l'appli, sans rien sur la personne
+    txt := hmg.propre(a->>'quoi', 200);
+    if txt = '' or not hmg.plafond('pannes', 300) then return '{"ok":false}'; end if;
+    insert into hmg.pannes (quoi) values (txt) on conflict (quoi) do update set n = pannes.n + 1, dernier = now();
+    return '{"ok":true}';
   elsif op = 'cle' then
     return jsonb_build_object('ok', exists (select 1 from hmg.cles_coach where empreinte = hmg.empreinte(coalesce(a->>'cle', '')) and reste > 0 and fin > now()));
-  elsif op in ('creer', 'rejoindre') then
+  elsif op = 'creer' then   -- le responsable ouvre tous ses groupes d'un coup
     txt := hmg.propre(a->>'nom', 20);
     if txt = '' then return '{"err":"nom"}'; end if;
-    if op = 'creer' then
-      if hmg.propre(a->>'equipe', 40) = '' then return '{"err":"nom"}'; end if;
-      if not hmg.programme_ok(a->'programme') then return '{"err":"programme"}'; end if;
-      update hmg.cles_coach set reste = reste - 1 where empreinte = hmg.empreinte(coalesce(a->>'cle', '')) and reste > 0 and fin > now();
-      if not found then return '{"err":"cle"}'; end if;
-      insert into hmg.equipes (nom, invite, objectif) values (hmg.propre(a->>'equipe', 40), hmg.hasard(10),
-        case when a->>'objectif' in ('bas', 'haut') then a->>'objectif' else 'tout' end) returning * into e;
-      insert into hmg.programmes (equipe, semaine, data, publie) values (e.id, hmg.lundi(hmg.aujourdhui()), a->'programme', now());
-      n := 0;
-    else
-      select * into e from hmg.equipes where invite = hmg.code_net(a->>'invite') for update;
-      if not found then return '{"err":"inconnu"}'; end if;
-      select count(*) into n from hmg.membres where equipe = e.id;
-      if n >= 40 then return '{"err":"complet"}'; end if;
-      if exists (select 1 from hmg.membres where equipe = e.id and lower(nom) = lower(txt)) then return '{"err":"pris"}'; end if;
-      if not hmg.plafond('arrivees', 500) then return '{"err":"plafond"}'; end if;
-    end if;
+    if jsonb_typeof(a->'equipes') is distinct from 'array' or jsonb_array_length(a->'equipes') not between 1 and 6 then return '{"err":"invalide"}'; end if;
+    for v in select * from jsonb_array_elements(a->'equipes') loop
+      if hmg.propre(v->>'nom', 40) = '' then return '{"err":"nom"}'; end if;
+      if not hmg.programme_ok(v->'programme') then return '{"err":"programme"}'; end if;
+    end loop;
+    update hmg.cles_coach set reste = reste - 1 where empreinte = hmg.empreinte(coalesce(a->>'cle', '')) and reste > 0 and fin > now();
+    if not found then return '{"err":"cle"}'; end if;
+    c := hmg.hasard(12); gr := gen_random_uuid(); n := 0;
+    for v in select * from jsonb_array_elements(a->'equipes') loop
+      insert into hmg.equipes (nom, objectif, groupe, cree) values (hmg.propre(v->>'nom', 40),
+        case when v->>'objectif' in ('bas', 'haut') then v->>'objectif' else 'tout' end, gr, now() + n * interval '1 millisecond') returning * into e;
+      insert into hmg.programmes (equipe, semaine, data, publie) values (e.id, hmg.lundi(hmg.aujourdhui()), v->'programme', now());
+      -- un seul code de secours, sur la première ligne : ailleurs, 16 octets au hasard, jamais égaux à une empreinte
+      insert into hmg.membres (equipe, nom, coach, code) values (e.id, txt, true, case when n = 0 then hmg.empreinte(c) else uuid_send(gen_random_uuid()) end) returning * into x;
+      if n = 0 then m := x; end if;
+      insert into hmg.messages (equipe, auteur, genre) values (e.id, x.id, 'arrivee') returning id into b;
+      insert into hmg.lus values (x.id, e.id, b);
+      n := n + 1;
+    end loop;
+    return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
+  elsif op = 'rejoindre' then
+    txt := hmg.propre(a->>'nom', 20);
+    if txt = '' then return '{"err":"nom"}'; end if;
+    select z.* into x from hmg.membres z where z.lien = hmg.code_net(a->>'invite');
+    if not found then return '{"err":"inconnu"}'; end if;
+    -- le groupe choisi, sinon celui de la personne qui invite
+    select y.* into e from hmg.equipes y where y.id::text = coalesce(nullif(a->>'equipe', ''), x.equipe::text)
+      and y.groupe = (select groupe from hmg.equipes where id = x.equipe) for update;
+    if not found then return '{"err":"inconnu"}'; end if;
+    select count(*) into n from hmg.membres where equipe = e.id;
+    if n >= 60 then return '{"err":"complet"}'; end if;
+    if exists (select 1 from hmg.membres where equipe = e.id and lower(nom) = lower(txt)) then return '{"err":"pris"}'; end if;
+    if not hmg.plafond('arrivees', 500) then return '{"err":"plafond"}'; end if;
     c := hmg.hasard(12);
-    insert into hmg.membres (equipe, nom, coach, teinte, code) values (e.id, txt, op = 'creer', n % 8, hmg.empreinte(c)) returning * into m;
+    insert into hmg.membres (equipe, nom, teinte, code, parrain) values (e.id, txt, n % 8, hmg.empreinte(c), x.id) returning * into m;
     insert into hmg.messages (equipe, auteur, genre) values (e.id, m.id, 'arrivee') returning id into b;
     insert into hmg.lus values (m.id, e.id, b);
     return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
@@ -247,6 +347,21 @@ begin
   if t is null or t !~ '^[a-f0-9]{64}$' then return '{"err":"compte"}'; end if;
   select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
   if not found then return '{"err":"compte"}'; end if;
+  select groupe into gr from hmg.equipes where id = m.equipe;
+  if m.vu < now() - interval '1 minute' then update hmg.membres set vu = now() where id = m.id; end if;
+  -- le fil d'aide demandé : le sien, ou celui de n'importe quel membre pour un assistant ou le responsable
+  if op in ('fil', 'ecrire', 'regler') and coalesce(a->>'fil', '') <> '' then
+    select z.id into u from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'fil' and y.groupe = gr and not z.coach
+      and (z.id = m.id or m.coach or m.assistant);
+    if not found then return '{"err":"interdit"}'; end if;
+  end if;
+  -- le message visé : dans son groupe, dans son fil d'aide, ou dans tous les fils d'aide pour qui aide
+  if op in ('bravo', 'effacer', 'signaler', 'image') then
+    if coalesce(a->>'id', '') !~ '^\d{1,15}$' then return '{"err":"invalide"}'; end if;
+    select z.* into g from hmg.messages z join hmg.equipes y on y.id = z.equipe where z.id = (a->>'id')::bigint and y.groupe = gr
+      and (m.coach or z.prive is null and z.equipe = m.equipe or z.prive = m.id or m.assistant and z.prive is not null);
+    if not found then return '{"err":"inconnu"}'; end if;
+  end if;
 
   if op = 'etat' then
     update hmg.appareils set vu = now() where empreinte = hmg.empreinte(t) and vu < now() - interval '1 hour';
@@ -257,45 +372,92 @@ begin
     return coalesce((select jsonb_object_agg(id, jsonb_build_object('p', photo_v, 'src', photo)) from hmg.membres where equipe = m.equipe and photo is not null), '{}');
 
   elsif op = 'fil' then
-    -- u : vide pour l'équipe, sinon le membre du fil privé
-    if coalesce(a->>'fil', '') <> '' then
-      begin u := (a->>'fil')::uuid; exception when others then return '{"err":"invalide"}'; end;
-      if not (u = m.id and not m.coach) and not (m.coach and exists (select 1 from hmg.membres where id = u and equipe = m.equipe and not coach))
-        then return '{"err":"interdit"}'; end if;
-    end if;
-    select max(id) into b from hmg.messages where equipe = m.equipe and prive is not distinct from u;
-    if b is not null then
+    select max(id) into b from hmg.messages where prive is not distinct from u and (u is not null or equipe = m.equipe);
+    if b is not null and (u is null or u = m.id) then
       insert into hmg.lus values (m.id, coalesce(u, m.equipe), b) on conflict (membre, fil) do update set dernier = greatest(lus.dernier, excluded.dernier)
         where lus.dernier < excluded.dernier;
     end if;
     return jsonb_build_object('messages', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'm', z.auteur, 'g', z.genre, 'x', z.texte, 't', z.titre,
-        'q', z.envoye, 'b', (select count(*) from hmg.bravos where message = z.id),
-        'moi', exists (select 1 from hmg.bravos where message = z.id and membre = m.id)) order by z.id)
-      from (select * from hmg.messages where equipe = m.equipe and prive is not distinct from u order by id desc limit 100) z), '[]'));
+        'q', z.envoye, 'e', z.exo, 'i', exists (select 1 from hmg.images where message = z.id), 'b', (select count(*) from hmg.bravos where message = z.id),
+        'moi', exists (select 1 from hmg.bravos where message = z.id and membre = m.id),
+        's', case when m.coach or m.assistant then (select jsonb_build_object('x', texte, 'e', exo) from hmg.suggestions where message = z.id) end) order by z.id)
+      from (select * from hmg.messages where prive is not distinct from u and (u is not null or equipe = m.equipe) order by id desc limit 100) z), '[]'))
+      -- dans un fil d'aide, la personne qui répond peut venir d'un autre groupe
+      || case when u is null then '{}'::jsonb else jsonb_build_object('regle', (select regle from hmg.membres where id = u),
+        'gens', (select jsonb_object_agg(z.id, jsonb_build_object('id', z.id, 'nom', z.nom, 'coach', z.coach, 'a', z.assistant, 't', z.teinte, 'equipe', y.nom)) from hmg.membres z join hmg.equipes y on y.id = z.equipe
+          where z.id = u or z.id in (select auteur from hmg.messages where prive = u))) end;
 
   elsif op = 'ecrire' then
     txt := btrim(left(coalesce(a->>'texte', ''), 1000));
-    if txt = '' then return '{"err":"vide"}'; end if;
-    if coalesce(a->>'fil', '') <> '' then
-      begin u := (a->>'fil')::uuid; exception when others then return '{"err":"invalide"}'; end;
-      if not (u = m.id and not m.coach) and not (m.coach and exists (select 1 from hmg.membres where id = u and equipe = m.equipe and not coach))
-        then return '{"err":"interdit"}'; end if;
-    end if;
+    if a->>'image' is not null then   -- une photo seulement dans un fil d'aide
+      if u is null then return '{"err":"interdit"}'; end if;
+      if octet_length(a->>'image') > 260000 or a->>'image' !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$' then return '{"err":"photo"}'; end if;
+    elsif txt = '' then return '{"err":"vide"}'; end if;
     if (select count(*) from hmg.messages where auteur = m.id and envoye > now() - interval '1 minute') >= 20 then return '{"err":"doucement"}'; end if;
-    insert into hmg.messages (equipe, prive, auteur, genre, texte) values (m.equipe, u, m.id, 'texte', txt) returning id into b;
+    if a->>'image' is not null and ((select count(*) from hmg.images i join hmg.messages z on z.id = i.message where z.auteur = m.id and i.cree > now() - interval '1 day') >= 8
+      or not hmg.plafond('images', 60)) then return '{"err":"plafond"}'; end if;
+    insert into hmg.messages (equipe, prive, auteur, genre, texte, exo) values (case when u is null then m.equipe else (select equipe from hmg.membres where id = u) end,
+      u, m.id, 'texte', txt, case when a->>'exo' ~ '^[a-z0-9]{1,16}$' then a->>'exo' end) returning id into b;
+    if a->>'image' is not null then insert into hmg.images (message, src) values (b, a->>'image'); end if;
+    mots := case when not m.coach then hmg.regles(txt, u is not null) end;
+    if mots is not null then
+      insert into hmg.signalements (groupe, source, gravite, motif, extrait, nom, message, membre)
+        values (gr, 'regle', split_part(mots, '|', 1)::smallint, split_part(mots, '|', 2), left(txt, 300), m.nom, b, m.id);
+    end if;
     return jsonb_build_object('id', b);
 
-  elsif op in ('bravo', 'effacer') then
-    if coalesce(a->>'id', '') !~ '^\d{1,15}$' then return '{"err":"invalide"}'; end if;
-    select * into g from hmg.messages where id = (a->>'id')::bigint and equipe = m.equipe
-      and (prive is null or prive = m.id or m.coach);
-    if not found then return '{"err":"inconnu"}'; end if;
-    if op = 'bravo' then
-      delete from hmg.bravos where message = g.id and membre = m.id;
-      if not found then insert into hmg.bravos values (g.id, m.id); end if;
-    elsif g.auteur = m.id or (m.coach and g.prive is null) then delete from hmg.messages where id = g.id;
-    else return '{"err":"interdit"}'; end if;
+  elsif op = 'regler' then   -- la question est réglée : elle quitte la liste d'attente
+    if u is null then return '{"err":"invalide"}'; end if;
+    update hmg.membres set regle = coalesce((select max(id) from hmg.messages where prive = u), 0) where id = u;
+    return hmg.etat(m);
+
+  elsif op = 'image' then
+    return coalesce((select jsonb_build_object('src', src) from hmg.images where message = g.id), '{"err":"inconnu"}');
+
+  elsif op = 'signaler' then
+    if g.auteur = m.id then return '{"err":"interdit"}'; end if;
+    if not exists (select 1 from hmg.signalements where par = m.id and message = g.id) then
+      if (select count(*) from hmg.signalements where par = m.id and cree > now() - interval '1 day') >= 20 then return '{"err":"plafond"}'; end if;
+      insert into hmg.signalements (groupe, source, gravite, motif, extrait, nom, message, membre, par)
+        values (gr, 'membre', 2, coalesce(nullif(hmg.propre(a->>'motif', 120), ''), 'Signalé par un membre'), left(g.texte, 300),
+          coalesce((select nom from hmg.membres where id = g.auteur), ''), g.id, g.auteur, m.id);
+    end if;
     return '{"ok":true}';
+
+  elsif op = 'bravo' then
+    delete from hmg.bravos where message = g.id and membre = m.id;
+    if not found then insert into hmg.bravos values (g.id, m.id); end if;
+    return '{"ok":true}';
+  elsif op = 'effacer' then
+    if g.auteur <> m.id and not m.coach then return '{"err":"interdit"}'; end if;
+    delete from hmg.messages where id = g.id;
+    return '{"ok":true}';
+
+  elsif op = 'candidater' then   -- devenir assistant coach : 4 ans de salle au moins, le responsable décide
+    if m.coach or m.assistant then return '{"err":"interdit"}'; end if;
+    if coalesce(a->>'annees', '') !~ '^\d{1,2}$' then return '{"err":"annees"}'; end if;
+    if (a->>'annees')::int < 4 or (a->>'annees')::int > 60 then return '{"err":"annees"}'; end if;
+    txt := btrim(left(coalesce(a->>'parcours', ''), 600));
+    if char_length(txt) < 20 then return '{"err":"parcours"}'; end if;
+    insert into hmg.candidatures (membre, annees, salle, parcours) values (m.id, (a->>'annees')::int, hmg.propre(a->>'salle', 60), txt)
+      on conflict (membre) do update set annees = excluded.annees, salle = excluded.salle, parcours = excluded.parcours, etat = 'attente', demande = null, reponse = null, preuve = null, cree = now()
+        where candidatures.etat = 'refusee';
+    if not found then return '{"err":"deja"}'; end if;
+    return hmg.etat(m);
+  elsif op = 'preuve' then   -- répondre au responsable, avec une photo si besoin
+    txt := btrim(left(coalesce(a->>'texte', ''), 600));
+    if a->>'photo' is not null and (octet_length(a->>'photo') > 400000 or a->>'photo' !~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$') then return '{"err":"photo"}'; end if;
+    if txt = '' and a->>'photo' is null then return '{"err":"vide"}'; end if;
+    update hmg.candidatures set etat = 'attente', reponse = nullif(txt, ''), preuve = a->>'photo' where membre = m.id and etat = 'preuve';
+    if not found then return '{"err":"invalide"}'; end if;
+    return hmg.etat(m);
+  elsif op = 'retirer_candidature' then
+    delete from hmg.candidatures where membre = m.id and etat in ('attente', 'preuve');
+    return hmg.etat(m);
+
+  elsif op = 'lien_neuf' then   -- l'ancien lien d'invitation ne marche plus
+    update hmg.membres set lien = hmg.hasard(10) where id = m.id returning * into m;
+    return hmg.etat(m);
 
   elsif op = 'seance' then
     if coalesce(a->>'jour', '') !~ '^\d{4}-\d\d-\d\d$' then return '{"err":"invalide"}'; end if;
@@ -352,30 +514,27 @@ begin
     return jsonb_build_object('code', c);
 
   elsif op = 'donnees' then
-    return jsonb_build_object('nom', m.nom, 'coach', m.coach, 'arrivee', m.arrive, 'photo', m.photo,
+    return jsonb_build_object('nom', m.nom, 'responsable', m.coach, 'assistant', m.assistant, 'arrivee', m.arrive, 'photo', m.photo,
+      'candidature', (select to_jsonb(k) - 'membre' - 'id' from hmg.candidatures k where membre = m.id),
       'equipe', (select nom from hmg.equipes where id = m.equipe),
       'appareils', (select coalesce(jsonb_agg(vu), '[]') from hmg.appareils where membre = m.id),
       'seances', (select coalesce(jsonb_agg(to_jsonb(s) - 'membre' order by s.fait), '[]') from hmg.seances s where membre = m.id),
-      'messages', (select coalesce(jsonb_agg(jsonb_build_object('texte', texte, 'titre', titre, 'genre', genre, 'prive', prive is not null, 'envoye', envoye) order by id), '[]') from hmg.messages where auteur = m.id));
+      'messages', (select coalesce(jsonb_agg(jsonb_build_object('texte', texte, 'titre', titre, 'genre', genre, 'aide', prive is not null, 'exercice', exo, 'photo', (select src from hmg.images where message = messages.id), 'envoye', envoye) order by id), '[]') from hmg.messages where auteur = m.id));
 
-  elsif op = 'changer' then   -- rejoindre une autre équipe du même coach, avec ses séances et ses messages privés
+  elsif op = 'changer' then   -- passer dans un autre groupe, avec ses séances et son fil d'aide
     if m.coach then return '{"err":"interdit"}'; end if;
-    select y.* into e from hmg.equipes y where y.invite = hmg.code_net(a->>'invite') and y.id <> m.equipe
-      and y.groupe = (select groupe from hmg.equipes where id = m.equipe) for update;
+    select y.* into e from hmg.equipes y where y.id::text = a->>'equipe' and y.id <> m.equipe and y.groupe = gr for update;
     if not found then return '{"err":"inconnu"}'; end if;
-    if (select count(*) from hmg.membres where equipe = e.id) >= 40 then return '{"err":"complet"}'; end if;
+    if (select count(*) from hmg.membres where equipe = e.id) >= 60 then return '{"err":"complet"}'; end if;
     if exists (select 1 from hmg.membres where equipe = e.id and lower(nom) = lower(m.nom)) then return '{"err":"pris"}'; end if;
-    select * into x from hmg.membres where equipe = m.equipe and coach;
     delete from hmg.messages where auteur = m.id and genre = 'arrivee';
-    update hmg.messages set equipe = e.id, auteur = case when auteur = x.id then (select id from hmg.membres where equipe = e.id and coach) else auteur end where prive = m.id;
+    update hmg.messages set equipe = e.id where prive = m.id;
     update hmg.membres set equipe = e.id, photo_v = case when photo is null then 0 else (select max(photo_v) from hmg.membres where equipe = e.id) + 1 end where id = m.id returning * into m;
     insert into hmg.messages (equipe, auteur, genre) values (e.id, m.id, 'arrivee') returning id into b;
     insert into hmg.lus values (m.id, e.id, b) on conflict (membre, fil) do update set dernier = excluded.dernier;
-    insert into hmg.lus select c2.id, m.id, l.dernier from hmg.lus l, hmg.membres c2 where l.membre = x.id and l.fil = m.id and c2.equipe = e.id and c2.coach
-      on conflict (membre, fil) do update set dernier = excluded.dernier;
     return hmg.etat(m);
 
-  elsif op = 'partir' then   -- un membre s'efface ; un coach efface l'équipe ouverte
+  elsif op = 'partir' then   -- un membre s'efface ; le responsable efface le groupe ouvert
     if m.coach then
       select z.* into x from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and z.id <> m.id
         and y.groupe = (select groupe from hmg.equipes where id = m.equipe) order by y.cree, y.id limit 1;
@@ -394,7 +553,7 @@ begin
     return '{"ok":true}';
   end if;
 
-  -- ---- le coach seulement
+  -- ---- le responsable seulement
   if not m.coach then return '{"err":"interdit"}'; end if;
 
   if op = 'programme' then
@@ -455,7 +614,7 @@ begin
     select * into e from hmg.equipes where id = m.equipe;
     perform 1 from hmg.equipes where groupe = e.groupe for update;
     if (select count(*) from hmg.equipes where groupe = e.groupe) >= 6 then return '{"err":"plein"}'; end if;
-    insert into hmg.equipes (nom, invite, objectif, groupe) values (txt, hmg.hasard(10), a->>'objectif', e.groupe) returning * into e;
+    insert into hmg.equipes (nom, objectif, groupe) values (txt, a->>'objectif', e.groupe) returning * into e;
     insert into hmg.programmes (equipe, semaine, data, publie) values (e.id, hmg.lundi(hmg.aujourdhui()), a->'programme', now());
     -- pas de deuxième code de secours : 16 octets au hasard, jamais égaux à une empreinte
     insert into hmg.membres (equipe, nom, coach, teinte, photo, photo_v, code) values (e.id, m.nom, true, m.teinte, m.photo, m.photo_v, uuid_send(gen_random_uuid())) returning * into x;
@@ -469,12 +628,55 @@ begin
     if not found then return '{"err":"inconnu"}'; end if;
     update hmg.appareils set membre = x.id where empreinte = hmg.empreinte(t);
     return hmg.etat(x);
-  elsif op = 'invitation' then   -- l'ancien lien ne marche plus
-    update hmg.equipes set invite = hmg.hasard(10) where id = m.equipe;
-    return hmg.etat(m);
-  elsif op = 'retirer' then
-    delete from hmg.membres where id::text = a->>'membre' and equipe = m.equipe and not coach;
+  elsif op = 'retirer' then   -- exclure quelqu'un, dans n'importe quel groupe
+    delete from hmg.membres z using hmg.equipes y where y.id = z.equipe and z.id::text = a->>'membre' and y.groupe = gr and not z.coach;
     if not found then return '{"err":"inconnu"}'; end if;
+    return hmg.etat(m);
+
+  elsif op = 'bureau' then   -- ce que le responsable est seul à voir
+    return jsonb_build_object(
+      'candidatures', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'm', x2.id, 'nom', x2.nom, 't', x2.teinte, 'equipe', y.nom, 'annees', k.annees, 'salle', k.salle, 'parcours', k.parcours,
+          'etat', k.etat, 'demande', k.demande, 'reponse', k.reponse, 'preuve', k.preuve is not null, 'q', k.cree) order by k.etat, k.cree)
+        from hmg.candidatures k join hmg.membres x2 on x2.id = k.membre join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and k.etat in ('attente', 'preuve')), '[]'),
+      'assistants', coalesce((select jsonb_agg(jsonb_build_object('m', x2.id, 'nom', x2.nom, 't', x2.teinte, 'equipe', y.nom, 'ici', x2.vu > now() - interval '5 minutes',
+          'reponses', (select count(*) from hmg.messages where auteur = x2.id and prive is not null and prive <> x2.id)) order by x2.nom)
+        from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and x2.assistant), '[]'),
+      'alertes', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'source', z.source, 'gravite', z.gravite, 'motif', z.motif, 'extrait', z.extrait, 'nom', z.nom, 'm', z.membre, 'message', z.message,
+          'fil', (select prive from hmg.messages where id = z.message), 'par', (select nom from hmg.membres where id = z.par), 'q', z.cree) order by z.gravite desc, z.id desc)
+        from (select * from hmg.signalements where groupe = gr and classe is null order by gravite desc, id desc limit 100) z), '[]'),
+      'sante', jsonb_build_object(
+        'membres', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach),
+        'actifs', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach and x2.vu > now() - interval '1 day'),
+        'messages', (select count(*) from hmg.messages z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.genre = 'texte' and z.envoye > now() - interval '1 day'),
+        'seances', (select count(*) from hmg.seances z join hmg.membres x2 on x2.id = z.membre join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and z.fait > now() - interval '1 day'),
+        'ia', (select max(pris) from hmg.relectures where fait),
+        'pannes', coalesce((select jsonb_agg(jsonb_build_object('quoi', quoi, 'n', z.n, 'q', dernier) order by dernier desc) from (select * from hmg.pannes where dernier > now() - interval '7 days' order by dernier desc limit 20) z), '[]')));
+  elsif op = 'preuve_voir' then
+    return coalesce((select jsonb_build_object('src', k.preuve) from hmg.candidatures k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe
+      where k.id::text = a->>'id' and y.groupe = gr and k.preuve is not null), '{"err":"inconnu"}');
+  elsif op = 'decider' then
+    if coalesce(a->>'choix', '') not in ('accepter', 'refuser', 'preuve') then return '{"err":"invalide"}'; end if;
+    txt := btrim(left(coalesce(a->>'mot', ''), 400));
+    if a->>'choix' = 'preuve' and txt = '' then return '{"err":"vide"}'; end if;
+    update hmg.candidatures k set etat = case a->>'choix' when 'accepter' then 'acceptee' when 'refuser' then 'refusee' else 'preuve' end,
+        demande = nullif(txt, ''), preuve = null, reponse = null
+      from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id = k.membre and y.groupe = gr and k.id::text = a->>'id' and k.etat in ('attente', 'preuve') returning k.membre into u;
+    if not found then return '{"err":"inconnu"}'; end if;
+    if a->>'choix' = 'accepter' then
+      update hmg.membres set assistant = true where id = u returning * into x;
+      insert into hmg.messages (equipe, auteur, genre, titre) values (x.equipe, x.id, 'arrivee', 'assistant');
+    end if;
+    return hmg.etat(m);
+  elsif op = 'assistant_retirer' then
+    update hmg.membres z set assistant = false from hmg.equipes y where y.id = z.equipe and y.groupe = gr and z.id::text = a->>'membre' and z.assistant returning z.id into u;
+    if not found then return '{"err":"inconnu"}'; end if;
+    update hmg.candidatures set etat = 'refusee', demande = null where membre = u;
+    return hmg.etat(m);
+  elsif op = 'classer' then
+    update hmg.signalements set classe = now() where id::text = a->>'id' and groupe = gr and classe is null;
+    return hmg.etat(m);
+  elsif op = 'pannes_vider' then
+    delete from hmg.pannes where dernier <= now();
     return hmg.etat(m);
   end if;
   return '{"err":"invalide"}';
@@ -484,7 +686,43 @@ end $$;
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
 language sql volatile set search_path to '' as $$ select hmg.agir(op, t, a) $$;
 
--- --------------------------------------------------------------- les vidéos du coach (Supabase Storage)
+-- ------------------------------------------------------------------------------- la relecture par Claude
+-- Lancée de temps en temps par le Claude du responsable, avec son accès à la base (voir serveur/relecture.md), jamais par le site.
+-- Il reçoit les textes sans prénom ni identifiant de compte. Il propose, un humain décide.
+create or replace function hmg.veille(op text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
+declare ids bigint[]; z jsonb;
+begin
+  if op = 'prendre' then
+    select array_agg(id) into ids from (
+      select g.id from hmg.messages g left join hmg.relectures r on r.message = g.id
+        where g.genre in ('texte', 'seance') and g.texte <> '' and g.envoye > now() - interval '1 day'
+        and (r.message is null or not r.fait and r.essais < 3 and r.pris < now() - interval '2 minutes')
+        order by g.id limit 40 for update of g skip locked) q;
+    if ids is null then return '{"messages":[]}'; end if;
+    insert into hmg.relectures (message) select unnest(ids) on conflict (message) do update set essais = relectures.essais + 1, pris = now();
+    return jsonb_build_object('messages', (select jsonb_agg(jsonb_build_object('id', g.id, 'lieu', case when g.prive is null then 'groupe' else 'aide' end,
+        'role', case when x.coach then 'responsable' when x.assistant then 'assistant' else 'membre' end, 'texte', g.texte, 'exo', g.exo,
+        'question', g.prive is not null and g.auteur = g.prive,
+        'avant', coalesce((select jsonb_agg(jsonb_build_object('role', case when p.auteur = g.auteur then 'même personne' else 'autre personne' end, 'texte', p.texte, 'exo', p.exo) order by p.id)
+          from (select * from hmg.messages p where p.prive = g.prive and p.id < g.id and p.genre = 'texte' order by p.id desc limit 6) p), '[]')) order by g.id)
+      from hmg.messages g join hmg.membres x on x.id = g.auteur where g.id = any(ids)));
+  elsif op = 'rendre' then
+    for z in select * from jsonb_array_elements(coalesce(a->'alertes', '[]')) loop
+      insert into hmg.signalements (groupe, source, gravite, motif, extrait, nom, message, membre)
+        select y.groupe, 'ia', least(3, greatest(1, (z->>'gravite')::int)), left(z->>'motif', 160), left(g.texte, 300), x.nom, g.id, x.id
+        from hmg.messages g join hmg.membres x on x.id = g.auteur join hmg.equipes y on y.id = x.equipe
+        where g.id = (z->>'id')::bigint and not x.coach and not exists (select 1 from hmg.signalements s where s.message = g.id and s.source in ('ia', 'regle'));
+    end loop;
+    for z in select * from jsonb_array_elements(coalesce(a->'reponses', '[]')) loop
+      insert into hmg.suggestions (message, texte, exo) select g.id, left(z->>'texte', 700), case when z->>'exo' ~ '^[a-z0-9]{1,16}$' then z->>'exo' end
+        from hmg.messages g where g.id = (z->>'id')::bigint and g.prive = g.auteur on conflict (message) do nothing;
+    end loop;
+    update hmg.relectures set fait = true where message in (select value::bigint from jsonb_array_elements_text(coalesce(a->'ids', '[]')));
+    return '{"ok":true}';
+  end if;
+  return '{"err":"invalide"}';
+end $$;
+-- --------------------------------------------------------- les vidéos du responsable (Supabase Storage)
 -- On ne peut déposer un fichier que sous un nom réservé depuis moins d'une heure par un coach, et ne le retirer que s'il l'a demandé.
 create or replace function hmg.depot_ok(n text) returns boolean language sql stable security definer set search_path to '' as
 $$ select exists (select 1 from hmg.videos where nom = n and etat = 'attente' and cree > now() - interval '1 hour') $$;
@@ -510,4 +748,7 @@ select cron.schedule('hmg_menage', '23 3 * * *', $$
   delete from hmg.compteurs where jour < current_date - 7;
   delete from hmg.videos where etat = 'attente' and cree < now() - interval '2 days';
   delete from hmg.cles_coach where fin < now() - interval '30 days';
+  delete from hmg.images where cree < now() - interval '14 days';
+  delete from hmg.signalements where cree < now() - interval '90 days';
+  delete from hmg.pannes where dernier < now() - interval '14 days';
 $$);

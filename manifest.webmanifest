@@ -1,42 +1,18 @@
 {
   "id": "/",
   "name": "HMG Fitness",
-  "short_name": "HMG",
-  "description": "Casier 07, une fiction interactive à découvrir en huit séances de sport.",
+  "short_name": "HMG Fitness",
+  "description": "Un programme simple, un groupe et des assistants coachs qui répondent à tes questions.",
   "lang": "fr",
-  "start_url": "/?source=appli",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "orientation": "portrait",
-  "background_color": "#081411",
-  "theme_color": "#081411",
-  "categories": [
-    "sports",
-    "health",
-    "lifestyle"
-  ],
+  "background_color": "#0c0d0f",
+  "theme_color": "#0c0d0f",
   "icons": [
-    {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
