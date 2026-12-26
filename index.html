@@ -2,29 +2,32 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#081411">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0c0d0f">
 <meta name="referrer" content="no-referrer">
-<title>Casier 07 — HMG Fitness</title>
-<meta name="description" content="Une séance, un épisode. Un ami choisit la suite en secret. Découvre le mystère du casier 07 en huit visites à la salle, en solo ou en duo.">
-<meta property="og:title" content="Casier 07 • À toi de choisir la suite">
-<meta property="og:description" content="Une fiction interactive de HMG Fitness. Huit séances pour sortir du même lundi.">
-<meta property="og:image" content="https://hmgfitness.fr/img/casier-07.webp">
-<link rel="preload" as="image" href="img/casier-07.webp" fetchpriority="high">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HMG Fitness">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://yxkudultggrcsphxguud.supabase.co; img-src 'self' data: blob:; media-src 'self' data: blob: https://yxkudultggrcsphxguud.supabase.co; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>HMG Fitness, plus jamais seul à la salle</title>
+<meta name="description" content="Un programme simple, un groupe qui vise la même chose que toi, et des assistants coachs qui répondent à tes questions. Sur invitation.">
 <link rel="canonical" href="https://hmgfitness.fr/">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:title" content="HMG Fitness, plus jamais seul à la salle">
+<meta property="og:description" content="Un programme simple et des gens qui répondent à tes questions. Sur invitation.">
+<meta property="og:image" content="https://hmgfitness.fr/img/partage.jpg">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/casier.css?v=199087e0">
+<link rel="stylesheet" href="css/appli.css?v=3ab0c83b">
 </head>
 <body>
-<header><button data-go="home" class="brand" aria-label="HMG Fitness, accueil"><svg viewBox="0 0 42 36" fill="currentColor" aria-hidden="true"><path d="M1 12h4v12H1zM7 6h6v24H7zm8 10h12v4H15zm14-10h6v24h-6zm8 6h4v12h-4z"/></svg>HMG <span>FITNESS</span></button><button class="tool" data-go="help">Comment jouer ?</button></header>
-<main id="stage" tabindex="-1"><noscript>Active JavaScript pour ouvrir le casier.</noscript></main>
-<footer><button data-go="privacy">Mes données</button></footer>
-<div role="status" id="toast" hidden></div>
-<audio id="sound" preload="none" src="js/casier.mp3"></audio>
-<script src="js/episodes.js?v=620efde0"></script>
-<script src="js/casier-core.js?v=874fae57"></script>
-<script src="js/casier-serveur.js?v=8db735f4"></script>
-<script src="js/casier.js?v=f7d76fe5"></script>
+<div id="app"><noscript>Active JavaScript pour ouvrir l’appli.</noscript></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/api.js?v=42fe543c"></script>
+<script src="js/exercices.js?v=300e8607"></script>
+<script src="js/seance.js?v=de31a859"></script>
+<script src="js/aide.js?v=01063704"></script>
+<script src="js/appli.js?v=02d3a380"></script>
+<script src="js/coach.js?v=98797231"></script>
 </body></html>

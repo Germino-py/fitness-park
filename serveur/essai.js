@@ -1,6 +1,6 @@
 'use strict';
 // Le site complet en local, branché sur un Postgres jetable : bash serveur/base-locale.sh node serveur/essai.js
-// Rien ne touche la vraie base. Au démarrage, une clé de coach d'essai est créée : http://127.0.0.1:8080/appli/#coach=essai
+// Rien ne touche la vraie base. Au démarrage, une clé de coach d'essai est créée : http://127.0.0.1:8080/#coach=essai
 const http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn, execFileSync } = require('node:child_process');
 const racine = path.resolve(__dirname, '..'), port = +process.env.PORT || 8080, videos = fs.mkdtempSync(path.join(os.tmpdir(), 'hmg-videos-'));
 const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
@@ -32,7 +32,7 @@ const serveur = http.createServer(async (q, r) => {
 });
 serveur.on('error', e => { console.error(e.message); process.exit(1); });
 serveur.listen(port, '127.0.0.1', () => {
-  console.log(`Le site d'essai est ouvert : http://127.0.0.1:${port}/appli/#coach=essai`);
+  console.log(`Le site d'essai est ouvert : http://127.0.0.1:${port}/#coach=essai`);
   // avec un script en argument, on le lance puis on ferme tout
   const s = process.argv[2]; if (s) spawn(process.execPath, [s, ...process.argv.slice(3)], { stdio: 'inherit', env: { ...process.env, BASE: `http://127.0.0.1:${port}` } }).on('close', c => { fs.rmSync(videos, { recursive: true, force: true }); process.exit(c); });
 });

@@ -1,5 +1,7 @@
 # Tâches de l'équipe HMG
 
+> **26/12/2026** : l'ancien jeu et Casier 07 sont retirés du site. Les tâches 1 à 4 ci-dessous sont de l'histoire. L'appli est décrite dans `CLAUDE.md`. À faire un jour : adapter `app/` (Android et iPhone) à la nouvelle appli.
+
 Écrites par Claude (chef de projet). Antigravity : prends la première tâche `[ ]`, une seule à la fois (voir `AGENTS.md`).
 
 ## [x] 1. Enlever le « look IA » de l'habillage
