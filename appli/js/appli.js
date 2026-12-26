@@ -152,7 +152,7 @@ ecrans.porte = () => H`<main class="page porte"><img class="fond" src="img/salle
 actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1></div>`;
 actions.retour = retour;
-const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J’ai 15 ans ou plus et j’ai lu <a href="confidentialite/" target="_blank" rel="noopener">comment mes données sont utilisées</a>.</span></label><p class="doux" style="font-size:15px">Si tu as une douleur, tu t’arrêtes. En cas de problème de santé, demande d’abord à ton médecin.</p>`;
+const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J’ai 16 ans ou plus et j’ai lu <a href="confidentialite/" target="_blank" rel="noopener">comment mes données sont utilisées</a>.</span></label><p class="doux" style="font-size:15px">Si tu as une douleur, tu t’arrêtes. En cas de problème de santé, demande d’abord à ton médecin.</p>`;
 const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map(([v, t, petit]) => H`<button type="button" role="radio" data-a="${action}" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}"><b>${t}</b>${petit ? H`<small>${petit}</small>` : ''}</button>`)}</div>`;
 // coche sans redessiner, pour garder ce qui est déjà écrit
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
