@@ -39,6 +39,11 @@ const quoiFaire = e => pluriel(e.series, 'série') + ' de ' + (e.temps ? temps(e
 const av = (m, plus = '') => { const p = m && photos[m.id]; return H`<span class="${'av t' + (m ? m.t : 0) + ' ' + plus}" ${p && p.p === m.p && p.p ? brut(`style="background-image:url(${p.src})"`) : ''}>${m && !(p && p.p === m.p && p.p) ? m.nom.slice(0, 1).toUpperCase() : ''}</span>`; };
 const de = nom => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(nom) ? 'd’' : 'de ') + nom;
 
+/* Chaque équipe a un objectif. On trie par objectif, jamais par sexe. */
+const BUTS = { bas: 'Jambes et fessiers', haut: 'Haut du corps', tout: 'Tout le corps' };
+const but = e => BUTS[e && e.objectif] || BUTS.tout, autres = () => (E.equipes || []).filter(e => e.id !== E.equipe.id);
+const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
+
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom.', pris: 'Ce prénom est déjà pris dans l’équipe. Ajoute une lettre.', complet: 'L’équipe est complète.',
   inconnu: 'Introuvable. Vérifie le code.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien de coach n’est plus valable.', programme: 'Il manque quelque chose dans le programme.',
   date: 'Cette date n’est pas possible.', interdit: 'Seul le coach peut faire ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.' };
@@ -148,23 +153,32 @@ actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1></div>`;
 actions.retour = retour;
 const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J’ai 15 ans ou plus et j’ai lu <a href="confidentialite/" target="_blank" rel="noopener">comment mes données sont utilisées</a>.</span></label><p class="doux" style="font-size:15px">Si tu as une douleur, tu t’arrêtes. En cas de problème de santé, demande d’abord à ton médecin.</p>`;
-ecrans.rejoindre = () => H`<main class="page">${porte.info ? H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button></div><div><h1>${porte.info.coach} t’invite dans son équipe</h1><p class="doux" style="margin-top:10px;font-size:17px">${porte.info.equipe}, ${pluriel(porte.info.membres, 'personne')} pour l’instant.</p></div>
+const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map(([v, t, petit]) => H`<button type="button" role="radio" data-a="${action}" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}"><b>${t}</b>${petit ? H`<small>${petit}</small>` : ''}</button>`)}</div>`;
+// coche sans redessiner, pour garder ce qui est déjà écrit
+function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
+const plusieurs = () => (porte.info.equipes || []).length > 1;
+ecrans.rejoindre = () => H`<main class="page">${porte.info ? H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button></div><div><h1>${plusieurs() ? H`${porte.info.coach} t’invite à t’entraîner` : H`${porte.info.coach} t’invite dans son équipe`}</h1><p class="doux" style="margin-top:10px;font-size:17px">${plusieurs() ? 'Choisis l’équipe qui correspond à ton objectif. Tu pourras en changer.' : H`${porte.info.equipe}. Objectif : ${but(porte.info).toLowerCase()}. ${pluriel(porte.info.membres, 'personne')} pour l’instant.`}</p></div>
+  ${plusieurs() ? choix(porte.info.equipes.map(e => [e.invite, e.nom, but(e) + ', ' + combien(e.membres)]), 'choisirEquipe', porte.choix) : ''}
   <label class="champ" style="margin-top:14px"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name" placeholder="Comme l’équipe t’appelle"></label>${accord}<button class="btn" data-a="rejoindre">Rejoindre l’équipe</button>`
   : H`${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton coach. Sinon, colle-le ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>`}</main>`;
+actions.choisirEquipe = (v, b) => { porte.choix = v; cocher(b); };
 async function voirInvite(code) { porte = { code }; const r = await Api.appel('voir', { invite: code }); if (probleme(r)) return; porte = { code, info: r }; rendre(); }
 actions.voirInvite = () => { const v = $('#invite').value, m = v.match(/[#&]e=([^&\s]+)/); return voirInvite(m ? m[1] : v); };
 function entrer(r) { Api.garder('jeton', r.jeton); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
 actions.rejoindre = async () => {
-  const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom);
+  const nom = $('#nom').value; if (plusieurs() && !porte.choix) return toast('Choisis ton équipe.'); if (!nom.trim()) return toast(erreurs.nom);
   if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('rejoindre', { invite: porte.code, nom }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  const r = await Api.appel('rejoindre', { invite: porte.choix || porte.code, nom }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
+const champsEquipe = () => H`<div class="champ"><span>L’objectif de l’équipe</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}</div><label class="champ"><span>Le nom de l’équipe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Les potes du samedi"></label>`;
+actions.objectif = (v, b) => { porte.objectif = v; cocher(b); };
+const equipeOk = () => { const t = !porte.objectif ? 'Choisis l’objectif de l’équipe.' : !$('#equipe').value.trim() ? 'Donne un nom à l’équipe.' : ''; if (t) toast(t); return !t; };
 ecrans.coacher = () => H`<main class="page"><div class="tete"><span class="logo" style="position:static">HMG Fitness</span></div><h1>Crée ton équipe</h1><p class="doux">Tu seras le coach. Un premier programme pour débutants est déjà prêt, tu pourras tout changer.</p>
-  <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label><label class="champ"><span>Le nom de l’équipe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Les potes du samedi"></label>${accord}<button class="btn" data-a="creer">Créer l’équipe</button></main>`;
+  <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label>${champsEquipe()}<p class="doux" style="font-size:15px">Tes amis n’ont pas tous le même objectif ? Tu pourras ouvrir d’autres équipes juste après.</p>${accord}<button class="btn" data-a="creer">Créer l’équipe</button></main>`;
 actions.creer = async () => {
   const nom = $('#nom').value, equipe = $('#equipe').value;
-  if (!nom.trim()) return toast(erreurs.nom); if (!equipe.trim()) return toast('Donne un nom à l’équipe.'); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('creer', { cle: porte.cle, nom, equipe, programme: EXOS.depart() }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  if (!nom.trim()) return toast(erreurs.nom); if (!equipeOk()) return; if (!$('#accord').checked) return toast('Coche la case pour continuer.');
+  const r = await Api.appel('creer', { cle: porte.cle, nom, equipe, objectif: porte.objectif, programme: EXOS.depart(porte.objectif) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
 ecrans.retrouver = () => H`<main class="page">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
 actions.retrouver = async () => { const code = $('#code').value, r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); };
@@ -333,12 +347,13 @@ function direConsigne() { const e = cours && cours.phase !== 'fin' && Seance.exo
 /* ---------- l'équipe : chat, messages privés */
 const filCle = () => vue.fil || '';
 ecrans.chat = () => { const n = nonLus(), me = E.moi, prive = vue.fil, qui = prive && me.coach ? membre(prive) : null;
+  if (prive && me.coach && !qui) vue = { nom: 'chat', liste: true };   // parti, ou dans une autre équipe
   if (vue.liste) return cadre(H`<div class="chat"><div class="haut">${hautChat(n)}</div><div class="page" style="padding-top:12px">${E.membres.filter(m => !m.coach).map(m => { const q = (E.questions || []).find(x => x.m === m.id), k = (E.nonlus.prives || {})[m.id]; return H`<button class="carte" data-a="prive" data-v="${m.id}">${av(m)}<div><b>${m.nom}</b><small>${q ? q.texte.slice(0, 80) : 'Écrire en privé'}</small></div>${k ? H`<span class="point">${k}</span>` : ico('fleche')}</button>`; })}${E.membres.length < 2 ? H`<p class="vide">Personne n’a encore rejoint ton équipe.</p>` : ''}</div></div>`);
   return cadre(H`<div class="${'chat ' + (qui ? '' : 'sousnav')}"><div class="haut">${qui ? H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>${av(qui)}<h1 style="font-size:23px">${qui.nom}</h1><a class="puce s" href="${'https://wa.me/?text=' + encodeURIComponent(`Salut ${qui.nom}, tu viens t’entraîner avec nous cette semaine ? ${lienAppli()}`)}" target="_blank" rel="noopener">WhatsApp</a></div>` : hautChat(n)}</div>
     <div class="msgs" id="msgs" role="log" aria-label="Messages"></div><form class="ecrire" data-f="ecrire"><textarea id="texte" rows="1" maxlength="1000" aria-label="Ton message" placeholder="${prive ? (me.coach ? 'Écrire à ' + (qui ? qui.nom : '') : 'Écrire à ' + coach().nom) : 'Écrire à l’équipe'}">${vue.texte || ''}</textarea><button class="envoi" aria-label="Envoyer">${ico('envoi')}</button></form></div>`, !qui); };
 function hautChat(n) {
   const prive = vue.fil || vue.liste;
-  return H`<button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button>
+  return H`<button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${but(E.equipe)}, ${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button>
     <div class="onglets"><button data-a="filEquipe" class="${prive ? '' : 'y'}">Équipe</button><button data-a="filPrive" class="${prive ? 'y' : ''}">${E.moi.coach ? 'En privé' : 'Coach'}${n.prive && !prive ? H`<span class="point">${n.prive}</span>` : ''}</button></div>`;
 }
 actions.filEquipe = () => aller('chat', {}, true);
@@ -388,14 +403,14 @@ actions.copierMsg = () => { const x = feuille.m.x; fermer(); return copier(x, 'T
 actions.effacer = async id => { const r = await Api.appel('effacer', { id: +id }); fermer(); if (!probleme(r)) await chargerFil(); };
 
 const lienAppli = () => 'https://hmgfitness.fr/appli/', lienInvite = () => (Api.local ? location.origin + location.pathname : lienAppli()) + '#e=' + E.equipe.invite;
-const texteInvite = () => `Rejoins l’équipe « ${E.equipe.nom} » sur HMG Fitness, on s’entraîne ensemble : ${lienInvite()}`;
-feuilles.equipe = () => H`<h2>${E.equipe.nom}</h2><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${av(m)}<div><b>${m.nom}</b><small>${m.coach ? 'Coach' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="nomEquipe">Changer le nom de l’équipe</button><button class="btn s" data-a="nouveauLien">Changer le lien d’invitation</button>` : ''}<button class="btn v" data-a="fermer">Fermer</button>`;
+const texteInvite = () => autres().length ? `On s’entraîne ensemble sur HMG Fitness. Choisis ton équipe ici : ${lienInvite()}` : `Rejoins l’équipe « ${E.equipe.nom} » sur HMG Fitness, on s’entraîne ensemble : ${lienInvite()}`;
+feuilles.equipe = () => H`<div><h2>${E.equipe.nom}</h2><p class="doux" style="margin-top:6px">Objectif : ${but(E.equipe).toLowerCase()}</p></div><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${av(m)}<div><b>${m.nom}</b><small>${m.coach ? 'Coach' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="reglerEquipe">Changer le nom ou l’objectif</button><button class="btn s" data-a="nouveauLien">Changer le lien d’invitation</button>` : boutonChanger()}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.equipe = () => ouvrir({ nom: 'equipe' });
 actions.inviter = async () => {
   if (navigator.share) { try { await navigator.share({ text: texteInvite() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   ouvrir({ nom: 'inviter' });
 };
-feuilles.inviter = () => H`<h2>Inviter quelqu’un</h2><p class="doux">Envoie ce lien. La personne choisit son prénom et entre dans l’équipe.</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button class="btn v" data-a="fermer">Fermer</button>`;
+feuilles.inviter = () => H`<h2>Inviter quelqu’un</h2><p class="doux">${autres().length ? 'Le même lien pour tout le monde. Chacun choisit son équipe en arrivant.' : 'Envoie ce lien. La personne choisit son prénom et entre dans l’équipe.'}</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierLien = () => copier(lienInvite(), 'Lien copié.');
 const question = (titre, texte, bouton, action, v = '') => ouvrir({ nom: 'question', titre, texte, bouton, action, v });
 feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="btn s d" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
@@ -403,9 +418,23 @@ actions.gerer = id => { const m = membre(id); question('Retirer ' + m.nom + ' ?'
 actions.retirerOui = async id => { const r = await Api.appel('retirer', { membre: id }); if (probleme(r)) return; poser(r); fermer(); toast('C’est fait.'); };
 actions.nouveauLien = () => question('Changer le lien ?', 'L’ancien lien ne marchera plus. Les membres déjà là restent dans l’équipe.', 'Changer le lien', 'lienOui');
 actions.lienOui = async () => { const r = await Api.appel('invitation'); if (probleme(r)) return; poser(r); ouvrir({ nom: 'inviter' }); };
-actions.nomEquipe = () => ouvrir({ nom: 'saisie', titre: 'Nom de l’équipe', valeur: E.equipe.nom, max: 40, action: 'nomEquipeOui' });
+actions.reglerEquipe = () => { porte.objectif = E.equipe.objectif || 'tout'; ouvrir({ nom: 'reglerEquipe' }); };
+feuilles.reglerEquipe = () => H`<h2>L’équipe</h2><label class="champ"><span>Son nom</span><input type="text" id="saisie" maxlength="40" value="${E.equipe.nom}" autocomplete="off"></label><div class="champ"><span>Son objectif</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}<p class="doux" style="font-size:15px;margin-top:8px">Le programme ne change pas tout seul. Pense à l’adapter.</p></div><button class="btn" data-a="reglerEquipeOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
 feuilles.saisie = f => H`<h2>${f.titre}</h2><input type="text" id="saisie" maxlength="${f.max}" value="${f.valeur}" aria-label="${f.titre}" autocomplete="off"><button class="btn" data-a="${f.action}">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
-actions.nomEquipeOui = async () => { const r = await Api.appel('equipe', { nom: $('#saisie').value }); if (probleme(r)) return; poser(r); fermer(); };
+actions.reglerEquipeOui = async () => { const r = await Api.appel('equipe', { nom: $('#saisie').value, objectif: porte.objectif }); if (probleme(r)) return; poser(r); fermer(); };
+
+/* ---------- passer d'une équipe à l'autre : un membre en change, un coach ouvre une autre des siennes */
+async function autreEquipe(op, a) {
+  if (cours) { toast('Finis d’abord ta séance en cours.'); return false; }
+  await envoyerFile(); if (file().length) { toast(erreurs.reseau); return false; }   // une séance gardée part d'abord dans son équipe
+  const r = await Api.appel(op, a); if (probleme(r)) return false;
+  relecture++; nouvelleEquipe(r); return true;
+}
+function nouvelleEquipe(etat) { recu = {}; semaineEditee = null; progres = null; fil = { cle: '', liste: null, sig: '' }; poser(etat); }
+const boutonChanger = () => autres().length ? H`<button class="btn s" data-a="changer">${ico('change')}Changer d’équipe</button>` : '';
+actions.changer = () => ouvrir({ nom: 'changer' });
+feuilles.changer = () => H`<h2>Changer d’équipe</h2><p class="doux">Tu es dans « ${E.equipe.nom} ». Tes séances et tes messages privés avec ${coach().nom} te suivent.</p><div class="choix">${autres().map(e => H`<button data-a="changerOui" data-v="${e.invite}"><b>${e.nom}</b><small>${but(e)}, ${combien(e.membres)}</small></button>`)}</div><button class="btn v" data-a="fermer">Rester ici</button>`;
+actions.changerOui = async v => { if (await autreEquipe('changer', { invite: v })) { aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
 
 /* ---------- progrès */
 let progres = null;
@@ -426,10 +455,10 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 actions.profil = () => ouvrir({ nom: 'profil' });
 feuilles.profil = () => H`<div style="display:flex;align-items:center;gap:14px">${av(membre(E.moi.id))}<h2 style="flex:1">${E.moi.nom}</h2></div>
   <div class="duo"><label class="btn s">Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn s" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
-  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>
+  <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.coach ? '' : boutonChanger()}
   <p class="sous">Ton code de secours</p>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
-  <a class="btn s" href="confidentialite/" target="_blank" rel="noopener">Mes données et mes droits</a><button class="btn s" data-a="exporter">Télécharger mes données</button><button class="btn s" data-a="fermerCompte">Me déconnecter de ce téléphone</button><button class="btn s d" data-a="partir">${E.moi.coach ? 'Supprimer l’équipe' : 'Supprimer mon compte'}</button><button class="btn v" data-a="fermer">Fermer</button>`;
+  <a class="btn s" href="confidentialite/" target="_blank" rel="noopener">Mes données et mes droits</a><button class="btn s" data-a="exporter">Télécharger mes données</button><button class="btn s" data-a="fermerCompte">Me déconnecter de ce téléphone</button><button class="btn s d" data-a="partir">${E.moi.coach ? 'Supprimer cette équipe' : 'Supprimer mon compte'}</button><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.monNom = () => ouvrir({ nom: 'saisie', titre: 'Ton prénom', valeur: E.moi.nom, max: 20, action: 'monNomOui' });
 actions.monNomOui = async () => { const r = await Api.appel('profil', { nom: $('#saisie').value }); if (probleme(r)) return; poser(r); fermer(); };
 async function maPhoto(f) {
@@ -447,8 +476,8 @@ actions.installer = async () => { if (invitation) { invitation.prompt(); invitat
 actions.exporter = async () => { const r = await Api.appel('donnees'); if (probleme(r)) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' })); a.download = 'mes-donnees-hmg.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 actions.fermerCompte = () => codeLisible() ? question('Te déconnecter ?', 'Note d’abord ton code de secours : ' + codeLisible() + '. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter', 'deconnecterOui') : question('Te déconnecter ?', 'Crée d’abord un nouveau code de secours et note-le. Sans lui, tu ne pourras pas revenir.', 'Me déconnecter quand même', 'deconnecterOui');
 actions.deconnecterOui = deconnecter;
-actions.partir = () => E.moi.coach ? question('Supprimer l’équipe ?', 'Tous les comptes, les séances, les messages et les vidéos de l’équipe seront effacés pour tout le monde. Tu ne pourras pas revenir en arrière.', 'Tout supprimer', 'partirOui') : question('Supprimer ton compte ?', 'Tes séances et tes messages seront effacés tout de suite. Tu ne pourras pas revenir en arrière.', 'Supprimer mon compte', 'partirOui');
-actions.partirOui = async () => { const r = await Api.appel('partir'); if (probleme(r)) return; for (const v of r.videos || []) await Api.jeter(v); try { await caches.delete('hmg-voix'); } catch { /* rien à vider */ } deconnecter(); toast('Tout est effacé.'); };
+actions.partir = () => E.moi.coach ? question('Supprimer « ' + E.equipe.nom + ' » ?', 'Tous les comptes, les séances, les messages et les vidéos de l’équipe seront effacés pour tout le monde. Tu ne pourras pas revenir en arrière.', 'Tout supprimer', 'partirOui') : question('Supprimer ton compte ?', 'Tes séances et tes messages seront effacés tout de suite. Tu ne pourras pas revenir en arrière.', 'Supprimer mon compte', 'partirOui');
+actions.partirOui = async () => { const r = await Api.appel('partir'); if (probleme(r)) return; for (const v of r.videos || []) await Api.jeter(v); try { await caches.delete('hmg-voix'); } catch { /* rien à vider */ } if (r.etat) { nouvelleEquipe(r.etat); aller('suivi', {}, true); toast(`C’est effacé. Tu es dans « ${E.equipe.nom} ».`); return; } deconnecter(); toast('Tout est effacé.'); };
 
 /* ---------- les doigts */
 let occupe = false;
@@ -478,7 +507,7 @@ async function demarrer() {
   const l = lien();
   history.replaceState({ vue }, '', location.pathname);   // le code d'invitation ne reste pas dans l'adresse
   if (l.coach || l.e) {
-    if (jeton() && E) { rendre(); toast('Tu as déjà un compte sur ce téléphone.'); }
+    if (jeton() && E) { rendre(); toast(l.e && !E.moi.coach && autres().length ? 'Tu as déjà un compte. Pour changer d’équipe, ouvre ton profil.' : 'Tu as déjà un compte sur ce téléphone.'); }
     else if (l.coach) { porte = { cle: l.coach }; vue = { nom: 'coacher' }; rendre(); const r = await Api.appel('cle', { cle: l.coach }); if (r.ok === false) { vue = { nom: 'porte' }; rendre(); toast(erreurs.cle); } }
     else { porte = { code: l.e }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(l.e); }
   } else rendre();
