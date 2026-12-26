@@ -1,12 +1,12 @@
 @font-face{font-family:"Host Grotesk";src:url(../fonts/host-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:300 800;font-display:swap}
-/* Noir chaud, orange et verre : le style choisi par HMG le 26/12/2026 d'après une image de référence. Sombre par défaut, clair au choix dans le profil (js/theme.js).
+/* Noir chaud, orange et verre : le style choisi par HMG le 26/12/2026 d'après une image de référence. Clair par défaut depuis le 26/12/2026, sombre au choix dans le profil (js/theme.js).
    --k page, --s et --sv feuilles, --bu bulles, --k2 cartes, --k3 boutons discrets, --k4 fond des vidéos, --sol lumière sous les mannequins, --l traits, --t texte, --m texte doux,
-   --b orange et --bt texte posé dessus, --b2 texte orange, --i et --i2 choix actif, --ve et --re remplissage et reflet du verre. */
-:root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--flou:blur(16px) saturate(1.7);
+   --b orange et --bt texte posé dessus, --b2 texte orange, --trait orange des dessins sur fond clair, --arret interrupteur éteint, --i et --i2 choix actif, --ve et --re remplissage et reflet du verre. */
+:root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--arret:#8a7b6c;--flou:blur(16px) saturate(1.7);
   --sol:radial-gradient(62% 26% at 50% 92%,#ff7a1a7a,#ff7a1a1f 62%,#ff7a1a00),radial-gradient(90% 80% at 50% 40%,#241a12,#120e0a)}
 :root{color-scheme:dark;--fond:#050302;--k:#0d0b09;--s:#181310;--sv:#181310db;--c:#0d0b0900;--bu:#272220;--k2:#fff3e810;--k3:#fff3e81c;--moi:#6a3410;--moi2:#fffaf5;--k4:#000;--l:#ffe6cc21;--t:#fffaf5;--m:#bdae9f;--b2:#ff9d57;--actif:#ff9d57;--r:#ff8a7a;--ok:#4fe08a;--pale:#ff7a1a29;--i:#fffaf5;--i2:#1f1207;--champ:#ffe6cc4d;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#ff7a1a33;--br2:#ffc49b;
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
-[data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--actif:#a34500;--r:#b32036;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
+[data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
   --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
@@ -27,6 +27,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;position:relative;background:var(--k);overflow:hidden}
 /* sur l'iPhone, l'heure et la batterie sont toujours écrites en blanc par-dessus l'appli installée : elles gardent un fond noir */
 #app:before{content:"";position:absolute;z-index:6;inset:0 0 auto;height:var(--haut);background:var(--nuit);pointer-events:none}#app:has(>.porte):before{content:none}
+/* en clair, la page s'arrondit sous ce fond noir, comme une feuille : sans ça, on dirait une bande oubliée */
+[data-theme=clair] #app:before{--coin:min(26px,var(--haut));height:calc(var(--haut) + var(--coin));background:radial-gradient(circle at 100% 100%,#0000 calc(var(--coin) - .5px),var(--nuit) var(--coin)) 0 100%/var(--coin) var(--coin) no-repeat,radial-gradient(circle at 0 100%,#0000 calc(var(--coin) - .5px),var(--nuit) var(--coin)) 100% 100%/var(--coin) var(--coin) no-repeat,linear-gradient(var(--nuit) 0 0) 0 0/100% var(--haut) no-repeat}
 .page{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:14px;padding:calc(var(--haut) + 18px) var(--bord) 24px}
 :is(.page,.feuille,.msgs,.bas2)>*{flex-shrink:0}
 .page.accueil{background:var(--s);gap:16px}
@@ -223,7 +225,7 @@ input::placeholder,textarea::placeholder{color:var(--m)}
 .identite{display:flex;align-items:center;gap:14px;padding:6px 0}.identite h2{flex:1}
 .identite .av{width:64px;height:64px;font-size:26px}.identite small{display:block;font-weight:500;letter-spacing:0;margin-top:4px}.identite~h3{margin-top:10px}
 .identite~.code{background:var(--k2);border-radius:16px 16px 0 0;padding-bottom:13px}.identite~.code+.btn.l{margin-top:-13px;border-radius:0 0 16px 16px;justify-content:center;min-height:44px;color:var(--b2)}
-[role=switch] i{flex:none;margin-left:auto;background:#747d8d;border-radius:20px;padding:3px;width:46px}[role=switch] i:before{content:"";display:block;width:22px;height:22px;background:#fff;border-radius:50%}
+[role=switch] i{flex:none;margin-left:auto;background:var(--arret);border-radius:20px;padding:3px;width:46px}[role=switch] i:before{content:"";display:block;width:22px;height:22px;background:#fff;border-radius:50%}
 [role=switch][aria-checked=true] i{background:var(--b)}[role=switch][aria-checked=true] i:before{margin-left:auto}
 
 /* feuille */
@@ -452,11 +454,11 @@ textarea::placeholder,input::placeholder{opacity:1}
 .identite small{margin-top:6px;line-height:1.35}
 .identite~h3{margin:16px 0 0;font-size:19px}
 .identite~.btn.l{min-height:56px;padding-inline:16px}
-.identite~[role=switch]{border-radius:17px 17px 0 0}
+.identite~[role=switch]:has(+[role=switch]){border-radius:22px 22px 0 0}
 .identite~[role=switch]+[role=switch]{
   margin-top:-12px;
   border-top:0;
-  border-radius:0 0 17px 17px;
+  border-radius:0 0 22px 22px;
 }
 .identite~.code{padding:20px 10px;font-weight:700}
 .identite~.code+.btn.l{margin-top:-12px;border-top:0;min-height:50px}
@@ -685,7 +687,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .tour{display:flex;align-items:center;gap:18px}.tour h2{font-size:21px;line-height:1.15}.tour p{color:var(--m)}.tour>div:last-child>p{margin-top:7px;font-size:15px;line-height:1.4}
 .rythme .trois{grid-template-columns:1fr 1fr;margin-top:18px;background:var(--k2);border-radius:20px;padding:13px 3px}
 .huit{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.huit i{margin:auto}.huit>div:not(:last-child) i{background:color-mix(in srgb,var(--b2) 62%,var(--s))}.huit>div:has(b:empty) i{visibility:hidden}
-[data-theme=clair] .huit>div:last-child i{background:var(--b2)}[data-theme=clair] .cercle circle+circle{stroke:var(--b2)}
+[data-theme=clair] .huit>div:last-child i,:where([data-theme=clair]) .bars i{background:var(--trait)}[data-theme=clair] .cercle circle+circle{stroke:var(--trait)}
 .danger .duo:has(>:only-child){grid-template-columns:1fr}.carte.danger{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--r) 55%,transparent)}
 
 /* le chat, assis au-dessus du menu */
@@ -701,7 +703,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .affiche .scenette .num{font-size:40px;font-weight:550;left:16px}
 .affiche.petite{grid-template-columns:clamp(78px,26vw,108px) minmax(0,1fr)}.affiche.petite .ligne{gap:6px;padding:6px 8px 6px 12px}.affiche.petite .ligne b{font-size:17px;line-height:1.2}
 .affiche .infos svg.i{color:var(--b2)}.ex .avant{font-weight:600}
-.page>div:has(>[data-a=commencer]){padding-top:14px;background:linear-gradient(var(--c),var(--k) 14px);margin-bottom:-24px;padding-bottom:calc(var(--bas) + 20px)}.page:has([data-a=commencer]){scroll-padding-bottom:84px}
+.page>div:has(>[data-a=commencer]){position:sticky;bottom:-24px;margin:0 calc(var(--bord)*-1) -24px;padding:22px var(--bord) calc(var(--bas) + 20px);background:linear-gradient(var(--c),var(--k) 22px)}.page:has([data-a=commencer]){scroll-padding-bottom:84px}
 .bas2 .carte [data-a=fiche] small{font-size:15px;line-height:1.4}.bas2 .carte [data-a=fiche] small span{font-weight:600}
 .page.bilan:has(>.choix3){gap:12px;padding-bottom:calc(var(--bas) + 16px)}.page.bilan>.choix3 button{min-height:56px}.page.bilan:has(>.choix3)>.sous{margin:6px 0 0}.bilan .victoire>p{color:var(--t)}
 .lignes .ex{gap:11px;padding-block:12px}.lignes .ex strong,.cercle b{font-variant-numeric:tabular-nums}
