@@ -5,11 +5,13 @@
 :root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--flou:blur(16px) saturate(1.7);
   --sol:radial-gradient(62% 26% at 50% 92%,#ff7a1a7a,#ff7a1a1f 62%,#ff7a1a00),radial-gradient(90% 80% at 50% 40%,#241a12,#120e0a)}
 :root{color-scheme:dark;--fond:#050302;--k:#0d0b09;--s:#181310;--sv:#181310db;--c:#0d0b0900;--bu:#272220;--k2:#fff3e810;--k3:#fff3e81c;--moi:#6a3410;--moi2:#fffaf5;--k4:#000;--l:#ffe6cc21;--t:#fffaf5;--m:#bdae9f;--b2:#ff9d57;--actif:#ff9d57;--r:#ff8a7a;--ok:#4fe08a;--pale:#ff7a1a29;--i:#fffaf5;--i2:#1f1207;--champ:#ffe6cc4d;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#ff7a1a33;--br2:#ffc49b;
-  --ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
+  --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
 [data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--actif:#a34500;--r:#b32036;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
-  --ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
+  --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
+/* iOS 26, appli ouverte depuis l'écran d'accueil : la page démarre plus courte que l'écran, de la hauteur de la barre d'état, et laisse une bande noire en bas. Une page plus haute la fait grandir (WebKit 301108) */
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 body{margin:0;height:100%;color:var(--t);font:400 16px/1.4 "Host Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;background:var(--fond);overflow-wrap:anywhere}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 h1,h2,h3{letter-spacing:-.035em;line-height:1.08;text-wrap:balance;font-weight:700}
@@ -71,12 +73,6 @@ button.carte:active{background:var(--k3)}
 .grande .btn{min-height:52px}
 .grande .btn svg{width:20px;stroke-width:2.4}
 
-nav{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--l);background:var(--s);padding:0 3px calc(var(--bas) + 4px)}
-nav button{display:grid;justify-items:center;padding:5px 0;position:relative;align-content:center;min-height:64px;gap:3px;font-size:clamp(12px,3.3vw,14px);color:var(--m);font-weight:550;line-height:1.15}
-nav .y{color:var(--actif);font-weight:750}nav .point{position:absolute;min-width:18px;height:18px;font-size:12px;top:4px;left:calc(50% + 6px);padding:0 4px;outline:2px solid var(--s)}
-nav .y svg{stroke-width:2.35}
-nav.resp{grid-template-columns:1fr 1.55fr 1.12fr 1fr 1.16fr}
-nav.resp button{font-size:12px}
 
 /* accueil */
 .porte{padding:0;gap:0;position:relative}
@@ -292,7 +288,6 @@ button{-webkit-user-select:none;user-select:none}
 .accueil .sem i{margin-top:5px;font-size:19px;line-height:1.2}
 .accueil .sem .n{font-weight:700}
 .accueil .sem .n i{font-weight:800}
-nav button{gap:4px}
 
 /* 03 — Conversation du groupe */
 .chat:has([data-a=equipe]) .haut{padding-bottom:14px}
@@ -556,8 +551,8 @@ textarea::placeholder,input::placeholder{opacity:1}
 .page.accueil,.chat{background:none}
 h1,h2,h3{font-weight:600;letter-spacing:-.028em}h1{letter-spacing:-.032em}
 b,.btn,.puce{font-weight:600}
-:is(.rb,.retour,.outil,.envoi,nav button,.btn.s,.puce.s,.bascule,.onglets,.carte,.affiche,.vignette,.grande,.trace,.kpi,.evite,.pas,.choix3 button,.choix button,.btn.l){position:relative}
-:is(.rb,.retour,nav button,.bascule,.onglets,.btn.s,.puce.s,.grande,.affiche,.vignette,.carte:not(.mot,.bas2 *),.bas2 .rep)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--re);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+:is(.rb,.retour,.outil,.envoi,.btn.s,.puce.s,.bascule,.onglets,.carte,.affiche,.vignette,.grande,.trace,.kpi,.evite,.pas,.choix3 button,.choix button,.btn.l){position:relative}
+:is(.rb,.retour,.ilot,.bascule,.onglets,.btn.s,.puce.s,.grande,.affiche,.vignette,.carte:not(.mot,.bas2 *),.bas2 .rep)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--re);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
 .rb,.retour{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ve);color:var(--t);margin:0}
 .rb.texte{width:auto;border-radius:99px}
 .rb.plein{background:var(--b);color:var(--bt)}
@@ -571,16 +566,22 @@ b,.btn,.puce{font-weight:600}
 .carte,.trace,.kpi,.evite,.cite,.choix button,.choix3 button,.tuiles button{border-color:transparent;border-radius:24px;background:var(--k2)}
 .carte::after{opacity:.55}
 
-/* le menu : des bulles de verre, et une goutte orange qui glisse */
-nav,nav.resp{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;border:0;background:none;padding:26px 0 calc(max(var(--bas),12px) + 4px);pointer-events:none;--bulle:min(65px,(100vw - 20px)/5)}
-nav:before{content:"";position:absolute;inset:0;background:linear-gradient(#0000,var(--k) 66%);z-index:-2}
-nav button,nav.resp button{pointer-events:auto;width:var(--bulle);height:var(--bulle);min-height:0;border-radius:50%;margin:0 -.5px;padding:3px 0 0;gap:2px;font-size:11px;font-weight:550;letter-spacing:-.01em;color:var(--t);background:var(--ve);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou)}
-nav button svg.i{width:23px;height:23px;stroke-width:1.7}
-nav .y,nav.resp .y{color:var(--bt);font-weight:700;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-nav.resp button{font-size:10.4px;letter-spacing:-.025em;padding:0;gap:1px}nav.resp .y{font-weight:600}
-.goutte{position:absolute;z-index:-1;bottom:calc(max(var(--bas),12px) + 4px);width:var(--bulle);height:var(--bulle);left:calc(50% + (var(--n) - 2.5)*(var(--bulle) - 1px));border-radius:50%;background:radial-gradient(circle at 32% 22%,#ffb27a,#ff7f22 46%,#f56a08)}
-nav .point{z-index:1;top:2px;left:auto;right:4px;outline:0;background:var(--i);color:var(--i2)}
-.page:has(+nav){padding-bottom:calc(max(var(--bas),12px) + 112px)}
+/* le menu : une seule barre de verre, et une goutte orange qui coule d'un onglet à l'autre */
+nav{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:34px 16px max(calc(var(--bas) - 12px),14px);pointer-events:none}
+nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(--c),var(--k) 88%);z-index:-1}
+.ilot{pointer-events:auto;position:relative;display:flex;height:66px;padding:6px;border-radius:33px;background:var(--ilot);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 14px 34px #0000004d;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .35s cubic-bezier(.2,.9,.3,1.3)}
+.ilot button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:54px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--ico);-webkit-tap-highlight-color:transparent;touch-action:none}
+.ilot .ic{position:relative;flex:none;display:grid}.ilot svg.i{width:25px;height:25px;stroke-width:1.75;transition:scale .3s cubic-bezier(.2,.9,.3,1.5)}
+.ilot button:active svg.i,.ilot .vise svg.i{scale:1.18}
+.ilot .nom{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ilot .y{z-index:0;flex:0 0 auto;padding:0 19px 0 16px;color:var(--bt)}
+.ilot .y .nom{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:15px;font-weight:650;letter-spacing:-.02em}.ilot .y svg.i{stroke-width:2}
+.goutte{position:absolute;z-index:-1;inset:0;border-radius:27px;background:radial-gradient(120% 130% at 24% 0,#ffb884,#ff862d 46%,#f76d0c);box-shadow:inset 0 1px 0 #ffffff80,inset 0 -8px 14px #ffffff1f,0 5px 18px #ff7a1a4d}
+.ilot .point{position:absolute;top:-8px;left:15px;min-width:19px;height:19px;font-size:12px;padding:0 5px;background:var(--i);color:var(--i2);box-shadow:0 0 0 2.5px var(--k2)}
+.ilot .y .point{background:#1f0d00;color:#fff;box-shadow:none}
+/* le doigt est posé dessus : la goutte devient une loupe qui le suit */
+.tenu{scale:1.025}.tenu .y{color:var(--ico)}.tenu .y .nom{opacity:0}.tenu .vise{color:var(--bt)}
+.page:has(+nav){padding-bottom:calc(max(var(--bas) - 12px,14px) + 96px)}
 
 /* l'accueil */
 .tete.jour{display:flex;gap:13px;min-height:56px}
@@ -688,15 +689,14 @@ nav .point{z-index:1;top:2px;left:auto;right:4px;outline:0;background:var(--i);c
 .danger .duo:has(>:only-child){grid-template-columns:1fr}.carte.danger{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--r) 55%,transparent)}
 
 /* le chat, assis au-dessus du menu */
-.sousnav{padding-bottom:calc(max(var(--bas),12px) + 82px)}
+.sousnav{padding-bottom:calc(max(var(--bas) - 12px,14px) + 78px)}
 .chat .haut,.ecrire,.prop{background:none;border-color:var(--l)}
 .mg.me .bu{background:var(--moi);color:var(--moi2)}.me .bu time,.me .at small{color:inherit;opacity:.82}.me .at{background:#0000002e}
 .mg:has(.ba:not(.r)) .bu{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ba2) 34%,transparent)}
 .envoi{background:var(--b)}
 
 /* finitions proposées par ChatGPT (Astra) après relecture de tous les écrans */
-.page:has(+nav){scroll-padding-bottom:calc(max(var(--bas),12px) + 108px)}
-.page+nav:before{background:linear-gradient(var(--c),var(--k) 46%)}
+.page:has(+nav){scroll-padding-bottom:calc(max(var(--bas) - 12px,14px) + 92px)}
 .accueil>.carte.rep{border-radius:28px}.accueil>.carte.rep small{-webkit-line-clamp:2;line-height:1.35}
 .affiche .scenette .num{font-size:40px;font-weight:550;left:16px}
 .affiche.petite{grid-template-columns:clamp(78px,26vw,108px) minmax(0,1fr)}.affiche.petite .ligne{gap:6px;padding:6px 8px 6px 12px}.affiche.petite .ligne b{font-size:17px;line-height:1.2}
@@ -738,6 +738,6 @@ nav .point{z-index:1;top:2px;left:auto;right:4px;outline:0;background:var(--i);c
 .page.entre{animation:entre .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes entre{from{transform:translateY(12px);opacity:0}}
 .arrivee.entre{animation:none}.arrivee.entre>:not(.tete,.pied,.affiche){animation:avance .36s cubic-bezier(.2,.9,.3,1)}@keyframes avance{from{transform:translateX(calc(var(--sens,1)*34px));opacity:0}}
-@media(max-width:374px){nav.resp [data-v=programme]{font-size:9.6px}.grande .dit{padding-left:16px}.affiche .ligne b{font-size:18px}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){nav button,.studio .rb,.studio .bascule{background:#2b2017}.feuille{background:var(--s)}}
-@media(prefers-reduced-transparency:reduce){nav button,.studio .rb,.studio .bascule{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}.feuille{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(max-width:374px){nav{padding-left:10px;padding-right:10px}.ilot svg.i{width:23px;height:23px}.ilot .y{padding:0 13px 0 11px;gap:5px}.ilot .y .nom{font-size:13.5px}.grande .dit{padding-left:16px}.affiche .ligne b{font-size:18px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ilot{background:var(--k2)}.studio .rb,.studio .bascule{background:#2b2017}.feuille{background:var(--s)}}
+@media(prefers-reduced-transparency:reduce){.ilot,.studio .rb,.studio .bascule{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}.feuille{background:var(--s);-webkit-backdrop-filter:none;backdrop-filter:none}}
