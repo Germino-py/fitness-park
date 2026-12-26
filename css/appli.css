@@ -1039,3 +1039,4 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .six span{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 6px}
 .six i{width:20px;height:20px;border-radius:50%;border:2px solid var(--champ);transition:background .12s,border-color .12s,transform .12s}.six i.y{background:var(--b);border-color:var(--b);transform:scale(1.12)}
 .six input:focus-visible+span{outline:3px solid var(--b2);outline-offset:8px;border-radius:18px}
+[data-a=modes] small{white-space:nowrap;flex:none}
