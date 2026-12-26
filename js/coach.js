@@ -21,7 +21,7 @@ actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller(
 
 /* ---------- l'espace privé : personne d'autre ne voit cet écran, et la base le refuse à tout autre compte */
 let bureau = null;
-const SOURCES = { membre: 'Signalé', regle: 'Repéré automatiquement', ia: 'Repéré par Claude' };
+const SOURCES = { membre: 'Signalé', regle: 'Repéré automatiquement', ia: 'Repéré par l’IA' };
 actions.bureau = () => aller('bureau');
 apres.bureau = async () => { const r = await Api.appel('bureau'); if (probleme(r) || vue.nom !== 'bureau') return; const neuf = JSON.stringify(r) !== JSON.stringify(bureau); bureau = r; if (neuf && !feuille) rendre(); };
 ecrans.bureau = () => {
@@ -35,7 +35,7 @@ ecrans.bureau = () => {
       <div class="duo">${a.fil ? H`<button class="btn s" data-a="prive" data-v="${a.fil}">Voir l’échange</button>` : a.m ? H`<button class="btn s" data-a="prive" data-v="${a.m}">Lui écrire</button>` : ''}<button class="btn s" data-a="classer" data-v="${a.id}">Rien de grave</button></div><div class="duo">${a.message ? H`<button class="btn v d" data-a="retirerMessage" data-v="${a.message}" data-w="${a.id}">Retirer le message</button>` : ''}${a.m ? H`<button class="btn v d" data-a="exclure" data-v="${a.m}" data-w="${a.nom}">Exclure</button>` : ''}</div></div>`) : H`<p class="doux">Rien de suspect.</p>`}
     <h2 class="sous">Santé de l’appli</h2><div class="trois quatre">${[[z.membres, 'membres'], [z.actifs, 'actifs sur 24 h'], [z.messages, 'messages sur 24 h'], [z.seances, 'séances sur 24 h']].map(([n, t]) => H`<div><b>${n}</b><small>${t}</small></div>`)}</div>
     ${z.pannes.length ? H`<div class="carte col"><b>${pluriel(z.pannes.length, 'panne repérée', 'pannes repérées')}</b>${z.pannes.map(p => H`<small>${p.quoi} (${p.n} fois, ${depuis(p.q)})</small>`)}<button class="btn s" data-a="copierPannes">Copier pour Claude</button><button class="btn v" data-a="viderPannes">C’est réparé</button></div>` : H`<div class="carte"><div><b>Aucune panne</b><small>L’appli te prévient ici si un écran casse chez quelqu’un.</small></div>${rond(true)}</div>`}
-    <p class="doux" style="font-size:15px">${z.ia ? 'Dernière relecture des messages par Claude : ' + depuis(z.ia) + '.' : 'Claude n’a pas encore relu de messages.'}</p>
+    <p class="doux" style="font-size:15px">${z.ia ? 'L’IA lit chaque nouveau message. Le dernier : ' + depuis(z.ia) + '.' : 'L’IA n’a pas encore lu de message.'}</p>
     <h2 class="sous">Assistants coachs</h2>${b.assistants.length ? H`<div>${b.assistants.map(a => H`<div class="ex">${av({ t: a.t, nom: a.nom })}<div><b>${a.nom}</b><small>${a.ici ? 'En ligne' : a.equipe}, ${pluriel(a.reponses, 'réponse')}</small></div><button class="puce s" data-a="retirerAssistant" data-v="${a.m}" data-w="${a.nom}">Retirer</button></div>`)}</div>` : H`<p class="doux">Personne pour l’instant. On postule depuis son profil.</p>`}</main>`;
 };
 const suiteBureau = async (op, a, dit) => { const r = await Api.appel(op, a); if (probleme(r)) return; if (r.moi) poser(r); feuille = null; const v = $('.voile'); if (v) v.remove(); toast(dit); await apres.bureau(); };

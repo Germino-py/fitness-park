@@ -94,6 +94,7 @@ create table if not exists hmg.relectures (                                     
 create table if not exists hmg.suggestions (                                            -- réponse proposée aux assistants, jamais envoyée toute seule
   message bigint primary key references hmg.messages on delete cascade,
   texte text not null, exo text, cree timestamptz not null default now());
+create table if not exists hmg.reglages (cle text primary key, valeur text not null);     -- l'adresse de la fonction « ia » et le mot de passe qu'elle attend
 create table if not exists hmg.pannes (quoi text primary key, n int not null default 1, premier timestamptz not null default now(), dernier timestamptz not null default now());
 create table if not exists hmg.bravos (
   message bigint not null references hmg.messages on delete cascade,
@@ -694,21 +695,22 @@ end $$;
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
 language sql volatile set search_path to '' as $$ select hmg.agir(op, t, a) $$;
 
--- ------------------------------------------------------------------------------- la relecture par Claude
--- Lancée de temps en temps par le Claude du responsable, avec son accès à la base (voir serveur/relecture.md), jamais par le site.
--- Il reçoit les textes sans prénom ni identifiant de compte. Il propose, un humain décide.
+-- ------------------------------------------------------------------------------- l'IA qui lit les messages
+-- À chaque nouveau message, la base réveille la fonction « ia » (serveur/ia), qui prend les messages pas encore lus et rend des alertes et des propositions.
+-- Elle reçoit les textes sans prénom ni identifiant de compte. Elle propose, un humain décide.
 -- ce qui part vers Claude : ni numéro de téléphone, ni adresse e-mail
 create or replace function hmg.masque(t text) returns text language sql immutable set search_path to '' as $$
   select regexp_replace(regexp_replace(t, '(\+33|0033|\m0)[ .-]?[1-9]([ .-]?[0-9]{2}){4}', '[numéro de téléphone]', 'g'), '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[adresse e-mail]', 'g') $$;
+-- les messages d'aujourd'hui que l'IA n'a pas lus : trois essais au plus. Ceux du responsable ne partent pas.
+create or replace function hmg.a_lire() returns setof bigint language sql stable set search_path to '' as $$
+  select g.id from hmg.messages g join hmg.membres x on x.id = g.auteur left join hmg.relectures r on r.message = g.id
+    where g.genre in ('texte', 'seance') and g.texte <> '' and g.envoye > now() - interval '1 day' and not x.coach
+    and (r.message is null or not r.fait and r.essais < 3 and r.pris < now() - interval '2 minutes') $$;
 create or replace function hmg.veille(op text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
 declare ids bigint[]; z jsonb;
 begin
   if op = 'prendre' then
-    select array_agg(id) into ids from (
-      select g.id from hmg.messages g left join hmg.relectures r on r.message = g.id
-        where g.genre in ('texte', 'seance') and g.texte <> '' and g.envoye > now() - interval '1 day'
-        and (r.message is null or not r.fait and r.essais < 3 and r.pris < now() - interval '2 minutes')
-        order by g.id limit 40 for update of g skip locked) q;
+    select array_agg(id) into ids from (select g.id from hmg.messages g where g.id in (select hmg.a_lire()) order by g.id limit 40 for update of g skip locked) q;
     if ids is null then return '{"messages":[]}'; end if;
     insert into hmg.relectures (message) select unnest(ids) on conflict (message) do update set essais = relectures.essais + 1, pris = now();
     return jsonb_build_object('messages', (select jsonb_agg(jsonb_build_object('id', g.id, 'lieu', case when g.prive is null then 'groupe' else 'aide' end,
@@ -733,9 +735,44 @@ begin
     end loop;
     update hmg.relectures set fait = true where message in (select value::bigint from jsonb_array_elements_text(coalesce(a->'ids', '[]')));
     return '{"ok":true}';
+  elsif op = 'panne' then   -- l'IA n'a pas répondu : l'essai ne compte pas, et le responsable voit la panne
+    update hmg.relectures set essais = greatest(essais - 1, 0) where not fait and message in (select value::bigint from jsonb_array_elements_text(coalesce(a->'ids', '[]')));
+    insert into hmg.pannes (quoi) values (left(coalesce(a->>'quoi', 'IA : erreur'), 160)) on conflict (quoi) do update set n = pannes.n + 1, dernier = now();
+    return '{"ok":true}';
   end if;
   return '{"err":"invalide"}';
 end $$;
+
+-- La porte de la fonction « ia » : la clé secrète du projet et le mot de passe que la base vient de lui donner.
+create or replace function public.hmg_ia(op text, mot text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
+begin
+  if not exists (select 1 from hmg.reglages where cle = 'ia_mot' and valeur = mot) then return '{"err":"interdit"}'; end if;
+  if op = 'mot' then return '{"ok":true}'; end if;
+  return hmg.veille(op, a);
+end $$;
+
+-- Réveille la fonction « ia » s'il y a quelque chose à lire. 500 réveils par jour au plus : la dépense est bornée.
+-- Une panne ici n'empêche jamais un message de partir. Sans la ligne « ia_adresse », l'IA est éteinte.
+create or replace function hmg.reveiller() returns void language plpgsql security definer set search_path to '' as $$
+declare adresse text := (select valeur from hmg.reglages where cle = 'ia_adresse');
+begin
+  if adresse is null or not exists (select hmg.a_lire()) then return; end if;
+  if not hmg.plafond('ia', 500) then
+    insert into hmg.pannes (quoi) values ('IA : 500 appels aujourd’hui, elle reprend demain') on conflict (quoi) do update set n = pannes.n + 1, dernier = now(); return;
+  end if;
+  perform net.http_post(url := adresse, body := '{}'::jsonb, timeout_milliseconds := 20000,
+    headers := jsonb_build_object('content-type', 'application/json', 'x-hmg-mot', (select valeur from hmg.reglages where cle = 'ia_mot')));
+exception when others then raise warning 'hmg.reveiller : %', sqlerrm;
+end $$;
+create or replace function hmg.message_neuf() returns trigger language plpgsql security definer set search_path to '' as $$
+begin perform hmg.reveiller(); return null; end $$;
+create or replace trigger message_neuf after insert on hmg.messages for each row when (new.genre in ('texte', 'seance') and new.texte <> '') execute function hmg.message_neuf();
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then create extension if not exists pg_net with schema extensions; end if;
+end $$;
+insert into hmg.reglages values ('ia_mot', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+-- pour allumer l'IA, une fois la clé posée :
+--   insert into hmg.reglages values ('ia_adresse', 'https://yxkudultggrcsphxguud.supabase.co/functions/v1/ia') on conflict (cle) do update set valeur = excluded.valeur;
 -- --------------------------------------------------------- les vidéos du responsable (Supabase Storage)
 -- On ne peut déposer un fichier que sous un nom réservé depuis moins d'une heure par un coach, et ne le retirer que s'il l'a demandé.
 create or replace function hmg.depot_ok(n text) returns boolean language sql stable security definer set search_path to '' as
@@ -753,6 +790,8 @@ create policy "hmg : retrait demandé" on storage.objects for delete to anon, au
 
 revoke execute on all functions in schema hmg from public, anon, authenticated;
 revoke execute on function public.hmg(text, text, jsonb) from public;
+revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.hmg_ia(text, text, jsonb) to service_role;
 grant execute on function hmg.agir(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
@@ -766,3 +805,5 @@ select cron.schedule('hmg_menage', '23 3 * * *', $$
   delete from hmg.signalements where cree < now() - interval '90 days';
   delete from hmg.pannes where dernier < now() - interval '14 days';
 $$);
+-- Toutes les cinq minutes, les messages restés sans lecture après une panne de l'IA.
+select cron.schedule('hmg_ia', '*/5 * * * *', 'select hmg.reveiller()');
