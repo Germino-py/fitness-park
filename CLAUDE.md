@@ -20,6 +20,16 @@ Le choix à distance et le transfert vers un autre téléphone passent par le pr
 
 Le fond vert sombre `#081411` prolonge le métal du casier. Les commandes de lecture reprennent l’orange du casque `#ff633b`. Les caractères clairs et l’action principale utilisent `#f7f4e9`. Garde DM Sans en local, le titre dessiné au pochoir et les visuels de chapitre. Le lecteur reflète les véritables durées de la voix. Quand tu remplaces une piste, recalcule les 48 niveaux correspondants dans `js/casier.js`.
 
+## L'appli des équipes (`/appli/`) et la page pour les coachs (`/coach/`)
+
+Une version d'essai privée, à part de Casier 07 : un coach mène une équipe de débutants, avec la même semaine pour tous. Elle a ses propres fichiers, son propre service worker (`appli/sw.js`, limité à `/appli/`) et son propre style. Ne mélange pas les deux.
+
+- `appli/js/api.js` parle à la base, `exercices.js` contient les gestes dessinés et le programme de départ, `seance.js` les règles d'une séance en cours, `appli.js` les écrans, `coach.js` l'espace du coach. Tout texte venu d'un membre passe par le modèle `H`, qui l'échappe.
+- `serveur/hmg.sql` décrit toute la base (schéma `hmg`, projet Supabase `hmgfitness`, Paris) et peut être rejoué. Le site n'a qu'une fonction ouverte, `public.hmg(op, t, a)` ; aucune table n'est lisible. Une clé de coach se crée en y ajoutant son empreinte dans `hmg.cles_coach`, jamais dans le dépôt, qui est public.
+- Style : photo de salle, `#0c0d0f`, blanc et bleu `#2442ff`, police Host Grotesk en local.
+- Vérifier : `bash serveur/base-locale.sh node serveur/tests/equipes.js` (serveur, sur un Postgres jetable), `node --test serveur/tests/*.test.js`, puis `bash serveur/base-locale.sh node serveur/essai.js` et [l'appli d'essai](http://127.0.0.1:8080/appli/#coach=essai) à 320 et 390 px.
+- `coach/index.html` ne promet ni prix ni partage : rien n'est décidé. Les photos sont créées par IA et c'est écrit en bas de page.
+
 ## Tester en local sans toucher à la vraie base Supabase
 Lance un serveur local à la racine du dépôt :
 ```bash

@@ -1,0 +1,31 @@
+'use strict';
+/* L'appli s'ouvre sans réseau. La page vient du réseau si possible, sinon du téléphone ; les fichiers marqués ?v= ne changent jamais.
+   Ce fichier ne gère que /appli/ : le reste du site garde son propre sw.js. */
+const CACHE = 'hmg-appli', PAGE = './';
+const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2', 'img/salle.jpg', 'img/duo.jpg', 'img/squat.jpg'];
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(CACHE), r = await fetch(PAGE, { cache: 'reload' }), html = await r.clone().text();
+  await c.put(PAGE, r);
+  const liens = [...html.matchAll(/(?:src|href)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest)"/g)].map(x => x[1]);
+  await c.addAll([...liens, ...fixes]); await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url), ici = new URL(PAGE, self.location).pathname;
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(ici) || e.request.headers.has('range')) return;
+  if (e.request.mode === 'navigate') { if (u.pathname === ici || u.pathname === ici + 'index.html') e.respondWith(page(e.request)); return; }
+  e.respondWith(fichier(e.request, u));
+});
+async function page(q) {
+  const c = await caches.open(CACHE), arret = new AbortController(), m = setTimeout(() => arret.abort(), 4000);
+  try { const r = await fetch(q.url, { signal: arret.signal, cache: 'no-cache' }); if (!r.ok) throw 0; await c.put(PAGE, r.clone()); return r; }
+  catch { return (await c.match(PAGE)) || Response.error(); } finally { clearTimeout(m); }
+}
+async function fichier(q, u) {
+  const c = await caches.open(CACHE), deja = await c.match(q); if (deja) return deja;
+  try {
+    const r = await fetch(q);
+    if (r.ok && r.status === 200) { for (const k of await c.keys()) { const x = new URL(k.url); if (x.pathname === u.pathname && x.search !== u.search) await c.delete(k); } await c.put(q, r.clone()); }
+    return r;
+  } catch { return (await c.match(q, { ignoreSearch: true })) || Response.error(); }
+}

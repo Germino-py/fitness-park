@@ -1,0 +1,18 @@
+{
+  "id": "/appli/",
+  "name": "HMG Fitness, l’équipe",
+  "short_name": "HMG Fitness",
+  "description": "Un vrai coach emmène une équipe de débutants, avec la même semaine pour tous.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0d0f",
+  "theme_color": "#0c0d0f",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
