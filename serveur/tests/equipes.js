@@ -10,7 +10,7 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['avis', 'codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
   refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
@@ -111,9 +111,9 @@ ok('une photo seulement dans un fil d’aide, lue par qui peut lire le fil', () 
 });
 ok('les alertes : règles automatiques et signalements, pour le responsable seul', () => {
   const regle = (t, aide = false) => sql(`select hmg.regles(${lit(t)}, ${aide})`);
-  for (const [t, m, aide] of [['Va te faire enculé', '2|Insulte'], ['je vais te défoncer', '3|Menace'], ['envoie un nude', '3|Propos sexuels'], ['tu prends de la testostérone ?', '2|Produit dopant'], ['Je mange plus rien pour maigrir', '2|Rapport à la nourriture qui inquiète'], ['parfois je me fais vomir', '2|Rapport à la nourriture qui inquiète'], ['je ne mange plus de sucre', ''], ['regarde http://arnaque.example', '1|Lien vers un autre site'],
+  for (const [t, m, aide] of [['Va te faire enculé', '2|Insulte'], ['je vais te défoncer', '3|Menace'], ['je veux mourir', '3|Personne en détresse'], ['je veux plus vivre', '3|Personne en détresse'], ['envoie un nude', '3|Propos sexuels'], ['tu prends de la testostérone ?', '2|Produit dopant'], ['Je mange plus rien pour maigrir', '2|Rapport à la nourriture qui inquiète'], ['parfois je me fais vomir', '2|Rapport à la nourriture qui inquiète'], ['je ne mange plus de sucre', ''], ['regarde http://arnaque.example', '1|Lien vers un autre site'],
     ['j’ai une douleur dans la poitrine', '3|Problème de santé à voir vite'], ['appelle-moi au 06 12 34 56 78', '2|Numéro de téléphone', true], ['t’as snap ?', '2|Demande de passer sur une autre appli', true], ['a.b@exemple.fr', '2|Adresse e-mail', true]]) assert.equal(regle(t, !!aide), m, t);
-  for (const t of ['Salut, on se voit samedi ?', '3 séries de 10 à 60 kg', 'Je suis mort après les squats', 'viens sur https://hmgfitness.fr/#e=ABC', 'Pose les mains sur la poitrine', 'on pousse avec les pectoraux', 'dispute de match']) for (const a of [true, false]) assert.equal(regle(t, a), '', t);
+  for (const t of ['Salut, on se voit samedi ?', '3 séries de 10 à 60 kg', 'Je suis mort après les squats', 'Cette séance va me tuer', 'viens sur https://hmgfitness.fr/#e=ABC', 'Pose les mains sur la poitrine', 'on pousse avec les pectoraux', 'dispute de match']) for (const a of [true, false]) assert.equal(regle(t, a), '', t);
   h('ecrire', hugo.jeton, { texte: 'espèce de connard' }); const { id } = h('ecrire', hugo.jeton, { texte: 'Bizarre' });
   assert.equal(h('signaler', ines.jeton, { id, motif: 'Gênant' }).ok, true); h('signaler', ines.jeton, { id, motif: 'encore' }); assert.equal(h('signaler', hugo.jeton, { id }).err, 'interdit'); assert.equal(h('signaler', autre.jeton, { id }).err, 'inconnu');
   const b = h('bureau', mino.jeton); assert.deepEqual(b.alertes.map(x => [x.source, x.motif, x.nom, x.par]), [['membre', 'Gênant', 'Hugo', 'Inès'], ['regle', 'Insulte', 'Hugo', null]]);
@@ -568,5 +568,40 @@ ok('six chiffres rouvrent le compte du responsable, seulement sur un téléphone
   h('partir', chef.jeton); assert.equal(ouvre(tel, '481516').etat.equipe.nom, 'Muscle');
   const j = ouvre(tel, '481516').jeton; h('court', j, { appareil: tel, code: null }); assert.equal(ouvre(tel, '481516').err, 'inconnu');
   h('court', j, { appareil: tel, code }); h('code', j); assert.equal(ouvre(tel, code).err, 'inconnu', 'un nouveau code de secours ferme les codes courts');
+});
+ok('les notifications : un téléphone dit oui, la base range ce qu’il y a à dire, et la nuit reste calme', () => {
+  const av = (op, a = {}, mot = sql("select valeur from hmg.reglages where cle = 'avis_mot'")) => JSON.parse(sql(`select public.hmg_avis(${lit(op)}, ${lit(mot)}, ${lit(JSON.stringify(a))}::jsonb)`));
+  refuse("select public.hmg_avis('prendre', 'x')"); refuse("select hmg.avertir(gen_random_uuid(), 'essai', null)"); refuse('select hmg.envoyer_avis()'); refuse('select * from hmg.avis');
+  assert.equal(av('prendre', {}, 'faux').err, 'interdit'); assert.equal(av('prendre').cles, null);
+  assert.equal(av('cles', { publique: 'A'.repeat(87), privee: '{}' }).publique, 'A'.repeat(87)); assert.equal(av('cles', { publique: 'B'.repeat(87), privee: '{}' }).publique, 'A'.repeat(87), 'les clés ne changent plus');
+  sql("insert into hmg.cles_coach values (hmg.empreinte('prevenir'), 1, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'prevenir', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), entre = nom => h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, equipe: chef.etat.equipe.id, nom });
+  const aide = entre('Aide'), autreAide = entre('Aide2'), eleve = entre('Élève'), id = x => x.etat.moi.id; sql(`update hmg.membres set assistant = true where id in ('${id(aide)}', '${id(autreAide)}')`);
+  assert.equal(chef.etat.avis, 'A'.repeat(87));
+  const tel = (n, plus = {}) => ({ avis: { endpoint: 'https://fcm.googleapis.com/fcm/send/' + n, p256dh: 'P'.repeat(87), auth: 'a'.repeat(22), ...plus } });
+  for (const x of [{ endpoint: 'https://ailleurs.fr/x' }, { endpoint: 'https://fcm.googleapis.com.ailleurs.fr/x' }, { endpoint: 'http://fcm.googleapis.com/x' }, { p256dh: 'x' }, { auth: null }]) assert.equal(h('avis', aide.jeton, tel('1', x)).err, 'invalide');
+  const attend = () => sql(`select string_agg(m.nom || ' ' || v.genre || coalesce(' ' || v.de, ''), ', ' order by v.id) from hmg.avis v join hmg.membres m on m.id = v.membre where v.envoye is null and m.id in ('${[chef, aide, autreAide, eleve].map(id).join("','")}')`);
+  const demande = texte => h('ecrire', eleve.jeton, { fil: id(eleve), texte });
+  demande('Quel poids ?'); assert.equal(attend(), '', 'personne n’a dit oui');
+  h('avis', aide.jeton, tel('aide')); h('avis', chef.jeton, tel('chef')); h('avis', eleve.jeton, tel('eleve'));
+  const neuf = h('retrouver', null, { code: aide.code }); h('avis', neuf.jeton, tel('aide')); assert.equal(sql(`select count(*) from hmg.appareils where avis is not null and membre = '${id(aide)}'`), '1', 'le même téléphone ne compte qu’une fois');
+  demande('Et combien de séries ?'); demande('Allô ?'); assert.deepEqual(attend().split(', ').sort(), ['Aide question Élève', 'Chef question Élève'], 'une seule fois chacun, et pas l’assistant qui n’a rien demandé');
+  h('ecrire', aide.jeton, { fil: id(eleve), texte: 'Trois.' }); assert.match(attend(), /Élève reponse Aide$/);
+  h('ecrire', eleve.jeton, { texte: 'Bonjour le groupe' }); assert.equal(attend().split(', ').length, 3, 'le chat du groupe ne prévient personne');
+  sql('update hmg.avis set quand = now(), cree = now()'); const l = av('prendre').avis.filter(a => a.de); assert.deepEqual(l.map(a => a.genre).sort(), ['question', 'question', 'reponse']); assert.equal(l[0].tels.length, 1);
+  assert.equal(av('prendre').avis.length, 0, 'pas deux fois en même temps'); av('rendre', { partis: l.map(a => a.id), morts: [l.find(a => a.genre === 'reponse').tels[0].t] }); assert.equal(attend(), '');
+  h('ecrire', aide.jeton, { fil: id(eleve), texte: 'Ça va ?' }); assert.equal(attend(), '', 'son téléphone n’en veut plus');
+  // la nuit, une question attend 7 h 30 ; une alerte grave n'attend pas
+  for (const [avant, apres] of [['2026-12-27 22:59+01', '2026-12-27 22:59+01'], ['2026-12-27 23:00+01', '2026-12-28 07:30+01'], ['2026-12-28 02:00+01', '2026-12-28 07:30+01'], ['2026-12-28 07:30+01', '2026-12-28 07:30+01'], ['2027-07-01 23:30+02', '2027-07-02 07:30+02']])
+    assert.equal(sql(`select hmg.au_calme('${avant}') = '${apres}'::timestamptz`), 't', avant);
+  sql(`delete from hmg.avis; select hmg.avertir('${id(aide)}', 'question', 'X', true)`); assert.equal(sql('select bool_and(quand = hmg.au_calme(cree)) from hmg.avis'), 't');
+  sql('delete from hmg.avis'); demande('je veux mourir'); assert.equal(sql(`select count(*) from hmg.signalements where membre = '${id(eleve)}' and gravite = 3`), '1'); assert.equal(sql("select count(*) from hmg.avis where genre = 'alerte' and quand <= now()"), '1');
+  // une question de la nuit déjà réglée au matin ne réveille personne
+  sql("delete from hmg.avis where genre <> 'question'; update hmg.avis set cree = now() - interval '8 hours', quand = now() - interval '1 second'"); h('ecrire', autreAide.jeton, { fil: id(eleve), texte: 'Je suis là.' });
+  assert.equal(av('prendre').avis.filter(a => a.genre === 'question').length, 0);
+  h('avis', chef.jeton, { avis: null }); assert.equal(sql(`select count(*) from hmg.appareils where avis is not null and membre = '${id(chef)}'`), '0');
+  assert.equal(h('donnees', aide.jeton).notifications, 1);
+  sql("insert into hmg.reglages values ('avis_adresse', 'https://exemple.test/avis')"); const avant = +sql('select count(*) from net.appels'); const reveils = () => sql('select count(*) from net.appels') - avant;
+  sql('delete from hmg.avis; select hmg.envoyer_avis()'); assert.equal(reveils(), 0, 'rien à envoyer, la fonction dort'); h('avis', neuf.jeton, { ...tel('aide'), essai: true }); assert.equal(reveils(), 1); sql("delete from hmg.reglages where cle = 'avis_adresse'");
 });
 console.log(`Serveur : ${n} vérifications passent.`);

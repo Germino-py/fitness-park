@@ -55,6 +55,15 @@ create table if not exists hmg.codes_courts (
   appareil bytea primary key, membre uuid not null references hmg.membres on delete cascade,
   code bytea not null, rates smallint not null default 0, vu timestamptz not null default now());
 create index if not exists codes_courts_membre on hmg.codes_courts (membre);
+-- les notifications : l'adresse donnée par le navigateur d'un téléphone qui en veut, puis celles à envoyer et déjà parties
+alter table hmg.appareils add column if not exists avis jsonb;
+create table if not exists hmg.avis (
+  id bigint generated always as identity primary key, membre uuid not null references hmg.membres on delete cascade,
+  genre text not null check (genre in ('reponse', 'carnet', 'question', 'relire', 'alerte', 'candidature', 'essai')), de text,
+  cree timestamptz not null default now(), quand timestamptz not null default now(),
+  pris timestamptz, essais smallint not null default 0, envoye timestamptz);
+create index if not exists avis_membre on hmg.avis (membre, genre);
+create index if not exists avis_attente on hmg.avis (quand) where envoye is null;
 create table if not exists hmg.programmes (
   equipe uuid not null references hmg.equipes on delete cascade,
   semaine date not null check (extract(isodow from semaine) = 1),
@@ -295,7 +304,7 @@ create unique index if not exists membres_lien on hmg.membres (lien);
 create or replace function hmg.regles(t text, aide boolean) returns text language plpgsql immutable set search_path to '' as $$
 declare x text := translate(replace(lower(coalesce(t, '')), 'œ', 'oe'), 'àâäéèêëîïôöùûüç’', 'aaaeeeeiioouuuc''');
 begin
-  if x ~ '\m(me suicider|envie de mourir|en finir avec la vie|me faire du mal|plus envie de vivre)\M' then return '3|Personne en détresse'; end if;
+  if x ~ '\m(me suicider?|(envie de|veux|voudrais|prefere) (mourir|me tuer)|en finir avec la vie|me faire du mal|plus envie de vivre|(veux|voudrais) plus vivre)\M' then return '3|Personne en détresse'; end if;
   if x ~ '(mal|douleur|serre) (a|dans|au niveau de) la poitrine|\m(evanoui|evanouie|malaise|perdu connaissance)\M|(arrive (pas|plus)|mal|peine) a respirer|coeur (qui )?(s''emballe|bat trop)' then return '3|Problème de santé à voir vite'; end if;
   if x ~ '\m(anorexi(e|que)|boulimi(e|que)|me fai(s|re) vomir|laxatifs?|je (ne |n'')?mange (plus |presque )?rien|arrete(r)? de manger)\M' then return '2|Rapport à la nourriture qui inquiète'; end if;
   if x ~ '\m(nudes?|photos? (de toi )?(nue?s?|sexy)|porno?|sucer|baiser|ta (bite|chatte)|coucher avec (toi|moi))\M' then return '3|Propos sexuels'; end if;
@@ -387,6 +396,7 @@ begin
       'candidature', (select jsonb_build_object('etat', etat, 'demande', demande) from hmg.candidatures where membre = m.id)),
     'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
     'aidants', jsonb_build_object('total', aidants, 'ici', ici),
+    'avis', (select valeur from hmg.reglages where cle = 'avis_publique'),   -- vide : les notifications sont éteintes
     -- Nombre de photos publiées par assistant du même groupe.
     -- Aucune image, aucune phrase dans l’état complet.
     'evolutions', coalesce((
@@ -575,6 +585,17 @@ begin
 
   if op = 'sortir' then   -- ce téléphone n'ouvre plus le compte
     delete from hmg.appareils where empreinte = hmg.empreinte(t); return '{"ok":true}';
+
+  elsif op = 'avis' then   -- ce téléphone veut des notifications, ou n'en veut plus
+    v := a->'avis';
+    if v is null or jsonb_typeof(v) <> 'object' then update hmg.appareils set avis = null where empreinte = hmg.empreinte(t); return '{"ok":true}'; end if;
+    -- seulement chez Apple, Google, Mozilla ou Microsoft : la base n'écrit pas à une adresse quelconque
+    if coalesce(v->>'endpoint', '') !~ '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|jmt17\.google\.com|push\.services\.mozilla\.com|notify\.windows\.com)/[!-~]+$' or char_length(v->>'endpoint') > 1000
+      or coalesce(v->>'p256dh', '') !~ '^[A-Za-z0-9_-]{87}$' or coalesce(v->>'auth', '') !~ '^[A-Za-z0-9_-]{22}$' then return '{"err":"invalide"}'; end if;
+    update hmg.appareils set avis = null where membre = m.id and avis->>'endpoint' = v->>'endpoint';   -- le même téléphone, rouvert avec le code de secours
+    update hmg.appareils set avis = jsonb_build_object('endpoint', v->>'endpoint', 'p256dh', v->>'p256dh', 'auth', v->>'auth') where empreinte = hmg.empreinte(t);
+    if a->>'essai' = 'true' then perform hmg.avertir(m.id, 'essai', null); perform hmg.envoyer_avis(); end if;
+    return '{"ok":true}';
 
   elsif op = 'etat' then
     update hmg.appareils set vu = now() where empreinte = hmg.empreinte(t) and vu < now() - interval '1 hour';
@@ -852,6 +873,7 @@ begin
       'programme_suivi', (select nom from hmg.membres where id = m.suit),
       'equipe', (select nom from hmg.equipes where id = m.equipe),
       'appareils', (select coalesce(jsonb_agg(vu), '[]') from hmg.appareils where membre = m.id),
+      'notifications', (select count(*) from hmg.appareils where membre = m.id and avis is not null),
       'seances', (select coalesce(jsonb_agg(to_jsonb(s) - 'membre' order by s.fait), '[]') from hmg.seances s where membre = m.id),
       'messages', (select coalesce(jsonb_agg(jsonb_build_object('texte', texte, 'titre', titre, 'genre', genre, 'aide', prive is not null, 'exercice', exo, 'photo', (select src from hmg.images where message = messages.id), 'envoye', envoye) order by id), '[]') from hmg.messages where auteur = m.id));
 
@@ -1292,6 +1314,90 @@ end $$;
 insert into hmg.reglages values ('ia_mot', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
 -- pour allumer l'IA, une fois la clé posée :
 --   insert into hmg.reglages values ('ia_adresse', 'https://yxkudultggrcsphxguud.supabase.co/functions/v1/ia') on conflict (cle) do update set valeur = excluded.valeur;
+-- --------------------------------------------------------- les notifications
+-- hmg.avertir range ce qu'il y a à dire, la fonction Supabase « avis » (serveur/avis/) l'envoie. Elle dit qui et quoi, jamais le contenu d'un message.
+-- « calme » : pas entre 23 h et 7 h 30, elle attend le matin. Deux fois la même chose de suite n'en fait qu'une.
+-- entre 23 h et 7 h 30 à Paris, on attend 7 h 30
+create or replace function hmg.au_calme(q timestamptz) returns timestamptz language sql stable set search_path to '' as $$
+  select case when p::time >= '23:00' then (p::date + 1 + time '07:30') at time zone 'Europe/Paris' when p::time < '07:30' then (p::date + time '07:30') at time zone 'Europe/Paris' else q end from (select q at time zone 'Europe/Paris' as p) x $$;
+create or replace function hmg.avertir(cible uuid, quoi text, qui text, calme boolean default false) returns void language plpgsql set search_path to '' as $$
+declare q timestamptz := case when calme then hmg.au_calme(now()) else now() end;
+begin
+  if not exists (select 1 from hmg.appareils where membre = cible and avis is not null) then return; end if;
+  update hmg.avis set quand = least(quand, q), de = qui where membre = cible and genre = quoi and envoye is null and essais < 3 and quand > now() - interval '1 day';
+  if found or exists (select 1 from hmg.avis where membre = cible and genre = quoi and envoye > now() - case when quoi = 'question' then interval '10 minutes' else interval '1 minute' end) then return; end if;
+  insert into hmg.avis (membre, genre, de, quand) values (cible, quoi, qui, q);
+end $$;
+-- Sans la ligne « avis_adresse », rien ne part. Une panne ici n'empêche jamais un message d'arriver.
+create or replace function hmg.envoyer_avis() returns void language plpgsql security definer set search_path to '' as $$
+declare adresse text := (select valeur from hmg.reglages where cle = 'avis_adresse');
+begin
+  if adresse is null or not exists (select 1 from hmg.avis where envoye is null and essais < 3 and quand <= now() and quand > now() - interval '1 day' and (pris is null or pris < now() - interval '2 minutes')) then return; end if;
+  if not hmg.plafond('avis', 3000) then
+    insert into hmg.pannes (quoi) values ('Notifications : 3000 envois aujourd’hui, elles reprennent demain') on conflict (quoi) do update set n = pannes.n + 1, dernier = now(); return;
+  end if;
+  perform net.http_post(url := adresse, body := '{}'::jsonb, timeout_milliseconds := 30000,
+    headers := jsonb_build_object('content-type', 'application/json', 'x-hmg-mot', (select valeur from hmg.reglages where cle = 'avis_mot')));
+exception when others then raise warning 'hmg.envoyer_avis : %', sqlerrm;
+end $$;
+create or replace function hmg.message_avis() returns trigger language plpgsql security definer set search_path to '' as $$
+declare de text := (select nom from hmg.membres where id = new.auteur); gr uuid := (select groupe from hmg.equipes where id = new.equipe); relire boolean := new.titre is not distinct from 'carnet'; choisi hmg.membres; c uuid;
+begin
+  if new.auteur <> new.prive then perform hmg.avertir(new.prive, case when relire then 'carnet' else 'reponse' end, de);
+  else   -- une question va à tous ceux qui aident, une séance à relire à la personne choisie. Le responsable a une ligne par groupe.
+    if relire then select z.* into choisi from hmg.carnets k join hmg.membres z on z.id = k.pour where k.membre = new.prive; end if;
+    for c in select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.id <> new.auteur and (z.coach or z.assistant)
+      and (not relire or z.id = choisi.id or z.coach and choisi.coach) loop perform hmg.avertir(c, case when relire then 'relire' else 'question' end, de, true); end loop;
+  end if;
+  perform hmg.envoyer_avis(); return null;
+exception when others then raise warning 'hmg.message_avis : %', sqlerrm; return null;
+end $$;
+create or replace trigger message_avis after insert on hmg.messages for each row when (new.prive is not null) execute function hmg.message_avis();
+-- ce que le responsable est seul à voir : une alerte grave part même la nuit, une candidature attend le matin
+create or replace function hmg.bureau_avis() returns trigger language plpgsql security definer set search_path to '' as $$
+declare x jsonb := to_jsonb(new); gr uuid; c uuid; alerte boolean := tg_table_name = 'signalements';
+begin
+  if alerte and ((x->>'gravite')::int < 2 or tg_op = 'UPDATE' and (x->>'gravite')::int <= (to_jsonb(old)->>'gravite')::int) or not alerte and x->>'etat' <> 'attente' then return null; end if;
+  gr := case when alerte then (x->>'groupe')::uuid else (select y.groupe from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id = (x->>'membre')::uuid) end;
+  for c in select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.coach loop
+    perform hmg.avertir(c, case when alerte then 'alerte' else 'candidature' end, case when not alerte then (select nom from hmg.membres where id = (x->>'membre')::uuid) end, not alerte or (x->>'gravite')::int < 3);
+  end loop;
+  perform hmg.envoyer_avis(); return null;
+exception when others then raise warning 'hmg.bureau_avis : %', sqlerrm; return null;
+end $$;
+create or replace trigger alerte_avis after insert or update of gravite on hmg.signalements for each row execute function hmg.bureau_avis();
+create or replace trigger candidature_avis after insert or update of etat on hmg.candidatures for each row execute function hmg.bureau_avis();
+-- La porte de la fonction « avis », comme celle de l'IA. Les deux clés du site naissent dans la fonction et restent ici.
+create or replace function public.hmg_avis(op text, mot text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
+declare ids bigint[];
+begin
+  if not exists (select 1 from hmg.reglages where cle = 'avis_mot' and valeur = mot) then return '{"err":"interdit"}'; end if;
+  if op = 'cles' then
+    if not exists (select 1 from hmg.reglages where cle = 'avis_privee') and a->>'publique' ~ '^[A-Za-z0-9_-]{87}$' and a->>'privee' <> '' then
+      insert into hmg.reglages values ('avis_privee', a->>'privee'), ('avis_publique', a->>'publique');
+    end if;
+  elsif op = 'prendre' then
+    -- une question de la nuit qui a déjà sa réponse ne réveille personne
+    update hmg.avis v set envoye = now() from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id = v.membre and v.genre = 'question' and v.envoye is null and v.quand > v.cree and v.quand <= now()
+      and not exists (select 1 from hmg.membres x join hmg.equipes e on e.id = x.equipe join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) g on true
+        where e.groupe = y.groupe and x.id <> z.id and g.auteur = x.id and g.id > x.regle and g.titre is distinct from 'carnet');
+    select array_agg(id) into ids from (select id from hmg.avis where envoye is null and essais < 3 and quand <= now() and quand > now() - interval '1 day' and (pris is null or pris < now() - interval '2 minutes') order by id limit 60 for update skip locked) q;
+    update hmg.avis set pris = now(), essais = essais + 1 where id = any(ids);
+    return jsonb_build_object('cles', (select jsonb_object_agg(replace(cle, 'avis_', ''), valeur) from hmg.reglages where cle in ('avis_privee', 'avis_publique')),
+      'avis', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'genre', v.genre, 'de', v.de,
+          'tels', coalesce((select jsonb_agg(p.avis || jsonb_build_object('t', encode(p.empreinte, 'hex'))) from hmg.appareils p where p.membre = v.membre and p.avis is not null), '[]')) order by v.id)
+        from hmg.avis v where v.id = any(ids)), '[]'));
+  elsif op = 'rendre' then
+    update hmg.avis set envoye = now() where id in (select value::bigint from jsonb_array_elements_text(coalesce(a->'partis', '[]')));
+    update hmg.appareils set avis = null where encode(empreinte, 'hex') in (select value from jsonb_array_elements_text(coalesce(a->'morts', '[]')));
+    if a->>'panne' is not null then insert into hmg.pannes (quoi) values (left(a->>'panne', 160)) on conflict (quoi) do update set n = pannes.n + 1, dernier = now(); end if;
+    return '{"ok":true}';
+  else return '{"err":"invalide"}'; end if;
+  return (select jsonb_object_agg(replace(cle, 'avis_', ''), valeur) from hmg.reglages where cle in ('avis_privee', 'avis_publique'));
+end $$;
+insert into hmg.reglages values ('avis_mot', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')) on conflict do nothing;
+-- pour les allumer, une fois la fonction publiée : voir serveur/avis/README.md
+
 -- --------------------------------------------------------- les vidéos du responsable (Supabase Storage)
 -- On ne peut déposer un fichier que sous un nom réservé depuis moins d'une heure par un coach, et ne le retirer que s'il l'a demandé.
 create or replace function hmg.depot_ok(n text) returns boolean language sql stable security definer set search_path to '' as
@@ -1310,7 +1416,8 @@ create policy "hmg : retrait demandé" on storage.objects for delete to anon, au
 revoke execute on all functions in schema hmg from public, anon, authenticated;
 revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
-grant execute on function public.hmg_ia(text, text, jsonb) to service_role;
+revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
+grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
 grant execute on function hmg.agir(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
@@ -1325,6 +1432,9 @@ select cron.schedule('hmg_menage', '23 3 * * *', $$
   where cree < now() - interval '1 day';
   delete from hmg.signalements where cree < now() - interval '90 days';
   delete from hmg.pannes where dernier < now() - interval '14 days';
+  delete from hmg.avis where cree < now() - interval '3 days';
 $$);
 -- Toutes les cinq minutes, les messages restés sans lecture après une panne de l'IA.
 select cron.schedule('hmg_ia', '*/5 * * * *', 'select hmg.reveiller()');
+-- et les notifications du matin, ou celles qu'un téléphone n'a pas encore reçues.
+select cron.schedule('hmg_avis', '*/5 * * * *', 'select hmg.envoyer_avis()');

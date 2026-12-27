@@ -37,3 +37,16 @@ async function fichier(q, u) {
     return r;
   } catch { return (await c.match(q, { ignoreSearch: true })) || Response.error(); }
 }
+
+/* ---------- les notifications (serveur/avis/). Un iPhone récent les affiche sans passer ici ; ailleurs, c'est ce fichier qui les montre. */
+self.addEventListener('push', e => {
+  let n = {}; try { n = e.data.json().notification || {}; } catch { /* illisible : on affiche quand même quelque chose, sinon l'autorisation saute */ }
+  e.waitUntil(self.registration.showNotification(n.title || 'Fit ensemble', { body: n.body || 'Il y a du nouveau.', lang: 'fr', tag: n.tag || 'nouveau', renotify: true, icon: 'icons/icone-192.png?v=3', badge: 'icons/pastille-96.png', data: { vers: n.navigate } }));
+});
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(ouvrirAvis(e.notification.data)); });
+async function ouvrirAvis(d) {
+  const ici = new URL(PAGE, self.location); let u = ici; try { u = new URL(d.vers); if (u.origin !== ici.origin) u = ici; } catch { /* l'accueil */ }
+  const c = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => new URL(c.url).pathname === ici.pathname);
+  if (c) { c.postMessage({ ouvre: u.searchParams.get('ouvre') }); return c.focus(); }
+  return self.clients.openWindow(u.href);
+}
