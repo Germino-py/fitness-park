@@ -664,4 +664,19 @@ ok('les notifications : un téléphone dit oui, la base range ce qu’il y a à 
   sql("insert into hmg.reglages values ('avis_adresse', 'https://exemple.test/avis')"); const avant = +sql('select count(*) from net.appels'); const reveils = () => sql('select count(*) from net.appels') - avant;
   sql('delete from hmg.avis; select hmg.envoyer_avis()'); assert.equal(reveils(), 0, 'rien à envoyer, la fonction dort'); h('avis', neuf.jeton, { ...tel('aide'), essai: true }); assert.equal(reveils(), 1); sql("delete from hmg.reglages where cle = 'avis_adresse'");
 });
+ok('le responsable voit tous ses membres et leur date d’entrée, et lui seul', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('registre'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'registre', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), ailleurs = h('creer', null, { seize: true, cle: 'registre', nom: 'Autre', equipes: [groupe('Trois')] });
+  assert.deepEqual(h('membres', chef.jeton), { membres: [], essais: 0 }); assert.equal(h('etat', chef.jeton).bureau.membres, 0);
+  const [un, deux] = chef.etat.equipes.map(e => e.id), entre = (nom, lien, equipe) => h('rejoindre', null, { seize: true, invite: lien, equipe, nom });
+  const lea = entre('Léa', chef.etat.moi.lien, un), sami = entre('Sami', lea.etat.moi.lien, deux); h('mode', chef.jeton, { quoi: 'membre' }); entre('Loin', ailleurs.etat.moi.lien, ailleurs.etat.equipe.id);
+  sql(`update hmg.membres set arrive = '2026-10-02 08:30+02' where id = '${lea.etat.moi.id}'`); h('seance', lea.jeton, { jour, seance: 's1', titre: 'Jambes', data: [{ k: 'squat', kg: 8, s: 3 }], ressenti: 2, mot: '' });
+  const r = h('membres', chef.jeton); assert.equal(r.essais, 1);
+  assert.deepEqual(r.membres.map(m => [m.nom, m.equipe, m.n, m.j, m.par, m.a]), [['Sami', deux, 0, null, 'Léa', false], ['Léa', un, 1, jour, '', false]], 'les deux groupes, le plus récent d’abord, sans lui ni son profil d’essai');
+  assert.equal(new Date(r.membres[1].q).toISOString(), '2026-10-02T06:30:00.000Z'); assert.ok(Date.now() - new Date(r.membres[0].vu) < 6e4);
+  const b = h('etat', chef.jeton).bureau; assert.deepEqual([b.membres, b.nouveaux], [2, 1]); assert.equal(h('bureau', chef.jeton).sante.membres, 2);
+  sql(`update hmg.membres set assistant = true where id = '${sami.etat.moi.id}'`); for (const x of [lea, sami]) assert.equal(h('membres', x.jeton).err, 'interdit'); assert.equal(h('membres').err, 'compte');
+  assert.deepEqual(h('membres', ailleurs.jeton).membres.map(m => m.nom), ['Loin']);
+  sql(`delete from hmg.membres where id = '${lea.etat.moi.id}'`); assert.deepEqual(h('membres', chef.jeton).membres.map(m => m.par), [null], 'la personne qui l’a invité est partie');
+});
 console.log(`Serveur : ${n} vérifications passent.`);

@@ -29,6 +29,7 @@ ecrans.suivi = () => {
       </div>
       ${ico('fleche')}
     </button>
+    <button class="carte" data-a="membres">${ico('gens')}<div><b>Tous les membres</b><small>${z.membres == null ? 'Leur date d’entrée, avec des filtres' : z.membres ? pluriel(z.membres, 'membre') + (z.nouveaux ? `, ${z.nouveaux} ${z.nouveaux > 1 ? 'entrés' : 'entré'} en 7 jours` : '') : 'Personne pour l’instant'}</small></div>${ico('fleche')}</button>
     <button class="carte" data-a="equipes"><div><b>${E.equipe.nom}</b><small>${E.membres.length > 1 ? pluriel(eleves.length, 'membre') : 'Personne pour l’instant'}</small></div>${ailleurs() ? H`<span class="point">${ailleurs()}</span>` : ''}<span class="puce s">${autres().length ? 'Changer' : 'Autre groupe'}</span></button>
     ${eleves.length ? H`<div class="kpi"><div><b>${venus.size}/${eleves.length}</b><small>${venus.size > 1 ? 'déjà venus' : 'déjà venu'}<br>cette semaine</small></div><div class="bars" role="img" aria-label="${'Séances par jour, de lundi à dimanche : ' + parJour.join(', ')}">${parJour.map((n, i) => H`<span><i style="height:${Math.max(4, 58 * n / max)}px${n ? '' : ';background:var(--k3)'}"></i>${'LMMJVSD'[i]}</span>`)}</div></div>`
       : H`<div class="grande repos2"><h2>Ton groupe est prêt</h2><p>Il ne manque que les membres. Envoie ton lien, ils choisissent leur groupe en arrivant.</p><button class="btn" data-a="inviter">Inviter des gens</button></div>`}

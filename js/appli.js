@@ -41,6 +41,7 @@ const traits = {
   image: 'M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-12a3 3 0 0 1-3-3v-12zM3 16l5-5c.928-.893 2.072-.893 3 0l5 5M14 14l1-1c.928-.893 2.072-.893 3 0l3 3',
   alerte: 'M12 9v4M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636-2.87l-8.106-13.536a1.914 1.914 0 0 0-3.274 0zM12 16h.01',
   ami: 'M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4-4h4',
+  gens: 'M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85',
   horloge: 'M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 7v5l3 3',
   crayon: 'M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4',
   coche: 'M5 12l5 5l10-10',
@@ -98,7 +99,7 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
@@ -137,7 +138,7 @@ async function rafraichir() {
   if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
 // ne redessine pas pendant qu'on écrit, qu'une feuille est ouverte ou qu'une séance est en cours
-function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
+function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
 
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
@@ -674,10 +675,10 @@ function listeAide() {
     ${f.length ? H`<h2 class="sous">Déjà répondu</h2>${f.map(ligneAide)}` : ''}
     ${E.moi.assistant ? H`<div style="flex:1"></div><button class="btn s" data-a="prive" data-v="${E.moi.id}">J’ai une question, moi aussi</button>` : ''}</main>`);
 }
-const qui = id => (fil.gens || {})[id] || membre(id) || (E.aide || []).find(q => q.m === id);
+const qui = id => (fil.gens || {})[id] || membre(id) || (E.aide || []).find(q => q.m === id) || duRegistre(id);
 function repondre() {
   const m = qui(vue.fil), q = (E.aide || []).find(x => x.m === vue.fil);
-  return H`<div class="chat"><div class="haut"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>${m ? av(m) : ''}<span style="flex:1"><b style="font-size:19px;display:block;line-height:1.15">${m ? m.nom : ''}</b><small>${q ? q.equipe : E.equipe.nom}</small></span><button class="puce s" data-a="regler1" id="regle" hidden>Réglé</button></div></div>${messages}<div id="propositions"></div>${saisie('Écrire ta réponse', true)}</div>`;
+  return H`<div class="chat"><div class="haut"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>${m ? av(m) : ''}<span style="flex:1"><b style="font-size:19px;display:block;line-height:1.15">${m ? m.nom : ''}</b><small>${q ? q.equipe : nomGroupe((duRegistre(vue.fil) || {}).equipe)}</small></span><button class="puce s" data-a="regler1" id="regle" hidden>Réglé</button></div></div>${messages}<div id="propositions"></div>${saisie('Écrire ta réponse', true)}</div>`;
 }
 actions.regler1 = async () => { const r = await Api.appel('regler', { fil: vue.fil, dernier: (fil.liste || []).reduce((n, m) => Math.max(n, m.id), 0) }); if (probleme(r)) return; poser(r); toast('C’est réglé.'); aller('aide', {}, true); };
 actions.prive = v => aller('aide', { fil: v });
