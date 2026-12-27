@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "HMG Fitness",
-  "short_name": "HMG Fitness",
+  "name": "Fit ensemble",
+  "short_name": "Fit ensemble",
   "description": "Un programme simple, un groupe et des assistants coachs qui répondent à tes questions.",
   "lang": "fr",
   "start_url": "./",
