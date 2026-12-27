@@ -45,24 +45,26 @@ const EXOS = (() => {
   for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], poids: !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k) };
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
-  // le programme de départ : trois séances pour débuter, que le coach modifie comme il veut
-  // une semaine de départ par objectif ; les numéros diffèrent, pour qu'une séance faite dans une équipe ne coche rien dans une autre
-  const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30);
+  /* Une semaine de départ par objectif : trois séances qui font travailler tout le corps, que le responsable modifie comme il veut.
+     Chaque grand muscle revient au moins deux fois. Débutants : 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026).
+     Muscle : le plus de séries. Force : gros exercices, séries de 8, deux minutes de repos. Gras : séries de 12, repos courts, dix minutes de cardio à la fin.
+     Les numéros diffèrent, pour qu'une séance faite dans un groupe ne coche rien dans un autre. */
+  const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30), fin = k => ({ ...x(k, 1, 600, 0), conseil: 'Va à un rythme où tu peux parler.' });
   const departs = {
-    bas: () => [
-      { id: 'b1', titre: 'Fessiers et cuisses', exos: [velo(), x('squat', 3, 10, 75), x('thrust', 3, 10, 75), x('roumain', 3, 10, 75), x('extension', 2, 12, 60), x('gainage', 3, 20, 45)] },
-      { id: 'b2', titre: 'Haut du corps et fessiers', exos: [marche(), x('developpe', 3, 10, 75), x('tirage', 3, 10, 75), x('epaules', 2, 10, 75), x('pont', 3, 12, 60), x('chien', 3, 8, 45)] },
-      { id: 'b3', titre: 'Jambes complètes', exos: [velo(), x('presse', 3, 10, 75), x('fente', 3, 10, 60), x('ischios', 3, 12, 60), x('pont', 3, 12, 60), x('gainage', 3, 20, 45)] }],
-    haut: () => [
-      { id: 'h1', titre: 'Poitrine et épaules', exos: [marche(), x('couche', 3, 10, 90), x('incline', 3, 10, 75), x('laterales', 3, 12, 60), x('triceps', 3, 12, 60), x('gainage', 3, 20, 45)] },
-      { id: 'h2', titre: 'Dos et bras', exos: [velo(), x('tirage', 3, 10, 75), x('rowing', 3, 10, 75), x('curl', 3, 12, 60), x('triceps', 2, 12, 60), x('chien', 3, 8, 45)] },
-      { id: 'h3', titre: 'Corps entier', exos: [velo(), x('squat', 3, 10, 75), x('epaules', 3, 10, 75), x('rowing', 3, 10, 75), x('ecarte', 2, 12, 60), x('gainage', 3, 20, 45)] }],
-    tout: () => [
-      { id: 't1', titre: 'Jambes et dos', exos: [velo(), x('squat', 3, 10, 75), x('tirage', 3, 10, 75), x('ischios', 3, 12, 60), x('rowing', 3, 10, 75), x('gainage', 3, 20, 45)] },
-      { id: 't2', titre: 'Haut du corps', exos: [marche(), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('epaules', 3, 10, 75), x('curl', 2, 12, 60), x('triceps', 2, 12, 60)] },
-      { id: 't3', titre: 'Corps entier', exos: [velo(), x('presse', 3, 10, 75), x('incline', 3, 10, 75), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('chien', 3, 8, 45)] }],
+    muscle: ['On apprend les gestes avec des poids faciles. Quand tu finis tes séries sans forcer, monte un peu.', () => [
+      { id: 'm1', titre: 'Cuisses, poitrine et dos', exos: [velo(), x('squat', 3, 10, 90), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('laterales', 3, 12, 60), x('gainage', 3, 20, 45)] },
+      { id: 'm2', titre: 'Fessiers, dos et bras', exos: [marche(), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('incline', 3, 10, 90), x('ischios', 3, 12, 60), x('curl', 2, 12, 60)] },
+      { id: 'm3', titre: 'Jambes, épaules et dos', exos: [velo(), x('presse', 3, 10, 90), x('epaules', 3, 10, 75), x('tirage', 3, 10, 75), x('ecarte', 3, 12, 60), x('triceps', 2, 12, 60)] }]],
+    gras: ['On bouge tout le corps, puis 10 minutes de cardio tranquille. Marcher les autres jours aide aussi.', () => [
+      { id: 'g1', titre: 'Jambes et dos, puis marche', exos: [velo(), x('presse', 3, 12, 60), x('tirage', 3, 12, 60), x('pont', 2, 12, 45), x('gainage', 2, 20, 45), fin('marche')] },
+      { id: 'g2', titre: 'Fessiers et poitrine, puis vélo', exos: [marche(), x('thrust', 3, 12, 60), x('developpe', 3, 12, 60), x('rowing', 2, 12, 60), x('chien', 2, 8, 45), fin('velo')] },
+      { id: 'g3', titre: 'Tout le corps, puis marche', exos: [velo(), x('squat', 3, 10, 60), x('rowing', 3, 12, 60), x('epaules', 2, 12, 60), x('pompe', 2, 10, 60), fin('marche')] }]],
+    force: ['Peu de répétitions et de longs repos. Monte le poids seulement quand ton geste est propre.', () => [
+      { id: 'f1', titre: 'Squat et développé couché', exos: [velo(), x('squat', 3, 8, 120), x('couche', 3, 8, 120), x('rowing', 3, 8, 120), x('gainage', 3, 20, 45)] },
+      { id: 'f2', titre: 'Soulevé de terre et tirage', exos: [marche(), x('roumain', 3, 8, 120), x('tirage', 3, 8, 120), x('epaules', 3, 8, 120), x('chien', 3, 8, 45)] },
+      { id: 'f3', titre: 'Presse et développé incliné', exos: [velo(), x('presse', 3, 8, 120), x('incline', 3, 8, 120), x('rowing', 3, 8, 120), x('gainage', 3, 20, 45)] }]],
   };
-  const depart = but => ({ mot: 'On commence doucement. Prends des poids faciles et apprends les gestes.', seances: (departs[but] || departs.tout)() });
+  const depart = but => { const [mot, seances] = departs[but] || departs.muscle; return { mot, seances: seances() }; };
   return { par, liste: Object.values(par), image, neuf: x, depart };
 })();
 if (typeof module !== 'undefined') module.exports = EXOS;

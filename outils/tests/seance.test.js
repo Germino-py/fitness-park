@@ -35,28 +35,19 @@ test('chaque exercice a ses mouvements en 3D, ses consignes et des remplaçants 
   assert.ok(sw.includes(`gestes = '?${EXOS.image('squat', 'h').split('?')[1]}'`));
 });
 test('une semaine de départ par objectif, sans numéro de séance en commun', () => {
-  const ids = [];
-  for (const but of ['bas', 'haut', 'tout']) {
-    const d = EXOS.depart(but); assert.equal(d.seances.length, 3);
+  const ids = [], zones = { jambes: ['squat', 'presse', 'fente', 'extension', 'roumain', 'ischios', 'thrust', 'pont'], dos: ['tirage', 'rowing'], pousser: ['couche', 'incline', 'developpe', 'ecarte', 'pompe', 'epaules', 'laterales'], ventre: ['gainage', 'chien'] };
+  for (const but of ['muscle', 'gras', 'force']) {
+    const d = EXOS.depart(but); assert.equal(d.seances.length, 3); assert.ok(d.mot);
     for (const x of d.seances) { ids.push(x.id); assert.ok(S.minutes(x) >= 25 && S.minutes(x) <= 45, x.titre + ' ' + S.minutes(x)); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length); }
+    // tout le corps : les jambes, le dos et les muscles qui poussent reviennent au moins deux jours sur trois
+    const jours = z => d.seances.filter(x => x.exos.some(e => zones[z].includes(e.k))).length;
+    for (const z of ['jambes', 'dos', 'pousser']) assert.ok(jours(z) >= 2, but + ' ' + z); assert.ok(jours('ventre') >= 1, but);
   }
-  assert.equal(new Set(ids).size, 9); assert.deepEqual(EXOS.depart().seances.map(x => x.id), EXOS.depart('tout').seances.map(x => x.id));
+  assert.equal(new Set(ids).size, 9); assert.equal(EXOS.depart().seances[0].id, 'm1');
 });
-test('l’objectif règle la séance sans changer ses exercices', () => {
-  const cardio = k => EXOS.neuf(k, 1, 600, 30);
-  for (const but of ['bas', 'haut', 'tout']) for (const x of EXOS.depart(but).seances) {
-    const avant = JSON.stringify(x), force = S.regler(x, 'force', cardio), gras = S.regler(x, 'gras', cardio);
-    assert.equal(S.regler(x, 'muscle', cardio), x); assert.equal(S.regler(x, null, cardio), x);
-    assert.deepEqual([force.id, gras.id], [x.id, x.id]);
-    // la force : mêmes exercices, mêmes séries, jamais moins de 8 répétitions, deux minutes de repos au moins sur les gros exercices
-    assert.equal(force.regle, 'force', x.titre); assert.equal(force.exos.map(e => e.k + e.series).join(), x.exos.map(e => e.k + e.series).join());
-    force.exos.forEach((e, i) => { const y = x.exos[i]; assert.ok(e.reps >= 8 && e.repos >= y.repos, e.k); if (e.reps !== y.reps) assert.ok(e.reps === 8 && e.repos >= 120 && !e.temps, e.k); });
-    // le gras : la même séance, puis dix minutes de cardio qui n'y étaient pas déjà
-    assert.equal(gras.exos.length, x.exos.length + 1); x.exos.forEach((e, i) => assert.equal(gras.exos[i], e));
-    const fin = gras.exos.at(-1); assert.ok(['marche', 'velo'].includes(fin.k) && fin.temps && fin.reps === 600); assert.equal(new Set(gras.exos.map(e => e.k)).size, gras.exos.length);
-    assert.equal(JSON.stringify(x), avant, 'le programme du groupe reste intact');
-    for (const y of [force, gras]) assert.ok(S.minutes(y) <= 60, `${x.titre} ${S.minutes(y)}`);
-  }
-  const vide = { id: 'v', titre: 'Vide', exos: [] }; for (const c of ['force', 'gras']) assert.equal(S.regler(vide, c, cardio), vide);
-  const libre = { id: 'l', titre: 'Libre', exos: [{ nom: 'Corde à sauter', series: 3, reps: 30, repos: 60, temps: true }] }; assert.equal(S.regler(libre, 'force', cardio), libre);
+test('chaque programme de départ suit son objectif', () => {
+  const muscu = but => EXOS.depart(but).seances.flatMap(x => x.exos).filter(e => !['velo', 'marche', 'gainage', 'chien'].includes(e.k)), series = but => muscu(but).reduce((n, e) => n + e.series, 0);
+  for (const but of ['muscle', 'gras', 'force']) for (const e of muscu(but)) assert.ok(e.reps >= 8 && e.reps <= 12, `${but} ${e.k}`);
+  assert.ok(muscu('force').every(e => e.reps === 8 && e.repos >= 120)); assert.ok(muscu('gras').every(e => e.repos <= 60)); assert.ok(series('muscle') > series('gras') && series('muscle') > series('force'));
+  for (const x of EXOS.depart('gras').seances) { const e = x.exos.at(-1); assert.ok(['marche', 'velo'].includes(e.k) && e.temps && e.reps === 600, x.titre); }
 });

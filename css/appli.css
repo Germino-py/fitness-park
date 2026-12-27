@@ -733,6 +733,10 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .cartes.seules{align-content:center}.seules .dit b{font-size:20px}
 .page.pret{padding-top:calc(var(--haut) + 30px);gap:18px}.pret .scenette{--sol:var(--calme);height:clamp(150px,46vw,210px);border-radius:26px;flex:none}.pret .pied p{text-align:center;padding-bottom:10px;font-size:16px}
 .recap{list-style:none;border-radius:24px;background:var(--k2);padding:4px 18px}.recap li{display:flex;gap:15px;padding:16px 0}.recap li+li{border-top:1px solid var(--l)}.recap svg.i{flex:none;width:25px;height:25px;margin-top:1px;color:var(--m)}.recap b{display:block;font-size:18px;font-weight:600;line-height:1.25}.recap small{display:block;margin-top:3px;font-size:15px;line-height:1.38;color:var(--m)}
+.aValider{display:flex;flex-direction:column;gap:14px}.aValider>.cite{margin:0}.lue .sous{margin-bottom:4px}
+/* le même geste trois fois, de plus en plus net */
+.fois3 .rangee{inset:8px 4px 11px;gap:2%}.fois3 .rangee img{height:calc(var(--h)*1.16%);max-width:32%}.fois3 .rangee>:nth-child(1){opacity:.32}.fois3 .rangee>:nth-child(2){opacity:.62}
+.feuille .fois3{height:clamp(130px,38vw,170px);border-radius:24px;flex:none}.feuille .recap{padding:0 2px;background:none}
 @media(max-height:600px){.pret .pied p{display:none}}
 /* sans groupe, l'accueil sert à en choisir un */
 .affiche[data-a=groupe] .scenette{height:clamp(112px,32vw,140px)}.grandTitre{font-size:clamp(24px,7vw,29px);letter-spacing:-.03em;font-weight:650;margin-bottom:5px}
