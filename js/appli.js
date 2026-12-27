@@ -86,7 +86,9 @@ const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 
   simple: 'Trop facile à deviner. Choisis d’autres chiffres.', bloque: 'Trop d’essais. Entre ton code de secours.',
   annees: 'Il faut au moins 4 ans de salle régulière.', parcours: 'Raconte ton parcours en une ou deux phrases.', deja: 'Ta candidature est déjà envoyée.' };
 let finToast, quandToast = 0;
-function toast(t) { const z = $('#toast'); quandToast = Date.now(); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
+// Une feuille qui a une place pour ses soucis les garde à côté de son bouton, sans rien recouvrir.
+function toast(t) { const s = $('.feuille .souci'); if (s) { s.textContent = typo(t); s.hidden = false; return s.scrollIntoView({ block: 'nearest' }); }
+  const z = $('#toast'); quandToast = Date.now(); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
 const probleme = r => { if (r && r.err) { toast(erreurs[r.err] || 'Ça n’a pas marché. Réessaie.'); return true; } return false; };
 
 function poser(etat) { if (!etat || etat.err || !etat.moi) return; E = etat; Api.garder('etat', E); chercherPhotos(); }
@@ -843,7 +845,8 @@ actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await
 /* ---------- les photos d’évolution */
 
 Object.assign(erreurs, {
-  six: 'Tu as déjà six photos. Enlève une photo pour en ajouter une autre.',
+  photos: 'Tu as envoyé 20 photos en 24 heures. Réessaie demain.',
+  ordre: 'La photo Avant doit être plus ancienne que la photo Après.',
   attestation: 'Confirme les trois points avant d’envoyer la photo.',
   phrase: 'Parle de ton expérience en 80 caractères au plus, sans mesures ni promesse.'
 });
@@ -869,7 +872,7 @@ function carteEvolution() {
       ${ico('image')}
       <div>
         <b>Ils ont commencé comme toi</b>
-        <small>Découvre le parcours des assistants coachs.</small>
+        <small>L’avant et l’après des assistants coachs.</small>
       </div>
       ${ico('fleche')}
     </button>`;
@@ -910,11 +913,7 @@ async function chargerFiche(id) {
     return;
   }
 
-  Object.assign(f, {
-    auteur: r.nom,
-    photos: r.photos,
-    droite: r.photos.length - 1
-  });
+  Object.assign(f, { auteur: r.nom, photos: r.photos });
 
   dessinerFeuille();
   $('.feuille .outil').focus({ preventScroll: true });
@@ -936,25 +935,9 @@ feuilles.evolution = f => {
 
     <p>Assistant coach bénévole. Chaque corps avance à son rythme.</p>
 
-    ${!l.length
-      ? H`<p class="doux">Aucune photo publiée pour le moment.</p>`
-      : H`<div id="comparaison">${comparer(f)}</div>`}
-
-    ${l.length > 1 ? H`
-      <div class="frise-evo" role="group" aria-label="Photo de droite">
-        ${l.map((p,j) => H`
-          <button data-a="droiteEvo" data-v="${j}"
-            aria-pressed="${String(j === f.droite)}"
-            aria-label="${'À droite, ' + moisPhoto(p) + ', photo ' + (j + 1)}">
-            <img alt="" src="${p.src}">
-            ${moisPhoto(p,true)}
-          </button>`)}
-      </div>` : ''}
-
-    ${l.length > 1 ? H`
-      <div id="legendesEvo" aria-live="polite">
-        ${legendesEvo(f)}
-      </div>` : ''}
+    ${l.length < 2
+      ? H`<p class="doux">Pas encore de photos à montrer.</p>`
+      : comparer(l)}
 
     ${i >= 0 && ids.length > 1 ? H`
       <button class="btn s" data-a="evolution"
@@ -965,62 +948,44 @@ feuilles.evolution = f => {
 
 const partsPhoto = n => `Avant ${n} %, après ${100-n} %`;
 
-function comparer(f) {
-  const a = f.photos[0], b = f.photos[f.droite];
+// « 5 ans et 11 mois » : un débutant voit que ça prend du temps.
+function dureeEvo(a, b) {
+  const [x, y] = [a, b].map(p => +p.mois.slice(0,4) * 12 + +p.mois.slice(5));
+  const n = y - x, ans = Math.floor(n / 12), mois = n % 12;
 
-  if (f.photos.length === 1) return H`
-    <img class="photo-evo" src="${a.src}"
-      alt="${'Première photo ' + de(f.auteur)}">
-    <p role="status">${moisPhoto(a)} ${a.phrase}</p>`;
-
-  return H`
-    <div class="dates-evo" role="status">
-      <span>Avant<b>${moisPhoto(a)}</b></span>
-      <span>Après<b>${moisPhoto(b)}</b></span>
-    </div>
-
-    <div class="compare-evo">
-      <img src="${b.src}" alt="${'Après, ' + moisPhoto(b)}">
-      <img src="${a.src}" alt="${'Avant, ' + moisPhoto(a)}">
-
-      <span aria-hidden="true">
-        ${ico('retour')}${ico('fleche')}
-      </span>
-
-      <input type="range" min="0" max="100" value="50"
-        aria-label="${'Comparer ' + moisPhoto(a) + ' à ' + moisPhoto(b)}"
-        aria-valuetext="${partsPhoto(50)}"
-        aria-describedby="aideEvo">
-    </div>
-
-    <small id="aideEvo">
-      Glisse la poignée ou utilise les flèches.
-    </small>`;
+  return [ans && pluriel(ans, 'an'), mois && mois + ' mois']
+    .filter(Boolean).join(' et ');
 }
 
-function legendesEvo(f) {
-  const a = f.photos[0], b = f.photos[f.droite];
+const comparer = ([a, b]) => H`
+  <div class="dates-evo">
+    <span>Avant<b>${moisPhoto(a)}</b></span>
+    <span>Après<b>${moisPhoto(b)}</b></span>
+  </div>
 
-  return H`
-    ${a.phrase && H`<p><b>Avant</b> · ${a.phrase}</p>`}
-    ${b !== a && b.phrase && H`<p><b>Après</b> · ${b.phrase}</p>`}`;
-}
+  <div class="compare-evo">
+    <img src="${b.src}" alt="${'Après, ' + moisPhoto(b)}">
+    <img src="${a.src}" alt="${'Avant, ' + moisPhoto(a)}">
 
-// Seule la comparaison change.
-// Le bouton choisi garde le focus du clavier.
-actions.droiteEvo = v => {
-  feuille.droite = +v;
+    <span aria-hidden="true">
+      ${ico('retour')}${ico('fleche')}
+    </span>
 
-  $('#comparaison').innerHTML = comparer(feuille).s;
-  $('#legendesEvo').innerHTML = legendesEvo(feuille).s;
+    <input type="range" min="0" max="100" value="50"
+      aria-label="${'Comparer ' + moisPhoto(a) + ' à ' + moisPhoto(b)}"
+      aria-valuetext="${partsPhoto(50)}"
+      aria-describedby="aideEvo">
+  </div>
 
-  for (const b of document.querySelectorAll('.frise-evo button'))
-    b.setAttribute('aria-pressed', String(b.dataset.v === v));
-};
+  <small id="aideEvo">Fais glisser la poignée. ${dureeEvo(a, b)} entre les deux photos.</small>
+
+  ${a.phrase && H`<p><b>Avant</b> · ${a.phrase}</p>`}
+  ${b.phrase && H`<p><b>Après</b> · ${b.phrase}</p>`}`;
 
 document.addEventListener('input', ({ target: s }) => {
   if (!s.matches('.compare-evo input')) return;
 
+  s.parentNode.classList.add('touche');
   s.parentNode.style.setProperty('--part', s.value + '%');
   s.setAttribute('aria-valuetext', partsPhoto(+s.value));
 });
@@ -1048,55 +1013,80 @@ actions.mesEvolutions = () => aller('mesEvolutions');
 
 ecrans.mesEvolutions = () => pageEvo('Mon évolution');
 
-apres.mesEvolutions = () => chargerEvo(
-  'mes_evolutions',
-  ({ photos: l }) => H`
-    <p>${E.moi.assistant
-      ? 'Le responsable vérifie chaque photo et sa phrase avant publication dans toutes les équipes du groupe.'
-      : 'Toi seul peux voir ces photos. Tu peux toujours les enlever.'}</p>
+const PLACES_EVO = { avant: 'Avant', apres: 'Après' };
+
+apres.mesEvolutions = () => chargerEvo('mes_evolutions', ({ photos: l }) => {
+  const lui = E.moi.assistant;
+  const montree = place => l.find(p => p.place === place && p.acceptee);
+  const attend = place => l.find(p => p.place === place && !p.acceptee);
+  const paire = montree('avant') && montree('apres');
+  const autres = l.filter(p => !p.place);
+
+  return H`
+    <p>${!lui
+      ? 'Toi seul peux voir ces photos. Tu peux toujours les enlever.'
+      : paire
+        ? 'Les débutants voient ton avant et ton après.'
+        : 'Une photo de tes débuts, une d’aujourd’hui. Les débutants les voient quand le responsable a accepté les deux.'}</p>
 
     <div class="cases-evo">
-      ${Array.from({ length: 6 }, (_, i) => {
-        const p = l[i];
+      ${Object.keys(PLACES_EVO).map(place => {
+        const p = attend(place) || montree(place), nom = PLACES_EVO[place];
 
-        return p ? H`
+        if (!p) return lui ? H`
+          <button data-a="ajoutEvo" data-v="${place}">
+            ${ico('plus')}<b>${nom}</b>
+            <small>${place === 'avant' ? 'À tes débuts' : 'Aujourd’hui'}</small>
+          </button>` : '';
+
+        return H`
           <div>
-            <img src="${p.src}" alt="${p.phrase || 'Photo ' + (i+1)}">
-            <b>${moisPhoto(p,true)}</b>
+            <img src="${p.src}" alt="${p.phrase || 'Photo ' + nom}">
+            <b>${nom}</b>
+            <small>${moisPhoto(p)}</small>
 
-            <small>${!E.moi.assistant
+            <small>${!lui
               ? 'Privée'
-              : p.acceptee ? 'Publiée' : 'En attente'}</small>
+              : p.acceptee ? 'Acceptée'
+              : montree(place) ? 'En attente, l’ancienne reste visible' : 'En attente'}</small>
+
+            ${lui ? H`
+              <button class="btn s" data-a="ajoutEvo" data-v="${place}"
+                aria-label="${'Changer la photo ' + nom}">Changer</button>` : ''}
 
             <button class="btn v d" data-a="enleverEvo"
               data-v="${p.id}"
-              aria-label="${'Enlever la photo ' + (i+1) + ', ' + moisPhoto(p)}">
+              aria-label="${'Enlever la photo ' + nom}">
               Enlever
             </button>
-          </div>`
-          : E.moi.assistant ? H`
-            <button data-a="ajoutEvo">
-              ${ico('plus')}Ajouter
-            </button>`
-          : H`<div aria-hidden="true"></div>`;
+          </div>`;
       })}
     </div>
 
-    ${E.moi.assistant ? H`
+    ${lui && paire ? H`
       <button class="btn s" data-a="evolution" data-v="${E.moi.id}">
         Voir comme un membre
-      </button>` : ''}`
-);
+      </button>` : ''}
 
-actions.ajoutEvo = () => ouvrir({ nom: 'ajoutEvo' });
+    ${autres.length ? H`
+      <div class="carte col autres-evo">
+        <p>${pluriel(autres.length, 'ancienne photo', 'anciennes photos')}, que toi seul vois.</p>
+        <div>${autres.map(p => H`
+          <img src="${p.src}" alt="${moisPhoto(p)}">`)}</div>
+        <button class="btn v d" data-a="enleverEvo" data-v="autres">
+          ${autres.length > 1 ? 'Les effacer' : 'L’effacer'}
+        </button>
+      </div>` : ''}`;
+});
 
-feuilles.ajoutEvo = () => H`
-  <h2>Ajouter une photo</h2>
+actions.ajoutEvo = place => ouvrir({ nom: 'ajoutEvo', place });
 
-  <p class="doux">
-    Choisis un cadrage proche des autres photos.
-    Ne partage ni mesure ni promesse.
-  </p>
+feuilles.ajoutEvo = f => H`
+  <h2>${'Ta photo ' + PLACES_EVO[f.place]}</h2>
+
+  <p class="doux">${f.place === 'avant'
+    ? 'Une photo de tes débuts, de face si tu peux.'
+    : 'Même pose et même distance que ta photo Avant : on voit mieux la différence.'}</p>
 
   <label class="btn s">${ico('image')}Choisir la photo
     <input id="fichierEvo" type="file" accept="image/*" hidden></label>
@@ -1121,6 +1111,8 @@ feuilles.ajoutEvo = () => H`
     J’ai 18 ans ou plus, je suis la seule personne sur la photo et je porte une tenue de sport.
   </label>
 
+  <p class="souci" role="alert" hidden></p>
+
   <button class="btn" data-a="envoyerEvo">
     Envoyer au responsable
   </button>
@@ -1134,6 +1126,8 @@ document.addEventListener('change', async ({ target: s }) => {
 
   img.hidden = true;
   img.removeAttribute('src');
+
+  $('.feuille .souci').hidden = true;
 
   // Une nouvelle photo demande une nouvelle confirmation.
   $('#accordEvo').checked = false;
@@ -1173,6 +1167,8 @@ actions.envoyerEvo = () => {
   const mois = $('#moisEvo').value;
   const atteste = $('#accordEvo').checked;
 
+  $('.feuille .souci').hidden = true;
+
   if ($('#apercuEvo').hidden)
     return toast('Choisis une photo et attends son aperçu.');
 
@@ -1182,6 +1178,7 @@ actions.envoyerEvo = () => {
   if (!atteste) return toast(erreurs.attestation);
 
   return modifierEvo('evolution_ajouter', {
+    place: feuille.place,
     src: $('#apercuEvo').src,
     mois,
     atteste,
@@ -1190,9 +1187,9 @@ actions.envoyerEvo = () => {
 };
 
 actions.enleverEvo = id => question(
-  'Enlever cette photo ?',
-  'La photo et sa phrase seront effacées.',
-  'Enlever',
+  id === 'autres' ? 'Effacer tes anciennes photos ?' : 'Enlever cette photo ?',
+  id === 'autres' ? 'Ton avant et ton après restent.' : 'La photo et sa phrase seront effacées.',
+  id === 'autres' ? 'Effacer' : 'Enlever',
   'enleverEvoOui',
   id
 );
@@ -1200,7 +1197,7 @@ actions.enleverEvo = id => question(
 actions.enleverEvoOui = id => modifierEvo(
   'evolution_enlever',
   { id },
-  'Photo effacée.'
+  id === 'autres' ? 'Anciennes photos effacées.' : 'Photo effacée.'
 );
 
 actions.profil = () => ouvrir({ nom: 'profil' });
