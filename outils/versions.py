@@ -4,7 +4,7 @@
 Ainsi un navigateur (ou le service worker) ne garde jamais une ancienne version d'un fichier modifié."""
 import hashlib, pathlib, re, sys
 racine = pathlib.Path(__file__).resolve().parent.parent
-motif = re.compile(r'((?:href|src)=")((?:\.\./)*(?:(?:css|js)/[^"?]+|manifest\.webmanifest))\?v=[0-9a-z]*(")')
+motif = re.compile(r'((?:href|src)=")((?:\.\./)*(?:(?:css|js)/[^"?]+|manifest\.webmanifest))(?:\?v=[0-9a-z]*)?(")')
 changes = 0
 for page in [racine / "index.html", *racine.glob("*/index.html")]:
     if "app/" in str(page.relative_to(racine)) or "node_modules" in str(page): continue
