@@ -12,7 +12,8 @@ test('la réponse suit l’exercice en cours, ou celui cité dans la phrase', ()
   assert.equal(un('comment je règle la machine ?', 'presse')[0].e, 'presse');
   assert.equal(un('comment on fait le tirage horizontal ?')[0].e, 'rowing');
   assert.equal(un('je sens pas mes biceps au curl')[0].e, 'curl');
-  assert.equal(un('explique le soulevé de terre')[0].e, 'roumain');
+  assert.equal(un('explique le soulevé de terre')[0].e, 'terre');
+  assert.equal(un('explique le soulevé de terre roumain')[0].e, 'roumain');
 });
 test('machine prise : seulement des exercices prévus pour la remplacer', () => {
   for (const e of EXOS.liste) assert.deepEqual(un('la machine est prise', e.k).map(p => p.e), e.alt);

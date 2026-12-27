@@ -10,23 +10,23 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['codes_courts', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
   refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
 });
 sql("insert into hmg.cles_coach values (hmg.empreinte('essai'), 2, now() + interval '1 day'), (hmg.empreinte('vieille'), 5, now() - interval '1 day')");
 let mino, ines, hugo, autre;
-const groupe = (nom, objectif = 'tout', p = prog()) => ({ nom, objectif, programme: p });
+const groupe = (nom, objectif = 'force', p = prog()) => ({ nom, objectif, programme: p });
 ok('ouvrir ses groupes demande une clé valable, qui s’use', () => {
   const equipes = [groupe('Les débutants')];
   assert.equal(h('creer', null, { seize: true, cle: 'non', nom: 'X', equipes }).err, 'cle');
   assert.equal(h('creer', null, { seize: true, cle: 'vieille', nom: 'X', equipes }).err, 'cle');
-  assert.equal(h('creer', null, { seize: true, cle: 'essai', nom: 'X', equipes: [groupe('E', 'tout', {})] }).err, 'programme');
+  assert.equal(h('creer', null, { seize: true, cle: 'essai', nom: 'X', equipes: [groupe('E', 'force', {})] }).err, 'programme');
   for (const e of [[], {}, null, Array(7).fill(groupe('E'))]) assert.equal(h('creer', null, { seize: true, cle: 'essai', nom: 'X', equipes: e }).err, 'invalide');
   assert.equal(h('cle', null, { cle: 'essai' }).ok, true);
   mino = h('creer', null, { seize: true, cle: 'essai', nom: 'Mino', equipes });
-  autre = h('creer', null, { seize: true, cle: 'essai', nom: 'Zoé', equipes: [groupe('Autre', 'tout', prog('Autre'))] });
+  autre = h('creer', null, { seize: true, cle: 'essai', nom: 'Zoé', equipes: [groupe('Autre', 'force', prog('Autre'))] });
   assert.match(mino.jeton, /^[a-f0-9]{64}$/); assert.match(mino.code, /^[0-9A-Z]{12}$/); assert.equal(mino.etat.moi.coach, true);
   assert.equal(h('cle', null, { cle: 'essai' }).ok, false);
 });
@@ -111,7 +111,7 @@ ok('une photo seulement dans un fil d’aide, lue par qui peut lire le fil', () 
 });
 ok('les alertes : règles automatiques et signalements, pour le responsable seul', () => {
   const regle = (t, aide = false) => sql(`select hmg.regles(${lit(t)}, ${aide})`);
-  for (const [t, m, aide] of [['Va te faire enculé', '2|Insulte'], ['je vais te défoncer', '3|Menace'], ['envoie un nude', '3|Propos sexuels'], ['tu prends de la testostérone ?', '2|Produit dopant'], ['regarde http://arnaque.example', '1|Lien vers un autre site'],
+  for (const [t, m, aide] of [['Va te faire enculé', '2|Insulte'], ['je vais te défoncer', '3|Menace'], ['envoie un nude', '3|Propos sexuels'], ['tu prends de la testostérone ?', '2|Produit dopant'], ['Je mange plus rien pour maigrir', '2|Rapport à la nourriture qui inquiète'], ['parfois je me fais vomir', '2|Rapport à la nourriture qui inquiète'], ['je ne mange plus de sucre', ''], ['regarde http://arnaque.example', '1|Lien vers un autre site'],
     ['j’ai une douleur dans la poitrine', '3|Problème de santé à voir vite'], ['appelle-moi au 06 12 34 56 78', '2|Numéro de téléphone', true], ['t’as snap ?', '2|Demande de passer sur une autre appli', true], ['a.b@exemple.fr', '2|Adresse e-mail', true]]) assert.equal(regle(t, !!aide), m, t);
   for (const t of ['Salut, on se voit samedi ?', '3 séries de 10 à 60 kg', 'Je suis mort après les squats', 'viens sur https://hmgfitness.fr/#e=ABC', 'Pose les mains sur la poitrine', 'on pousse avec les pectoraux', 'dispute de match']) for (const a of [true, false]) assert.equal(regle(t, a), '', t);
   h('ecrire', hugo.jeton, { texte: 'espèce de connard' }); const { id } = h('ecrire', hugo.jeton, { texte: 'Bizarre' });
@@ -205,13 +205,13 @@ ok('s’effacer retire tout : séances, messages, appareils', () => {
   h('partir', mino.jeton); assert.equal(sql("select count(*) from hmg.equipes"), '1'); assert.equal(h('etat', autre.jeton).equipe.nom, 'Autre');
 });
 ok('entrées tordues : une réponse propre, jamais une erreur', () => {
-  for (const op of ['etat', 'fil', 'ecrire', 'bravo', 'effacer', 'seance', 'oublier', 'voix', 'profil', 'programme', 'programmer', 'voix_garder', 'video_place', 'video_prete', 'video_retirer', 'equipe', 'retirer', 'candidater', 'preuve', 'decider', 'signaler', 'image', 'regler', 'classer', 'changer', 'passer', 'panne', 'rien', 'creer', 'rejoindre', 'voir', 'retrouver', 'cle'])
+  for (const op of ['etat', 'fil', 'ecrire', 'bravo', 'effacer', 'seance', 'oublier', 'voix', 'profil', 'programme', 'programmer', 'voix_garder', 'video_place', 'video_prete', 'video_retirer', 'equipe', 'retirer', 'candidater', 'preuve', 'decider', 'signaler', 'image', 'regler', 'classer', 'changer', 'passer', 'programme_assistant', 'suivre', 'mon_programme', 'programme_proposer', 'programme_retirer', 'programmes_assistants', 'programme_decider', 'panne', 'rien', 'creer', 'rejoindre', 'voir', 'retrouver', 'cle'])
     for (const a of [{}, [], { id: 'x', fil: 'x', semaine: 'x', jour: 'x', nom: null, membre: 1, photo: 5, texte: { a: 1 }, data: 'x', type: 1, son: 2, ext: 3, programme: 1 }]) assert.equal(typeof h(op, autre.jeton, a), 'object');
 });
 ok('trois groupes d’un coup, un membre en change, les questions passent d’un groupe à l’autre', () => {
   sql("update hmg.cles_coach set reste = 5, fin = now() + interval '1 day' where empreinte = hmg.empreinte('essai')");
-  const c = h('creer', null, { seize: true, cle: 'essai', nom: 'Alex', equipes: [groupe('Jambes', 'bas'), groupe('Haut', 'haut', prog('Haut')), groupe('Tout', 'tout')] }), t = c.jeton, [bas, haut, tout] = c.etat.equipes, aller = id => h('passer', t, { equipe: id });
-  assert.deepEqual(c.etat.equipes.map(x => x.objectif), ['bas', 'haut', 'tout']); assert.equal(c.etat.equipe.nom, 'Jambes'); const l = c.etat.moi.lien; assert.equal(h('voir', null, { invite: l }).equipes.length, 3);
+  const c = h('creer', null, { seize: true, cle: 'essai', nom: 'Alex', equipes: [groupe('Jambes', 'gras'), groupe('Haut', 'muscle', prog('Haut')), groupe('Tout', 'force')] }), t = c.jeton, [bas, haut, tout] = c.etat.equipes, aller = id => h('passer', t, { equipe: id });
+  assert.deepEqual(c.etat.equipes.map(x => x.objectif), ['gras', 'muscle', 'force']); assert.equal(c.etat.equipe.nom, 'Jambes'); const l = c.etat.moi.lien; assert.equal(h('voir', null, { invite: l }).equipes.length, 3);
   const k = h('rejoindre', null, { seize: true, invite: l, equipe: bas.id, nom: 'Kim' }), jean = h('rejoindre', null, { seize: true, invite: k.etat.moi.lien, equipe: haut.id, nom: 'Jean' }), kim = k.etat.moi.id; assert.equal(jean.etat.equipe.nom, 'Haut');
   h('seance', k.jeton, { jour, seance: 's1', titre: 'Jambes', data: [{ k: 'squat', kg: 8, s: 3 }], ressenti: 2 }); h('ecrire', k.jeton, { fil: kim, texte: 'Je préfère le haut' });
   // un assistant d'un autre groupe répond ; son prénom et son badge sont visibles dans le fil
@@ -224,9 +224,9 @@ ok('trois groupes d’un coup, un membre en change, les questions passent d’un
   assert.equal(h('etat', jean.jeton).autres, undefined); assert.equal(h('passer', k.jeton, { equipe: bas.id }).err, 'interdit'); assert.equal(aller(autre.etat.equipe.id).err, 'inconnu');
   // un prénom, un objectif, un seul code de secours
   assert.equal(h('profil', t, { nom: 'kim' }).err, 'pris'); h('profil', t, { nom: 'Alix' }); assert.equal(aller(tout.id).moi.nom, 'Alix');
-  assert.equal(h('equipe', t, { nom: 'Haut', objectif: 'x' }).equipe.objectif, 'tout'); assert.equal(h('retrouver', null, { code: c.code }).etat.equipe.nom, 'Jambes');
+  assert.equal(h('equipe', t, { nom: 'Haut', objectif: 'x' }).equipe.objectif, 'force'); assert.equal(h('retrouver', null, { code: c.code }).etat.equipe.nom, 'Jambes');
   aller(bas.id); assert.equal(h('partir', t).etat.moi.coach, true); assert.ok(h('retrouver', null, { code: c.code }).jeton, 'le code suit le responsable'); const neuf = h('code', t).code; assert.equal(h('retrouver', null, { code: c.code }).err, 'inconnu'); assert.ok(h('retrouver', null, { code: neuf }).jeton);
-  for (let i = 0; i < 4; i++) assert.ok(h('equipe_neuve', t, { equipe: 'E' + i, objectif: 'tout', programme: prog() }).equipe); assert.equal(h('equipe_neuve', t, { equipe: 'trop', objectif: 'tout', programme: prog() }).err, 'plein'); assert.equal(h('equipe_neuve', t, { equipe: 'X', objectif: 'non', programme: prog() }).err, 'invalide');
+  for (let i = 0; i < 4; i++) assert.ok(h('equipe_neuve', t, { equipe: 'E' + i, objectif: 'force', programme: prog() }).equipe); assert.equal(h('equipe_neuve', t, { equipe: 'trop', objectif: 'force', programme: prog() }).err, 'plein'); assert.equal(h('equipe_neuve', t, { equipe: 'X', objectif: 'non', programme: prog() }).err, 'invalide');
   aller(h('etat', t).equipes[0].id); assert.ok(h('retirer', t, { membre: kim }).moi, 'exclure dans n’importe quel groupe'); assert.equal(h('etat', k.jeton).err, 'compte');
   for (let i = 0; i < 6; i++) assert.ok(h('partir', t).ok); assert.equal(h('etat', t).err, 'compte'); assert.equal(h('voir', null, { invite: l }).err, 'inconnu');
 });
@@ -446,7 +446,7 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
     `), '0');
 });
 ok('le responsable a son profil assistant et son profil membre, et personne d’autre', () => {
-  const equipes = [groupe('Bas du corps', 'bas'), groupe('Haut du corps', 'haut')];
+  const equipes = [groupe('Perte de gras', 'gras'), groupe('Muscle', 'muscle')];
   sql("insert into hmg.cles_coach values (hmg.empreinte('modes'), 2, now() + interval '1 day')");
   const chef = h('creer', null, { seize: true, cle: 'modes', nom: 'Nora', equipes }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Assistant' });
   for (const quoi of [null, '', 'coach', 'responsable']) assert.equal(h('mode', chef.jeton, { quoi }).err, 'invalide');
@@ -466,9 +466,90 @@ ok('le responsable a son profil assistant et son profil membre, et personne d’
   // un profil supprimé revient à la demande
   h('partir', v.jeton); assert.notEqual(h('mode', chef.jeton, { quoi: 'membre' }).etat.moi.id, v.etat.moi.id);
 });
+const carnet = (titre = 'Muscle simple', plus = {}, exo = {}) => ({ titre, mot: 'Prends ton temps', ...plus, seances: [{ id: 'sk1', titre: 'Jambes et dos', exos: [{ k: 'squat', nom: 'Squat', series: 3, reps: 10, repos: 60, ...exo }, { k: 'tirage', nom: 'Tirage', series: 3, reps: 10, repos: 60 }] }] });
+function salle(cle) {   // un responsable, deux groupes, un assistant
+  sql(`insert into hmg.cles_coach values (hmg.empreinte('${cle}'), 2, now() + interval '1 day')`);
+  const chef = h('creer', null, { seize: true, cle, nom: 'Nora', equipes: [groupe('Muscle', 'muscle'), groupe('Force', 'force')] }), [muscle, force] = chef.etat.equipes;
+  const entre = (nom, e) => h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, equipe: e.id, nom }), assistant = (nom, e) => { const x = entre(nom, e); sql(`update hmg.membres set assistant = true where id = '${x.etat.moi.id}'`); return x; };
+  return { t: chef.jeton, chef, muscle, force, entre, assistant };
+}
+ok('le carnet d’un assistant arrive tout seul chez le responsable, qui choisit de le proposer aux débutants', () => {
+  const { t, muscle, force, entre, assistant } = salle('carnets'), karim = assistant('Karim', muscle), lea = entre('Léa', muscle), tom = entre('Tom', force), k = karim.etat.moi.id;
+  const garde = (data, j = karim.jeton) => h('carnet', j, { data }), propose = (a, j = t) => h('carnet_proposer', j, { membre: k, ...a }), recus = () => h('carnets', t).carnets, etat = x => h('etat', x.jeton);
+  assert.equal(h('carnet', karim.jeton).vide, true); assert.equal(etat(karim).carnet, null); assert.equal(garde(carnet(), t).err, 'interdit');
+  const seance = carnet().seances[0], quatre = [1, 2, 3, 4].map(i => ({ ...seance, id: 's' + i }));
+  for (const d of [null, {}, { ...carnet(), seances: [] }, { ...carnet(), seances: quatre }, carnet('Vidéo', {}, { video: 'x.mp4' }), carnet('Voix', {}, { voix: 'x' })]) assert.equal(garde(d).err, 'programme');
+  // il l'écrit, il le suit, et le responsable l'a déjà
+  const r = garde(carnet()); assert.equal(r.carnet.version, 1); assert.equal(r.carnet.suit, true); assert.equal(r.suivi.data.titre, 'Muscle simple'); assert.equal(etat(karim).programme.de.id, k);
+  assert.equal(h('etat', t).bureau.carnets, 1); assert.deepEqual(recus().map(c => [c.nom, c.objectif, c.neuf, c.propose, c.version]), [['Karim', 'muscle', true, false, 1]]); assert.equal(h('etat', t).bureau.carnets, 0, 'lu, il ne compte plus');
+  assert.equal(garde(carnet()).carnet.version, 1, 'rien n’a changé : pas de nouvelle version');
+  garde(carnet('Muscle, deux')); assert.equal(h('etat', t).bureau.carnets, 1, 'une mise à jour se voit'); assert.equal(etat(karim).programme.data.titre, 'Muscle, deux');
+  // tant qu'il n'est pas proposé, personne d'autre ne le voit
+  assert.deepEqual(etat(lea).programmes, []); assert.equal(h('programme_assistant', lea.jeton, { membre: k }).err, 'inconnu'); assert.equal(h('suivre', lea.jeton, { membre: k }).err, 'inconnu');
+  for (const x of [karim, lea]) { assert.equal(h('carnets', x.jeton).err, 'interdit'); assert.equal(propose({ version: 2 }, x.jeton).err, 'interdit'); }
+  assert.equal(propose({ version: 2 }, autre.jeton).err, 'inconnu', 'le responsable d’un autre groupe n’y peut rien'); assert.deepEqual(h('carnets', autre.jeton).carnets, []);
+  assert.equal(propose({ version: 1 }).err, 'change', 'on ne propose que la version qu’on a lue'); assert.equal(propose({ version: 2 }).err, undefined);
+  // proposé : le même objectif le voit, l'autre non, et le chat le dit une fois
+  const vu = etat(lea).programmes[0]; assert.deepEqual([vu.nom, vu.titre, vu.n, vu.suivis, vu.exos], ['Karim', 'Muscle, deux', 1, 0, ['squat', 'tirage']]); assert.deepEqual(etat(karim).programmes, [], 'le sien n’est pas dans sa liste');
+  assert.deepEqual(etat(tom).programmes, []); assert.equal(h('suivre', tom.jeton, { membre: k }).err, 'inconnu'); assert.equal(h('programme_assistant', tom.jeton, { membre: k }).err, 'inconnu');
+  const annonces = e => sql(`select string_agg(texte, '|') from hmg.messages where equipe = '${e.id}' and titre = 'programme'`); assert.equal(annonces(muscle), 'Karim : Muscle, deux'); assert.equal(annonces(force), '');
+  assert.equal(h('programme_assistant', lea.jeton, { membre: k }).data.seances[0].id, 'sk1'); assert.equal(etat(lea).programme.data.seances.length, 2, 'rien ne change sans son geste');
+  const suit = h('suivre', lea.jeton, { membre: k }); assert.equal(suit.programme.de.nom, 'Karim'); assert.equal(suit.programme.data.titre, 'Muscle, deux'); assert.equal(suit.prochain, null); assert.equal(etat(karim).carnet.suivis, 1); assert.equal(h('suivre', t, { membre: k }).err, 'interdit');
+  // il change encore : les débutants gardent la version lue par le responsable, jusqu'à ce qu'il propose la nouvelle
+  garde(carnet('Muscle, trois')); assert.equal(etat(lea).programme.data.titre, 'Muscle, deux'); assert.equal(recus()[0].pareil, false); propose({ version: 3 }); assert.equal(etat(lea).programme.data.titre, 'Muscle, trois'); assert.equal(annonces(muscle), 'Karim : Muscle, deux'); assert.equal(recus()[0].pareil, true);
+  // revenir au groupe, changer d'objectif, perdre le badge, ne plus être proposé
+  assert.equal(h('suivre', lea.jeton).programme.de, undefined); h('suivre', lea.jeton, { membre: k }); assert.equal(h('changer', lea.jeton, { equipe: force.id }).programme.de, undefined); h('changer', lea.jeton, { equipe: muscle.id }); assert.equal(etat(lea).programme.de, undefined);
+  h('suivre', lea.jeton, { membre: k }); h('assistant_retirer', t, { membre: k }); assert.equal(etat(lea).programme.de, undefined); assert.deepEqual(etat(lea).programmes, []); assert.equal(etat(karim).programme.de, undefined, 'sans badge, son carnet a besoin d’un avis comme les autres');
+  sql(`update hmg.membres set assistant = true where id = '${k}'`); assert.equal(etat(lea).programme.de.nom, 'Karim');
+  assert.equal(propose({ retirer: true }).err, undefined); assert.equal(etat(lea).programme.de, undefined); assert.equal(h('carnet', karim.jeton).data.titre, 'Muscle, trois', 'l’assistant garde son carnet'); assert.equal(etat(karim).programme.de.id, k);
+  propose({ version: 3 }); h('suivre', lea.jeton, { membre: k }); assert.equal(h('donnees', karim.jeton).carnet.propose.titre, 'Muscle, trois'); assert.equal(h('donnees', lea.jeton).programme_suivi, 'Karim');
+  assert.equal(h('carnet_effacer', karim.jeton).carnet, null); assert.equal(etat(lea).programme.de, undefined); assert.equal(sql(`select count(*) from hmg.membres where suit = '${k}'`), '0');
+  garde(carnet('')); propose({ version: 1 }); assert.equal(etat(lea).programmes[0].titre, '', 'le nom est facultatif'); h('suivre', lea.jeton, { membre: k }); h('partir', karim.jeton); assert.equal(etat(lea).programme.de, undefined); assert.equal(sql(`select count(*) from hmg.carnets where membre = '${k}'`), '0');
+});
+ok('un débutant construit sa séance, choisit un assistant, et la suit une fois validée', () => {
+  const { t, chef, muscle, force, entre, assistant } = salle('avis'), karim = assistant('Karim', force), sami = assistant('Sami', muscle), lea = entre('Léa', muscle), tom = entre('Tom', muscle), id = x => x.etat.moi.id, etat = x => h('etat', x.jeton);
+  const demande = (a, mot, j = lea.jeton) => h('carnet_demander', j, { a, mot }), repond = (a, j = karim.jeton) => h('carnet_repondre', j, { membre: id(lea), ...a });
+  // à qui demander : tous les assistants, quel que soit leur groupe, puis le responsable
+  assert.deepEqual(h('assistants', lea.jeton).assistants.map(x => [x.nom, x.coach, x.objectif]).sort(), [['Karim', false, 'force'], ['Nora', true, null], ['Sami', false, 'muscle']]);
+  assert.equal(demande(id(karim)).err, 'programme', 'il faut d’abord une séance');
+  assert.equal(h('carnet', lea.jeton, { data: carnet('') }).carnet.suit, false); assert.equal(h('suivre', lea.jeton, { membre: id(lea) }).err, 'inconnu', 'pas avant d’être validée'); assert.equal(etat(lea).programme.de, undefined);
+  assert.equal(h('etat', t).bureau.carnets, 0, 'le carnet d’un membre reste à lui'); assert.deepEqual(h('carnets', t).carnets, []); assert.equal(h('carnet_lire', karim.jeton, { membre: id(lea) }).err, 'inconnu');
+  assert.equal(demande(id(tom)).err, 'inconnu', 'un membre ne valide rien'); assert.equal(demande(id(autre)).err, 'inconnu'); assert.equal(h('carnet_demander', karim.jeton, { a: id(sami) }).err, 'interdit');
+  const d = demande(id(karim), ''); assert.deepEqual([d.carnet.etat, d.carnet.pour.nom, d.carnet.valide], ['attente', 'Karim', false]);
+  // l'assistant choisi la voit en attente ; les autres lisent la demande sans qu'elle les attende
+  const ligne = x => h('etat', x).aide.find(q => q.m === id(lea)); assert.deepEqual([ligne(karim.jeton).attend, ligne(karim.jeton).relire], [true, true]); assert.deepEqual([ligne(sami.jeton).attend, ligne(sami.jeton).relire], [false, false]); assert.equal(ligne(t).pour, 'Karim'); assert.equal(ligne(t).attend, true);
+  assert.equal(h('fil', sami.jeton, { fil: id(lea) }).messages[0].x, 'Karim, tu peux regarder ma séance ?'); assert.equal(h('fil', tom.jeton).messages.some(m => m.t === 'carnet'), false, 'le groupe n’en voit rien');
+  const lu = h('carnet_lire', karim.jeton, { membre: id(lea) }); assert.deepEqual([lu.nom, lu.moi, lu.version, lu.objectif], ['Léa', true, 1, 'muscle']); assert.equal(h('carnet_lire', sami.jeton, { membre: id(lea) }).moi, false); assert.equal(h('carnet_lire', tom.jeton, { membre: id(lea) }).err, 'interdit');
+  assert.equal(repond({ choix: 'valider', version: 1 }, sami.jeton).err, 'change', 'seul l’assistant choisi répond'); assert.equal(repond({ choix: 'valider', version: 1 }, tom.jeton).err, 'change'); assert.equal(repond({ choix: 'non', version: 1 }).err, 'invalide'); assert.equal(repond({ choix: 'conseil', version: 1 }).err, 'vide');
+  // un conseil : elle corrige et redemande
+  repond({ choix: 'conseil', version: 1, mot: 'Ajoute du gainage' }); assert.equal(etat(lea).carnet.etat, 'conseil'); assert.deepEqual([etat(lea).carnet.avis, etat(lea).reponse.x, etat(lea).reponse.carnet], ['Ajoute du gainage', 'Ajoute du gainage', true]); assert.equal(ligne(karim.jeton).attend, false); assert.equal(repond({ choix: 'valider', version: 1 }).err, 'change');
+  h('carnet', lea.jeton, { data: carnet('', { mot: 'v2' }) }); demande(id(karim), 'C’est mieux ?'); assert.equal(repond({ choix: 'valider', version: 1 }).err, 'change', 'on ne valide que la version qu’on a lue');
+  const e = repond({ choix: 'valider', version: 2 }); assert.equal(e.moi.nom, 'Karim');
+  const v = etat(lea); assert.deepEqual([v.carnet.etat, v.carnet.par, v.carnet.suit, v.carnet.change], ['valide', 'Karim', true, false]); assert.equal(v.programme.de.par, 'Karim'); assert.equal(v.programme.data.mot, 'v2'); assert.equal(v.prochain, null); assert.equal(h('assistants', tom.jeton).assistants.find(x => x.nom === 'Karim').avis, 1);
+  // elle la change après coup : la version validée reste en place, la nouvelle a besoin d'un avis
+  h('carnet', lea.jeton, { data: carnet('', { mot: 'v3' }) }); assert.equal(etat(lea).programme.data.mot, 'v2'); assert.equal(etat(lea).carnet.change, true);
+  assert.equal(h('suivre', lea.jeton).programme.de, undefined); assert.equal(h('suivre', lea.jeton, { membre: id(lea) }).programme.de.id, id(lea)); assert.equal(h('suivre', tom.jeton, { membre: id(lea) }).err, 'inconnu', 'personne d’autre ne la suit');
+  demande(id(karim)); assert.equal(h('carnet_annuler', lea.jeton).carnet.etat, 'valide'); assert.equal(ligne(karim.jeton).attend, false);
+  // l'assistant la corrige pour elle
+  demande(id(sami)); assert.equal(repond({ choix: 'modifier', version: 3, data: {} }, sami.jeton).err, 'programme'); repond({ choix: 'modifier', version: 3, data: carnet('Pour Léa', { mot: 'v4' }) }, sami.jeton);
+  assert.deepEqual([etat(lea).programme.data.mot, etat(lea).carnet.par, etat(lea).carnet.change], ['v4', 'Sami', false]); assert.equal(h('carnet', lea.jeton).data.titre, 'Pour Léa');
+  // le responsable peut répondre à la place d'un assistant, et un assistant qui s'en va libère la demande
+  demande(id(karim)); assert.equal(repond({ choix: 'valider', version: 4 }, t).moi.coach, true); demande(id(karim)); h('assistant_retirer', t, { membre: id(karim) }); assert.deepEqual([etat(lea).carnet.etat, etat(lea).carnet.pour], ['attente', null]);
+  // les règles de sécurité lisent aussi les demandes et les réponses
+  const alertes = () => h('bureau', t).alertes.map(x => x.motif), avant = alertes().length; h('carnet', tom.jeton, { data: carnet('', {}, { conseil: 'Écris-moi sur Snap' }) }); demande(id(sami), 'Tu peux regarder ?', tom.jeton); assert.equal(alertes().length, avant + 1);
+  for (let i = 0; i < 9; i++) demande(id(sami)); assert.equal(demande(id(sami)).err, 'plafond');
+  assert.equal(h('donnees', lea.jeton).carnet.valide.titre, 'Pour Léa'); h('partir', lea.jeton); assert.equal(sql(`select count(*) from hmg.carnets where membre = '${id(lea)}'`), '0');
+});
+ok('les anciens groupes par partie du corps deviennent des groupes par objectif, sans perdre personne', () => {
+  const fichier = require('node:fs').readFileSync(require('node:path').join(__dirname, '../hmg.sql'), 'utf8'), bout = fichier.slice(fichier.indexOf('alter table hmg.equipes drop constraint if exists equipes_objectif_check'), fichier.indexOf("check (objectif in ('muscle', 'gras', 'force'));") + "check (objectif in ('muscle', 'gras', 'force'));".length);
+  const avant = sql('select count(*) from hmg.membres');
+  sql("alter table hmg.equipes drop constraint equipes_objectif_check; insert into hmg.equipes (nom, objectif) values ('vieux bas', 'bas'), ('vieux haut', 'haut'), ('vieux tout', 'tout')");
+  for (let i = 0; i < 2; i++) sql(bout); assert.equal(sql("select string_agg(objectif, ',' order by nom) from hmg.equipes where nom like 'vieux%'"), 'gras,muscle,force'); assert.equal(sql('select count(*) from hmg.membres'), avant);
+  sql("delete from hmg.equipes where nom like 'vieux%'");
+});
 ok('six chiffres rouvrent le compte du responsable, seulement sur un téléphone déjà connu', () => {
   sql("insert into hmg.cles_coach values (hmg.empreinte('court'), 2, now() + interval '1 day')");
-  const chef = h('creer', null, { seize: true, cle: 'court', nom: 'Nora', equipes: [groupe('Bas du corps', 'bas'), groupe('Haut du corps', 'haut')] }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Léo' });
+  const chef = h('creer', null, { seize: true, cle: 'court', nom: 'Nora', equipes: [groupe('Perte de gras', 'gras'), groupe('Muscle', 'muscle')] }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Léo' });
   const tel = 'a1'.repeat(32), autreTel = 'b2'.repeat(32), code = '730518', ouvre = (appareil, c) => h('court_ouvrir', null, { appareil, code: c });
   assert.equal(h('court', pote.jeton, { appareil: tel, code }).err, 'interdit'); assert.equal(h('court', null, { appareil: tel, code }).err, 'compte');
   for (const a of [{}, { appareil: tel }, { appareil: tel, code: '12345' }, { appareil: tel, code: '1234567' }, { appareil: tel, code: '12a456' }, { appareil: 'court', code }]) assert.equal(h('court', chef.jeton, a).err, 'invalide');
@@ -484,7 +565,7 @@ ok('six chiffres rouvrent le compte du responsable, seulement sur un téléphone
   assert.equal(h('etat', chef.jeton).moi.coach, true, 'le compte déjà ouvert le reste');
   assert.equal(h('court', chef.jeton, { appareil: tel, code: '481516' }).ok, true); assert.equal(ouvre(tel, code).err, 'faux'); assert.ok(ouvre(tel, '481516').jeton);
   // il survit au groupe effacé, et disparaît quand on le retire ou quand le code de secours change
-  h('partir', chef.jeton); assert.equal(ouvre(tel, '481516').etat.equipe.nom, 'Haut du corps');
+  h('partir', chef.jeton); assert.equal(ouvre(tel, '481516').etat.equipe.nom, 'Muscle');
   const j = ouvre(tel, '481516').jeton; h('court', j, { appareil: tel, code: null }); assert.equal(ouvre(tel, '481516').err, 'inconnu');
   h('court', j, { appareil: tel, code }); h('code', j); assert.equal(ouvre(tel, code).err, 'inconnu', 'un nouveau code de secours ferme les codes courts');
 });
