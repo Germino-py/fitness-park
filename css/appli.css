@@ -1127,3 +1127,14 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .etapes{display:grid;gap:14px;counter-reset:e}.etapes li{counter-increment:e;position:relative;padding:3px 0 0 42px;min-height:30px;font-size:17px}.etapes li:before{content:counter(e);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--k3);display:grid;place-items:center;font-size:15px;font-weight:600}.etapes .puce{display:flex;margin-top:8px}
 .identite~[role=switch]+[role=switch]:has(+[role=switch]){border-radius:0}
 #prevenir:not(:empty){flex:none;padding:0 var(--bord) 10px}#prevenir .carte{width:100%}
+/* tous les membres : la liste du responsable, avec la date d'entrée, la recherche et les filtres */
+.filtres button i{font-style:normal;font-weight:500;color:var(--m);margin-left:3px;font-variant-numeric:tabular-nums}.filtres .y i{color:inherit}
+.menu{position:relative;flex:none;display:inline-flex;align-items:center;border-radius:99px;background:var(--k3)}
+.menu select{font:inherit;font-size:16px;font-weight:550;color:inherit;height:44px;border:0;border-radius:99px;background:none;-webkit-appearance:none;appearance:none;padding:0 38px 0 16px;cursor:pointer;text-overflow:ellipsis}.menu option{background:var(--s);color:var(--t)}
+.menu svg.i{position:absolute;right:14px;width:17px;height:17px;rotate:90deg;pointer-events:none}.menu.y{background:var(--b);color:var(--bt)}
+#app .menu select:focus-visible{outline:0}.menu:has(:focus-visible){outline:3px solid var(--b2);outline-offset:-3px}
+#filtresMembres{display:grid;gap:8px}#listeMembres>.grande{margin-top:14px}
+.compteur .menu,.compteur .menu.y{background:none;color:var(--b2)}.compteur .menu select{padding:0 24px 0 8px}.compteur .menu svg.i{right:2px}
+.membres .ex{gap:13px;padding:11px 0;min-height:76px}.membres .ex>svg.i{width:20px;height:20px;color:var(--m)}.membres .ex b{line-height:1.25}.membres small.entre{color:var(--t);margin-top:2px}
+.membres .sous{margin:16px 0 2px}.membres .dit{font-size:15px;margin-top:-4px}.membres .petit{margin:18px 0 4px}#listeMembres .btn{margin-top:14px}
+.faits{margin:0;display:grid}.faits>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 2px;border-bottom:1px solid var(--l)}.faits>div:last-child{border:0}.faits dt{color:var(--m);flex:none}.faits dd{margin:0;font-weight:600;text-align:right}

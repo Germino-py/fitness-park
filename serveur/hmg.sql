@@ -497,7 +497,9 @@ begin
         ),
         'carnets', (select count(*) from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe where y.groupe = e.groupe and z.assistant and k.version > k.vu),
         'alertes', (select count(*) from hmg.signalements where groupe = e.groupe and classe is null),
-        'pannes', (select count(*) from hmg.pannes where dernier > now() - interval '1 day')),
+        'pannes', (select count(*) from hmg.pannes where dernier > now() - interval '1 day'),
+        'membres', (select count(*) from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and not x.coach and x.essai is null),
+        'nouveaux', (select count(*) from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and not x.coach and x.essai is null and x.arrive > now() - interval '7 days')),
       -- un coup d'œil sur chaque équipe : qui est venu cette semaine, et les messages pas encore lus
       'autres', (select jsonb_object_agg(s.id, jsonb_build_object(
           'venus', (select count(distinct x.id) from hmg.membres x join hmg.seances z on z.membre = x.id where x.equipe = s.id and not x.coach and z.semaine = lun),
@@ -1247,12 +1249,19 @@ begin
           'fil', (select prive from hmg.messages where id = z.message), 'par', (select nom from hmg.membres where id = z.par), 'q', z.cree) order by z.gravite desc, z.id desc)
         from (select * from hmg.signalements where groupe = gr and classe is null order by gravite desc, id desc limit 100) z), '[]'),
       'sante', jsonb_build_object(
-        'membres', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach),
-        'actifs', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach and x2.vu > now() - interval '1 day'),
+        'membres', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach and x2.essai is null),
+        'actifs', (select count(*) from hmg.membres x2 join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and not x2.coach and x2.essai is null and x2.vu > now() - interval '1 day'),
         'messages', (select count(*) from hmg.messages z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.genre = 'texte' and z.envoye > now() - interval '1 day'),
         'seances', (select count(*) from hmg.seances z join hmg.membres x2 on x2.id = z.membre join hmg.equipes y on y.id = x2.equipe where y.groupe = gr and z.fait > now() - interval '1 day'),
         'ia', (select max(pris) from hmg.relectures where fait),
         'pannes', coalesce((select jsonb_agg(jsonb_build_object('quoi', quoi, 'n', z.n, 'q', dernier) order by dernier desc) from (select * from hmg.pannes where dernier > now() - interval '7 days' order by dernier desc limit 20) z), '[]')));
+  elsif op = 'membres' then   -- tous ses membres, tous groupes confondus, du plus récent au plus ancien ; sans lui ni ses profils d'essai
+    return jsonb_build_object('membres', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'equipe', z.equipe, 'a', z.assistant, 'q', z.arrive, 'vu', z.vu,
+          'n', d.n, 'j', d.j, 'par', case when p.coach then '' else p.nom end) order by z.arrive desc, z.id)   -- « par » vide : invité par le responsable
+        from hmg.membres z join hmg.equipes y on y.id = z.equipe left join hmg.membres p on p.id = z.parrain
+          left join lateral (select count(*) n, max(jour) j from hmg.seances where membre = z.id) d on true
+        where y.groupe = gr and not z.coach and z.essai is null), '[]'),
+      'essais', (select count(*) from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.essai is not null));
   elsif op = 'carnets' then   -- ceux des assistants, tels qu'ils sont aujourd'hui : les nouveaux et les changés d'abord
     v := coalesce((select jsonb_agg(jsonb_build_object('m', z.id, 'nom', z.nom, 't', z.teinte, 'objectif', y.objectif, 'data', k.data, 'version', k.version, 'q', k.maj, 'neuf', k.version > k.vu,
         'propose', k.propose is not null, 'pareil', k.propose_version is not distinct from k.version and k.objectif is not distinct from y.objectif,
