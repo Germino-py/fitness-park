@@ -155,6 +155,31 @@ create table if not exists hmg.evolutions (
 create index if not exists evolutions_membre
   on hmg.evolutions (membre, mois, cree, id);
 
+-- Deux photos par assistant, demande de HMG du 27/12/2026 : Avant et Après.
+-- Chaque place garde la photo acceptée et, à côté, celle qui attend pour la remplacer.
+-- Les photos envoyées quand il y avait six places : la plus ancienne devient Avant, la plus récente Après.
+-- Les autres n'ont pas de place : plus personne ne les voit, et leur propriétaire peut les effacer.
+do $$ begin
+  if not exists (select 1 from information_schema.columns
+    where table_schema = 'hmg' and table_name = 'evolutions' and column_name = 'place') then
+    alter table hmg.evolutions
+      add column place text check (place in ('avant', 'apres'));
+
+    update hmg.evolutions p
+    set place = case when q.debut = 1 then 'avant' else 'apres' end
+    from (
+      select id,
+        row_number() over (partition by membre order by mois, cree, id) as debut,
+        row_number() over (partition by membre order by mois desc, cree desc, id desc) as fin
+      from hmg.evolutions
+    ) q
+    where q.id = p.id and (q.debut = 1 or q.fin = 1);
+  end if;
+end $$;
+
+create unique index if not exists evolutions_place
+  on hmg.evolutions (membre, place, acceptee) where place is not null;
+
 -- Un retrait ne remet pas le compteur à zéro.
 -- Aucune copie de la photo.
 create table if not exists hmg.envois_evolution (
@@ -220,8 +245,8 @@ begin
   return found;
 end $$;
 
--- Même budget pour Aide et les photos d’évolution.
--- Verrou commun aux deux envois.
+-- Les photos envoyées dans Aide : 8 par personne en 24 heures, 60 par jour pour toute l'appli.
+-- Les photos d'évolution ont leur propre limite, dans « evolution_ajouter ».
 create or replace function hmg.place_image(qui uuid)
 returns boolean language plpgsql set search_path to '' as $$
 begin
@@ -229,9 +254,7 @@ begin
 
   if (select count(*) from hmg.images i
         join hmg.messages z on z.id = i.message
-        where z.auteur = qui and i.cree > now() - interval '1 day')
-    + (select count(*) from hmg.envois_evolution
-        where membre = qui and cree > now() - interval '1 day') >= 8
+        where z.auteur = qui and i.cree > now() - interval '1 day') >= 8
     then return false;
   end if;
 
@@ -397,7 +420,7 @@ begin
     'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
     'aidants', jsonb_build_object('total', aidants, 'ici', ici),
     'avis', (select valeur from hmg.reglages where cle = 'avis_publique'),   -- vide : les notifications sont éteintes
-    -- Nombre de photos publiées par assistant du même groupe.
+    -- Assistants du même groupe qui montrent leurs deux photos.
     -- Aucune image, aucune phrase dans l’état complet.
     'evolutions', coalesce((
       select jsonb_object_agg(q.membre, q.total) from (
@@ -408,7 +431,9 @@ begin
         where y.groupe = e.groupe
           and z.assistant
           and p.acceptee
+          and p.place is not null
         group by p.membre
+        having count(*) = 2
       ) q
     ), '{}'),
     'jour', auj, 'lundi', lun,
@@ -464,6 +489,7 @@ begin
           join hmg.equipes y on y.id = z.equipe
           where y.groupe = e.groupe
             and z.assistant
+            and p.place is not null
             and not p.acceptee
         ),
         'carnets', (select count(*) from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe where y.groupe = e.groupe and z.assistant and k.version > k.vu),
@@ -606,7 +632,7 @@ begin
     return coalesce((select jsonb_object_agg(id, jsonb_build_object('p', photo_v, 'src', photo)) from hmg.membres where equipe = m.equipe and photo is not null), '{}');
   elsif op = 'evolution' then
     -- Même lecture pour l’aperçu et pour les autres,
-    -- y compris le responsable.
+    -- y compris le responsable. Les deux photos, ou rien.
     return coalesce((
       select jsonb_build_object(
         'nom', z.nom,
@@ -619,7 +645,8 @@ begin
             ) order by p.mois, p.cree, p.id
           )
           from hmg.evolutions p
-          where p.membre = z.id and p.acceptee
+          where p.membre = z.id and p.acceptee and p.place is not null
+          having count(*) = 2
         ), '[]')
       )
       from hmg.membres z
@@ -643,22 +670,28 @@ begin
     );
 
   elsif op = 'evolution_enlever' then
+    -- « autres » : les photos sans place, d'un seul geste.
     delete from hmg.evolutions
-    where membre = m.id and id::text = a->>'id';
+    where membre = m.id
+      and (id::text = a->>'id' or place is null and a->>'id' = 'autres');
 
     if not found then return '{"err":"inconnu"}'; end if;
 
     return hmg.etat(m);
 
   elsif op = 'evolution_ajouter' then
-    -- Deux téléphones ne peuvent pas occuper
-    -- la dernière place en même temps.
+    -- Deux téléphones ne peuvent pas remplir
+    -- la même place en même temps.
     select z.* into x
     from hmg.membres z
     where z.id = m.id and z.assistant and not z.coach
     for update;
 
     if not found then return '{"err":"interdit"}'; end if;
+
+    if coalesce(a->>'place','') not in ('avant','apres')
+      then return '{"err":"invalide"}';
+    end if;
 
     if a->'atteste' is distinct from 'true'::jsonb
       then return '{"err":"attestation"}';
@@ -685,26 +718,45 @@ begin
       then return '{"err":"phrase"}';
     end if;
 
-    if (select count(*) from hmg.evolutions
-        where membre = m.id) >= 6
-      then return '{"err":"six"}';
-    end if;
+    -- Avant est plus ancienne qu'Après.
+    -- On compare à la dernière photo envoyée pour l'autre place.
+    if exists (
+      select 1 from (
+        select p.mois
+        from hmg.evolutions p
+        where p.membre = m.id and p.place <> a->>'place'
+        order by p.acceptee
+        limit 1
+      ) q
+      where case when a->>'place' = 'avant'
+        then j >= q.mois else j <= q.mois end
+    ) then return '{"err":"ordre"}'; end if;
 
     if not hmg.jpeg_evolution(a->>'src')
       then return '{"err":"photo"}';
     end if;
 
-    if not hmg.place_image(m.id)
-      then return '{"err":"plafond"}';
+    -- 20 envois en 24 heures, photos enlevées comprises.
+    -- Chacun essaie plusieurs photos avant de trouver les deux bonnes,
+    -- et une place ne garde jamais plus de deux photos.
+    if (select count(*) from hmg.envois_evolution
+        where membre = m.id and cree > now() - interval '1 day') >= 20
+      or not hmg.plafond('evolutions', 300)
+      then return '{"err":"photos"}';
     end if;
 
     insert into hmg.envois_evolution (membre)
     values (m.id);
 
+    -- Un nouvel envoi remplace celui qui attend.
+    -- La photo déjà acceptée reste visible jusqu'à la réponse.
+    delete from hmg.evolutions
+    where membre = m.id and place = a->>'place' and not acceptee;
+
     insert into hmg.evolutions (
-      membre, mois, phrase, src, atteste
+      membre, place, mois, phrase, src, atteste
     ) values (
-      m.id, j, txt, a->>'src', true
+      m.id, a->>'place', j, txt, a->>'src', true
     );
 
     return hmg.etat(x);
@@ -1040,6 +1092,7 @@ begin
         'id', p.id,
         'nom', z.nom,
         'equipe', y.nom,
+        'place', p.place,
         'mois', p.mois,
         'phrase', p.phrase,
         'src', p.src
@@ -1049,6 +1102,7 @@ begin
       join hmg.equipes y on y.id = z.equipe
       where y.groupe = gr
         and z.assistant
+        and p.place is not null
         and not p.acceptee
       order by p.cree, p.id
       limit 1
@@ -1065,6 +1119,7 @@ begin
     join hmg.equipes y on y.id = z.equipe
     where y.groupe = gr
       and z.assistant
+      and p.place is not null
       and not p.acceptee
       and p.id::text = a->>'id'
     for update of z, p;
@@ -1072,6 +1127,12 @@ begin
     if not found then return '{"err":"inconnu"}'; end if;
 
     if a->>'choix' = 'accepter' then
+      -- Elle prend la place de l'ancienne, qui est effacée.
+      delete from hmg.evolutions o
+      using hmg.evolutions p
+      where p.id = u and o.membre = p.membre
+        and o.place = p.place and o.acceptee;
+
       update hmg.evolutions set acceptee = true where id = u;
     else
       delete from hmg.evolutions where id = u;

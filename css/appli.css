@@ -820,92 +820,128 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   max-height:25vh
 }
 
+/* Sur iPhone, ce champ ajoute ses marges et son bord à sa largeur :
+   sans marge ni bord sur les côtés, il ne dépasse plus. */
 #moisEvo{
+  -webkit-appearance:none;
+  appearance:none;
   background:var(--k2);
   color:var(--t);
-  border:1px solid var(--m);
+  border:0;
+  box-shadow:inset 0 0 0 1px var(--m);
   border-radius:14px;
   width:100%;
   min-height:50px;
-  padding:12px
+  padding:12px 0
+}
+
+#moisEvo::-webkit-date-and-time-value{
+  margin:0;
+  padding:0 15px;
+  text-align:left
+}
+
+#moisEvo::-webkit-datetime-edit{
+  padding:0 15px
+}
+
+#moisEvo::-webkit-calendar-picker-indicator{
+  margin-right:12px
+}
+
+.souci{
+  padding:12px 15px;
+  border-radius:14px;
+  background:var(--k3);
+  color:var(--r);
+  font-weight:600
 }
 
 .feuille[data-nom=ajoutEvo] .case input:checked:after{
   border-color:var(--bt)
 }
 
-/* Six cases sur deux rangées */
+/* Deux places : Avant et Après */
 
 .cases-evo{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px
-}
-
-.cases-evo>*,.frise-evo button{
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  text-align:center;
-  gap:4px;
-  font-size:14px;
-  border:1px solid var(--l);
-  border-radius:14px;
-  background:var(--k2);
-  padding:4px
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px
 }
 
 .cases-evo>*{
-  min-height:162px
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:2px;
+  border-radius:20px;
+  background:var(--k2);
+  padding:6px 6px 10px
 }
 
 .cases-evo>button{
-  color:var(--b2);
-  border:1px dashed var(--m);
-  font-weight:600
+  justify-content:center;
+  gap:6px;
+  aspect-ratio:3/4;
+  width:100%;
+  padding:12px;
+  border:1px dashed var(--m)
+}
+
+.cases-evo>button svg.i{
+  width:30px;
+  height:30px;
+  color:var(--b2)
+}
+
+.cases-evo b{
+  font-size:18px
+}
+
+.cases-evo small{
+  font-size:14px;
+  line-height:1.3
 }
 
 .cases-evo .btn{
-  font-size:14px;
+  font-size:15px;
   padding:4px;
-  min-height:44px
+  min-height:44px;
+  width:100%
 }
 
-.cases-evo img,.frise-evo img{
+.cases-evo small+.btn{
+  margin-top:auto
+}
+
+.cases-evo small:has(+.btn){
+  padding-bottom:10px
+}
+
+.cases-evo img{
   display:block;
   width:100%;
-  aspect-ratio:1;
+  aspect-ratio:3/4;
+  object-fit:cover;
+  object-position:50% 25%;
+  border-radius:15px;
+  margin-bottom:8px
+}
+
+/* Les photos d'avant les deux places */
+
+.autres-evo>div{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px
+}
+
+.autres-evo img{
+  width:56px;
+  aspect-ratio:3/4;
   object-fit:cover;
   border-radius:10px
-}
-
-/* Frise chronologique */
-
-.frise-evo button[aria-pressed=true]{
-  box-shadow:inset 0 0 0 2px var(--b2);
-  color:var(--b2);
-  font-weight:700
-}
-
-.frise-evo{
-  display:grid;
-  grid-template-columns:repeat(6,minmax(44px,1fr));
-  gap:4px
-}
-
-.frise-evo button{
-  font-size:13px;
-  padding:3px 1px;
-  line-height:1.2
-}
-
-.frise-evo img{
-  width:calc(100% - 4px)
-}
-
-#legendesEvo p+p{
-  margin-top:8px
 }
 
 .feuille[data-nom=evolution]{
@@ -940,13 +976,13 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   color:var(--t)
 }
 
-/* Les deux photos gardent leurs proportions */
+/* Les deux photos remplissent le même cadre, sans être déformées : la tête d'abord, si une photo est plus haute */
 
 .compare-evo{
   --part:50%;
   position:relative;
-  aspect-ratio:4/5;
-  max-height:45vh;
+  aspect-ratio:3/4;
+  max-height:58vh;
   isolation:isolate
 }
 
@@ -956,7 +992,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   width:100%;
   height:100%;
   margin:0;
-  object-fit:contain;
+  object-fit:cover;
+  object-position:50% 25%;
   background:var(--k3)
 }
 
@@ -1016,6 +1053,27 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .compare-evo:focus-within{
   outline:3px solid var(--b2);
   outline-offset:3px
+}
+
+/* À l'ouverture, la poignée bouge une fois : on comprend qu'elle glisse.
+   Dès qu'on la touche, elle suit le doigt. */
+
+@property --part{
+  syntax:'<percentage>';
+  inherits:true;
+  initial-value:50%
+}
+
+@keyframes montrer-evo{
+  0%,100%{--part:50%}
+  30%{--part:72%}
+  70%{--part:28%}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  .compare-evo:not(.touche){
+    animation:montrer-evo 1.7s cubic-bezier(.45,0,.55,1) .45s
+  }
 }
 
 @media(prefers-reduced-motion:reduce){

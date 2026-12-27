@@ -238,7 +238,7 @@ ok('se déconnecter ferme ce téléphone, pas les autres ; la plus vieille quest
 });
 ok('le ménage de nuit s’exécute', () => { sql(sql("select command from cron.job where jobname='hmg_menage'")); });
 
-ok('évolution : accord, modération, groupes, six places et effacement', () => {
+ok('évolution : une photo Avant, une photo Après, accord, groupes et effacement', () => {
   refuse('select * from hmg.evolutions');
   refuse('select * from hmg.envois_evolution');
 
@@ -266,6 +266,7 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
 
   const ajouter = (a = {}, jeton = t) => h('evolution_ajouter', jeton, {
     src,
+    place: 'apres',
     mois: '2022-10',
     atteste: true,
     ...a
@@ -293,6 +294,10 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
     id: h('bureau', chef).candidatures[0].id,
     choix: 'accepter'
   });
+
+  // Deux places seulement : Avant et Après.
+  for (const place of [undefined, null, 'milieu', '', 1])
+    assert.equal(ajouter({ place }).err, 'invalide');
 
   // Seul le booléen true est accepté.
   for (const atteste of [undefined, false, 'true', 1, null])
@@ -328,6 +333,7 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
       '${t}',
       jsonb_build_object(
         'atteste',true,
+        'place','avant',
         'mois','2020-01',
         'src',${lit(src)} || repeat('A',180000)
       )
@@ -364,8 +370,16 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
   assert.equal(choix(id).bureau.evolutions, 0);
   assert.equal(choix(id, 'refuser').err, 'inconnu');
 
-  // Une photo plus ancienne ajoutée ensuite passe devant.
-  ajouter({ mois: '2020-02' });
+  // Une seule photo ne se montre pas : il faut les deux.
+  assert.deepEqual(voir(v).photos, []);
+  assert.equal(h('etat', v).evolutions[m], undefined);
+
+  // La photo Avant est plus ancienne que la photo Après, dans les deux sens.
+  assert.equal(ajouter({ place: 'avant', mois: '2022-10' }).err, 'ordre');
+  assert.equal(ajouter({ place: 'avant', mois: '2023-01' }).err, 'ordre');
+  assert.ok(ajouter({ place: 'avant', mois: '2020-02' }).moi);
+  assert.equal(ajouter({ mois: '2020-02' }).err, 'ordre');
+  assert.equal(attente(chef).place, 'avant');
   choix(attente(chef).id);
 
   assert.deepEqual(
@@ -388,20 +402,17 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
   // Le groupe d'un autre responsable ne reçoit aucun compteur.
   assert.equal(h('etat', autre.jeton).evolutions[m], undefined);
 
-  // Deux photos publiées et quatre en attente occupent les six places.
-  for (let i = 0; i < 4; i++) assert.ok(ajouter().moi);
+  // Une nouvelle photo Après attend : l'ancienne reste visible.
+  const mois = () => voir(v).photos.map(p => p.mois);
 
-  assert.equal(ajouter().err, 'six');
+  assert.equal(ajouter({ mois: '2024-05' }).moi.evolutions, 3);
+  assert.deepEqual(mois(), ['2020-02', '2022-10']);
 
-  // Les six photos figurent uniquement dans l'export du propriétaire.
-  assert.equal(h('donnees', t).evolutions.length, 6);
-  assert.deepEqual(h('donnees', v).evolutions, []);
+  // Un nouvel envoi remplace celui qui attend, il ne s'ajoute pas.
+  assert.equal(ajouter({ mois: '2025-06' }).moi.evolutions, 3);
+  assert.equal(h('etat', chef).bureau.evolutions, 1);
 
-  // Aucune image dans l'état complet, quel que soit le rôle.
-  for (const j of [chef,t,v])
-    assert.ok(!JSON.stringify(h('etat', j)).includes(src));
-
-  // Un refus efface effectivement la ligne de la base.
+  // Refusée, elle est effacée et l'ancienne reste.
   const non = attente(chef).id;
 
   choix(non, 'refuser');
@@ -409,18 +420,51 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
   assert.equal(sql(`
     select count(*) from hmg.evolutions where id='${non}'
   `), '0');
+  assert.deepEqual(mois(), ['2020-02', '2022-10']);
 
-  // Le propriétaire peut retirer une photo déjà publiée.
-  assert.ok(retirer(id).moi);
-  assert.equal(voir(v).photos.length, 1);
+  // Acceptée, elle prend la place de l'ancienne, qui est effacée.
+  ajouter({ mois: '2025-06' });
+
+  const { id: neuve } = attente(chef);
+
+  assert.equal(choix(neuve).bureau.evolutions, 0);
+  assert.deepEqual(mois(), ['2020-02', '2025-06']);
+  assert.equal(sql(`
+    select count(*) from hmg.evolutions where id='${id}'
+  `), '0');
+  assert.equal(moi().length, 2);
+
+  // Les photos figurent uniquement dans l'export du propriétaire.
+  assert.equal(h('donnees', t).evolutions.length, 2);
+  assert.deepEqual(h('donnees', v).evolutions, []);
+
+  // Aucune image dans l'état complet, quel que soit le rôle.
+  for (const j of [chef,t,v])
+    assert.ok(!JSON.stringify(h('etat', j)).includes(src));
+
+  // Les photos d'avant les deux places restent à la personne, sans être montrées.
+  sql(`
+    insert into hmg.evolutions (membre, mois, src, atteste, acceptee)
+    select '${m}', x, '${src}', true, true from unnest(array['2021-01','2023-03']) x
+  `);
+
+  assert.deepEqual(mois(), ['2020-02', '2025-06']);
+  assert.equal(h('etat', v).evolutions[m], 2);
+  assert.equal(moi().filter(p => !p.place).length, 2);
+  assert.equal(retirer('autres').moi.evolutions, 2);
+  assert.equal(retirer('autres').err, 'inconnu');
+
+  // Le propriétaire retire une photo publiée : plus rien n'est montré.
+  assert.ok(retirer(neuve).moi);
+  assert.deepEqual(voir(v).photos, []);
+  assert.equal(h('etat', v).evolutions[m], undefined);
 
   // Retirer une photo ne permet pas de contourner le plafond quotidien.
-  for (let i = 0; i < 2; i++) {
-    assert.ok(ajouter().moi);
-    retirer(attente(chef).id);
-  }
+  // Huit envois le même jour passent, le vingt-et-unième non.
+  for (let i = 0; i < 4; i++) assert.ok(ajouter().moi);
 
-  assert.equal(ajouter().err, 'plafond');
+  sql(`insert into hmg.envois_evolution select '${m}' from generate_series(1, 11)`);
+  assert.equal(ajouter().err, 'photos');
 
   const reste = attente(chef).id;
 
@@ -434,8 +478,8 @@ ok('évolution : accord, modération, groupes, six places et effacement', () => 
   assert.equal(ajouter().err, 'interdit');
 
   // L'ancien assistant garde la maîtrise de ses photos.
-  assert.equal(moi().length, 4);
-  assert.equal(retirer(reste).moi.evolutions, 3);
+  assert.equal(moi().length, 2);
+  assert.equal(retirer(reste).moi.evolutions, 1);
 
   // La suppression du compte efface les photos et leurs compteurs.
   h('partir', t);

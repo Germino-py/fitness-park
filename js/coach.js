@@ -53,7 +53,7 @@ apres.validerEvo = async () => {
     : H`
       <h2>${p.nom}</h2>
 
-      <p>${p.equipe} · ${moisPhoto(p)}</p>
+      <p>${'Photo ' + PLACES_EVO[p.place]}, ${moisPhoto(p)}. ${p.equipe}</p>
 
       <img class="photo-evo" src="${p.src}"
         alt="${'Photo proposée par ' + p.nom}">
@@ -90,7 +90,7 @@ apres.validerEvo = async () => {
 actions.accepterEvo = id => modifierEvo(
   'evolution_decider',
   { id, choix: 'accepter' },
-  'Photo publiée.'
+  'Photo acceptée.'
 );
 
 actions.refuserEvo = id => question(
