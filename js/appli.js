@@ -719,7 +719,7 @@ function bulle(m, avant) {
   const fiche = !moi && a?.a, lie = suit(avant, m);
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant assistant coach' : nom + ' est maintenant assistant coach') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
-  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${m.b || m.g === 'seance' && !moi ? H`<button class="${'bv ' + (m.moi ? 'y' : '')}" data-a="bravo" data-v="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="Bravo">${ico('coeur')}${m.b ? m.b + ' bravo' + (m.b > 1 ? 's' : '') : 'Bravo'}</button>` : ''}</div>`;
+  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>`;
 }
 /* les photos d'un fil d'aide ne sont chargées qu'une fois, et jamais gardées sur le téléphone */
 const images = {};
@@ -738,14 +738,15 @@ function dessinerFil(forcer) {
   dessinerProps(); if (enBas) z.scrollTop = z.scrollHeight;
 }
 async function chargerFil() {
-  const cle = filCle(), nom = vue.nom, r = await Api.appel('fil', cle ? { fil: cle } : {});
-  if (cle !== filCle() || vue.nom !== nom || !lireFil()) return;
+  const cle = filCle(), nom = vue.nom, v = vague, r = await Api.appel('fil', cle ? { fil: cle } : {});
+  if (cle !== filCle() || vue.nom !== nom || !lireFil() || v !== vague) return;   // un bravo est parti entre-temps : cette réponse est déjà vieille
   if (r.err === 'compte') { deconnecter(); return toast(erreurs.compte); }
   if (r.err === 'interdit') { oublierFils(); aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); return toast(erreurs.interdit); }   // le rôle a changé : les questions des autres disparaissent
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
-  const sig = JSON.stringify([r.messages, r.regle, r.gens]) + aujourdhui(); if (sig === fil.sig) return;
-  const premier = !fil.liste; fil = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle, sig }; dessinerFil(premier); chargerImages();
+  for (const m of r.messages) if (demandes.has(m.id)) vouloir(m, demandes.get(m.id));
+  const avant = fil.liste, neuf = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle }; neuf.sig = signature(neuf); if (neuf.sig === fil.sig) return;
+  fil = neuf; dessinerFil(!avant); bravosRecus(avant); chargerImages();
   if (!cle && r.messages.some(m => !membre(m.m))) rafraichir();
 }
 async function envoyer(a) {
@@ -771,13 +772,11 @@ async function photoAide(f) {
 feuilles.photoAide = f => H`<h2>Envoyer cette photo ?</h2><img src="${f.image}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:20px;background:#000"><p class="doux">Prends la machine ou le réglage, pas les gens autour. Tous les assistants coachs et le responsable la voient. Elle s’efface après 14 jours.</p><button class="btn b" data-a="photoAideOui">Envoyer la photo</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.photoAideOui = async () => { const image = feuille.image, texte = ($('#texte') || {}).value || ''; feuille = null; const v = $('.voile'); if (v) v.remove(); if (await envoyer({ image, texte: texte.trim() }) && $('#texte')) { $('#texte').value = vue.texte = ''; } };
 const taille = z => { z.style.height = 'auto'; z.style.height = Math.min(130, z.scrollHeight + 2) + 'px'; };
-actions.bravo = async id => { if (!probleme(await Api.appel('bravo', { id: +id }))) await chargerFil(); };
 actions.message = id => { const m = fil.liste.find(x => x.id === +id); if (m) ouvrir({ nom: 'message', m }); };
 feuilles.message = ({ m }) => { const moi = deMoi(m), a = filCle() ? qui(m.m) : membre(m.m); return H`<h2>${moi ? 'Ton message' : 'Message ' + (a ? de(a.nom) : '')}</h2><p class="doux">${jourMsg(m.q)}, ${heure(m.q)}</p>${moi ? '' : H`<button class="btn b" data-a="bravoFerme" data-v="${m.id}">${ico('coeur')}${m.moi ? 'Retirer mon bravo' : 'Dire bravo'}</button>`}${m.x ? H`<button class="btn s" data-a="copierMsg">Copier le texte</button>` : ''}${moi || E.moi.coach ? H`<button class="btn s d" data-a="effacer" data-v="${m.id}">Supprimer pour tout le monde</button>` : ''}${moi || E.moi.coach ? '' : H`<button class="btn s d" data-a="signaler" data-v="${m.id}">Signaler au responsable</button>`}<button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.signaler = id => ouvrir({ nom: 'signaler', id });
 feuilles.signaler = f => H`<h2>Qu’est-ce qui ne va pas ?</h2><p class="doux">Seul le responsable voit ton signalement. La personne n’est pas prévenue.</p><div class="choix">${['Propos déplacés ou gênants', 'Insulte ou moquerie', 'Conseil dangereux', 'Demande trop personnelle', 'Pub ou arnaque'].map(t => H`<button data-a="signalerOui" data-v="${t}"><b>${t}</b></button>`)}</div><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.signalerOui = async motif => { const r = await Api.appel('signaler', { id: +feuille.id, motif }); fermer(); if (!probleme(r)) toast('Merci. Le responsable est prévenu.'); };
-actions.bravoFerme = async id => { fermer(); await actions.bravo(id); };
 actions.copierMsg = () => { const x = feuille.m.x; fermer(); return copier(x, 'Texte copié.'); };
 actions.effacer = async id => { const r = await Api.appel('effacer', { id: +id }); fermer(); if (!probleme(r)) await chargerFil(); };
 
