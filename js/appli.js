@@ -95,7 +95,7 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
@@ -287,13 +287,13 @@ const questions = {
 const etapes = () => Object.keys(questions);
 const ecranQuestion = () => { const l = etapes(), i = l.indexOf(vue.etape), q = questions[vue.etape], y = q.lit();
   return H`<main class="page arrivee"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><div class="avance" role="progressbar" aria-label="${`Question ${i + 1} sur ${l.length}`}" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${i + 1}"><i style="${`width:${100 * (i + 1) / l.length}%`}"></i></div></div>
-    <div class="titre"><h1>${q.titre}</h1>${q.mot ? H`<p class="doux">${q.mot}</p>` : ''}</div>${q.corps(y)}<div class="pied">${q.autre ? H`<button class="btn v" data-a="passer">${q.autre}</button>` : ''}<button class="btn" data-a="suite" ${y ? '' : brut('disabled')}>${q.bouton || 'Continuer'}</button></div></main>`; };
+    <div class="titre"><h1>${q.titre}</h1>${q.mot ? H`<p class="doux">${q.mot}</p>` : ''}</div>${q.corps(y)}<div class="pied">${q.autre ? H`<button class="btn v" data-a="joursPlusTard">${q.autre}</button>` : ''}<button class="btn" data-a="suite" ${y ? '' : brut('disabled')}>${q.bouton || 'Continuer'}</button></div></main>`; };
 let avance = 0;   // la barre part d'où elle était
 apres.rejoindre = () => { const i = $('.avance i'), n = i ? parseFloat(i.style.width) : 0; if (i && i.animate && !fige) i.animate([{ width: avance + '%' }, { width: n + '%' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); avance = n; };
 actions.repondre = (v, b) => { questions[vue.etape].ecrit(v); cocher(b); $('.pied [data-a=suite]').disabled = false;
   for (const m of document.querySelectorAll('.cartes .montre')) { const la = m.closest('.y'); if (!la) m.innerHTML = ''; else if (!m.firstChild) m.outerHTML = montre(m.dataset.x, true).s; } };
 actions.suite = () => { const l = etapes(), i = l.indexOf(vue.etape); return vue.etape === 'nom' ? finirQuestions() : aller('rejoindre', { etape: l[i + 1] }); };
-actions.passer = () => { Api.garder('jours', null); return actions.suite(); };
+actions.joursPlusTard = () => { Api.garder('jours', null); return actions.suite(); };
 // les jours : à l'arrivée, puis dans le profil
 const choixJours = () => H`<div class="jours" role="group" aria-label="Tes jours">${JOURS.map((j, i) => H`<button type="button" data-a="jour" data-v="${i}" class="${mesJours().includes(i) ? 'y' : ''}" aria-pressed="${mesJours().includes(i) ? 'true' : 'false'}" aria-label="${j}">${j[0]}</button>`)}</div><div class="semaineType" aria-live="polite">${semaineType()}</div>`;
 const semaineType = () => { const l = mesJours(), suivis = l.some((d, i) => l[i + 1] === d + 1);
@@ -433,7 +433,8 @@ const debut = () => !Object.keys(E.charges || {}).length && !miennes().length &&
 function motDouceur() {
   if (E.moi.coach || E.moi.assistant || cours) return '';
   if (debut()) return H`<div class="carte pale"><div><b>Ta première séance</b><small>${DEBUTS[Api.lire('niveau')] || 'Un seul objectif : découvrir les exercices. Aucun record à battre, et tu peux poser une question à chaque exercice.'}</small></div></div>`;
-  if (Api.lire('premiere') && !miennes().length && (jourDe(aujourdhui()).getDay() + 6) % 7 >= 3 && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
+  const ici = (jourDe(aujourdhui()).getDay() + 6) % 7;   // pas de rappel tant qu'il reste un de ses jours cette semaine
+  if (Api.lire('premiere') && !miennes().length && ici >= 3 && !mesJours().some(j => j >= ici) && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
 }
 function carteReponse() {   // un assistant a répondu
@@ -552,18 +553,21 @@ feuilles.demander = () => { const e = Seance.exo(cours); return H`<h2>Ta questio
   <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un assistant</button><p class="doux" style="font-size:15px;text-align:center">${presence()}<br>Ton groupe ne voit pas ta question.</p><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.rapide = c => { const e = Seance.exo(cours), l = Aide.reponse(c, e.k); ouvrir({ nom: 'reponse', q: l[0] || { x: 'Pose la question à un assistant, il te répond avec tes mots.' }, plus: l.slice(1), c }); };
 feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(x => x.c === f.c);
-  return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
+  return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : f.attente ? 'En attendant un assistant' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
-  ${f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
+  ${f.attente ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse d’un assistant s’affichera ici.</p>` : f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
 async function envoyerQuestion(texte) {
   const mal = Aide.douleur(texte); if (mal && !(feuille && feuille.c === 'mal')) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal' });   // la consigne d'arrêt d'abord, même sans réseau
   const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k }); if (probleme(r)) return;
-  Api.garder('attente', Date.now()); if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else fermer(); toast(mal ? 'Les assistants sont prévenus. Arrête cet exercice.' : 'C’est envoyé. La réponse s’affichera ici.');
+  Api.garder('attente', Date.now()); const deja = feuille && feuille.nom === 'reponse', prete = !mal && !deja && Aide.proposer(texte, Seance.exo(cours).k)[0];   // personne n'est toujours là : la réponse de la fiche d'abord, celle d'un assistant ensuite
+  if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else if (prete) ouvrir({ nom: 'reponse', q: prete, attente: true }); else fermer(); toast(mal ? 'Les assistants sont prévenus. Arrête cet exercice.' : 'C’est envoyé. La réponse s’affichera ici.');
 }
 actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return t ? envoyerQuestion(t) : toast('Écris ta question.'); };
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
-const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? 'comme la dernière fois' : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : 'première fois ? prends léger'; };
+// « Facile » la dernière fois : on dit de combien monter, au lieu de laisser la personne deviner
+const facile = k => (Api.lire('efforts') || {})[k] === 1;
+const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? (facile(e.k) ? `c’était facile : essaie ${kilo(d + Seance.pas(d))}` : 'comme la dernière fois') : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : 'première fois ? prends léger'; };
 const aPoids = e => EXOS.par[e.k] ? EXOS.par[e.k].poids : !e.temps;
 const suite = f => (...a) => { f(...a); garderCours(); rendre(); };
 actions.serie = suite(() => { reveillerSon(); const i = cours.i; Seance.serieFaite(cours); if (cours.i !== i && cours.phase === 'serie') direConsigne(); });
@@ -573,7 +577,7 @@ actions.plusRepos = suite(() => Seance.plusDeRepos(cours, 15));
 actions.finRepos = suite(() => { Seance.finRepos(cours); if (cours.s === 1) direConsigne(); });
 actions.poids = suite(v => { const e = Seance.exo(cours), n = +v, p = Seance.pas(n < 0 ? (e.kg || 0) - .1 : e.kg); e.kg = Seance.charge(Math.round(((e.kg || 0) + n * p) * 2) / 2); });
 actions.saisirPoids = () => { ouvrir({ nom: 'poids' }); $('#kg').focus(); };
-feuilles.poids = () => H`<h2>Ta charge</h2><p class="doux">Le poids que tu utilises, en kilos. L’appli te le proposera la prochaine fois.</p><input type="text" id="kg" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Charge en kilos" value="${Seance.exo(cours).kg ? String(Seance.exo(cours).kg).replace('.', ',') : ''}"><button class="btn" data-a="poidsOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
+feuilles.poids = () => H`<h2>Ta charge</h2><p class="doux">Le poids que tu utilises, en kilos${/Haltères/.test((EXOS.par[Seance.exo(cours).k] || {}).mat) ? H`. <b>Avec deux haltères, note le poids d’un seul</b>` : ''}. L’appli te le proposera la prochaine fois.</p><input type="text" id="kg" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Charge en kilos" value="${Seance.exo(cours).kg ? String(Seance.exo(cours).kg).replace('.', ',') : ''}"><button class="btn" data-a="poidsOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.poidsOui = () => { const v = $('#kg').value.trim().replace(',', '.'), n = v === '' ? null : Number(v); if (n !== null && !(n >= 0 && n <= 400)) return toast('Écris un nombre entre 0 et 400.'); Seance.exo(cours).kg = n && Math.round(n * 4) / 4; garderCours(); fermer(); };
 actions.quitterSeance = () => ouvrir({ nom: 'quitter' });
 feuilles.quitter = () => H`<h2>Faire une pause ?</h2><p class="doux">Ta séance reste gardée. Tu pourras la reprendre où tu en es.</p><button class="btn" data-a="pause">Mettre en pause</button>${cours.exos.some(e => e.faites) ? H`<button class="btn s" data-a="finirIci">Finir ici et l’envoyer</button>` : ''}<button class="btn v d" data-a="abandonner">Abandonner la séance</button><button class="btn v" data-a="fermer">Continuer</button>`;
@@ -620,7 +624,7 @@ actions.envoyerSeance = async () => {
   if (!cours) return;
   const s = { jour: cours.jour, seance: cours.sid, titre: cours.titre, data: Seance.bilan(cours), ressenti: cours.ressenti || 2, mot: $('#mot').value.trim() };
   if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.');
-  const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; Api.garder('premiere', 1); Api.garder('attente', null);
+  const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
   cours = null; garderCours(); const refus = await envoyerFile();
   if (!refus) toast(file().length ? 'Pas de réseau. Ta séance est gardée et partira toute seule.' : premiere ? `Première séance faite : ${pluriel(n, 'exercice découvert', 'exercices découverts')}. Bravo !` : 'C’est envoyé. Bravo !'); aller(E.moi.coach ? 'seances' : 'accueil', {}, true);
 };

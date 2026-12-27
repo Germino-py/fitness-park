@@ -10,6 +10,15 @@ test('les fichiers de la page se chargent ensemble', () => {
   for (const f of fs.readdirSync(path.join(racine, 'js')).filter(f => f.endsWith('.js'))) assert.ok(fichiers.includes('js/' + f), `js/${f} n'est pas dans index.html`);
 });
 
+// un bouton appelle son action par son nom : la même action écrite dans deux fichiers, et le dernier fichier gagne sans rien dire
+test('aucune action, aucun écran, aucune feuille n’est écrit deux fois', () => {
+  const vus = new Map();
+  for (const [, f] of page.matchAll(/<script src="(js\/[^"?]+)/g)) for (const [, nom] of fs.readFileSync(path.join(racine, f), 'utf8').matchAll(/(?<![\w.])((?:actions|ecrans|feuilles|apres)\.\w+) = /g)) {
+    assert.ok(!vus.has(nom), `${nom} est dans ${vus.get(nom)} et dans ${f}`); vus.set(nom, f);
+  }
+  assert.ok(vus.size > 100);
+});
+
 // sans ?v=, un téléphone garde pour toujours la première version qu'il a vue
 test('chaque script et chaque style de la page porte l’empreinte de son contenu', () => {
   const liens = [...page.matchAll(/(?:src|href)="((?:js|css)\/[^"?]+)(?:\?v=([0-9a-f]*))?"/g)];
