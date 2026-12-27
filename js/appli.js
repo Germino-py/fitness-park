@@ -27,6 +27,7 @@ const traits = {
   moins: 'M5 12h14',
   envoi: 'M10 14l11-11M21 3l-6.5 18a.55 .55 0 0 1-1 0l-3.5-7l-7-3.5a.55 .55 0 0 1 0-1l18-6.5',
   coeur: 'M19.5 12.572l-7.5 7.428l-7.5-7.428a5 5 0 1 1 7.5-6.566a5 5 0 1 1 7.5 6.572',
+  cloche: 'M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1',
   calendrier: 'M4 5m0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2zM16 3l0 4M8 3l0 4M4 11h16M8 15h2v2h-2z',
   haut: 'M12 5v14M18 11l-6-6M6 11l6-6',
   bas: 'M12 5v14M18 13l-6 6M6 13l6 6',
@@ -95,13 +96,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'brouillon'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'brouillon', 'efforts', 'avis'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -167,7 +168,7 @@ const ecrans = {}, feuilles = {}, actions = {}, apres = {};
 const onglets = () => E && E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E && E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
 const nav = () => { const n = E ? nonLus() : {}; return H`<nav aria-label="Menu"><div class="ilot">${onglets().map(([v, i, t2]) => {
-  const y = vue.nom === v, k = n[v] && !(y && v === 'chat') ? n[v] : 0;
+  const y = vue.nom === v, k = n[v] && !(y && (v === 'chat' || v === 'aide' && !aideur())) ? n[v] : 0;
   return H`<button data-a="onglet" data-v="${v}" class="${y ? 'y' : ''}" aria-label="${t2}${k ? ', ' + k + ' à lire' : ''}" ${y ? brut('aria-current="page"') : ''}>${y ? brut('<i class="goutte"></i>') : ''}<span class="ic">${ico(i)}${k ? H`<span class="point">${k > 99 ? '99' : k}</span>` : ''}</span><span class="nom">${t2}</span></button>`; })}</div></nav>`; };
 /* le menu coule d'un onglet à l'autre : le bord qui avance part vite, l'autre suit avec un petit rebond, et les icônes se poussent */
 const ressort = CSS.supports('transition-timing-function', 'linear(0,1)') ? 'linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.1%,1.067 22%,1.085 25.6%,1.072 29.9%,1.017 41.5%,.998 51%,.995 60%,1)' : 'cubic-bezier(.3,1.35,.5,1)';
@@ -556,7 +557,7 @@ feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(
   return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : f.attente ? 'En attendant un assistant' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
-  ${f.attente ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse d’un assistant s’affichera ici.</p>` : f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
+  ${f.attente ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse d’un assistant s’affichera ici.</p>${etatAvis() === 'non' ? H`<button class="btn s" data-a="prevenir">${ico('cloche')}Préviens-moi quand on me répond</button>` : ''}` : f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un assistant' : 'Demander à un assistant'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
 async function envoyerQuestion(texte) {
   const mal = Aide.douleur(texte); if (mal && !(feuille && feuille.c === 'mal')) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal' });   // la consigne d'arrêt d'abord, même sans réseau
   const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k }); if (probleme(r)) return;
@@ -659,14 +660,14 @@ const lireFil = () => vue.nom === 'chat' || vue.nom === 'aide' && !!filCle();
 const saisie = (place, photo) => H`<form class="ecrire" data-f="ecrire">${photo ? H`<label class="outil" aria-label="Ajouter une photo">${ico('image')}<input type="file" id="photoAide" accept="image/*" hidden></label>` : ''}<textarea id="texte" rows="1" maxlength="1000" aria-label="Ton message" placeholder="${place}">${vue.texte || ''}</textarea><button class="envoi" aria-label="Envoyer">${ico('envoi')}</button></form>`;
 const messages = brut('<div class="msgs" id="msgs" role="log" aria-label="Messages"></div>');
 ecrans.chat = () => cadre(H`<div class="chat sousnav"><div class="haut"><button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button></div>${messages}${saisie('Écrire au groupe')}</div>`);
-ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${ico('aide')}${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}
+ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${ico('aide')}${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}<div id="prevenir"></div>
   <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}${ico('fleche')}</button>`)}</div>${saisie('Ta question', true)}</div>`);
 actions.phrase = t => { const z = $('#texte'); z.value = t; vue.texte = t; taille(z); z.focus(); };
 const depuis = q => { const n = Math.floor((Date.now() - new Date(q)) / 60000); return n < 1 ? 'à l’instant' : n < 60 ? 'il y a ' + n + '\u00a0min' : n < 1440 ? 'il y a ' + Math.floor(n / 60) + '\u00a0h' : jourMsg(q).toLowerCase(); };
 const ligneAide = q => q.relire ? H`<button class="carte rep" data-a="relire" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${E.moi.coach && q.pour !== E.moi.nom ? 'Demande l’avis ' + de(q.pour) + ' sur sa séance' : 'Te demande ton avis sur sa séance'}</small></div>${ico('fleche')}</button>` : H`<button class="${'carte' + (q.attend ? ' rep' : '')}" data-a="prive" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${q.exo && EXOS.par[q.exo] ? EXOS.par[q.exo].nom + ' : ' : ''}${(q.texte || (q.image ? 'Une photo' : '')).slice(0, 110)}</small><small>${q.equipe}, ${depuis(q.q)}</small></div>${ico('fleche')}</button>`;
 function listeAide() {
   const l = E.aide || [], a = l.filter(q => q.attend), f = l.filter(q => !q.attend);
-  return cadre(H`<main class="page"><div class="tete"><h1>Aider</h1>${boutonProfil()}</div><p class="doux">Les questions de tous les groupes. Les autres assistants et le responsable lisent aussi ces discussions.</p>
+  return cadre(H`<main class="page"><div class="tete"><h1>Aider</h1>${boutonProfil()}</div><p class="doux">Les questions de tous les groupes. Les autres assistants et le responsable lisent aussi ces discussions.</p>${cartePrevenir()}
     ${a.length ? H`<h2 class="sous">En attente</h2>${a.map(ligneAide)}` : H`<div class="carte"><div><b>Aucune question en attente</b><small>Les questions et les séances à relire s’affichent ici.</small></div></div>`}
     ${f.length ? H`<h2 class="sous">Déjà répondu</h2>${f.map(ligneAide)}` : ''}
     ${E.moi.assistant ? H`<div style="flex:1"></div><button class="btn s" data-a="prive" data-v="${E.moi.id}">J’ai une question, moi aussi</button>` : ''}</main>`);
@@ -733,7 +734,7 @@ function dessinerFil(forcer) {
   let j = '', avant = null; const v = [];
   for (const m of fil.liste) { const d = jourMsg(m.q); if (d !== j) { j = d; v.push(H`<p class="note">${d}</p>`); } v.push(bulle(m, avant)); avant = m; }
   z.innerHTML = H`${v}${!fil.liste.length ? H`<p class="vide">${vide()}</p>` : ''}`.s;
-  const ra = $('#rapides'); if (ra) ra.hidden = !!fil.liste.length;
+  const ra = $('#rapides'); if (ra) ra.hidden = !!fil.liste.length; dessinerAvis();
   dessinerProps(); if (enBas) z.scrollTop = z.scrollHeight;
 }
 async function chargerFil() {
@@ -1217,7 +1218,7 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
   ${E.moi.coach ? '' : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
-  <h3>Préférences</h3>${E.moi.coach ? '' : H`${autres().length ? H`<button class="btn l" data-a="changer">Mon objectif<small>${but(E.equipe).toLowerCase()}</small>${ico('fleche')}</button>` : ''}<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}
+  <h3>Préférences</h3>${E.moi.coach ? '' : H`${autres().length ? H`<button class="btn l" data-a="changer">Mon objectif<small>${but(E.equipe).toLowerCase()}</small>${ico('fleche')}</button>` : ''}<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
   ${E.moi.essai ? '' : H`<h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>${E.moi.coach ? H`<button class="btn l" data-a="choisirCourt">${ico('cadenas')}${Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres'}${ico('fleche')}</button>` : ''}`}
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
@@ -1327,7 +1328,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ra
 addEventListener('online', rafraichir);
 
 async function demarrer() {
-  const l = lien();
+  const l = lien(), q = new URLSearchParams(location.search), vers = q.get('ouvre');
   history.replaceState({ vue }, '', location.pathname);   // le code d'invitation ne reste pas dans l'adresse
   if (nouveau() && !l.coach) { vue = { nom: 'accueil' }; rendre(); relireGroupes(l.e); }   // les questions sont faites, il reste à choisir un groupe
   else if (l.coach || l.e) {
@@ -1337,6 +1338,7 @@ async function demarrer() {
   } else if (!E && Api.lire('invite')) { porte = { code: Api.lire('invite') }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(porte.code); }   // la page s'est rechargée pendant l'arrivée
   else { if (!E && Api.lire('court')) vue = { nom: 'court' }; rendre(); }   // un téléphone connu demande tout de suite les six chiffres
   rafraichir();
-  if ('serviceWorker' in navigator && !Api.local || new URLSearchParams(location.search).has('sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && !Api.local || q.has('sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (vers) await ouvrirAvis(vers); revoirAvis();
 }
 addEventListener('hashchange', () => { if (lien().e || lien().coach) demarrer(); });

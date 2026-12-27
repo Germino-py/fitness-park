@@ -1066,3 +1066,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 #resultats .btn{margin-top:14px}#resultats .petit{margin-top:8px}
 .pied{flex:none;padding:12px var(--bord) calc(max(var(--bas),12px) + 4px);background:var(--k);border-top:1px solid var(--l)}
 .scenette .neuf{position:absolute;right:9px;top:9px;width:13px;height:13px;border-radius:50%;background:var(--b);box-shadow:0 0 0 3px #120e0a}
+/* les notifications : à quoi elles ressemblent, avant de demander */
+.apercu{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:24px;background:var(--k2);border:1px solid var(--l)}.apercu img{width:44px;height:44px;border-radius:11px;flex:none}.apercu>div{flex:1;display:grid;gap:1px}.apercu>small{align-self:flex-start;font-size:13px}
+.etapes{display:grid;gap:14px;counter-reset:e}.etapes li{counter-increment:e;position:relative;padding:3px 0 0 42px;min-height:30px;font-size:17px}.etapes li:before{content:counter(e);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--k3);display:grid;place-items:center;font-size:15px;font-weight:600}.etapes .puce{display:flex;margin-top:8px}
+.identite~[role=switch]+[role=switch]:has(+[role=switch]){border-radius:0}
+#prevenir:not(:empty){flex:none;padding:0 var(--bord) 10px}#prevenir .carte{width:100%}
