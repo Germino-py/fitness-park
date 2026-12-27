@@ -7,6 +7,19 @@ export const FICHES = {
   tirage: 'Tirage vertical', rowing: 'Tirage horizontal', developpe: 'Développé assis', pompe: 'Pompes sur banc', epaules: 'Développé épaules', curl: 'Curl biceps', triceps: 'Extension triceps',
   couche: 'Développé couché', incline: 'Développé incliné', ecarte: 'Écartés à la machine', laterales: 'Élévations latérales', ischios: 'Leg curl allongé', thrust: 'Hip thrust',
   gainage: 'Gainage', chien: 'Bras et jambe opposés', velo: 'Vélo', marche: 'Marche sur tapis',
+  squatlibre: 'Squat sans poids', squatbarre: 'Squat à la barre', smith: 'Squat guidé', hack: 'Hack squat', bulgare: 'Squat bulgare', marchees: 'Fentes marchées',
+  montee: 'Montées sur banc', chaise: 'Chaise contre un mur', sumo: 'Squat sumo', ischioassis: 'Leg curl assis', mollets: 'Mollets debout', molletsassis: 'Mollets assis',
+  abducteurs: 'Abducteurs à la machine', adducteurs: 'Adducteurs à la machine', terre: 'Soulevé de terre', roumainbarre: 'Roumain à la barre', kickback: 'Kickback à la poulie',
+  lombaires: 'Banc à lombaires', swing: 'Swing avec kettlebell', thrustmachine: 'Hip thrust à la machine', rowinghaltere: 'Rowing haltère', rowingbarre: 'Rowing à la barre',
+  rowingbanc: 'Rowing sur banc incliné', traction: 'Tractions', tractionassistee: 'Tractions assistées', tirageserre: 'Tirage serré', pullover: 'Tirage bras tendus',
+  rowingmachine: 'Rowing à la machine', rowinginverse: 'Rowing inversé', shrug: 'Haussements d’épaules', superman: 'Superman', couchehalteres: 'Développé couché haltères',
+  inclinebarre: 'Développé incliné à la barre', poulies: 'Écartés à la poulie', pompesol: 'Pompes au sol', pompegenoux: 'Pompes sur les genoux', dips: 'Dips',
+  dipsmachine: 'Dips à la machine', ecartehalteres: 'Écartés avec haltères', epaulesmachine: 'Développé épaules machine', militaire: 'Développé militaire',
+  frontales: 'Élévations frontales', oiseau: 'Oiseau', oiseaumachine: 'Oiseau à la machine', lateralepoulie: 'Élévation latérale à la poulie', facepull: 'Face pull',
+  marteau: 'Curl marteau', curlbarre: 'Curl à la barre', pupitre: 'Curl au pupitre', curlpoulie: 'Curl à la poulie', tricepshaltere: 'Extension triceps haltère',
+  barrefront: 'Barre au front', dipsbanc: 'Dips sur banc', crunch: 'Crunch', crunchmachine: 'Crunch à la machine', releve: 'Relevé de jambes', chaiseromaine: 'Relevé de genoux',
+  planchecote: 'Gainage de côté', rotation: 'Rotations assises', deadbug: 'Dead bug', grimpeur: 'Mountain climber', velosol: 'Crunch vélo', rameur: 'Rameur', elliptique: 'Elliptique',
+  escalier: 'Escalier', course: 'Course sur tapis', corde: 'Corde à sauter', jack: 'Jumping jacks', fermier: 'Marche du fermier',
 };
 
 export const CONSIGNE = `Tu aides les assistants coachs de HMG Fitness, une appli française pour débutants en salle de sport. Les membres ont 16 ans ou plus. Les assistants sont des bénévoles qui s'entraînent depuis longtemps, pas des coachs diplômés. Tu ne parles jamais aux membres : tu prépares une réponse que l'assistant enverra, changera ou ignorera, et tu signales au responsable ce qui n'est pas normal.

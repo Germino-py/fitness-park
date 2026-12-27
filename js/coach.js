@@ -1,7 +1,7 @@
 'use strict';
 /* L'espace du responsable : le suivi du groupe, ce que lui seul voit (candidatures, alertes, santé de l'appli), puis le programme (deux semaines : celle en cours et la suivante).
    Les changements non publiés restent sur le téléphone, dans « brouillon », jusqu'à l'envoi, équipe par équipe.
-   Un assistant coach écrit son programme avec les mêmes écrans, sans voix, sans vidéo ni exercice libre, et le responsable le lit avant tout le monde. */
+   Les carnets (js/carnet.js) se modifient avec les mêmes écrans, sans voix ni vidéo. */
 
 /* ---------- le suivi */
 const joursSans = s => ecart(s.derniere || s.arrive, aujourdhui());
@@ -11,7 +11,7 @@ ecrans.suivi = () => {
   const suivi = (E.suivi || []).filter(s => membre(s.id)),
     relancer = suivi.filter(s => joursSans(s) >= 5),
     z = E.bureau || {},
-    aVoir = (z.evolutions || 0) + (z.programmes || 0) + (z.candidatures || 0)
+    aVoir = (z.evolutions || 0) + (z.carnets || 0) + (z.candidatures || 0)
       + (z.alertes || 0) + (z.pannes || 0);
   return cadre(H`<main class="page"><div class="tete"><h1>Bonjour ${E.moi.nom}</h1>${boutonProfil()}</div>
     <button class="${'carte' + (aVoir ? ' rep' : '')}" data-a="bureau">
@@ -19,13 +19,13 @@ ecrans.suivi = () => {
       <div>
         <b>Ton espace privé</b>
         <small>${aVoir ? [
-          z.programmes && pluriel(z.programmes, 'programme'),
+          z.carnets && pluriel(z.carnets, 'carnet'),
           z.evolutions && pluriel(z.evolutions, 'photo'),
           z.candidatures && pluriel(z.candidatures, 'candidature'),
           z.alertes && pluriel(z.alertes, 'alerte'),
           z.pannes && pluriel(z.pannes, 'panne')
         ].filter(Boolean).join(', ')
-          : 'Candidatures, alertes, santé de l’appli. Rien à signaler.'}</small>
+          : 'Carnets des assistants, candidatures, alertes. Rien de nouveau.'}</small>
       </div>
       ${ico('fleche')}
     </button>
@@ -107,29 +107,6 @@ actions.refuserEvoOui = id => modifierEvo(
   'Photo refusée et effacée.'
 );
 
-/* ---------- les programmes des assistants : le responsable lit tout, puis valide la version qu'il a lue */
-let aLire = null;
-actions.validerProgrammes = () => { aLire = null; aller('validerProgrammes'); };
-apres.validerProgrammes = async () => { const r = await Api.appel('programmes_assistants'); if (vue.nom !== 'validerProgrammes' || probleme(r)) return; const neuf = JSON.stringify(r) !== JSON.stringify(aLire); aLire = r; if (neuf && !feuille) rendre(); };
-ecrans.validerProgrammes = () => { const l = aLire;
-  return H`<main class="page">${teteRetour('Programmes')}${!l ? H`<p class="vide">Chargement…</p>` : H`
-    ${l.programmes.length ? l.programmes.map(p => H`<section class="aValider"><div class="carte mot">${av(p)}<div><b>${p.data.titre}</b><small>${p.neuf ? 'Proposé' : 'Nouvelle version'} par ${p.nom}, ${depuis(p.q)}. Pour l’objectif ${but(p).toLowerCase()}.</small></div></div>${p.data.mot ? H`<p class="cite">${p.data.mot}</p>` : ''}${seancesLues(p.data)}
-      <div class="duo"><button class="btn" data-a="validerProg" data-v="${p.m}">Valider</button><button class="btn s" data-a="corrigerProg" data-v="${p.m}">À corriger</button></div></section>`)
-      : H`<p class="doux">Rien à valider. Quand un assistant t’envoie un programme, tu le lis ici avant tout le monde.</p>`}
-    ${l.enligne.length ? H`<h2 class="sous">En ligne</h2><div>${l.enligne.map(p => H`<div class="ex">${av(p)}<div><b>${p.titre}</b><small>${p.nom}, ${but(p).toLowerCase()}, ${p.suivis ? p.suivis + (p.suivis > 1 ? ' le suivent' : ' le suit') : 'personne ne le suit encore'}</small></div><button class="puce s" data-a="retirerProg" data-v="${p.m}">Retirer</button></div>`)}</div>` : ''}`}</main>`; };
-const lu = m => aLire.programmes.find(p => p.m === m);
-actions.validerProg = v => { const p = lu(v); question(`Valider « ${p.data.titre} » ?`, `Les membres de l’objectif ${but(p).toLowerCase()} le verront dans Séances et pourront le suivre.`, 'Valider', 'validerProgOui', v, 'b'); };
-actions.validerProgOui = v => deciderProg(v, { choix: 'valider', version: lu(v).version }, 'C’est en ligne.');
-actions.corrigerProg = v => ouvrir({ nom: 'corrigerProg', v });
-feuilles.corrigerProg = f => H`<h2>Que faut-il corriger ?</h2><textarea id="motCorrection" rows="4" maxlength="300" aria-label="Ce qu’il faut corriger" placeholder="Deux séries suffisent pour débuter sur le squat."></textarea><button class="btn" data-a="corrigerProgOui" data-v="${f.v}">Envoyer à ${lu(f.v).nom}</button><button class="btn v" data-a="fermer">Annuler</button>`;
-actions.corrigerProgOui = v => { const mot = $('#motCorrection').value.trim(); return mot ? deciderProg(v, { choix: 'corriger', version: lu(v).version, mot }, 'C’est envoyé.') : toast('Écris ce qu’il faut corriger.'); };
-actions.retirerProg = v => question('Retirer ce programme ?', 'Les personnes qui le suivent reviennent au programme du groupe. L’assistant garde le sien et peut te le renvoyer.', 'Retirer', 'retirerProgOui', v);
-actions.retirerProgOui = v => deciderProg(v, { choix: 'retirer' }, 'Il n’est plus en ligne.');
-async function deciderProg(membre, a, dit) {
-  const r = await Api.appel('programme_decider', { membre, ...a }); if (probleme(r) && !['change', 'inconnu'].includes(r.err)) return;
-  if (r.moi) { poser(r); toast(dit); } aLire = null; fermer();
-}
-
 const SOURCES = { membre: 'Signalé', regle: 'Repéré automatiquement', ia: 'Repéré par l’IA' };
 actions.bureau = () => aller('bureau');
 apres.bureau = async () => { const r = await Api.appel('bureau'); if (probleme(r) || vue.nom !== 'bureau') return; const neuf = JSON.stringify(r) !== JSON.stringify(bureau); bureau = r; if (neuf && !feuille) rendre(); };
@@ -137,7 +114,7 @@ ecrans.bureau = () => {
   const b = bureau; if (!b) return H`<main class="page">${teteRetour('Ton espace privé')}<p class="vide">Chargement…</p></main>`;
   const z = b.sante, k = b.candidatures;
   return H`<main class="page">${teteRetour('Ton espace privé')}<p class="doux">Toi seul vois cette page.</p>
-    <button class="${'carte' + (E.bureau?.programmes ? ' rep' : '')}" data-a="validerProgrammes">${ico('calendrier')}<div><b>Programmes des assistants</b><small>${E.bureau?.programmes ? pluriel(E.bureau.programmes, 'programme') + ' à valider' : 'Rien à valider'}</small></div>${ico('fleche')}</button>
+    <button class="${'carte' + (E.bureau?.carnets ? ' rep' : '')}" data-a="carnets">${ico('calendrier')}<div><b>Carnets des assistants</b><small>${E.bureau?.carnets ? pluriel(E.bureau.carnets, 'nouveau ou changé', 'nouveaux ou changés') : 'Tu choisis ceux que les débutants voient'}</small></div>${ico('fleche')}</button>
     <button class="carte" data-a="validerEvo">
       ${ico('image')}
       <div>
@@ -190,11 +167,11 @@ actions.creerEquipe = async () => {
 
 /* ---------- le programme */
 let semaineEditee = null, recu = {};   // recu[semaine] = ce que la base connaît : {data, publie} ou {vide}
-const MIEN = 'mien', tiroir = () => E.moi.coach ? E.equipe.id : E.moi.id;   // un assistant n'a qu'un programme, le même chaque semaine
+const MIEN = 'mien', tiroir = () => E.moi.coach ? E.equipe.id : E.moi.id;   // un carnet est le même chaque semaine
 const brouillons = () => Api.lire('brouillon', {})[tiroir()] || {};
 const garderBrouillons = b => Api.garder('brouillon', { ...Api.lire('brouillon', {}), [tiroir()]: b });
 const copie = x => JSON.parse(JSON.stringify(x));
-const semaineVue = () => !E.moi.coach ? MIEN : semaineEditee && semaineEditee >= lundi() ? semaineEditee : lundi();
+const semaineVue = () => vue.pour ? cleRelu(vue.pour) : !E.moi.coach ? MIEN : semaineEditee && semaineEditee >= lundi() ? semaineEditee : lundi();
 function plan() {   // ce qu'on voit à l'écran pour la semaine choisie
   const s = semaineVue(), b = brouillons()[s], r = recu[s];
   if (b) return { ...b, semaine: s, modifie: true, publie: !!(r ? r.publie : b.publie) };
@@ -204,9 +181,10 @@ function plan() {   // ce qu'on voit à l'écran pour la semaine choisie
 }
 function noter(data, jetees = []) {
   const s = semaineVue(), b = brouillons(), p = plan();
-  b[s] = { data, publie: p ? !!p.publie : false, jetees: [...(b[s] && b[s].jetees || []), ...jetees] };
-  for (const k in b) if (k !== MIEN && k < lundi()) delete b[k];
+  b[s] = { data, publie: p ? !!p.publie : false, jetees: [...(b[s] && b[s].jetees || []), ...jetees], base: b[s] ? b[s].base : (recu[s] || {}).version };
+  for (const k in b) if (/^\d/.test(k) && k < lundi()) delete b[k];   // les semaines passées
   if (!garderBrouillons(b)) toast('Le téléphone n’a plus de place pour garder tes changements.');
+  if (s === MIEN) planifierCarnet();
 }
 const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; noter(d, Array.isArray(jetees) ? jetees : []); };
 ecrans.programme = () => {
@@ -215,7 +193,7 @@ ecrans.programme = () => {
     <div class="onglets"><button data-a="semaine" data-v="0" class="${suivante ? '' : 'y'}">Cette semaine</button><button data-a="semaine" data-v="1" class="${suivante ? 'y' : ''}">La prochaine</button></div>
     <p class="doux">Semaine du ${dateFr(s)}${p && p.data ? (p.modifie ? ', changements pas encore envoyés' : p.publie ? ', publiée' : p.suite ? ', la même que la semaine passée' : ', pas encore publiée') : ''}</p>
     ${!p ? H`<p class="vide">Chargement…</p>` : p.vide ? H`<div class="carte col"><h2>Rien de prêt pour l’instant</h2><p class="doux">Sans nouveau programme, le groupe refait la semaine en cours.</p><button class="btn b" data-a="reprendreSemaine">Partir de cette semaine</button><button class="btn s" data-a="semaineVide">Partir d’une page vide</button></div>`
-      : H`${p.data.seances.map((x, i) => H`<button class="affiche" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${x.titre || 'Sans titre'}</b>${infos(x)}</span><span class="puce s">${ico('crayon')}Modifier</span></span></button>`)}
+      : H`${p.data.seances.map((x, i) => H`<button class="affiche" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${x.exos.length ? titreDe(x) : 'À remplir'}</b>${infos(x)}</span><span class="puce s">${ico('crayon')}Modifier</span></span></button>`)}
       ${p.data.seances.length < 7 ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}
       <label class="champ" style="margin-top:8px"><span>Ton mot pour le groupe</span><textarea id="motCoach" rows="3" maxlength="300" placeholder="Ce qu’on travaille cette semaine">${p.data.mot || ''}</textarea></label>${blocVoix(p.data.voix, 'mot')}
       <div style="flex:1"></div>${p.modifie || !p.publie && !p.suite ? H`<button class="btn b" data-a="publier">${p.publie ? 'Envoyer les changements' : 'Publier pour le groupe'}</button>` : ''}${p.modifie && !p.publie ? H`<button class="btn s" data-a="garderProgramme">Garder sans publier</button>` : ''}${p.modifie ? H`<button class="btn v" data-a="annulerBrouillon">Annuler mes changements</button>` : ''}`}</main>`);
@@ -234,13 +212,13 @@ actions.ajouterSeance = () => { const s = neuveSeance(); modifier(d => { d.seanc
 actions.annulerBrouillon = () => question('Annuler tes changements ?', 'Le programme redevient comme avant.', 'Annuler mes changements', 'annulerOui');
 actions.annulerOui = () => { const b = brouillons(); delete b[semaineVue()]; garderBrouillons(b); fermer(); };
 function incomplet(d) {   // dit ce qui manque, et ouvre la séance concernée
-  const vide = d.seances.find(x => !x.titre.trim() || !x.exos.length);
+  const vide = d.seances.find(x => !x.exos.length);
   if (!d.seances.length) toast('Ajoute au moins une séance.');
-  else if (vide) { toast(vide.titre.trim() ? `« ${vide.titre} » n’a aucun exercice.` : 'Une séance n’a pas de titre.'); aller('editer', { id: vide.id }); }
+  else if (vide) { aller('editer', { id: vide.id }); toast('Cette séance n’a aucun exercice.'); }
   return !d.seances.length || !!vide;
 }
 async function envoyerProgramme(publier) {
-  const p = plan(), s = semaineVue(); if (incomplet(p.data)) return;
+  const p = plan(), s = semaineVue(); if (incomplet(p.data)) return; p.data = { ...p.data, seances: p.data.seances.map(titrer) };
   const jetees = (brouillons()[s] || {}).jetees || [], r = await Api.appel('programmer', { semaine: s, data: p.data, publier });
   if (probleme(r)) return;
   const b = brouillons(); delete b[s]; garderBrouillons(b); recu[s] = { semaine: s, data: p.data, publie: publier || p.publie }; poser(r); rendre();
@@ -252,54 +230,20 @@ async function envoyerProgramme(publier) {
 actions.publier = () => envoyerProgramme(true);
 actions.garderProgramme = () => envoyerProgramme(false);
 
-/* ---------- le programme d'un assistant coach */
-const SEANCES_MAX = 3;   // deux ou trois séances par semaine pour débuter, comme le programme du groupe
-actions.monProgramme = () => aller('monProgramme');
-apres.monProgramme = async () => { const r = await Api.appel('mon_programme'); if (vue.nom !== 'monProgramme' || probleme(r)) return; const neuf = JSON.stringify(r) !== JSON.stringify(recu[MIEN]); recu[MIEN] = r; if (neuf && !feuille && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) rendre(); };
-ecrans.monProgramme = () => { const p = plan(), z = recu[MIEN] || {}, n = (E.monprogramme || {}).suivis, objectif = but(E.equipe).toLowerCase();
-  if (!p) return H`<main class="page">${teteRetour('Mon programme')}<p class="vide">Chargement…</p></main>`;
-  if (p.vide) return H`<main class="page">${teteRetour('Mon programme')}<div class="affiche"><span class="scenette">${rangee({ exos: imagesDe(E.equipe) })}</span></div><h2>Fais suivre tes séances aux débutants</h2><p class="doux">Prépare une à trois séances pour l’objectif ${objectif}. Le responsable les lit, et dès qu’il valide, les membres du même objectif peuvent les suivre.</p><div style="flex:1"></div><button class="btn" data-a="partirPret">Partir d’un programme prêt</button><button class="btn s" data-a="partirVide">Partir d’une page vide</button></main>`;
-  const d = p.data, envoyer = p.modifie || z.retour;
-  return H`<main class="page">${teteRetour('Mon programme')}
-    ${z.retour ? H`<div class="carte rep">${ico('crayon')}<div><b>Le responsable te répond</b><small>${z.retour}</small></div></div>` : ''}
-    ${z.attente ? H`<div class="carte">${ico('horloge')}<div><b>Envoyé au responsable</b><small>Tu verras sa réponse ici.${z.publie ? ' En attendant, ta version d’avant reste en ligne.' : ''}</small></div></div>` : z.publie ? H`<div class="carte">${rond(true)}<div><b>En ligne</b><small>${n ? n + (n > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.'}</small></div></div>` : ''}
-    <label class="champ"><span>Son nom</span><input type="text" id="titreProgramme" maxlength="40" value="${d.titre || ''}" placeholder="${{ muscle: 'Muscle en douceur', gras: 'Bouger sans se presser', force: 'Mes premiers kilos' }[E.equipe.objectif] || 'Mon programme'}" autocomplete="off"></label>
-    <p class="doux">Pour l’objectif ${objectif}. Touche une séance pour la changer.</p>
-    ${d.seances.map((x, i) => H`<button class="affiche petite" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}</small><b>${x.titre || 'Sans titre'}</b>${infos(x)}</span>${ico('crayon')}</span></button>`)}
-    ${d.seances.length < SEANCES_MAX ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}
-    <label class="champ"><span>Ton mot pour ceux qui le suivent</span><textarea id="motCoach" rows="3" maxlength="300" placeholder="Pour qui c’est, et comment bien commencer">${d.mot || ''}</textarea></label>
-    <div style="flex:1"></div>${envoyer ? H`<button class="btn" data-a="envoyerMien">Envoyer au responsable</button>` : ''}${p.modifie ? H`<button class="btn v" data-a="annulerBrouillon">Annuler mes changements</button>` : z.data ? H`<button class="btn v d" data-a="retirerMien">Supprimer mon programme</button>` : ''}</main>`; };
-actions.partirPret = () => { noter({ titre: '', mot: '', seances: EXOS.depart(E.equipe.objectif).seances.map(s => ({ ...s, id: neuveSeance().id })) }); rendre(); };
-actions.partirVide = () => { noter({ titre: '', mot: '', seances: [neuveSeance()] }); rendre(); };
-actions.envoyerMien = async () => {
-  const { data } = plan(); if (!(data.titre || '').trim()) { toast(erreurs.titre); return $('#titreProgramme').focus(); } if (incomplet(data)) return;
-  const r = await Api.appel('programme_proposer', { data }); if (probleme(r)) return;
-  garderBrouillons({}); recu[MIEN] = { data, attente: true, publie: !!(recu[MIEN] || {}).publie, retour: null }; relecture++; poser(r); rendre(); toast('C’est parti. Le responsable va le lire.');
-};
-actions.retirerMien = () => question('Supprimer ton programme ?', 'Les personnes qui le suivent reviennent au programme du groupe.', 'Supprimer', 'retirerMienOui');
-actions.retirerMienOui = async () => { const r = await Api.appel('programme_retirer'); if (probleme(r)) return; recu[MIEN] = { vide: true }; relecture++; poser(r); fermer(); toast('C’est supprimé.'); };
-
-/* ---------- une séance du programme */
+/* ---------- une séance : celle du programme, d'un carnet, ou d'un membre qu'on corrige */
 const seanceEditee = d => d.seances.find(s => s.id === vue.id);
 ecrans.editer = () => {
   const p = plan(), s = p && p.data && seanceEditee(p.data); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’existe plus.</p></main>`;
-  return H`<main class="page">${teteRetour('Modifier la séance')}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.titre}" placeholder="Jambes et dos" autocomplete="off"></label>
-    ${s.exos.length ? H`<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes. Touche un exercice pour le régler.</p>` : H`<p class="vide">Ajoute le premier exercice.</p>`}
+  return H`<main class="page">${teteRetour('Modifier la séance')}${vue.pour || E.moi.coach ? '' : ligneGarde()}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.auto ? '' : s.titre}" placeholder="${s.exos.length ? EXOS.titre(s.exos) : 'Jambes et dos'}" autocomplete="off"></label>
+    ${s.exos.length ? H`<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes. Touche un exercice pour le régler.</p>` : H`<p class="vide">Cette séance est vide.</p>`}
     <div>${s.exos.map((e, i) => H`<div class="ex"><button data-a="reglerExo" data-v="${i}" style="display:flex;gap:13px;align-items:center;flex:1"><span class="mini">${geste(e.k)}</span><span style="flex:1"><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.voix ? ', ta voix' : ''}${e.video ? ', ta vidéo' : ''}</small></span></button><button class="outil" data-a="monterExo" data-v="${i}" aria-label="${'Monter ' + e.nom}" ${i ? '' : brut('disabled')}>${ico('haut')}</button></div>`)}</div>
-    ${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo">${ico('plus')}Ajouter un exercice</button>` : ''}<div style="flex:1"></div>
+    ${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo">${ico('plus')}Ajouter des exercices</button>` : ''}<div style="flex:1"></div>
     <button class="btn" data-a="retour">C’est bon</button>${p.data.seances.length > 1 ? H`<button class="btn v d" data-a="supprimerSeance">Supprimer la séance</button>` : ''}</main>`;
 };
-actions.editer = v => aller('editer', { id: v });
+actions.editer = v => aller('editer', { id: v, ...(vue.pour ? { pour: vue.pour } : {}) });
 actions.monterExo = v => { modifier(d => { const x = seanceEditee(d).exos, i = +v; [x[i - 1], x[i]] = [x[i], x[i - 1]]; }); rendre(); };
-actions.supprimerSeance = () => question('Supprimer la séance ?', 'Elle ne sera plus dans le programme.', 'Supprimer', 'supprimerSeanceOui');
+actions.supprimerSeance = () => question('Supprimer la séance ?', 'Ses exercices et tes réglages seront effacés.', 'Supprimer', 'supprimerSeanceOui');
 actions.supprimerSeanceOui = () => { const id = vue.id; let v = []; modifier(d => { v = d.seances.find(s => s.id === id).exos.map(e => e.video).filter(Boolean); d.seances = d.seances.filter(s => s.id !== id); return v; }); feuille = null; retour(); };
-actions.choisirExo = () => ouvrir({ nom: 'choisir' });
-feuilles.choisir = () => { const zones = [...new Set(EXOS.liste.map(e => e.zone))];
-  return H`<h2>Ajouter un exercice</h2>${zones.map(z => H`<p class="sous">${z}</p><div>${EXOS.liste.filter(e => e.zone === z).map(e => H`<button class="ex" data-a="ajouterExo" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${e.mat}</small></div>${ico('plus')}</button>`)}</div>`)}
-    ${E.moi.coach ? H`<p class="sous">Il n’est pas dans la liste ?</p><input type="text" id="exoLibre" maxlength="60" placeholder="Nom de l’exercice" aria-label="Nom de l’exercice" autocomplete="off"><button class="btn s" data-a="ajouterLibre">Ajouter le mien</button>` : ''}<button class="btn v" data-a="fermer">Fermer</button>`; };
-function poserExo(e) { let i; modifier(d => { const x = seanceEditee(d).exos; x.push(e); i = x.length - 1; }); feuille = null; rendre(); ouvrir({ nom: 'regler', i }); }
-actions.ajouterExo = k => { const e = EXOS.par[k]; poserExo(EXOS.neuf(k, 3, e.temps ? (e.zone === 'Échauffement' ? 300 : 30) : 10, e.zone === 'Échauffement' ? 0 : 60)); };
-actions.ajouterLibre = () => { const nom = $('#exoLibre').value.trim(); if (!nom) return toast('Écris le nom de l’exercice.'); poserExo({ k: 'x' + Math.random().toString(36).slice(2, 10), nom, series: 3, reps: 10, repos: 60 }); };
 
 /* ---------- régler un exercice */
 const exoRegle = d => seanceEditee(d).exos[feuille.i];
@@ -307,8 +251,8 @@ const reglage = (q, titre, val) => H`<div class="pas"><button data-a="regler" da
 feuilles.regler = () => { const e = exoRegle(plan().data), connu = !!EXOS.par[e.k];
   return H`<h2>${e.nom}</h2>${reglage('series', 'séries', e.series)}${reglage('reps', e.temps ? 'durée' : 'répétitions', e.temps ? temps(e.reps) : e.reps)}${reglage('repos', 'repos', temps(e.repos))}
     ${connu ? '' : H`<div class="onglets"><button data-a="enTemps" data-v="0" class="${e.temps ? '' : 'y'}">En répétitions</button><button data-a="enTemps" data-v="1" class="${e.temps ? 'y' : ''}">En temps</button></div>`}
-    <label class="champ"><span>Ta consigne</span><textarea id="conseil" rows="2" maxlength="140" placeholder="Descends doucement, dos droit">${e.conseil || ''}</textarea></label>
-    ${!E.moi.coach ? '' : H`<div><p style="font-weight:600;margin-bottom:8px">Ta voix</p>${blocVoix(e.voix, 'exo')}</div>
+    <label class="champ"><span>${E.moi.coach || E.moi.assistant ? 'Ta consigne' : 'Une note pour toi'}</span><textarea id="conseil" rows="2" maxlength="140" placeholder="Descends doucement, dos droit">${e.conseil || ''}</textarea></label>
+    ${!E.moi.coach || vue.pour ? '' : H`<div><p style="font-weight:600;margin-bottom:8px">Ta voix</p>${blocVoix(e.voix, 'exo')}</div>
     <div><p style="font-weight:600;margin-bottom:8px">Ta vidéo</p>${e.video ? H`<video src="${Api.videoUrl(e.video)}" muted loop playsinline controls style="width:100%;max-height:300px;border-radius:20px;background:#000;display:block"></video><button class="btn v" data-a="retirerVideo">Retirer la vidéo</button>` : H`<label class="btn s">${ico('camera')}<span id="avance">Filmer ou choisir</span><input type="file" id="video" accept="video/mp4,video/quicktime,video/webm" hidden></label><p class="doux" style="font-size:14px;margin-top:8px">10 à 20 secondes, 40 Mo au plus. Toute personne qui a l’adresse de la vidéo peut la voir.</p>`}</div>`}
     <button class="btn" data-a="fermer">C’est bon</button><button class="btn v d" data-a="retirerExo">Retirer l’exercice</button>`; };
 actions.reglerExo = v => ouvrir({ nom: 'regler', i: +v });
@@ -359,17 +303,17 @@ actions.finVoix = finirVoix;
 actions.retirerVoix = but => { arreterSon(); modifier(d => { if (but === 'mot') delete d.voix; else delete exoRegle(d).voix; }); redessiner(); };
 
 document.addEventListener('input', e => {
-  if (!E || !aideur()) return;
+  if (!E || !plan() || !plan().data) return;
   const v = e.target.value;
   if (e.target.id === 'motCoach') modifier(d => { d.mot = v; });
   if (e.target.id === 'titreProgramme') modifier(d => { d.titre = v; });
-  if (e.target.id === 'titreSeance') modifier(d => { seanceEditee(d).titre = v.trim(); });
+  if (e.target.id === 'titreSeance') modifier(d => { const x = seanceEditee(d); x.titre = v.trim(); delete x.auto; });
   if (e.target.id === 'conseil' && feuille) modifier(d => { const x = exoRegle(d); if (v.trim()) x.conseil = v.trim(); else delete x.conseil; });
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'video' && e.target.files[0]) maVideo(e.target.files[0]);
   // le bouton d'envoi apparaît, une fois l'appui en cours terminé et si on n'écrit pas déjà dans un autre champ
-  if (['motCoach', 'titreProgramme'].includes(e.target.id)) { const v = vue; setTimeout(() => { if (vue === v && !feuille && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) rendre(); }, 350); }
+  if (e.target.id === 'motCoach' && vue.nom === 'programme') { const v = vue; setTimeout(() => { if (vue === v && !feuille && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) rendre(); }, 350); }
 });
 
 demarrer();

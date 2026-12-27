@@ -2,7 +2,8 @@
 // Les règles d'une séance en cours et les exercices de base. node --test serveur/tests/seance.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const S = require('../../js/seance.js');
-const EXOS = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../js/exercices.js'), 'utf8') + ';EXOS');
+const EXOS = vm.runInNewContext(['exercices-plus.js', 'exercices.js'].map(f => fs.readFileSync(path.join(__dirname, '../../js', f), 'utf8')).join(';') + ';EXOS');
+const PLUS = require('../../js/exercices-plus.js');
 const s = () => ({ id: 's1', titre: 'Jambes', exos: [{ k: 'squat', nom: 'Squat', series: 2, reps: 10, repos: 60 }, { k: 'gainage', nom: 'Gainage', series: 1, reps: 20, repos: 0, temps: true }] });
 test('série, repos, exercice suivant, fin', () => {
   const c = S.creer(s(), '2026-12-26', { squat: 8 }, 0); assert.equal(S.exo(c).kg, 8);
@@ -29,10 +30,18 @@ test('chaque exercice a ses mouvements en 3D, ses consignes et des remplaçants 
       assert.ok(poids() < 1.1e6, `${e.k} ${m} ${poids()}`); for (const s of ['mini', 'pose']) assert.ok(poids(s) < 25e3, `${e.k} ${m} ${s}`);
       assert.ok(fs.readFileSync(path.join(racine, fichier(EXOS.image(e.k, m)))).includes('ANIM'), e.k);
     }
-    assert.ok(new RegExp(`['\\s]${e.k}['\\s]`).test(sw), `${e.k} hors ligne`);
+    if (!(e.k in PLUS)) assert.ok(new RegExp(`['\\s]${e.k}['\\s]`).test(sw), `${e.k} hors ligne`);
   }
   // la page et le mode hors ligne demandent la même version des images
   assert.ok(sw.includes(`gestes = '?${EXOS.image('squat', 'h').split('?')[1]}'`));
+});
+test('la recherche trouve un exercice par son petit nom, son muscle ou son matériel', () => {
+  const ks = (...a) => EXOS.chercher(...a).map(e => e.k);
+  assert.equal(EXOS.liste.length, new Set(EXOS.liste.map(e => e.nom)).size, 'deux exercices portent le même nom');
+  for (const e of EXOS.liste) { assert.match(e.k, /^[a-z0-9]{1,16}$/); assert.ok(e.h > 0 && e.h <= 100, e.k); for (const p of e.parts) assert.ok(EXOS.MUSCLES.includes(p), e.k); for (const a of e.avec) assert.ok(EXOS.MATERIEL.includes(a), e.k); assert.ok(ks(e.nom).includes(e.k), e.nom); }
+  for (const [q, k] of [['dc', 'couche'], ['mollets', 'mollets'], ['EPAULES', 'epaules'], ['abdos', 'crunch'], ['fesses', 'pont'], ['tractions', 'traction'], ['sdt', 'terre'], ['courir', 'course']]) assert.ok(ks(q).includes(k), q);
+  assert.ok(ks('', 'Poitrine', 'Machine').every(k => EXOS.par[k].parts.includes('Poitrine') && EXOS.par[k].avec.includes('Machine'))); assert.equal(ks('zzz').length, 0);
+  assert.equal(EXOS.ajout('corde', 'gras').reps, 30); assert.equal(EXOS.ajout('rameur', 'gras').reps, 300);
 });
 test('une semaine de départ par objectif, sans numéro de séance en commun', () => {
   const ids = [], zones = { jambes: ['squat', 'presse', 'fente', 'extension', 'roumain', 'ischios', 'thrust', 'pont'], dos: ['tirage', 'rowing'], pousser: ['couche', 'incline', 'developpe', 'ecarte', 'pompe', 'epaules', 'laterales'], ventre: ['gainage', 'chien'] };
