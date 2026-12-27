@@ -210,11 +210,11 @@ let dernierEcran = '';
 function rendre() {
   const cle = JSON.stringify([vue.nom, vue.id, vue.fil, vue.etape]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
   const sans = nouveau();
-  if (!E || !jeton()) { if (vue.choisir || !['porte', 'rejoindre', 'coacher', 'retrouver', 'court', ...sans ? ['pret', 'repeter', ...onglets().map(o => o[0])] : []].includes(vue.nom) || sans && vue.nom === 'rejoindre' && !porte.info) vue = { nom: sans ? 'accueil' : 'porte' }; }
-  else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'pret', 'repeter', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
+  if (!E || !jeton()) { if (vue.choisir || !['porte', 'rejoindre', 'coacher', 'retrouver', 'court', 'passage', ...sans ? ['pret', 'repeter', ...onglets().map(o => o[0])] : []].includes(vue.nom) || sans && vue.nom === 'rejoindre' && !porte.info) vue = { nom: sans ? 'accueil' : 'porte' }; }
+  else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'passage', 'pret', 'repeter', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre';
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse();
 }
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
@@ -400,8 +400,8 @@ actions.choisirCourt = () => aller('court', { choisir: true });
 const codeLisible = () => (Api.lire('code') || '').replace(/(.{4})(?=.)/g, '$1-');
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, iphone = () => /iPhone|iPad/.test(navigator.userAgent);
 let invitation = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; });
-const aideInstall = () => iphone() ? H`Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite avec ton code de secours.` : H`Dans le menu du navigateur, touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».`;
-ecrans.code = () => H`<main class="page"><div class="tete"></div><h1>${E.moi.coach ? H`Bienvenue ${E.moi.nom} !` : 'Garde ton code'}</h1><p class="doux" style="font-size:17px">${E.moi.coach ? 'Garde ce code. ' : ''} Il sert à retrouver ton compte si tu changes de téléphone ou si tu installes l’appli.</p><div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>
+const aideInstall = () => iphone() ? H`Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ». Ton compte y sera déjà ouvert.` : H`Dans le menu du navigateur, touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».`;
+ecrans.code = () => H`<main class="page"><div class="tete"></div><h1>${E.moi.coach ? H`Bienvenue ${E.moi.nom} !` : 'Garde ton code'}</h1><p class="doux" style="font-size:17px">${E.moi.coach ? 'Garde ce code. ' : ''} Il sert à retrouver ton compte si tu changes de téléphone.</p><div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>
   ${installee() ? '' : H`<div class="carte"><div><b>Mets l’appli sur ton écran d’accueil</b><small style="margin-top:4px">${aideInstall()}</small></div></div>`}<div style="flex:1"></div><button class="btn" data-a="onglet" data-v="${E.moi.coach ? 'suivi' : 'accueil'}">C’est noté, on y va</button></main>`;
 async function copier(t, dit) { try { await navigator.clipboard.writeText(t); toast(dit); } catch { toast('Appuie longtemps dessus pour le copier.'); } }
 actions.copierCode = () => copier(codeLisible(), 'Code copié.');
@@ -1326,7 +1326,8 @@ addEventListener('online', rafraichir);
 async function demarrer() {
   const l = lien(), q = new URLSearchParams(location.search), vers = q.get('ouvre');
   history.replaceState({ vue }, '', location.pathname);   // le code d'invitation ne reste pas dans l'adresse
-  if (nouveau() && !l.coach) { vue = { nom: 'accueil' }; rendre(); relireGroupes(l.e); }   // les questions sont faites, il reste à choisir un groupe
+  if (await recevoirPasse()) { /* l'icône vient d'être ajoutée : le compte de Safari est là */ }
+  else if (nouveau() && !l.coach) { vue = { nom: 'accueil' }; rendre(); relireGroupes(l.e); }   // les questions sont faites, il reste à choisir un groupe
   else if (l.coach || l.e) {
     if (jeton() && E) { rendre(); toast(l.e && !E.moi.coach && autres().length ? 'Tu as déjà un compte. Pour changer de groupe, ouvre ton profil.' : 'Tu as déjà un compte sur ce téléphone.'); }
     else if (l.coach) { porte = { cle: l.coach }; vue = { nom: 'coacher' }; rendre(); const r = await Api.appel('cle', { cle: l.coach }); if (r.ok === false) { vue = { nom: 'porte' }; rendre(); toast(erreurs.cle); } }

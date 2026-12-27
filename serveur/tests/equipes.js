@@ -613,6 +613,22 @@ ok('six chiffres rouvrent le compte du responsable, seulement sur un téléphone
   const j = ouvre(tel, '481516').jeton; h('court', j, { appareil: tel, code: null }); assert.equal(ouvre(tel, '481516').err, 'inconnu');
   h('court', j, { appareil: tel, code }); h('code', j); assert.equal(ouvre(tel, code).err, 'inconnu', 'un nouveau code de secours ferme les codes courts');
 });
+ok('de Safari à l’écran d’accueil : le laissez-passer ouvre le même compte, sept jours, et meurt avec Safari', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('passage'), 1, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'passage', nom: 'Nora', equipes: [groupe('Muscle', 'muscle')] }), lea = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Léa' });
+  assert.equal(h('icone').err, 'compte'); for (const passe of [undefined, null, '', 'x']) assert.equal(h('icone_ouvrir', null, { passe }).err, 'inconnu');
+  const p = h('icone', lea.jeton); assert.match(p.passe, /^[a-f0-9]{64}$/); assert.match(p.cle, /^[a-f0-9]{64}$/); assert.notEqual(p.passe, p.cle);
+  assert.equal(sql(`select count(*) from hmg.appareils where passe_cle = '${p.passe}' or encode(passe, 'escape') like '%${p.passe}%'`), '0', 'la base ne garde que son empreinte');
+  const i = h('icone_ouvrir', null, { passe: p.passe }); assert.equal(i.etat.moi.id, lea.etat.moi.id); assert.equal(i.cle, p.cle); assert.notEqual(i.jeton, lea.jeton);
+  assert.equal(h('icone_ouvrir', null, { passe: p.cle }).err, 'inconnu'); assert.equal(h('icone_ouvrir', null, { passe: lea.jeton }).err, 'inconnu');
+  // prolongé, c'est le même ; un autre téléphone n'y touche pas
+  sql("update hmg.appareils set passe_le = now() - interval '8 days' where passe is not null"); assert.equal(h('icone_ouvrir', null, { passe: p.passe }).err, 'inconnu', 'sept jours');
+  assert.notEqual(h('icone', chef.jeton, { passe: p.passe }).passe, undefined); assert.equal(h('icone_ouvrir', null, { passe: p.passe }).err, 'inconnu');
+  assert.deepEqual(h('icone', lea.jeton, { passe: p.passe }), { ok: true }); assert.ok(h('icone_ouvrir', null, { passe: p.passe }).jeton);
+  const neuf = h('icone', lea.jeton); assert.equal(h('icone_ouvrir', null, { passe: p.passe }).err, 'inconnu', 'un neuf remplace l’ancien'); assert.ok(h('icone_ouvrir', null, { passe: neuf.passe }).jeton);
+  // se déconnecter de Safari ferme le laissez-passer, pas l'appli déjà ouverte
+  h('sortir', lea.jeton); assert.equal(h('icone_ouvrir', null, { passe: neuf.passe }).err, 'inconnu'); assert.equal(h('etat', i.jeton).moi.nom, 'Léa');
+});
 ok('les notifications : un téléphone dit oui, la base range ce qu’il y a à dire, et la nuit reste calme', () => {
   const av = (op, a = {}, mot = sql("select valeur from hmg.reglages where cle = 'avis_mot'")) => JSON.parse(sql(`select public.hmg_avis(${lit(op)}, ${lit(mot)}, ${lit(JSON.stringify(a))}::jsonb)`));
   refuse("select public.hmg_avis('prendre', 'x')"); refuse("select hmg.avertir(gen_random_uuid(), 'essai', null)"); refuse('select hmg.envoyer_avis()'); refuse('select * from hmg.avis');

@@ -14,7 +14,7 @@ actions.prevenir = () => { if (etatAvis() !== 'oui') return ouvrir({ nom: 'preve
 feuilles.prevenir = () => {
   const etat = etatAvis(), fin = H`<button class="btn v" data-a="fermer">Fermer</button>`;
   if (etat === 'installer') return H`<h2>D’abord, ton écran d’accueil</h2><p class="doux">Sur iPhone, seule une appli posée sur l’écran d’accueil peut te prévenir.</p>
-    <ol class="etapes"><li>Copie ton code de secours.${codeLisible() ? H`<button class="puce s" data-a="copierCode">Copier</button>` : ''}</li><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil ».</li><li>Ouvre l’appli avec son icône. Touche « J’ai déjà un compte » et colle ton code.</li><li>Dans ton profil, allume les notifications.</li></ol><button class="btn v" data-a="prevenirPlus">Plus tard</button>`;
+    <ol class="etapes"><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil ».</li><li>Ouvre l’appli avec son icône. Ton compte y est déjà.</li><li>Dans ton profil, allume les notifications.</li></ol><button class="btn v" data-a="prevenirPlus">Plus tard</button>`;
   if (etat === 'bloque') return H`<h2>Ton téléphone les bloque</h2><p class="doux">${iphone() ? 'Ouvre les Réglages de l’iPhone, puis Notifications, puis « Fit ensemble », et autorise-les.' : 'Ouvre les réglages de ton navigateur, puis Notifications, et autorise hmgfitness.fr.'} Reviens ensuite ici.</p>${fin}`;
   if (etat !== 'non') return H`<h2>Notifications</h2><p class="doux">Ce navigateur ne sait pas te prévenir. Essaie depuis ton téléphone.</p>${fin}`;
   const [titre, mot, texte] = E.moi.coach ? ['Une question t’attend', 'Un débutant a besoin d’aide.', 'Une question, une candidature ou une alerte. La nuit, seulement les alertes graves.']
