@@ -1,12 +1,12 @@
 @font-face{font-family:"Host Grotesk";src:url(../fonts/host-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:300 800;font-display:swap}
 /* Noir chaud, orange et verre : le style choisi par HMG le 26/12/2026 d'après une image de référence. Clair par défaut depuis le 26/12/2026, sombre au choix dans le profil (js/theme.js).
    --k page, --s et --sv feuilles, --bu bulles, --k2 cartes, --k3 boutons discrets, --k4 fond des vidéos, --sol lumière sous les mannequins, --l traits, --t texte, --m texte doux,
-   --b orange et --bt texte posé dessus, --b2 texte orange, --trait orange des dessins sur fond clair, --arret interrupteur éteint, --i et --i2 choix actif, --ve et --re remplissage et reflet du verre. */
+   --b orange et --bt texte posé dessus, --b2 texte orange, --trait orange des dessins sur fond clair, --arret interrupteur éteint, --coeur et --or le cœur des bravos et ses étincelles, --i et --i2 choix actif, --ve et --re remplissage et reflet du verre. */
 :root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--arret:#8a7b6c;--flou:blur(16px) saturate(1.7);
   --sol:radial-gradient(62% 26% at 50% 92%,#ff7a1a7a,#ff7a1a1f 62%,#ff7a1a00),radial-gradient(90% 80% at 50% 40%,#241a12,#120e0a)}
-:root{color-scheme:dark;--fond:#050302;--k:#0d0b09;--s:#181310;--sv:#181310db;--c:#0d0b0900;--bu:#272220;--k2:#fff3e810;--k3:#fff3e81c;--moi:#6a3410;--moi2:#fffaf5;--k4:#000;--l:#ffe6cc21;--t:#fffaf5;--m:#bdae9f;--b2:#ff9d57;--actif:#ff9d57;--r:#ff8a7a;--ok:#4fe08a;--pale:#ff7a1a29;--i:#fffaf5;--i2:#1f1207;--champ:#ffe6cc4d;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#ff7a1a33;--br2:#ffc49b;
+:root{color-scheme:dark;--fond:#050302;--k:#0d0b09;--s:#181310;--sv:#181310db;--c:#0d0b0900;--bu:#272220;--k2:#fff3e810;--k3:#fff3e81c;--moi:#6a3410;--moi2:#fffaf5;--k4:#000;--l:#ffe6cc21;--t:#fffaf5;--m:#bdae9f;--b2:#ff9d57;--actif:#ff9d57;--r:#ff8a7a;--coeur:#ff5b45;--or:#ffc65c;--ok:#4fe08a;--pale:#ff7a1a29;--i:#fffaf5;--i2:#1f1207;--champ:#ffe6cc4d;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#ff7a1a33;--br2:#ffc49b;
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
-[data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
+[data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--coeur:#f0432b;--or:#ffb020;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
   --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
@@ -173,9 +173,6 @@ input::placeholder,textarea::placeholder{color:var(--m)}
 .lie{margin-top:-9px}.lie .av{visibility:hidden}
 .lie .bu>button>b{position:absolute;clip-path:inset(50%);width:0;height:0;overflow:hidden}
 .lie .bu{border-top-left-radius:12px}.mg.me.lie .bu{border-top-right-radius:12px}
-.bv{display:inline-flex;align-items:center;font-size:13px;font-weight:600;justify-self:start;grid-column:2;color:var(--m);padding:0 10px;gap:6px}.me .bv{grid-column:1;justify-self:end}
-.bv svg{width:17px!important;height:17px!important}.bv.y{color:var(--b2)}
-.bv.y svg{fill:currentColor}
 .at{display:block;font-weight:600;white-space:normal;background:var(--k);border-radius:11px;margin:4px 0;border-left:3px solid var(--b);padding:9px 10px}.at small{display:block;font-weight:400}
 .me .bu time{color:#fff}
 .note{align-self:center;text-align:center;color:var(--m);max-width:90%;font-size:13px;font-weight:550;padding:2px 6px}
@@ -321,13 +318,14 @@ button{-webkit-user-select:none;user-select:none}
 .msgs .note{font-weight:600;padding:5px 12px}
 .msgs .at{padding:11px 12px;border-radius:12px}
 .msgs .at small{margin-top:3px}
-.msgs .bv{
-  background:var(--bu);
-  border-radius:22px;
-  padding:0 13px;
-  font-size:14px;
-}
-.msgs .bv.y{background:var(--pale);color:var(--b2)}
+/* les bravos (js/coeur.js) : un cœur à droite de chaque message, une pastille sous une séance terminée */
+.bv{display:flex;align-items:center;justify-content:center;gap:5px;align-self:center;font-size:14px;font-weight:650;color:var(--m);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bv svg.i{width:21px;height:21px;will-change:transform}.bv.y{color:var(--t)}.bv.y svg.i{color:var(--coeur);fill:currentColor}
+.bv.s{grid-column:2;justify-self:start;min-height:44px;padding:0 15px 0 12px;gap:7px;border-radius:22px;background:var(--bu);color:var(--t)}.bv.s svg.i{color:var(--coeur)}.bv.s small{font-weight:600}.me .bv{grid-column:1;justify-self:end}
+.msgs .mg:has(>.bv:not(.s)){grid-template-columns:32px minmax(0,max-content) auto;column-gap:9px}.mg>.bv:not(.s){margin-left:-7px;width:52px;gap:4px;justify-content:flex-start;padding:0 0 0 11px}
+.mg>button:not(.bv):has(>.av){margin:-6px}
+.eclat{position:fixed;z-index:30;width:0;height:0;pointer-events:none}.eclat>*{position:absolute;left:0;top:0;display:block}.eclat i{border:0 solid var(--coeur);border-radius:50%}.eclat b{border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--or) 55%,transparent),transparent)}
+.eclat svg{fill:var(--coeur)}.eclat .c1{fill:var(--b)}.eclat .c2{fill:var(--or)}
 .msgs .vide{line-height:1.55}
 
 /* 04 — Zone de saisie */
@@ -472,7 +470,7 @@ textarea::placeholder,input::placeholder{opacity:1}
   .accueil .sem i{font-size:17px}
   .accueil .grande{padding-inline:14px;padding-bottom:14px}
   .accueil   .chat .msgs{padding-inline:10px}
-  .msgs .mg{grid-template-columns:30px minmax(0,1fr);column-gap:7px}
+  .msgs .mg{grid-template-columns:30px minmax(0,1fr);column-gap:7px}.msgs .mg:has(>.bv:not(.s)){grid-template-columns:30px minmax(0,max-content) auto;column-gap:7px}
   .msgs .mg.me{grid-template-columns:minmax(0,1fr)}
   .msgs .mg .av{width:30px;height:30px}
   .msgs .bu{padding-inline:10px}
