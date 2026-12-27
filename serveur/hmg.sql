@@ -57,6 +57,9 @@ create table if not exists hmg.codes_courts (
 create index if not exists codes_courts_membre on hmg.codes_courts (membre);
 -- les notifications : l'adresse donnée par le navigateur d'un téléphone qui en veut, puis celles à envoyer et déjà parties
 alter table hmg.appareils add column if not exists avis jsonb;
+-- le laissez-passer de Safari vers l'icône de l'écran d'accueil (js/passage.js) : son empreinte, la clé des réglages que le téléphone emporte, et sa date
+alter table hmg.appareils add column if not exists passe bytea, add column if not exists passe_cle text, add column if not exists passe_le timestamptz;
+create unique index if not exists appareils_passe on hmg.appareils (passe) where passe is not null;
 create table if not exists hmg.avis (
   id bigint generated always as identity primary key, membre uuid not null references hmg.membres on delete cascade,
   genre text not null check (genre in ('reponse', 'carnet', 'question', 'relire', 'alerte', 'candidature', 'essai')), de text,
@@ -575,6 +578,13 @@ begin
     select * into m from hmg.membres where code = hmg.empreinte(hmg.code_net(a->>'code'));
     if not found then return '{"err":"inconnu"}'; end if;
     return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'etat', hmg.etat(m));
+  elsif op = 'icone_ouvrir' then   -- l'icône de l'écran d'accueil échange le laissez-passer de Safari contre sa propre clé
+    select z.* into m from hmg.appareils k join hmg.membres z on z.id = k.membre
+      where k.passe = hmg.empreinte(a->>'passe') and k.passe_le > now() - interval '7 days';
+    if not found then return '{"err":"inconnu"}'; end if;
+    if not hmg.plafond('passages', 2000) then return '{"err":"plafond"}'; end if;
+    select k.passe_cle into c from hmg.appareils k where k.passe = hmg.empreinte(a->>'passe');
+    return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'etat', hmg.etat(m), 'cle', c);
   elsif op = 'court_ouvrir' then   -- six chiffres, sur un téléphone déjà connu ; cinq erreurs et il faut le code de secours
     txt := coalesce(a->>'appareil', '');
     select rates, membre, code = hmg.empreinte(txt || ':' || coalesce(a->>'code', '')) into n, u, bon from hmg.codes_courts where appareil = hmg.empreinte(txt) for update;
@@ -611,6 +621,13 @@ begin
 
   if op = 'sortir' then   -- ce téléphone n'ouvre plus le compte
     delete from hmg.appareils where empreinte = hmg.empreinte(t); return '{"ok":true}';
+
+  elsif op = 'icone' then   -- Safari demande un laissez-passer pour l'écran d'accueil, ou prolonge le sien ; il meurt avec ce téléphone
+    update hmg.appareils set passe_le = now() where empreinte = hmg.empreinte(t) and passe = hmg.empreinte(a->>'passe');
+    if found then return '{"ok":true}'; end if;
+    j := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''); c := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+    update hmg.appareils set passe = hmg.empreinte(j), passe_cle = c, passe_le = now() where empreinte = hmg.empreinte(t);
+    return jsonb_build_object('passe', j, 'cle', c);
 
   elsif op = 'avis' then   -- ce téléphone veut des notifications, ou n'en veut plus
     v := a->'avis';
