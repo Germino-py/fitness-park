@@ -9,7 +9,7 @@ ecrans.suivi = () => {
   const eleves = E.membres.filter(m => !m.coach), f = faites().filter(x => eleves.some(m => m.id === x.m)), venus = new Set(f.map(x => x.m));
   const parJour = [...Array(7)].map((_, i) => f.filter(x => x.j === plusJours(lundi(), i)).length), max = Math.max(2, ...parJour);
   const suivi = (E.suivi || []).filter(s => membre(s.id)),
-    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un mentor HMG n'est pas un membre à relancer
+    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un Mentor HMG n'est pas un membre à relancer
     z = E.bureau || {},
     aVoir = (z.evolutions || 0) + (z.carnets || 0) + (z.candidatures || 0)
       + (z.alertes || 0) + (z.pannes || 0);

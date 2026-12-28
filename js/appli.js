@@ -1,6 +1,6 @@
 'use strict';
 /* Les écrans et ce qui se passe quand on touche un bouton. E = l'état donné par la base (voir hmg.etat dans serveur/hmg.sql).
-   Trois rôles : membre, mentor HMG (E.moi.assistant), responsable (E.moi.coach). */
+   Trois rôles : membre, Mentor HMG (E.moi.assistant), responsable (E.moi.coach). */
 const $ = s => document.querySelector(s);
 const appli = $('#app');
 
@@ -289,7 +289,7 @@ const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); retu
 let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
 const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="fond scenette">${scene(['curl-h', 'squat-f'])}</div>${marque()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
-ecrans.porte = () => entree('Plus jamais seul à la salle', 'Pour commencer, reprendre ou aller plus loin : un programme, un groupe et des mentors HMG qui répondent à tes questions.',
+ecrans.porte = () => entree('Plus jamais seul à la salle', 'Pour commencer, reprendre ou aller plus loin : un programme, un groupe et des Mentors HMG qui répondent à tes questions.',
   Api.lire('court') ? H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`
     : H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p>`);
 actions.porte = v => { porte = {}; aller(v); };
@@ -301,7 +301,7 @@ const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map((
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
 ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
     H`${autreAppli() ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">C’est parti</button>`}<button class="${autreAppli() ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
-  : H`<main class="page">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un mentor HMG. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
+  : H`<main class="page">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
 
 /* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], joursMax = () => (niveau() || NIVEAUX.debut).jours;
@@ -385,13 +385,13 @@ ecrans.choisirGroupe = () => { const n = nouveau(), jour = aujourdhui(), l = n.i
       <button class="btn v" data-a="refaire">Refaire les questions</button>`}</main>`); };
 actions.autresObjectifs = () => aller('accueil', { tous: true });
 const avecQui = e => { const i = nouveau().info; return i.equipe === e.id && !i.coach ? H`<span>${ico('coche')}${i.parrain} y est</span>` : ''; };
-const ATTENTES = { seances: ['haltere', 'Séances', 'Tes séances arrivent avec ton groupe', 'Tu n’auras qu’à appuyer sur Commencer.'], chat: ['bulle', 'Groupe', 'Ton groupe sera ici', 'Vous pourrez vous parler et voir qui s’est entraîné.'], aide: ['aide', 'Aide', 'Tes questions iront ici', 'Un mentor HMG te répond. Les mentors vont à la salle depuis au moins 4 ans.'], progres: ['courbe', 'Tes progrès', 'Tes progrès s’afficheront ici', 'Tu verras tes séances et les charges que tu notes.'] };
+const ATTENTES = { seances: ['haltere', 'Séances', 'Tes séances arrivent avec ton groupe', 'Tu n’auras qu’à appuyer sur Commencer.'], chat: ['bulle', 'Groupe', 'Ton groupe sera ici', 'Vous pourrez vous parler et voir qui s’est entraîné.'], aide: ['aide', 'Aide', 'Tes questions iront ici', 'Un Mentor HMG te répond. Les mentors vont à la salle depuis au moins 4 ans.'], progres: ['courbe', 'Tes progrès', 'Tes progrès s’afficheront ici', 'Tu verras tes séances et les charges que tu notes.'] };
 ecrans.sansGroupe = () => { const [i, t, titre, mot] = ATTENTES[vue.nom]; return cadre(H`<main class="page"><div class="tete"><h1>${t}</h1></div><section class="trace depart">${ico(i)}<h2>${titre}</h2><p>${mot}</p><button class="btn" data-a="onglet" data-v="accueil">Voir mon groupe</button></section></main>`); };
 actions.refaire = () => { const n = nouveau(); porte = { code: n.code, info: n.info, nom: n.nom }; aller('rejoindre'); };
 actions.groupe = id => ouvrir({ nom: 'groupe', id });
 feuilles.groupe = f => { const n = nouveau(), e = n.info.equipes.find(x => x.id === f.id), { k } = imagesDe(e)[0];
   return H`<div class="studio large">${mouvement(k)}<button class="rb" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div><div><h2>${e.nom}</h2><p class="infos"><span>${ico('ami')}${combien(e.membres)}</span>${avecQui(e)}</p></div>
-    <p class="doux">${aQuoi(e)} Vous faites les mêmes séances, vous vous parlez dans le groupe, et les mentors HMG, au moins 4 ans de salle, répondent à tes questions.</p>
+    <p class="doux">${aQuoi(e)} Vous faites les mêmes séances, vous vous parlez dans le groupe, et les Mentors HMG, au moins 4 ans de salle, répondent à tes questions.</p>
     ${f.pris ? H`<label class="champ"><span>« ${n.nom} » est déjà pris dans ce groupe. Choisis un autre prénom.</span><input type="text" id="nom" maxlength="20" autocomplete="nickname" value="${n.nom}"></label>` : H`<p class="doux">Le groupe verra ton prénom : ${n.nom}.</p>`}
     <button class="btn" data-a="rejoindreGroupe" data-v="${e.id}">Rejoindre ce groupe</button><button class="btn v" data-a="fermer">Voir les autres objectifs</button>`; };
 actions.rejoindreGroupe = async id => {
@@ -518,11 +518,11 @@ ecrans.seances = () => { const p = programme(), de = suivi(), pr = semaineAutre(
       : H`<button class="affiche petite" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}${s.encore ? `, comme la ${s.encore}` : ''}</small><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="rond y" role="img" aria-label="Séance faite"></span>` : ico('fleche')}</span></button>`)}
     ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}${programmesAssistants()}
     ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pr.data.seances.map(s => H`<div class="carte"><span class="mini">${mouvements(s).length ? geste(mouvements(s)[0]) : ico('haltere')}</span><div><b>${s.titre}</b>${infos(s)}</div></div>`)}` : ''}</main>`); };
-/* Les carnets de mentors HMG que le responsable propose, pour le même objectif, et le sien. Sans rien faire, on suit le programme du groupe. */
+/* Les carnets de Mentors HMG que le responsable propose, pour le même objectif, et le sien. Sans rien faire, on suit le programme du groupe. */
 const enNom = m => de(m.nom);
 function programmesAssistants() {
   const ici = suivi(), l = (E.programmes || []).filter(p => !ici || p.m !== ici.id);
-  return H`${l.length ? H`<h2 class="sous">Avec un mentor HMG</h2>${l.map(p => H`<button class="affiche petite" data-a="programmeDe" data-v="${p.m}"><span class="scenette">${rangee({ exos: p.exos.map(k => ({ k })) }, 1)}</span><span class="ligne"><span><small>Par ${p.nom}</small><b>${p.titre || 'Ses séances'}</b><span class="infos"><span>${ico('calendrier')}${pluriel(p.n, 'séance')}</span>${p.suivis ? H`<span>${ico('ami')}${p.suivis}</span>` : ''}</span></span>${ico('fleche')}</span></button>`)}` : ''}
+  return H`${l.length ? H`<h2 class="sous">Avec un Mentor HMG</h2>${l.map(p => H`<button class="affiche petite" data-a="programmeDe" data-v="${p.m}"><span class="scenette">${rangee({ exos: p.exos.map(k => ({ k })) }, 1)}</span><span class="ligne"><span><small>Par ${p.nom}</small><b>${p.titre || 'Ses séances'}</b><span class="infos"><span>${ico('calendrier')}${pluriel(p.n, 'séance')}</span>${p.suivis ? H`<span>${ico('ami')}${p.suivis}</span>` : ''}</span></span>${ico('fleche')}</span></button>`)}` : ''}
     ${E.moi.coach || ici && ici.id === E.moi.id ? '' : H`<button class="btn s" data-a="carnet">${ico('crayon')}${nomCarnet()}</button>`}`;
 }
 let programmeLu = null;   // celui qu'on regarde avant de le suivre
@@ -766,11 +766,11 @@ function bulle(m, avant) {
   if (m.g === 'arrivee' && m.t === 'programme') return H`<p class="note">Nouveau programme à suivre dans Séances. ${m.x}</p>`;
   if (m.g === 'arrivee' && !moi && a?.a)
     return H`<p class="note">${lienPhoto(a, nom)} ${m.t === 'assistant'
-      ? 'est maintenant mentor HMG'
+      ? 'est maintenant Mentor HMG'
       : 'a rejoint le groupe'}</p>`;
 
   const fiche = !moi && a?.a, lie = suit(avant, m);
-  if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant mentor HMG' : nom + ' est maintenant mentor HMG') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
+  if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant Mentor HMG' : nom + ' est maintenant Mentor HMG') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
   return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>`;
 }
@@ -779,7 +779,7 @@ const images = {};
 async function chargerImages() { for (const m of fil.liste || []) if (m.i && !(m.id in images)) { images[m.id] = ''; const r = await Api.appel('image', { id: m.id }); if (r.src) { images[m.id] = r.src; dessinerFil(); } else if (r.err === 'reseau') delete images[m.id]; } }
 actions.voirImage = id => images[id] && ouvrir({ nom: 'image', src: images[id] });
 feuilles.image = f => H`<img src="${f.src}" alt="Photo envoyée" style="width:100%;border-radius:20px"><button class="btn v" data-a="fermer">Fermer</button>`;
-const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : H`<b>Pose ta question, même la plus simple.</b>Les mentors HMG ont au moins 4 ans de salle. Ils peuvent tous la lire et te répondre, le responsable aussi. Ton groupe ne la voit pas.`;
+const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : H`<b>Pose ta question, même la plus simple.</b>Les Mentors HMG ont au moins 4 ans de salle. Ils peuvent tous la lire et te répondre, le responsable aussi. Ton groupe ne la voit pas.`;
 function dessinerFil(forcer) {
   const z = $('#msgs'); if (!z) return;
   const enBas = forcer || z.scrollHeight - z.scrollTop - z.clientHeight < 90;
@@ -822,7 +822,7 @@ async function photoAide(f) {
   let image; try { image = await reduire(f, 1000, 250000); } catch { return toast(erreurs.photo); }
   ouvrir({ nom: 'photoAide', image });
 }
-feuilles.photoAide = f => H`<h2>Envoyer cette photo ?</h2><img src="${f.image}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:20px;background:#000"><p class="doux">Prends la machine ou le réglage, pas les gens autour. Tous les mentors HMG et le responsable la voient. Elle s’efface après 14 jours.</p><button class="btn b" data-a="photoAideOui">Envoyer la photo</button><button class="btn v" data-a="fermer">Annuler</button>`;
+feuilles.photoAide = f => H`<h2>Envoyer cette photo ?</h2><img src="${f.image}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:20px;background:#000"><p class="doux">Prends la machine ou le réglage, pas les gens autour. Tous les Mentors HMG et le responsable la voient. Elle s’efface après 14 jours.</p><button class="btn b" data-a="photoAideOui">Envoyer la photo</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.photoAideOui = async () => { const image = feuille.image, texte = ($('#texte') || {}).value || ''; feuille = null; const v = $('.voile'); if (v) v.remove(); if (await envoyer({ image, texte: texte.trim() }) && $('#texte')) { $('#texte').value = vue.texte = ''; } };
 const taille = z => { z.style.height = 'auto'; z.style.height = Math.min(130, z.scrollHeight + 2) + 'px'; };
 actions.message = id => { const m = fil.liste.find(x => x.id === +id); if (m) ouvrir({ nom: 'message', m }); };
@@ -926,7 +926,7 @@ function carteEvolution() {
       ${ico('image')}
       <div>
         <b>Ils ont commencé comme toi</b>
-        <small>L’avant et l’après des mentors HMG.</small>
+        <small>L’avant et l’après des Mentors HMG.</small>
       </div>
       ${ico('fleche')}
     </button>`;
@@ -1291,22 +1291,22 @@ actions.mode = async v => {
   const l = comptes(), moi = { ...Object.fromEntries(DU_COMPTE.map(k => [k, Api.lire(k)])), etat: E };
   let vers = l[v]; if (!vers) { const chef = E.moi.coach ? moi : l.responsable; vers = await Api.appel('mode', { quoi: v }, 15000, chef.jeton); if (probleme(vers)) return; }
   l[role()] = moi; delete l[v]; if (!Api.garder('comptes', l)) return toast('Ce téléphone n’a plus de place. Rien n’a changé.');
-  vider(); ouvrirCompte(vers); toast(v === 'responsable' ? 'Te revoilà responsable.' : v === 'assistant' ? 'Tu es mentor HMG.' : 'Tu es un membre du groupe.');
+  vider(); ouvrirCompte(vers); toast(v === 'responsable' ? 'Te revoilà responsable.' : v === 'assistant' ? 'Tu es Mentor HMG.' : 'Tu es un membre du groupe.');
 };
-/* ---------- devenir mentor HMG : le responsable lit et décide */
+/* ---------- devenir Mentor HMG : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
-  if (E.moi.assistant) return H`<div class="carte">${ico('insigne')}<div><b>Tu es mentor HMG</b><small>Ton badge est visible dans le chat. Les questions des membres sont dans Aider.</small></div></div>`;
+  if (E.moi.assistant) return H`<div class="carte">${ico('insigne')}<div><b>Tu es Mentor HMG</b><small>Ton badge est visible dans le chat. Les questions des membres sont dans Aider.</small></div></div>`;
   if (k && k.etat === 'attente') return H`<div class="carte">${ico('insigne')}<div><b>Candidature envoyée</b><small>Le responsable la lit et te répond ici.</small></div></div>`;
   if (k && k.etat === 'preuve') return H`<button class="carte rep" data-a="candidater">${ico('insigne')}<div><b>Le responsable te demande une preuve</b><small>${k.demande}</small></div>${ico('fleche')}</button>`;
-  return H`<button class="carte" data-a="candidater">${ico('insigne')}<div><b>Devenir mentor HMG</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les autres.'}</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte" data-a="candidater">${ico('insigne')}<div><b>Devenir Mentor HMG</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les autres.'}</small></div>${ico('fleche')}</button>`;
 };
 actions.candidater = () => aller('candidater');
 ecrans.candidater = () => { const k = E.moi.candidature;
   if (k && k.etat === 'preuve') return H`<main class="page">${teteRetour('Ta preuve')}<div class="carte"><div><b>Le responsable demande</b><small style="font-size:16px;color:var(--t)">${k.demande}</small></div></div><label class="champ"><span>Ta réponse</span><textarea id="preuveTexte" rows="4" maxlength="600"></textarea></label>
     ${vue.preuve ? H`<img src="${vue.preuve}" alt="Ta preuve" style="width:100%;max-height:300px;object-fit:contain;border-radius:20px;background:#000">` : ''}<label class="btn s">${ico('image')}${vue.preuve ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" id="preuve" accept="image/*" hidden></label><p class="doux" style="font-size:15px">Par exemple une photo de ton abonnement ou de tes anciennes séances. Cache ton nom de famille, ton adresse et tout numéro. Seul le responsable la voit, et elle est effacée dès sa décision.</p><button class="btn" data-a="envoyerPreuve">Envoyer</button></main>`;
   if (E.moi.assistant || k && k.etat === 'attente') return H`<main class="page">${teteRetour('Candidature')}${blocCandidature()}</main>`;
-  return H`<main class="page">${teteRetour('Devenir mentor HMG')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des membres, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole.</p>
+  return H`<main class="page">${teteRetour('Devenir Mentor HMG')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des membres, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole, et ce n’est pas un diplôme de coach.</p>
     <label class="champ"><span>Depuis combien d’années vas-tu régulièrement à la salle ?</span><input type="text" id="annees" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4 au minimum"></label>
     <label class="champ"><span>Ta salle ou ta ville</span><input type="text" id="salle" maxlength="60" autocomplete="off" placeholder="Facultatif"></label>
     <label class="champ"><span>Ton parcours</span><textarea id="parcours" rows="4" maxlength="600" placeholder="Ce que tu pratiques, et ce que tu sais expliquer"></textarea></label>

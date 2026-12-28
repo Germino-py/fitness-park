@@ -1,6 +1,6 @@
 # L'IA qui lit les messages
 
-Elle est là à toute heure. Elle prépare une réponse pour les mentors HMG et signale au responsable ce qui n'est pas normal. Elle n'écrit jamais à un membre.
+Elle est là à toute heure. Elle prépare une réponse pour les Mentors HMG et signale au responsable ce qui n'est pas normal. Elle n'écrit jamais à un membre.
 
 1. Un message arrive. `hmg.regles` et `js/aide.js` font tout de suite le travail simple, sans IA.
 2. La base réveille la fonction Supabase `ia` (déclencheur `message_neuf`, `hmg.reveiller`).

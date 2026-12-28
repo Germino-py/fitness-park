@@ -75,7 +75,7 @@ ok('le chat : écrire, bravo, lu, effacer', () => {
   assert.equal(h('ecrire', ines.jeton, { texte: '  ' }).err, 'vide');
 });
 let karim;
-ok('mentor HMG : 4 ans au moins, le responsable décide, peut demander une preuve', () => {
+ok('Mentor HMG : 4 ans au moins, le responsable décide, peut demander une preuve', () => {
   karim = h('rejoindre', null, { seize: true, invite: lien(hugo), nom: 'Karim' }); const t = karim.jeton, k = { annees: '6', salle: 'Lyon', parcours: 'Je m’entraîne trois fois par semaine depuis 2020.' };
   assert.equal(h('candidater', t, { ...k, annees: '3' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, annees: 'x' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, parcours: 'court' }).err, 'parcours');
   assert.equal(h('candidater', t, k).moi.candidature.etat, 'attente'); assert.equal(h('candidater', t, k).err, 'deja');

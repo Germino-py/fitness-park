@@ -1,6 +1,6 @@
 'use strict';
 /* Le carnet : les séances qu'une personne construit elle-même, trois au plus. Il s'enregistre tout seul.
-   Celui d'un mentor HMG arrive chez le responsable, qui choisit de le proposer aux membres.
+   Celui d'un Mentor HMG arrive chez le responsable, qui choisit de le proposer aux membres.
    Un membre demande l'avis du mentor de son choix, et suit ses séances une fois validées.
    L'écran qui modifie une séance est celui du programme (js/coach.js) : « vue.pour » dit quand un mentor corrige celle d'un membre. */
 const SEANCES_MAX = 3;
@@ -56,13 +56,13 @@ apres.carnet = async () => {
 function debutCarnet() { const a = E.moi.assistant;
   return H`<main class="page">${teteRetour(nomCarnet())}<div class="affiche"><span class="scenette">${rangee({ exos: imagesDe(E.equipe) })}</span></div>
     ${a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, une à trois par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
-      : H`<h2>Tu choisis, un mentor HMG relit</h2><ol class="etapes">${['Choisis tes exercices.', 'Envoie ta séance au mentor de ton choix.', 'Il la valide, te conseille ou la modifie. Une fois validée, tu la suis toute la semaine.'].map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol>`}
+      : H`<h2>Tu choisis, un Mentor HMG relit</h2><ol class="etapes">${['Choisis tes exercices.', 'Envoie ta séance au mentor de ton choix.', 'Il la valide, te conseille ou la modifie. Une fois validée, tu la suis toute la semaine.'].map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol>`}
     <div style="flex:1"></div><button class="btn" data-a="seanceVide">Choisir mes exercices</button><button class="btn s" data-a="seanceNeuve">Partir d’une séance toute prête</button></main>`; }
 function carteAvis(c) {
   if (E.moi.assistant) return c && c.propose ? H`<div class="carte">${rond(true)}<div><b>Proposé aux membres</b><small>${c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.'}</small></div></div>` : '';
   if (!c) return '';
   if (c.etat === 'attente') return c.pour ? H`<div class="carte">${av(c.pour)}<div><b>${c.pour.nom} relit ta séance</b><small>Sa réponse s’affichera ici.</small></div><button class="puce s" data-a="annulerAvis">Annuler</button></div>`
-    : H`<div class="carte">${ico('alerte')}<div><b>Choisis un autre mentor</b><small>La personne que tu avais choisie n’est plus mentor HMG.</small></div></div>`;
+    : H`<div class="carte">${ico('alerte')}<div><b>Choisis un autre mentor</b><small>La personne que tu avais choisie n’est plus Mentor HMG.</small></div></div>`;
   if (c.etat === 'conseil') return H`<div class="carte col avis"><div>${c.pour ? av(c.pour) : ico('bulle')}<div><b>${c.pour ? 'Le conseil ' + de(c.pour.nom) : 'Le conseil reçu'}</b><small>Change ta séance, puis redemande un avis.</small></div></div>${c.avis ? H`<p class="cite">${c.avis}</p>` : ''}<button class="puce s" data-a="onglet" data-v="aide">Lui répondre</button></div>`;
   if (!c.valide) return '';
   const par = c.par ? 'Validée par ' + c.par : 'Validée';
