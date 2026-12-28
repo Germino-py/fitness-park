@@ -1,5 +1,6 @@
 'use strict';
 /* Tous les membres de l'appli, tous groupes confondus, avec leur date d'entrée. Le responsable seul : la base refuse cette liste à tout autre compte.
+   Les derniers entrés s'affichent dès l'ouverture, dans Suivi : le groupe ouvert peut être vide alors que les autres ne le sont pas (HMG, 28/12/2026).
    La recherche et les filtres se font sur le téléphone. Ses deux profils d'essai et lui-même ne sont pas dans la liste. */
 let registre = null;   // {membres: [{id, nom, t, p, equipe, a, q (entrée), vu, n (séances), j (dernière séance), par}], essais}
 const SANS_TRI = { q: '', etat: '', equipe: '', entree: '', ordre: 'recent' };
@@ -34,6 +35,19 @@ const ditVisite = m => { const d = iso(new Date(m.vu)), n = ilYa(d); return Date
 const periode = m => { const d = entreLe(m), n = ilYa(d); return n < 1 ? 'Aujourd’hui' : n === 1 ? 'Hier' : n < 7 ? 'Ces 7 derniers jours' : d.slice(0, 7) === aujourdhui().slice(0, 7) ? 'Plus tôt en ' + dateFr(d, { month: 'long' }) : moisAnnee(d); };
 
 actions.membres = () => { tri = { ...SANS_TRI }; aller('membres'); };
+const DERNIERS = 5;
+function derniersMembres() {
+  const n = (E.bureau || {}).membres, l = registre ? registre.membres.slice(0, DERNIERS) : [];
+  if (!n && !l.length) return n === 0 ? '' : H`<button class="carte" data-a="membres">${ico('gens')}<div><b>Tous les membres</b><small>Leur date d’entrée, avec des filtres</small></div>${ico('fleche')}</button>`;
+  return H`<section class="membres"><div class="tetiere"><h2 class="sous">Tous les membres <small>${registre ? registre.membres.length : n}</small></h2><button data-a="membres">Tout voir</button></div>${l.length ? l.map(ligneMembre) : H`<p class="vide">Chargement…</p>`}</section>`;
+}
+let registreLe = 0;   // Suivi se redessine souvent : on ne relit la liste qu'une fois par minute, ou quand le compte a changé
+apres.suivi = async () => {
+  if (registre && Date.now() - registreLe < 6e4 && registre.membres.length === (E.bureau || {}).membres) return;
+  if (Date.now() - registreLe < 5e3) return; registreLe = Date.now();
+  const r = await Api.appel('membres'); if (r.err) { registreLe = 0; const v = $('.membres .vide'); if (vue.nom === 'suivi' && v) v.textContent = erreurs[r.err] || erreurs.reseau; return; }
+  const neuf = JSON.stringify(r) !== JSON.stringify(registre); registre = r; if (neuf && vue.nom === 'suivi' && !feuille) rendre();
+};
 const menuTri = (cle, dit, l) => H`<label class="${'menu' + (tri[cle] && tri[cle] !== SANS_TRI[cle] ? ' y' : '')}"><select data-tri="${cle}" aria-label="${dit}">${l.map(([v, t]) => H`<option value="${v}" ${v === tri[cle] ? brut('selected') : ''}>${t}</option>`)}</select>${ico('fleche')}</label>`;
 function filtresMembres() {
   return H`<div class="filtres" role="group" aria-label="Où en sont les membres">${Object.entries(ETATS).map(([k, [t]]) => H`<button data-a="triEtat" data-v="${k}" class="${tri.etat === k ? 'y' : ''}" aria-pressed="${String(tri.etat === k)}">${t} <i>${gardes(k).length}</i></button>`)}</div>
@@ -80,4 +94,4 @@ feuilles.membre = f => { const m = duRegistre(f.id), d = entreLe(m);
     <dl class="faits">${[['Date d’entrée', `${dateFr(d, { day: 'numeric', month: 'long', year: 'numeric' })} à ${heure(m.q)}`], m.par != null && ['Invitation', m.par ? 'De ' + m.par : 'De toi'], ['Dernière visite', ditVisite(m).replace(/^visite /, '')],
       ['Séances faites', m.n], m.j && ['Dernière séance', ilYa(m.j) < 1 ? 'aujourd’hui' : ilYa(m.j) === 1 ? 'hier' : dateFr(m.j, { day: 'numeric', month: 'long', ...annee(m.j) })]].filter(Boolean).map(([k, v]) => H`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
     <button class="btn" data-a="ecrireMembre" data-v="${m.id}">Écrire à ${m.nom}</button>`; };
-actions.ecrireMembre = id => { const p = $('.page'); feuille = null; history.replaceState({ vue: { nom: 'membres', y: p ? p.scrollTop : 0 } }, '', location.pathname); aller('aide', { fil: id }); };
+actions.ecrireMembre = id => { const p = $('.page'); feuille = null; if (vue.nom === 'membres') history.replaceState({ vue: { nom: 'membres', y: p ? p.scrollTop : 0 } }, '', location.pathname); aller('aide', { fil: id }); };
