@@ -47,6 +47,17 @@ test('une semaine de départ par objectif, sans numéro de séance en commun', (
   const ids = [], zones = { jambes: ['squat', 'presse', 'fente', 'extension', 'roumain', 'ischios', 'thrust', 'pont'], dos: ['tirage', 'rowing'], pousser: ['couche', 'incline', 'developpe', 'ecarte', 'pompe', 'epaules', 'laterales'], ventre: ['gainage', 'chien'] };
   for (const but of ['muscle', 'gras', 'force']) {
     const d = EXOS.depart(but); assert.equal(d.seances.length, 3); assert.ok(d.mot);
+    // une série de moins pour qui commence ou reprend, une de plus après un an : seulement les exercices avec poids, et la séance reste entre 20 et 50 minutes
+    const poids = e => EXOS.par[e.k].poids;
+    for (const n of [-1, 1]) S.regler(d.seances, poids, n).forEach((x, i) => { const m = S.minutes(x), avant = S.minutes(d.seances[i]); assert.ok(m >= 20 && m <= 50 && (n > 0 ? m >= avant : m <= avant), `${x.titre} ${avant} ${m}`);
+      x.exos.forEach((e, j) => { const a = d.seances[i].exos[j]; assert.equal(e.series, a.series + (poids(e) && a.series >= 3 ? n : 0)); assert.equal(e.k, a.k); }); });
+    // un deuxième objectif ajoute son petit plus, une seule fois, et le reste de la séance ne bouge pas
+    for (const plus of ['muscle', 'gras', 'force'].filter(p => p !== but)) EXOS.completer(d.seances, plus).forEach((x, i) => { const a = d.seances[i]; assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length, x.titre); assert.ok(S.minutes(S.regler([x], poids, 1)[0]) <= 60, `${but} ${plus} ${x.titre}`);
+      const long = l => l.at(-1).reps === 600 && EXOS.par[l.at(-1).k].parts[0] === 'Cardio';
+      if (plus === 'gras') { assert.ok(long(x.exos)); assert.deepEqual(x.exos.slice(0, a.exos.length), a.exos); }
+      if (plus === 'muscle') { assert.equal(x.exos.length, a.exos.length + 1); assert.equal(long(x.exos), long(a.exos)); assert.deepEqual(x.exos.filter(e => a.exos.some(y => y.k === e.k)), a.exos); }
+      if (plus === 'force') { const n = x.exos.findIndex((e, j) => e.reps !== a.exos[j].reps || e.repos !== a.exos[j].repos); assert.equal(x.exos[n].reps, 8); assert.equal(x.exos[n].repos, 120); assert.equal(x.exos.length, a.exos.length); } });
+    assert.deepEqual(S.regler([{ exos: [{ k: 'squat', series: 5 }, { k: 'curl', series: 2 }] }], poids, 1)[0].exos.map(e => e.series), [5, 2]);
     for (const x of d.seances) { ids.push(x.id); assert.ok(S.minutes(x) >= 25 && S.minutes(x) <= 45, x.titre + ' ' + S.minutes(x)); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length); }
     // tout le corps : les jambes, le dos et les muscles qui poussent reviennent au moins deux jours sur trois
     const jours = z => d.seances.filter(x => x.exos.some(e => zones[z].includes(e.k))).length;
@@ -59,4 +70,19 @@ test('chaque programme de départ suit son objectif', () => {
   for (const but of ['muscle', 'gras', 'force']) for (const e of muscu(but)) assert.ok(e.reps >= 8 && e.reps <= 12, `${but} ${e.k}`);
   assert.ok(muscu('force').every(e => e.reps === 8 && e.repos >= 120)); assert.ok(muscu('gras').every(e => e.repos <= 60)); assert.ok(series('muscle') > series('gras') && series('muscle') > series('force'));
   for (const x of EXOS.depart('gras').seances) { const e = x.exos.at(-1); assert.ok(['marche', 'velo'].includes(e.k) && e.temps && e.reps === 600, x.titre); }
+});
+
+test('plus de jours que de séances : on les refait dans l’ordre, chacune avec son nom', () => {
+  const l = ['m1', 'm2', 'm3'].map(id => ({ id, titre: id, exos: [{ k: 'squat', series: 3, reps: 10, repos: 60 }] }));
+  assert.deepEqual(S.semaine(l, 3), l); assert.deepEqual(S.semaine(l, 0), l); assert.deepEqual(S.semaine([], 5), []);
+  const s = S.semaine(l, 7, (x, i) => S.regler([l[i]], () => true, -1)[0]);
+  assert.deepEqual(s.map(x => x.id), ['m1', 'm2', 'm3', 'm1b', 'm2b', 'm3b', 'm1c']); assert.deepEqual(s.map(x => x.encore || 0), [0, 0, 0, 1, 2, 3, 1]);
+  assert.deepEqual(s.map(x => x.exos[0].series), [3, 3, 3, 2, 2, 2, 2]); assert.equal(l[0].exos[0].series, 3);
+  assert.ok(S.semaine([{ id: 's12345678', titre: 'x', exos: [] }], 9).every(x => /^[a-z0-9]{1,16}$/.test(x.id)));   // la base refuse les autres
+  assert.equal(new Set(S.semaine([{ id: 'a', titre: 'x', exos: [] }], 7).map(x => x.id)).size, 7);
+});
+
+test('passer à moins de jours garde des jours espacés', () => {
+  assert.deepEqual(S.garderJours([0, 1, 2, 3, 4, 5, 6], 3), [0, 2, 4]); assert.deepEqual(S.garderJours([0, 2], 3), [0, 2]);
+  assert.equal(new Set(S.garderJours([0, 1, 2, 3, 4, 5, 6], 5)).size, 5);
 });

@@ -63,12 +63,12 @@ const EXOS = (() => {
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   /* Une semaine de départ par objectif : trois séances qui font travailler tout le corps, que le responsable modifie comme il veut.
-     Chaque grand muscle revient au moins deux fois. Débutants : 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026).
+     Chaque grand muscle revient au moins deux fois. 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026) : chacun met ses poids, débutant ou non.
      Muscle : le plus de séries. Force : gros exercices, séries de 8, deux minutes de repos. Gras : séries de 12, repos courts, dix minutes de cardio à la fin.
      Les numéros diffèrent, pour qu'une séance faite dans un groupe ne coche rien dans un autre. */
   const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30), fin = k => ({ ...x(k, 1, 600, 0), conseil: 'Va à un rythme où tu peux parler.' });
   const departs = {
-    muscle: ['On apprend les gestes avec des poids faciles. Quand tu finis tes séries sans forcer, monte un peu.', () => [
+    muscle: ['Chacun met ses poids, l’important est un geste propre. Quand tu finis tes séries sans forcer, monte un peu.', () => [
       { id: 'm1', titre: 'Cuisses, poitrine et dos', exos: [velo(), x('squat', 3, 10, 90), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('laterales', 3, 12, 60), x('gainage', 3, 20, 45)] },
       { id: 'm2', titre: 'Fessiers, dos et bras', exos: [marche(), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('incline', 3, 10, 90), x('ischios', 3, 12, 60), x('curl', 2, 12, 60)] },
       { id: 'm3', titre: 'Jambes, épaules et dos', exos: [velo(), x('presse', 3, 10, 90), x('epaules', 3, 10, 75), x('tirage', 3, 10, 75), x('ecarte', 3, 12, 60), x('triceps', 2, 12, 60)] }]],
@@ -81,6 +81,16 @@ const EXOS = (() => {
       { id: 'f2', titre: 'Soulevé de terre et tirage', exos: [marche(), x('roumain', 3, 8, 120), x('tirage', 3, 8, 120), x('epaules', 3, 8, 120), x('chien', 3, 8, 45)] },
       { id: 'f3', titre: 'Presse et développé incliné', exos: [velo(), x('presse', 3, 8, 120), x('incline', 3, 8, 120), x('rowing', 3, 8, 120), x('gainage', 3, 20, 45)] }]],
   };
+  /* Un deuxième objectif ajoute un petit plus à chaque séance du groupe, sans changer le reste (demande de HMG du 28/12/2026). Un objectif principal et d'autres en soutien, comme chez Tonal.
+     Gras : dix minutes de cardio à la fin. Force : le premier exercice avec poids en séries de 8, deux minutes de repos. Muscle : un exercice de plus, épaules ou bras. */
+  const cardioLong = e => e && par[e.k] && par[e.k].parts[0] === 'Cardio' && e.temps && e.reps >= 300 && e.series === 1;
+  const completer = (seances, aussi) => seances.map((s, i) => {
+    const exos = s.exos.slice(), long = exos.length > 1 && cardioLong(exos.at(-1));
+    if (aussi === 'gras' && !long) { const l = i % 2 ? ['velo', 'marche'] : ['marche', 'velo']; exos.push(fin(l.find(k => !exos.some(e => e.k === k)) || l[0])); }
+    if (aussi === 'force') { const n = exos.findIndex(e => par[e.k] && par[e.k].poids && !e.temps); if (n >= 0) exos[n] = { ...exos[n], reps: Math.min(8, exos[n].reps), repos: Math.max(120, exos[n].repos) }; }
+    if (aussi === 'muscle') { const k = ['laterales', 'curl', 'triceps'].map((_, n, l) => l[(i + n) % 3]).find(k => !exos.some(e => e.k === k)); if (k) exos.splice(long ? -1 : exos.length, 0, x(k, 2, 12, 60)); }
+    return { ...s, exos };
+  });
   const depart = but => { const [mot, seances] = departs[but] || departs.muscle; return { mot, seances: seances() }; };
   /* La recherche : chaque mot tapé doit se retrouver dans le nom, les muscles, le matériel ou les autres noms de l'exercice, sans tenir compte des accents. */
   const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ');
@@ -95,6 +105,6 @@ const EXOS = (() => {
   // le titre d'une séance qui n'en a pas : ses deux muscles principaux
   const titre = exos => { const n = {}; for (const e of exos) if (par[e.k] && par[e.k].parts[0] !== 'Cardio') n[par[e.k].parts[0]] = (n[par[e.k].parts[0]] || 0) + 1;
     const l = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 2); return l.length ? l[0] + (l[1] ? ' et ' + l[1].toLowerCase() : '') : exos.some(e => par[e.k]) ? 'Cardio' : 'Ma séance'; };
-  return { par, liste: Object.values(par), image, neuf: x, depart, chercher, ajout, titre, MUSCLES, MATERIEL };
+  return { par, liste: Object.values(par), image, neuf: x, depart, completer, chercher, ajout, titre, MUSCLES, MATERIEL };
 })();
 if (typeof module !== 'undefined') module.exports = EXOS;

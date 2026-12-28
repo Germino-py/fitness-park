@@ -1,6 +1,6 @@
 'use strict';
 /* Le carnet : les séances qu'une personne construit elle-même, trois au plus. Il s'enregistre tout seul.
-   Celui d'un assistant coach arrive chez le responsable, qui choisit de le proposer aux débutants.
+   Celui d'un assistant coach arrive chez le responsable, qui choisit de le proposer aux membres.
    Un membre demande l'avis de l'assistant de son choix, et suit ses séances une fois validées.
    L'écran qui modifie une séance est celui du programme (js/coach.js) : « vue.pour » dit quand un assistant corrige celle d'un membre. */
 const SEANCES_MAX = 3;
@@ -44,7 +44,7 @@ function direCarnet() { const z = $('#garde'); if (z) z.innerHTML = dedans(etatE
 
 /* ---------- l'écran du carnet */
 const nomCarnet = () => E.moi.assistant ? 'Mon carnet' : !E.carnet ? 'Construire ma séance' : E.carnet.n > 1 ? 'Mes séances' : 'Ma séance';
-function etatCarnet() { const c = E.carnet; if (E.moi.assistant) return !c ? 'à commencer' : c.propose ? 'proposé aux débutants' : 'enregistré';
+function etatCarnet() { const c = E.carnet; if (E.moi.assistant) return !c ? 'à commencer' : c.propose ? 'proposé aux membres' : 'enregistré';
   return !c ? '' : c.etat === 'attente' ? c.pour ? 'en relecture' : 'à renvoyer' : c.etat === 'conseil' ? 'conseil reçu' : c.valide && !c.change ? 'validée' : 'à faire valider'; }
 actions.carnet = () => { if (E.reponse && E.reponse.carnet) { E.reponse = null; Api.appel('fil', { fil: E.moi.id }); } aller('carnet'); };   // la réponse est lue ici, pas besoin d'ouvrir la discussion
 apres.carnet = async () => {
@@ -55,11 +55,11 @@ apres.carnet = async () => {
 };
 function debutCarnet() { const a = E.moi.assistant;
   return H`<main class="page">${teteRetour(nomCarnet())}<div class="affiche"><span class="scenette">${rangee({ exos: imagesDe(E.equipe) })}</span></div>
-    ${a ? H`<h2>Tes séances peuvent inspirer un débutant</h2><p class="doux">Note celles que tu fais vraiment, une à trois par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
+    ${a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, une à trois par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
       : H`<h2>Tu choisis, un assistant coach relit</h2><ol class="etapes">${['Choisis tes exercices.', 'Envoie ta séance à l’assistant de ton choix.', 'Il la valide, te conseille ou la modifie. Une fois validée, tu la suis toute la semaine.'].map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol>`}
     <div style="flex:1"></div><button class="btn" data-a="seanceVide">Choisir mes exercices</button><button class="btn s" data-a="seanceNeuve">Partir d’une séance toute prête</button></main>`; }
 function carteAvis(c) {
-  if (E.moi.assistant) return c && c.propose ? H`<div class="carte">${rond(true)}<div><b>Proposé aux débutants</b><small>${c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.'}</small></div></div>` : '';
+  if (E.moi.assistant) return c && c.propose ? H`<div class="carte">${rond(true)}<div><b>Proposé aux membres</b><small>${c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.'}</small></div></div>` : '';
   if (!c) return '';
   if (c.etat === 'attente') return c.pour ? H`<div class="carte">${av(c.pour)}<div><b>${c.pour.nom} relit ta séance</b><small>Sa réponse s’affichera ici.</small></div><button class="puce s" data-a="annulerAvis">Annuler</button></div>`
     : H`<div class="carte">${ico('alerte')}<div><b>Choisis un autre assistant</b><small>La personne que tu avais choisie n’est plus assistant coach.</small></div></div>`;
@@ -96,7 +96,7 @@ function ouvrirNeuve(s) {
 }
 actions.seanceVide = () => ouvrirNeuve(neuveSeance());
 actions.seanceNeuve = () => ouvrir({ nom: 'seanceNeuve', vide: vue.nom === 'carnet' && !!$('[data-a=editer]') });
-const toutesPretes = () => { const l = suivi() && suivi().id === E.moi.id ? [] : programme().seances; return l.length ? l : EXOS.depart(E.equipe.objectif).seances; };
+const toutesPretes = () => { const l = suivi() && suivi().id === E.moi.id ? [] : programme().seances.filter(s => !s.encore); return l.length ? l : EXOS.depart(E.equipe.objectif).seances; };
 feuilles.seanceNeuve = f => H`<h2>${f.vide ? 'Ajouter une séance' : 'Laquelle veux-tu changer ?'}</h2>${f.vide ? H`<button class="btn" data-a="seanceVide">Choisir mes exercices</button><p class="sous">Ou partir d’une séance toute prête</p>` : ''}
   ${toutesPretes().map((s, i) => H`<button class="affiche petite" data-a="copierSeance" data-v="${i}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span>${ico('plus')}</span></button>`)}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierSeance = v => { const s = copie(toutesPretes()[v]); for (const e of s.exos) { delete e.voix; delete e.video; } ouvrirNeuve({ ...neuveSeance(), titre: s.titre, exos: s.exos }); };
@@ -143,7 +143,7 @@ apres.choisirAssistant = async () => { if (dispo) return; const r = await Api.ap
 const presente = z => H`${z.ici ? H`<span class="ici"></span>En ligne. ` : ''}${z.coach ? 'Responsable de l’appli' : 'Objectif ' + (BUTS[z.objectif] || '').toLowerCase()}${z.avis ? ', ' + pluriel(z.avis, 'séance validée', 'séances validées') : ''}`;
 ecrans.choisirAssistant = () => { const l = dispo, x = l && l.find(z => z.id === vue.a);
   return H`<main class="page">${teteRetour('À qui demander ?')}${!l ? H`<p class="vide">Chargement…</p>` : H`<div class="choix assistants" role="radiogroup" aria-label="Assistants coachs">${l.map(z => H`<button role="radio" aria-checked="${String(z === x)}" class="${'rang' + (z === x ? ' y' : '')}" data-a="choisirAssistant" data-v="${z.id}">${av(z)}<span><b>${z.nom}</b><small>${presente(z)}</small></span></button>`)}</div>
-    <label class="champ"><span>${x ? 'Un mot pour ' + x.nom : 'Ajoute un mot'}</span><textarea id="motAvis" rows="3" maxlength="300" placeholder="C’est la première fois que je fais ma séance. Tu en penses quoi ?">${vue.mot || ''}</textarea></label>
+    <label class="champ"><span>${x ? 'Un mot pour ' + x.nom : 'Ajoute un mot'}</span><textarea id="motAvis" rows="3" maxlength="300" placeholder="C’est ma nouvelle séance. Tu en penses quoi ?">${vue.mot || ''}</textarea></label>
     <div style="flex:1"></div><p class="doux petit">Les autres assistants et le responsable peuvent lire cette discussion. Ton groupe ne la voit pas.</p><button class="btn" data-a="envoyerAvis" ${x ? '' : brut('disabled')}>${x ? 'Envoyer à ' + x.nom : 'Choisis un assistant'}</button>`}</main>`; };
 actions.choisirAssistant = v => { vue.a = v; rendre(); };
 actions.envoyerAvis = async () => {
@@ -177,7 +177,7 @@ actions.rendreAvis = async v => {
   jeterBrouillon(cle); delete recu[cle]; relecture++; poser(r); aller('aide', {}, true); toast(v === 'conseil' ? 'Ton conseil est parti.' : `C’est validé. ${r0.nom} peut commencer.`);
 };
 
-/* ---------- le responsable reçoit les carnets des assistants, et choisit ceux que les débutants voient */
+/* ---------- le responsable reçoit les carnets des assistants, et choisit ceux que les membres voient */
 let carnetsLus = null;
 const carnetLu = () => (carnetsLus || []).find(c => c.m === vue.id), nomDuCarnet = c => c.data.titre || 'Le carnet ' + de(c.nom);
 actions.carnets = () => { carnetsLus = null; aller('carnets'); };
@@ -187,23 +187,23 @@ async function lireCarnets() {   // les avoir ouverts suffit : ils ne comptent p
   carnetsLus = r.carnets; if (E.bureau) E.bureau.carnets = 0; if (!feuille) rendre();
 }
 apres.carnets = () => { if (!carnetsLus || E.bureau && E.bureau.carnets) return lireCarnets(); };
-const etatPropose = c => !c.propose ? c.neuf ? c.version > 1 ? 'Mis à jour' : 'Nouveau' : '' : c.pareil ? 'Proposé aux débutants' : 'Mis à jour depuis que tu le proposes';
+const etatPropose = c => !c.propose ? c.neuf ? c.version > 1 ? 'Mis à jour' : 'Nouveau' : '' : c.pareil ? 'Proposé aux membres' : 'Mis à jour depuis que tu le proposes';
 ecrans.carnets = () => { const l = carnetsLus;
-  return H`<main class="page">${teteRetour('Carnets des assistants')}${!l ? H`<p class="vide">Chargement…</p>` : l.length ? H`<p class="doux">Ils arrivent tout seuls, à chaque changement. Les débutants ne voient que ceux que tu proposes.</p>${l.map(c => H`<button class="affiche petite" data-a="carnetDe" data-v="${c.m}"><span class="scenette">${rangee(c.data.seances[0], 1)}${c.neuf ? brut('<span class="neuf" role="img" aria-label="Pas encore lu"></span>') : ''}</span><span class="ligne"><span><small>${etatPropose(c) || c.nom}</small><b>${nomDuCarnet(c)}</b><span class="infos"><span>${ico('cible')}${but(c)}</span><span>${ico('calendrier')}${pluriel(c.data.seances.length, 'séance')}</span>${c.suivis ? H`<span>${ico('ami')}${c.suivis}</span>` : ''}</span></span>${ico('fleche')}</span></button>`)}`
+  return H`<main class="page">${teteRetour('Carnets des assistants')}${!l ? H`<p class="vide">Chargement…</p>` : l.length ? H`<p class="doux">Ils arrivent tout seuls, à chaque changement. Les membres ne voient que ceux que tu proposes.</p>${l.map(c => H`<button class="affiche petite" data-a="carnetDe" data-v="${c.m}"><span class="scenette">${rangee(c.data.seances[0], 1)}${c.neuf ? brut('<span class="neuf" role="img" aria-label="Pas encore lu"></span>') : ''}</span><span class="ligne"><span><small>${etatPropose(c) || c.nom}</small><b>${nomDuCarnet(c)}</b><span class="infos"><span>${ico('cible')}${but(c)}</span><span>${ico('calendrier')}${pluriel(c.data.seances.length, 'séance')}</span>${c.suivis ? H`<span>${ico('ami')}${c.suivis}</span>` : ''}</span></span>${ico('fleche')}</span></button>`)}`
     : H`<p class="doux">Rien pour l’instant. Dès qu’un assistant note ses séances dans son carnet, tu les reçois ici.</p>`}</main>`; };
 actions.carnetDe = v => aller('carnetDe', { id: v });
 apres.carnetDe = () => { if (!carnetsLus) return lireCarnets(); };
 ecrans.carnetDe = () => { const c = carnetLu(); if (!c) return H`<main class="page">${teteRetour('Carnet')}<p class="vide">${carnetsLus ? 'Ce carnet n’existe plus.' : 'Chargement…'}</p></main>`;
   return H`<main class="page">${teteRetour(nomDuCarnet(c))}<div class="carte mot">${av({ id: c.m, nom: c.nom, t: c.t })}<div><b>${c.nom}, objectif ${but(c).toLowerCase()}</b><small>${c.data.mot || 'Changé ' + depuis(c.q) + '.'}</small></div></div>
-    ${c.propose ? H`<div class="carte">${c.pareil ? rond(true) : ico('change')}<div><b>${c.pareil ? 'Proposé aux débutants' : 'Le carnet a changé'}</b><small>${c.pareil ? c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.' : 'Les débutants voient encore la version d’avant.'}</small></div></div>` : ''}${seancesLues(c.data)}
-    <div style="flex:1"></div>${c.pareil ? '' : H`<button class="btn" data-a="proposerCarnet" data-v="${c.m}">${c.propose ? 'Proposer la nouvelle version' : 'Proposer aux débutants'}</button>`}${c.propose ? H`<button class="btn s" data-a="retirerCarnet" data-v="${c.m}">Ne plus le proposer</button>` : H`<p class="doux petit">Ceux qui ont l’objectif ${but(c).toLowerCase()} le verront dans Séances et pourront le suivre.</p>`}</main>`; };
+    ${c.propose ? H`<div class="carte">${c.pareil ? rond(true) : ico('change')}<div><b>${c.pareil ? 'Proposé aux membres' : 'Le carnet a changé'}</b><small>${c.pareil ? c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.' : 'Les membres voient encore la version d’avant.'}</small></div></div>` : ''}${seancesLues(c.data)}
+    <div style="flex:1"></div>${c.pareil ? '' : H`<button class="btn" data-a="proposerCarnet" data-v="${c.m}">${c.propose ? 'Proposer la nouvelle version' : 'Proposer aux membres'}</button>`}${c.propose ? H`<button class="btn s" data-a="retirerCarnet" data-v="${c.m}">Ne plus le proposer</button>` : H`<p class="doux petit">Ceux qui ont l’objectif ${but(c).toLowerCase()} le verront dans Séances et pourront le suivre.</p>`}</main>`; };
 async function deciderCarnet(membre, a, dit) {
   const r = await Api.appel('carnet_proposer', { membre, ...a }); if (probleme(r)) { if (['change', 'inconnu'].includes(r.err)) await lireCarnets(); return; }
   relecture++; poser(r); await lireCarnets(); toast(dit);
 }
-actions.proposerCarnet = v => deciderCarnet(v, { version: carnetLu().version }, 'C’est en ligne pour les débutants.');
+actions.proposerCarnet = v => deciderCarnet(v, { version: carnetLu().version }, 'C’est en ligne pour les membres.');
 actions.retirerCarnet = v => question('Ne plus le proposer ?', 'Ceux qui le suivent reviennent au programme du groupe. L’assistant garde son carnet.', 'Ne plus le proposer', 'retirerCarnetOui', v);
-actions.retirerCarnetOui = v => { fermer(); return deciderCarnet(v, { retirer: true }, 'Les débutants ne le voient plus.'); };
+actions.retirerCarnetOui = v => { fermer(); return deciderCarnet(v, { retirer: true }, 'Les membres ne le voient plus.'); };
 
 document.addEventListener('input', e => {
   if (e.target.id === 'cherche' && recherche) { recherche.q = e.target.value; majChoix(true); }
