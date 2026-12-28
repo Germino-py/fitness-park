@@ -1138,3 +1138,23 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .membres .ex{gap:13px;padding:11px 0;min-height:76px}.membres .ex>svg.i{width:20px;height:20px;color:var(--m)}.membres .ex b{line-height:1.25}.membres small.entre{color:var(--t);margin-top:2px}
 .membres .sous{margin:16px 0 2px}.membres .dit{font-size:15px;margin-top:-4px}.membres .petit{margin:18px 0 4px}#listeMembres .btn{margin-top:14px}
 .faits{margin:0;display:grid}.faits>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 2px;border-bottom:1px solid var(--l)}.faits>div:last-child{border:0}.faits dt{color:var(--m);flex:none}.faits dd{margin:0;font-weight:600;text-align:right}
+
+/* Présentation après inscription. Le bouton pour continuer reste hors du lecteur. */
+.page.decouverte{gap:12px;padding:calc(14px + var(--haut)) var(--bord) calc(12px + var(--bas));align-items:center}
+.decouverte>header{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px}
+.decouverte h1{font-size:clamp(19px,5.7vw,25px)}
+.decouverte>header span{flex:none;color:var(--m);font-size:14px;font-weight:600}
+.filmHmg{position:relative;width:min(100%,max(168px,calc((100dvh - var(--haut) - var(--bas) - 218px) * .5625)));aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:var(--nuit);margin-block:auto}
+.filmHmg video{display:block;width:100%;height:100%;object-fit:contain}
+.filmHmg .btn{position:absolute;left:50%;bottom:7.6%;transform:translateX(-50%);width:max-content;max-width:92%;min-height:46px;padding:9px 22px;box-shadow:none}
+.filmHmg .btn::before{content:"";border:7px solid transparent;border-left:11px solid currentColor;border-right:none}
+.decouverte details{width:100%;font-size:16px}
+.decouverte summary{cursor:pointer;line-height:24px;padding:10px 0;text-align:center;color:var(--b2);font-weight:600}
+.decouverte details p{line-height:1.55;margin-bottom:12px}
+.decouverte [role=status]{margin-block:auto}
+@media (max-height:490px) and (orientation:landscape){
+  .page.decouverte{display:grid;grid-template-columns: min(41%,calc(50dvh - 10px)) 1fr;gap:12px 20px;align-content:center}
+  .filmHmg{grid-column:1;grid-row:1/4;width:100%;border-radius:14px}
+  .decouverte>header{flex-wrap:wrap}
+  .decouverte details[open]{max-height:39dvh;overflow-y:auto}
+}
