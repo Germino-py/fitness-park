@@ -96,7 +96,7 @@ function ouvrirNeuve(s) {
 }
 actions.seanceVide = () => ouvrirNeuve(neuveSeance());
 actions.seanceNeuve = () => ouvrir({ nom: 'seanceNeuve', vide: vue.nom === 'carnet' && !!$('[data-a=editer]') });
-const toutesPretes = () => { const l = suivi() && suivi().id === E.moi.id ? [] : programme().seances; return l.length ? l : EXOS.depart(E.equipe.objectif).seances; };
+const toutesPretes = () => { const l = suivi() && suivi().id === E.moi.id ? [] : programme().seances.filter(s => !s.encore); return l.length ? l : EXOS.depart(E.equipe.objectif).seances; };
 feuilles.seanceNeuve = f => H`<h2>${f.vide ? 'Ajouter une séance' : 'Laquelle veux-tu changer ?'}</h2>${f.vide ? H`<button class="btn" data-a="seanceVide">Choisir mes exercices</button><p class="sous">Ou partir d’une séance toute prête</p>` : ''}
   ${toutesPretes().map((s, i) => H`<button class="affiche petite" data-a="copierSeance" data-v="${i}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span>${ico('plus')}</span></button>`)}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierSeance = v => { const s = copie(toutesPretes()[v]); for (const e of s.exos) { delete e.voix; delete e.video; } ouvrirNeuve({ ...neuveSeance(), titre: s.titre, exos: s.exos }); };

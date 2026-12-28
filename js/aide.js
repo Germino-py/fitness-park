@@ -85,7 +85,7 @@ const Aide = (() => {
     // ceux qui s'entraînent déjà, qui reviennent, qui viennent seuls ou de temps en temps
     stagner: () => [{ x: 'Ça arrive à tout le monde après quelques mois. Baisse d’un cran cette semaine, puis essaie de faire une répétition de plus à chaque séance avant de remettre du poids. Regarde aussi ton sommeil et tes repas : ils comptent autant.' }],
     series: () => [{ x: 'Trois séries bien faites suffisent pour progresser. Si tu t’entraînes déjà chaque semaine et que la dernière reste facile, ajoute une série, ou monte un peu le poids. Pas les deux en même temps.' }],
-    souvent: () => [{ x: 'Oui, si tu t’entraînes déjà toute l’année et que tu récupères bien. Refais une de tes trois séances, et garde au moins un ou deux jours de repos par semaine.' }],
+    souvent: () => [{ x: 'Oui, si tu récupères bien. Choisis tes jours dans ton profil : à partir de la quatrième séance, tu refais les mêmes en plus court. Pour commencer, trois jours suffisent. Et garde au moins un jour de repos.' }],
     split: () => [{ x: 'Avec trois séances par semaine, travailler tout le corps à chaque fois marche très bien : chaque muscle revient plusieurs fois. Si tu préfères ton découpage, tu peux le créer dans ton profil, avec « Construire ma séance ».' }],
     lesien: () => [{ x: 'Oui. Dans ton profil, ouvre « Construire ma séance » : choisis tes exercices et demande l’avis d’un assistant. Dès qu’il a validé, tu la suis à la place des séances du groupe.' }],
     reprise: () => [{ x: 'Bon retour ! Commence plus léger qu’avant, sans chercher tes anciens poids, puis remonte un peu à chaque séance si c’est facile. Ton corps retrouve ses habitudes plus vite que la première fois.' }],

@@ -70,7 +70,7 @@ test('quelqu’un qui s’entraîne déjà, qui reprend ou qui vient seul reçoi
   for (const [t, r] of [
     ['Je stagne au développé couché depuis un mois, je fais quoi ?', /répétition de plus/], ['je suis bloqué à 60 kg au couché', /répétition de plus/], ['mes poids n’avancent plus... enfin ça avance plus', /répétition de plus/],
     ['Je fais du 80 kg au squat, 3 séries c’est assez ?', /Trois séries bien faites/], ['Je peux ajouter une série ?', /Trois séries bien faites/], ['Combien de séries par muscle par semaine ?', /Trois séries bien faites/],
-    ['Je m’entraîne depuis un an, je peux faire 4 séances ?', /toute l’année/], ['Vaut mieux un split ou full body ?', /tout le corps à chaque fois/], ['Je peux garder mon programme à moi ?', /Construire ma séance/],
+    ['Je m’entraîne depuis un an, je peux faire 4 séances ?', /au moins un jour de repos/], ['Vaut mieux un split ou full body ?', /tout le corps à chaque fois/], ['Je peux garder mon programme à moi ?', /Construire ma séance/],
     ['Je reprends après 6 mois d’arrêt, je reprends mes anciens poids ?', /Bon retour/], ['J’ai pas été depuis 3 semaines je reprends où ?', /Bon retour/], ['Je suis pas régulier, comment je fais pour tenir ?', /un seul jour fixe/],
     ['Je viens tout seul et je connais personne', /Ton groupe/], ['L’appli c’est que pour les débutants ?', /tout le monde/], ['C’est trop facile pour moi, je connais déjà tout', /monte/]])
     assert.match((un(t, 'couche')[0] || { x: '(rien)' }).x, r, t);

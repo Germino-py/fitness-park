@@ -725,7 +725,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .cartes.lignes3{grid-auto-rows:minmax(88px,auto);align-content:start}.lignes3 button{background:var(--k2)}.lignes3 .dit{position:static;width:auto;padding:18px 58px 18px 20px;justify-content:center}.lignes3 .rond{right:18px;top:50%;margin-top:-14px}
 @media(max-width:374px){.cartes.deux .dit b{font-size:18px}.cartes .dit{left:16px}}@media(max-height:600px){.cartes{grid-auto-rows:minmax(98px,1fr)}.cartes:not(.lignes3) .dit small{display:none}.cartes.deux{grid-auto-rows:minmax(220px,1fr)}.page.arrivee{gap:14px}.titre p{margin-top:6px;font-size:16px}}
 .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.6vw,8px)}.jours button{min-width:0;aspect-ratio:1;border-radius:50%;text-align:center;font-size:18px;font-weight:550;background:var(--k2);box-shadow:inset 0 0 0 1px var(--l);transition:background .15s,color .15s}.jours .y{background:var(--b);color:var(--bt);box-shadow:none;font-weight:700}
-.semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}
+.semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}.semaineType .serre li{padding:10px 0;font-size:17px}.semaineType li>*{white-space:nowrap}.jours button{min-height:0}
+@media(max-width:374px){.semaineType ol{padding-inline:16px}.semaineType li,.semaineType .serre li{font-size:16px}.semaineType li span{font-size:14.5px}}
 .arrivee #nom{min-height:66px;border-radius:20px;font-size:22px;font-weight:550}
 @media(max-height:700px){.cartes.lignes3{gap:8px;grid-auto-rows:minmax(70px,auto)}.lignes3 .dit{padding-block:11px}}
 .deuxPuces{display:flex;gap:8px;margin-top:4px}
@@ -740,6 +741,16 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .fois3 .rangee{inset:8px 4px 11px;gap:2%}.fois3 .rangee img{height:calc(var(--h)*1.16%);max-width:32%}.fois3 .rangee>:nth-child(1){opacity:.32}.fois3 .rangee>:nth-child(2){opacity:.62}
 .feuille .fois3{height:clamp(130px,38vw,170px);border-radius:24px;flex:none}.feuille .recap{padding:0 2px;background:none}
 @media(max-height:600px){.pret .pied p{display:none}}
+/* mettre l'appli sur l'écran d'accueil : notre icône à sa place, puis les boutons du téléphone tels qu'on les voit */
+.bureau{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,5vw,22px);width:min(100%,330px);margin:0 auto 20px}
+.bureau i{display:block;aspect-ratio:1;border-radius:24%;background:#fff3e814}.bureau i:nth-child(-n+4){background:linear-gradient(#fff3e800,#fff3e814)}.bureau .la{position:relative;display:block}.bureau .la img{display:block;width:100%;border-radius:24%;box-shadow:0 0 0 1px #fff3e830,0 10px 34px #ff7a1a3d}.bureau .la small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;font-size:13px;white-space:nowrap;color:var(--t)}
+.ecran:is(.bouton,.dedans,.ordi) .bureau{margin-top:auto}.ecran:is(.bouton,.dedans,.ordi) .note2{margin-bottom:auto}
+.gestes{list-style:none;counter-reset:g;border-radius:24px;background:var(--k2);padding:4px 18px}.gestes li{counter-increment:g;display:flex;gap:14px;padding:15px 0}.gestes li+li{border-top:1px solid var(--l)}.gestes li:before{content:counter(g);flex:none;width:30px;height:30px;border-radius:50%;background:var(--b);color:var(--bt);display:grid;place-items:center;font-size:16px;font-weight:700}
+.gestes b{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:17px;font-weight:550;min-height:30px}.gestes small{display:block;margin-top:5px;font-size:15px;line-height:1.38;color:var(--m)}
+.touche{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:10px;background:var(--k3);font-weight:600}.touche svg.i{width:19px;height:19px}
+.note2{font-size:16px;text-align:center}.ecran .pied{grid-template-columns:1fr}.versla{position:absolute;right:26px;bottom:calc(max(var(--bas),12px) + 18px);color:var(--b);pointer-events:none;animation:versla 1.1s ease-in-out infinite alternate}.versla svg.i{display:block;width:30px;height:30px}.ecran.safari .versla{position:static;justify-self:center}@keyframes versla{to{transform:translateY(7px)}}
+@media(max-height:700px){.ecran .bureau i:nth-child(-n+4){display:none}.gestes li{padding:11px 0}}
+.carte .icone{width:46px;height:46px;border-radius:24%;flex:none}
 /* sans groupe, l'accueil sert à en choisir un */
 .affiche[data-a=groupe] .scenette{height:clamp(112px,32vw,140px)}.grandTitre{font-size:clamp(24px,7vw,29px);letter-spacing:-.03em;font-weight:650;margin-bottom:5px}
 .accueil .sem .p i{position:relative}.accueil .sem .p i:after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--b)}

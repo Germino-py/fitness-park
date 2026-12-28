@@ -71,3 +71,18 @@ test('chaque programme de départ suit son objectif', () => {
   assert.ok(muscu('force').every(e => e.reps === 8 && e.repos >= 120)); assert.ok(muscu('gras').every(e => e.repos <= 60)); assert.ok(series('muscle') > series('gras') && series('muscle') > series('force'));
   for (const x of EXOS.depart('gras').seances) { const e = x.exos.at(-1); assert.ok(['marche', 'velo'].includes(e.k) && e.temps && e.reps === 600, x.titre); }
 });
+
+test('plus de jours que de séances : on les refait dans l’ordre, chacune avec son nom', () => {
+  const l = ['m1', 'm2', 'm3'].map(id => ({ id, titre: id, exos: [{ k: 'squat', series: 3, reps: 10, repos: 60 }] }));
+  assert.deepEqual(S.semaine(l, 3), l); assert.deepEqual(S.semaine(l, 0), l); assert.deepEqual(S.semaine([], 5), []);
+  const s = S.semaine(l, 7, (x, i) => S.regler([l[i]], () => true, -1)[0]);
+  assert.deepEqual(s.map(x => x.id), ['m1', 'm2', 'm3', 'm1b', 'm2b', 'm3b', 'm1c']); assert.deepEqual(s.map(x => x.encore || 0), [0, 0, 0, 1, 2, 3, 1]);
+  assert.deepEqual(s.map(x => x.exos[0].series), [3, 3, 3, 2, 2, 2, 2]); assert.equal(l[0].exos[0].series, 3);
+  assert.ok(S.semaine([{ id: 's12345678', titre: 'x', exos: [] }], 9).every(x => /^[a-z0-9]{1,16}$/.test(x.id)));   // la base refuse les autres
+  assert.equal(new Set(S.semaine([{ id: 'a', titre: 'x', exos: [] }], 7).map(x => x.id)).size, 7);
+});
+
+test('passer à moins de jours garde des jours espacés', () => {
+  assert.deepEqual(S.garderJours([0, 1, 2, 3, 4, 5, 6], 3), [0, 2, 4]); assert.deepEqual(S.garderJours([0, 2], 3), [0, 2]);
+  assert.equal(new Set(S.garderJours([0, 1, 2, 3, 4, 5, 6], 5)).size, 5);
+});
