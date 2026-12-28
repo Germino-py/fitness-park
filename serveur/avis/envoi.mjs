@@ -13,7 +13,7 @@ const MOTS = {
   question: de => ['Une question t’attend', `${de} a besoin d’aide.`, 'aide'],
   relire: de => [`${de} te demande ton avis`, 'Sa séance attend ta réponse.', 'aide'],
   alerte: () => ['Une alerte à lire', 'Elle est dans ton espace responsable.', 'bureau'],
-  candidature: de => ['Une candidature à lire', `${de} veut devenir assistant coach.`, 'bureau'],
+  candidature: de => ['Une candidature à lire', `${de} veut devenir mentor HMG.`, 'bureau'],
   essai: () => ['C’est prêt', 'On te préviendra ici.', 'accueil'],
 };
 // « web_push: 8030 » : un iPhone récent affiche la notification lui-même ; les autres téléphones passent par sw.js, qui lit la même chose

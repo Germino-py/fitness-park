@@ -1,6 +1,6 @@
 -- =====================================================================================================
 -- HMG Fitness (projet Supabase « hmgfitness », Paris). Peut être rejoué sans rien perdre.
--- Trois rôles : le responsable (colonne « coach », une ligne par équipe), les assistants coachs, les membres.
+-- Trois rôles : le responsable (colonne « coach », une ligne par équipe), les mentors HMG (colonne « assistant »), les membres.
 -- On n'entre qu'avec le lien personnel de quelqu'un qui est déjà là.
 -- Le site n'a qu'une clé publique : elle n'ouvre que la fonction public.hmg(op, t, a). Aucune table n'est lisible.
 --   op = l'action, t = le jeton secret de l'appareil (seule son empreinte est gardée), a = les paramètres.
@@ -96,7 +96,7 @@ alter table hmg.messages add column if not exists exo text check (exo ~ '^[a-z0-
 create table if not exists hmg.images (                                                 -- photos envoyées dans un fil d'aide, gardées 14 jours
   message bigint primary key references hmg.messages on delete cascade,
   src text not null check (octet_length(src) <= 260000), cree timestamptz not null default now());
-create table if not exists hmg.candidatures (                                           -- devenir assistant coach
+create table if not exists hmg.candidatures (                                           -- devenir mentor HMG
   id uuid primary key default gen_random_uuid(),
   membre uuid not null unique references hmg.membres on delete cascade,
   annees smallint not null check (annees between 4 and 60), salle text not null, parcours text not null,
@@ -195,8 +195,8 @@ create index if not exists envois_evolution_membre
   on hmg.envois_evolution (membre, cree);
 
 -- Le carnet : les séances qu'une personne construit elle-même, une à trois. L'appli l'enregistre toute seule à chaque changement.
--- Celui d'un assistant coach arrive chez le responsable, qui choisit de le proposer aux membres : « propose » est la version qu'il a lue.
--- Celui d'un membre reste à lui, jusqu'à ce qu'il demande l'avis d'un assistant : « valide » est la version que l'assistant a acceptée.
+-- Celui d'un mentor HMG arrive chez le responsable, qui choisit de le proposer aux membres : « propose » est la version qu'il a lue.
+-- Celui d'un membre reste à lui, jusqu'à ce qu'il demande l'avis d'un mentor : « valide » est la version que le mentor a acceptée.
 create table if not exists hmg.carnets (
   membre uuid primary key references hmg.membres on delete cascade,
   data jsonb not null, version int not null default 1, maj timestamptz not null default now(),
@@ -1087,7 +1087,7 @@ begin
     if not found then
       select count(*) into n from hmg.membres where equipe = m.equipe;
       if n >= 60 then return '{"err":"complet"}'; end if;
-      select k.nom into c from (select case when txt = 'assistant' then 'Assistant' else 'Invité' end || case when i > 1 then ' ' || i else '' end as nom, i from generate_series(1, 61) i) k
+      select k.nom into c from (select case when txt = 'assistant' then 'Mentor' else 'Invité' end || case when i > 1 then ' ' || i else '' end as nom, i from generate_series(1, 61) i) k
         where not exists (select 1 from hmg.membres z where z.equipe = m.equipe and lower(z.nom) = lower(k.nom)) order by k.i limit 1;
       insert into hmg.membres (equipe, nom, teinte, code, parrain, essai, assistant) values (m.equipe, c, n % 8, uuid_send(gen_random_uuid()), m.id, txt, txt = 'assistant') returning * into x;
       insert into hmg.lus values (x.id, x.equipe, coalesce((select max(id) from hmg.messages where equipe = x.equipe and prive is null), 0));

@@ -75,7 +75,7 @@ ok('le chat : écrire, bravo, lu, effacer', () => {
   assert.equal(h('ecrire', ines.jeton, { texte: '  ' }).err, 'vide');
 });
 let karim;
-ok('assistant coach : 4 ans au moins, le responsable décide, peut demander une preuve', () => {
+ok('mentor HMG : 4 ans au moins, le responsable décide, peut demander une preuve', () => {
   karim = h('rejoindre', null, { seize: true, invite: lien(hugo), nom: 'Karim' }); const t = karim.jeton, k = { annees: '6', salle: 'Lyon', parcours: 'Je m’entraîne trois fois par semaine depuis 2020.' };
   assert.equal(h('candidater', t, { ...k, annees: '3' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, annees: 'x' }).err, 'annees'); assert.equal(h('candidater', t, { ...k, parcours: 'court' }).err, 'parcours');
   assert.equal(h('candidater', t, k).moi.candidature.etat, 'attente'); assert.equal(h('candidater', t, k).err, 'deja');
@@ -492,12 +492,12 @@ ok('évolution : une photo Avant, une photo Après, accord, groupes et effacemen
 ok('le responsable a son profil assistant et son profil membre, et personne d’autre', () => {
   const equipes = [groupe('Perte de gras', 'gras'), groupe('Muscle', 'muscle')];
   sql("insert into hmg.cles_coach values (hmg.empreinte('modes'), 2, now() + interval '1 day')");
-  const chef = h('creer', null, { seize: true, cle: 'modes', nom: 'Nora', equipes }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Assistant' });
+  const chef = h('creer', null, { seize: true, cle: 'modes', nom: 'Nora', equipes }), pote = h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom: 'Mentor' });
   for (const quoi of [null, '', 'coach', 'responsable']) assert.equal(h('mode', chef.jeton, { quoi }).err, 'invalide');
   for (const j of [pote.jeton, mino.jeton.replace(/^./, c => c === 'a' ? 'b' : 'a')]) assert.match(h('mode', j, { quoi: 'assistant' }).err, /interdit|compte/);
   const messages = () => +sql(`select count(*) from hmg.messages where equipe='${chef.etat.equipe.id}'`), avant = messages();
   const a = h('mode', chef.jeton, { quoi: 'assistant' }), v = h('mode', chef.jeton, { quoi: 'membre' });
-  assert.deepEqual([a.etat.moi.nom, a.etat.moi.assistant, a.etat.moi.coach, a.etat.moi.essai], ['Assistant 2', true, false, 'assistant'], 'le prénom était pris');
+  assert.deepEqual([a.etat.moi.nom, a.etat.moi.assistant, a.etat.moi.coach, a.etat.moi.essai], ['Mentor 2', true, false, 'assistant'], 'le prénom était pris');
   assert.deepEqual([v.etat.moi.nom, v.etat.moi.assistant, v.etat.moi.coach, v.etat.moi.essai], ['Invité', false, false, 'membre']);
   assert.equal(messages(), avant, 'le groupe n’est pas dérangé par une arrivée'); assert.equal(a.etat.nonlus.equipe, 0);
   assert.equal(chef.etat.moi.essai, null); assert.equal(a.code, undefined);

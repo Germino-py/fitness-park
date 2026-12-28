@@ -1123,7 +1123,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .six input:focus-visible+span{outline:3px solid var(--b2);outline-offset:8px;border-radius:18px}
 [data-a=modes] small{white-space:nowrap;flex:none}
 
-/* construire ses séances : l'état d'enregistrement, la recherche et ses filtres, l'avis d'un assistant */
+/* construire ses séances : l'état d'enregistrement, la recherche et ses filtres, l'avis d'un mentor */
 .garde{display:flex;align-items:center;gap:7px;color:var(--m);font-size:15px;margin-top:-8px}.garde:empty{display:none}.garde svg.i{width:18px;height:18px;flex:none;color:var(--ok)}
 .petit{font-size:15px;text-align:center;text-wrap:pretty}
 .carte.avis{gap:12px}.carte.avis>div{display:flex;align-items:center;gap:12px}.carte.avis>div>div{flex:1}.avis .cite{background:var(--k3);border-radius:18px}
@@ -1141,7 +1141,6 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .scenette .neuf{position:absolute;right:9px;top:9px;width:13px;height:13px;border-radius:50%;background:var(--b);box-shadow:0 0 0 3px #120e0a}
 /* les notifications : à quoi elles ressemblent, avant de demander */
 .apercu{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:24px;background:var(--k2);border:1px solid var(--l)}.apercu img{width:44px;height:44px;border-radius:11px;flex:none}.apercu>div{flex:1;display:grid;gap:1px}.apercu>small{align-self:flex-start;font-size:13px}
-.etapes{display:grid;gap:14px;counter-reset:e}.etapes li{counter-increment:e;position:relative;padding:3px 0 0 42px;min-height:30px;font-size:17px}.etapes li:before{content:counter(e);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--k3);display:grid;place-items:center;font-size:15px;font-weight:600}.etapes .puce{display:flex;margin-top:8px}
 .identite~[role=switch]+[role=switch]:has(+[role=switch]){border-radius:0}
 #prevenir:not(:empty){flex:none;padding:0 var(--bord) 10px}#prevenir .carte{width:100%}
 /* tous les membres : la liste du responsable, avec la date d'entrée, la recherche et les filtres */
