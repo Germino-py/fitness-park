@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Fit ensemble",
   "short_name": "Fit ensemble",
-  "description": "Un programme, un groupe et des assistants coachs qui répondent à tes questions, que tu débutes ou non.",
+  "description": "Un programme, un groupe et des Mentors HMG qui répondent à tes questions, que tu débutes ou non.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
