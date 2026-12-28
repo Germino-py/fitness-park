@@ -10,7 +10,7 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['avis', 'codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['aidees', 'fondateurs', 'mercis', 'avis', 'codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
   refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
@@ -698,5 +698,34 @@ ok('en silence, on ne parle plus au groupe, mais on s’entraîne et on demande 
   // le temps passe : tout remarche, et rien ne reste noté
   sql(`update hmg.membres set silence = now() - interval '1 second', vu = now() - interval '1 hour' where id = '${id(sami)}'`); assert.ok(h('ecrire', sami.jeton, { texte: 'Me revoilà' }).id); assert.equal(sql(`select silence is null from hmg.membres where id = '${id(sami)}'`), 't');
   assert.ok('silence' in h('donnees', lea.jeton)); assert.ok(h('retirer', chef.jeton, { membre: id(lea) }).moi); assert.equal(h('etat', lea.jeton).err, 'compte');
+});
+ok('les badges des mentors : une personne compte une fois, et rien ne se gonfle tout seul', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('badges'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'badges', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'gras')] }), ailleurs = h('creer', null, { seize: true, cle: 'badges', nom: 'Autre', equipes: [groupe('Loin')] });
+  const [un, deux] = chef.etat.equipes.map(e => e.id), entre = (nom, equipe = un) => h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, equipe, nom }), id = x => x.etat.moi.id;
+  const accepte = x => { h('candidater', x.jeton, { annees: '6', parcours: 'Je m’entraîne trois fois par semaine.' }); const k = h('bureau', chef.jeton).candidatures.find(c => c.m === id(x)); h('decider', chef.jeton, { id: k.id, choix: 'accepter' }); return x; };
+  const lea = entre('Léa'), tom = entre('Tom', deux); assert.equal(h('etat', lea.jeton).fondateurs, 20);
+  const karim = accepte(entre('Karim')), sami = accepte(entre('Sami', deux)), voit = (x, qui) => h('etat', x.jeton).membres.find(m => m.id === id(qui));
+  assert.deepEqual([voit(lea, karim).fo, voit(tom, sami).fo, h('etat', lea.jeton).fondateurs], [1, 2, 18], 'les numéros suivent l’ordre des acceptations, tous groupes confondus'); assert.equal(voit(lea, karim).nb, 0); assert.ok(!('nb' in voit(lea, lea)));
+  const demande = (x, texte = 'Je règle comment ?') => h('ecrire', x.jeton, { fil: id(x), texte }).id, repond = (m, x) => h('ecrire', m.jeton, { fil: id(x), texte: 'Comme ça.' }).id, aidee = (x, m, oui = true) => h('aidee', x.jeton, { id: m, oui });
+  const q = demande(lea), r1 = repond(karim, lea), r2 = repond(karim, lea), r3 = repond(sami, lea);
+  assert.equal(aidee(lea, r1).badges.nb, 1); assert.equal(aidee(lea, r2).badges.nb, 1, 'une personne compte une seule fois'); assert.equal(aidee(lea, r3).badges.nb, 1, 'un mentor d’un autre groupe aussi');
+  const f = h('fil', lea.jeton, { fil: id(lea) }); assert.deepEqual(f.aidees, { [id(karim)]: r1, [id(sami)]: r3 }); assert.equal(f.gens[id(karim)].nb, 1); assert.equal(f.gens[id(karim)].fo, 1);
+  assert.equal(h('fil', karim.jeton, { fil: id(lea) }).aidees, null, 'le mentor ne voit pas qui a touché'); assert.ok(!JSON.stringify(h('etat', karim.jeton)).includes('aidees'));
+  for (const [x, m] of [[lea, q], [karim, r1], [tom, r1], [sami, r1], [chef, r1], [ailleurs, r1]]) assert.ok(['interdit', 'inconnu'].includes(aidee(x, m).err), 'ni soi-même, ni pour quelqu’un d’autre'); assert.equal(aidee(lea, 'x').err, 'invalide');
+  const mot = h('ecrire', karim.jeton, { texte: 'Salut' }).id; assert.equal(aidee(lea, mot).err, 'interdit', 'pas dans le groupe'); demande(karim); assert.equal(aidee(karim, repond(karim, karim)).err, 'interdit', 'pas à sa propre question');
+  assert.equal(aidee(lea, r3, false).badges.nb, 0, 'on peut l’enlever'); assert.equal(aidee(lea, r3).badges.nb, 1);
+  // les profils d'essai du responsable : ils marchent entre eux, sans rien ajouter à un vrai mentor ni prendre un numéro
+  const essai = { jeton: h('mode', chef.jeton, { quoi: 'membre' }).jeton }, faux = { jeton: h('mode', chef.jeton, { quoi: 'assistant' }).jeton }; for (const x of [essai, faux]) x.etat = h('etat', x.jeton);
+  demande(essai); assert.equal(aidee(essai, repond(karim, essai)).badges.nb, 1, 'le vrai mentor ne gagne rien'); assert.equal(aidee(essai, repond(faux, essai)).badges.nb, 1); assert.ok(!('fo' in h('evolution', lea.jeton, { membre: id(faux) }).badges)); assert.equal(h('etat', lea.jeton).fondateurs, 18);
+  // le merci du responsable, et lui seul
+  const merci = (x, mot, par = chef) => h('merci', par.jeton, { membre: id(x), mot }); for (const x of [karim, lea]) assert.equal(merci(karim, 'Bravo', x).err, 'interdit'); assert.equal(merci(karim, 'Bravo', ailleurs).err, 'inconnu'); assert.equal(merci(lea, 'Bravo').err, 'inconnu', 'seulement un mentor');
+  assert.deepEqual(merci(karim, 'Toujours <b>là</b>  ').badges.me, { x: 'Toujours <b>là</b>', de: 'Chef' }); assert.equal(merci(karim, 'é'.repeat(300)).badges.me.x.length, 120); assert.equal(voit(lea, karim).me.de, 'Chef'); assert.ok(h('evolution', tom.jeton, { membre: id(karim) }).badges.me, 'la fiche se lit depuis un autre groupe'); assert.ok(!('me' in merci(karim, ' ').badges));
+  assert.equal(h('membres', chef.jeton).membres.find(m => m.nom === 'Karim').fo, 1); const d = h('donnees', lea.jeton); assert.deepEqual(d.mentors_remercies.map(m => m.mentor).sort(), ['Karim', 'Sami']); assert.equal(h('donnees', karim.jeton).badges.nb, 1);
+  // qui part reste compté sans son nom ; un mentor retiré puis repris garde son numéro ; un numéro n'est jamais redonné
+  h('retirer', chef.jeton, { membre: id(lea) }); assert.equal(voit(chef, karim).nb, 1); assert.equal(sql(`select count(*) from hmg.aidees where mentor = '${id(karim)}' and membre is null`), '1');
+  h('assistant_retirer', chef.jeton, { membre: id(karim) }); assert.ok(!('nb' in voit(chef, karim))); accepte(karim); assert.equal(voit(chef, karim).fo, 1);
+  h('retirer', chef.jeton, { membre: id(sami) }); assert.equal(h('etat', tom.jeton).fondateurs, 18); accepte(tom); assert.equal(h('etat', tom.jeton).membres.find(m => m.id === id(tom)).fo, 3);
+  sql(`update hmg.fondateurs set numero = 20 where membre = '${id(tom)}'`); const tard = accepte(entre('Tard')); assert.ok(!('fo' in voit(chef, tard)), 'après le vingtième, plus de numéro'); assert.equal(h('etat', tard.jeton).fondateurs, 0);
 });
 console.log(`Serveur : ${n} vérifications passent.`);

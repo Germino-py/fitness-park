@@ -1156,3 +1156,32 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 /* les derniers entrés, dans Suivi */
 section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0}section.membres .sous small{font-size:.8em;font-weight:500;color:var(--m);margin-left:3px}section.membres .ex:last-child{border-bottom:0}
 .faits{margin:0;display:grid}.faits>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 2px;border-bottom:1px solid var(--l)}.faits>div:last-child{border:0}.faits dt{color:var(--m);flex:none}.faits dd{margin:0;font-weight:600;text-align:right}
+
+/* les badges des Mentors HMG : l'éclair se charge autour de la photo, les médailles sont posées sur la même lumière que les mannequins */
+.av.ec,.accueil .jour .av.ec{overflow:visible;box-shadow:none}
+.foudre{position:absolute;inset:-12.5% -12.5% auto;width:125%;height:auto;overflow:visible;fill:none;pointer-events:none}
+.foudre .fond{stroke:var(--l);stroke-width:2.6}
+.foudre .plein{stroke:var(--b);stroke-width:2.6;stroke-linecap:round}
+.foudre .pile2{fill:var(--b);stroke:var(--k);stroke-width:1.6}
+.foudre path{fill:var(--bt)}.pile .foudre{display:none}.av.grand{width:56px;height:56px;font-size:22px}.tete>.av.grand{margin:2px 4px 6px 6px}.tete>.av.grand+h2{flex:1}
+.foudre.c4 .fond{stroke:var(--b);stroke-width:2.6}.foudre.c4 .plein{stroke:var(--or);stroke-dasharray:18 82;animation:courant 5s linear infinite}.foudre.c4 .pile2{fill:var(--or)}
+@keyframes courant{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.foudre.c4 .plein{animation:none}}
+.hexa{display:inline-grid;place-items:center;width:20px;height:18px;margin-left:4px;vertical-align:0;font-size:10.5px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#1f0d00;background:linear-gradient(150deg,#ffe3a3,#f0a93c 55%,#c97a1c);clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.medaille{display:block;width:62px;height:62px;flex:none;object-fit:contain}
+.medaille.eteinte,.attend .medaille{filter:grayscale(1) brightness(.5);opacity:.55}
+.vitrine{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 16px 18px;border-radius:26px;overflow:hidden;text-align:center;color:#fffaf5;background:radial-gradient(52% 15% at 50% 63%,#ff7a1a8c,#ff7a1a24 62%,#ff7a1a00),radial-gradient(80% 70% at 50% 34%,#2b1d11,#120e0a)}
+.vitrine.attire{background:radial-gradient(56% 11% at 50% 40%,#ff7a1a8c,#ff7a1a24 62%,#ff7a1a00),radial-gradient(80% 70% at 50% 24%,#2b1d11,#120e0a)}.vitrine .une{width:184px;height:184px}
+.vitrine b{display:block;font-size:21px;letter-spacing:-.02em}.vitrine small{color:#d9ccbf;font-size:15px}
+.gagne{padding:10px 14px 10px 10px}
+.echelle{display:grid;grid-template-columns:repeat(4,1fr);width:100%;margin-top:10px}
+.echelle li{display:flex;flex-direction:column;align-items:center;gap:2px}.echelle b{font-size:16px!important;font-variant-numeric:tabular-nums}
+.montee{display:block;height:10px;border-radius:9px;background:var(--k3);overflow:hidden;margin-top:10px}.montee i{display:block;height:100%;border-radius:9px;background:var(--b)}
+.mes-badges{padding:9px 14px 9px 9px}
+.aidee{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:-6px 0 0 41px;padding:8px 15px 8px 11px;border-radius:14px;font-size:15px;font-weight:650;color:var(--t);background:var(--k3)}
+.aidee svg.i{width:19px;height:19px;color:var(--b2)}.aidee.fait{background:none;padding-left:2px;font-weight:500;color:var(--m)}.aidee.fait b{color:var(--t)}.aidee.fait svg.i{fill:var(--b);color:var(--b)}
+.medaille.moyenne{width:120px;height:120px;margin:0 auto}
+.vive{background:0 0/2500% 100% no-repeat;touch-action:pan-y;cursor:grab;animation:pencher 2.1s -.6s steps(25,jump-none) infinite alternate}
+@keyframes pencher{from{background-position-x:0}to{background-position-x:100%}}
+.vitrine.fete{padding:26px 20px 26px}.fete .une{width:236px;height:236px}.fete h2{margin:6px 0}.fete p{color:#d9ccbf;font-size:17px}
+@media(prefers-reduced-motion:reduce){.vive{animation:none}}
