@@ -1,11 +1,11 @@
 # L'IA qui lit les messages
 
-Elle est là à toute heure. Elle prépare une réponse pour les assistants coachs et signale au responsable ce qui n'est pas normal. Elle n'écrit jamais à un membre.
+Elle est là à toute heure. Elle prépare une réponse pour les Mentors HMG et signale au responsable ce qui n'est pas normal. Elle n'écrit jamais à un membre.
 
 1. Un message arrive. `hmg.regles` et `js/aide.js` font tout de suite le travail simple, sans IA.
 2. La base réveille la fonction Supabase `ia` (déclencheur `message_neuf`, `hmg.reveiller`).
 3. La fonction prend les messages pas encore lus (`hmg.veille('prendre')`) : sans prénom, numéros et adresses masqués, sans ceux du responsable. Elle les donne à Claude Haiku 5.5.
-4. Elle rend les alertes et les propositions (`hmg.veille('rendre')`). L'écran de l'assistant les affiche dans les cinq secondes.
+4. Elle rend les alertes et les propositions (`hmg.veille('rendre')`). L'écran du mentor les affiche dans les cinq secondes.
 
 - `index.ts` : la fonction. `tri.mjs` : la consigne, la forme de la réponse et le tri, vérifiés par `outils/tests/ia.test.js`.
 - **Clé** : `ANTHROPIC_API_KEY`, un secret du projet Supabase, que le responsable pose lui-même. Jamais dans ce dépôt ni dans une discussion.

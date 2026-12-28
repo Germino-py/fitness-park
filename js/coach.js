@@ -9,7 +9,7 @@ ecrans.suivi = () => {
   const eleves = E.membres.filter(m => !m.coach), f = faites().filter(x => eleves.some(m => m.id === x.m)), venus = new Set(f.map(x => x.m));
   const parJour = [...Array(7)].map((_, i) => f.filter(x => x.j === plusJours(lundi(), i)).length), max = Math.max(2, ...parJour);
   const suivi = (E.suivi || []).filter(s => membre(s.id)),
-    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un assistant coach n'est pas un membre à relancer
+    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un Mentor HMG n'est pas un membre à relancer
     z = E.bureau || {},
     aVoir = (z.evolutions || 0) + (z.carnets || 0) + (z.candidatures || 0)
       + (z.alertes || 0) + (z.pannes || 0);
@@ -25,7 +25,7 @@ ecrans.suivi = () => {
           z.alertes && pluriel(z.alertes, 'alerte'),
           z.pannes && pluriel(z.pannes, 'panne')
         ].filter(Boolean).join(', ')
-          : 'Carnets des assistants, candidatures, alertes. Rien de nouveau.'}</small>
+          : 'Carnets des mentors, candidatures, alertes. Rien de nouveau.'}</small>
       </div>
       ${ico('fleche')}
     </button>
@@ -116,7 +116,7 @@ ecrans.bureau = () => {
   const b = bureau; if (!b) return H`<main class="page">${teteRetour('Ton espace privé')}<p class="vide">Chargement…</p></main>`;
   const z = b.sante, k = b.candidatures;
   return H`<main class="page">${teteRetour('Ton espace privé')}<p class="doux">Toi seul vois cette page.</p>
-    <button class="${'carte' + (E.bureau?.carnets ? ' rep' : '')}" data-a="carnets">${ico('calendrier')}<div><b>Carnets des assistants</b><small>${E.bureau?.carnets ? pluriel(E.bureau.carnets, 'nouveau ou changé', 'nouveaux ou changés') : 'Tu choisis ceux que les membres voient'}</small></div>${ico('fleche')}</button>
+    <button class="${'carte' + (E.bureau?.carnets ? ' rep' : '')}" data-a="carnets">${ico('calendrier')}<div><b>Carnets des mentors</b><small>${E.bureau?.carnets ? pluriel(E.bureau.carnets, 'nouveau ou changé', 'nouveaux ou changés') : 'Tu choisis ceux que les membres voient'}</small></div>${ico('fleche')}</button>
     <button class="carte" data-a="validerEvo">
       ${ico('image')}
       <div>
@@ -133,11 +133,11 @@ ecrans.bureau = () => {
     <h2 class="sous">Santé de l’appli</h2><div class="trois quatre">${[[z.membres, 'membres'], [z.actifs, 'actifs sur 24 h'], [z.messages, 'messages sur 24 h'], [z.seances, 'séances sur 24 h']].map(([n, t]) => H`<div><b>${n}</b><small>${t}</small></div>`)}</div>
     ${z.pannes.length ? H`<div class="carte col"><b>${pluriel(z.pannes.length, 'panne repérée', 'pannes repérées')}</b>${z.pannes.map(p => H`<small>${p.quoi} (${p.n} fois, ${depuis(p.q)})</small>`)}<button class="btn s" data-a="copierPannes">Copier pour Claude</button><button class="btn v" data-a="viderPannes">C’est réparé</button></div>` : H`<div class="carte"><div><b>Aucune panne</b><small>L’appli te prévient ici si un écran casse chez quelqu’un.</small></div>${rond(true)}</div>`}
     <p class="doux" style="font-size:15px">${z.ia ? 'L’IA lit chaque nouveau message. Le dernier : ' + depuis(z.ia) + '.' : 'L’IA n’a pas encore lu de message.'}</p>
-    <h2 class="sous">Assistants coachs</h2>${b.assistants.length ? H`<div>${b.assistants.map(a => H`<div class="ex">${av({ t: a.t, nom: a.nom })}<div><b>${a.nom}</b><small>${a.ici ? 'En ligne' : a.equipe}, ${pluriel(a.reponses, 'réponse')}</small></div><button class="puce s" data-a="retirerAssistant" data-v="${a.m}" data-w="${a.nom}">Retirer</button></div>`)}</div>` : H`<p class="doux">Personne pour l’instant. On postule depuis son profil.</p>`}</main>`;
+    <h2 class="sous">Mentors HMG</h2>${b.assistants.length ? H`<div>${b.assistants.map(a => H`<div class="ex">${av({ t: a.t, nom: a.nom })}<div><b>${a.nom}</b><small>${a.ici ? 'En ligne' : a.equipe}, ${pluriel(a.reponses, 'réponse')}</small></div><button class="puce s" data-a="retirerAssistant" data-v="${a.m}" data-w="${a.nom}">Retirer</button></div>`)}</div>` : H`<p class="doux">Personne pour l’instant. On postule depuis son profil.</p>`}</main>`;
 };
 const suiteBureau = async (op, a, dit) => { const r = await Api.appel(op, a); if (probleme(r)) return; if (r.moi) poser(r); feuille = null; const v = $('.voile'); if (v) v.remove(); toast(dit); await apres.bureau(); };
 actions.voirPreuve = async id => { const r = await Api.appel('preuve_voir', { id }); if (!probleme(r)) ouvrir({ nom: 'image', src: r.src }); };
-actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Assistant coach » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.', 'Accepter', 'accepterOui', v, 'b');
+actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Mentor HMG » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.', 'Accepter', 'accepterOui', v, 'b');
 actions.accepterOui = id => suiteBureau('decider', { id, choix: 'accepter' }, 'C’est fait. Le groupe est prévenu.');
 actions.refuser = (v, b) => question('Refuser ' + b.dataset.w + ' ?', 'La personne reste membre et pourra refaire une candidature.', 'Refuser', 'refuserOui', v);
 actions.refuserOui = id => suiteBureau('decider', { id, choix: 'refuser' }, 'C’est noté.');
@@ -146,7 +146,7 @@ feuilles.demanderPreuve = f => H`<h2>Que demandes-tu à ${f.qui} ?</h2><textarea
 actions.demanderPreuveOui = id => suiteBureau('decider', { id, choix: 'preuve', mot: $('#demandePreuve').value }, 'Demande envoyée.');
 actions.classer = id => suiteBureau('classer', { id }, 'Classé.');
 actions.retirerMessage = async (id, b) => { const alerte = b.dataset.w, r = await Api.appel('effacer', { id: +id }); if (!probleme(r)) await suiteBureau('classer', { id: alerte }, 'Message retiré.'); };
-actions.retirerAssistant = (v, b) => question('Retirer ' + b.dataset.w + ' des assistants ?', 'La personne reste membre, sans le badge et sans accès aux questions des autres.', 'Retirer', 'retirerAssistantOui', v);
+actions.retirerAssistant = (v, b) => question('Retirer ' + b.dataset.w + ' des mentors ?', 'La personne reste membre, sans le badge et sans accès aux questions des autres.', 'Retirer', 'retirerAssistantOui', v);
 actions.retirerAssistantOui = membre => suiteBureau('assistant_retirer', { membre }, 'C’est fait.');
 actions.copierPannes = () => copier(bureau.sante.pannes.map(p => `${p.quoi} (${p.n} fois, ${p.q})`).join('\n'), 'Copié. Colle-le dans ta discussion avec Claude.');
 actions.viderPannes = () => suiteBureau('pannes_vider', {}, 'Liste vidée.');

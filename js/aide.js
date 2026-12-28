@@ -1,6 +1,6 @@
 'use strict';
 /* Les réponses toutes prêtes. Elles viennent des fiches d'exercices et de quelques règles simples : gratuit, immédiat, sans réseau et sans IA.
-   Le membre les voit tout de suite ; l'assistant les reçoit en proposition, qu'il envoie, modifie ou ignore.
+   Le membre les voit tout de suite ; le mentor les reçoit en proposition, qu'il envoie, modifie ou ignore.
    Une proposition = { x: le texte, e: la clé de l'exercice à montrer, ou rien }. */
 const Aide = (() => {
   const E = typeof EXOS !== 'undefined' ? EXOS : require('./exercices.js');
@@ -87,10 +87,10 @@ const Aide = (() => {
     series: () => [{ x: 'Trois séries bien faites suffisent pour progresser. Si tu t’entraînes déjà chaque semaine et que la dernière reste facile, ajoute une série, ou monte un peu le poids. Pas les deux en même temps.' }],
     souvent: () => [{ x: 'Oui, si tu récupères bien. Choisis tes jours dans ton profil : à partir de la quatrième séance, tu refais les mêmes en plus court. Pour commencer, trois jours suffisent. Et garde au moins un jour de repos.' }],
     split: () => [{ x: 'Avec trois séances par semaine, travailler tout le corps à chaque fois marche très bien : chaque muscle revient plusieurs fois. Si tu préfères ton découpage, tu peux le créer dans ton profil, avec « Construire ma séance ».' }],
-    lesien: () => [{ x: 'Oui. Dans ton profil, ouvre « Construire ma séance » : choisis tes exercices et demande l’avis d’un assistant. Dès qu’il a validé, tu la suis à la place des séances du groupe.' }],
+    lesien: () => [{ x: 'Oui. Dans ton profil, ouvre « Construire ma séance » : choisis tes exercices et demande l’avis d’un mentor. Dès qu’il a validé, tu la suis à la place des séances du groupe.' }],
     reprise: () => [{ x: 'Bon retour ! Commence plus léger qu’avant, sans chercher tes anciens poids, puis remonte un peu à chaque séance si c’est facile. Ton corps retrouve ses habitudes plus vite que la première fois.' }],
     irregulier: () => [{ x: 'Choisis un seul jour fixe, même pour une séance courte, et mets-le dans ton profil. Quand ce jour tient, ajoute le deuxième. Et dis à ton groupe quand tu y vas : c’est plus facile quand d’autres suivent.' }],
-    seul: () => [{ x: 'Ton groupe fait les mêmes séances que toi. Écris-lui quel jour tu y vas, et si tu bloques à la salle, pose ta question ici : un assistant te répond.' }],
+    seul: () => [{ x: 'Ton groupe fait les mêmes séances que toi. Écris-lui quel jour tu y vas, et si tu bloques à la salle, pose ta question ici : un mentor te répond.' }],
     pourqui: () => [{ x: 'Non, elle est pour tout le monde : ceux qui commencent, ceux qui reprennent et ceux qui s’entraînent depuis longtemps. Chacun met ses poids.' }],
     merci: () => [{ x: 'Avec plaisir. Tu as bien fait de demander, continue comme ça.' }],
   };
