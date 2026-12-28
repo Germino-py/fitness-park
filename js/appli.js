@@ -49,6 +49,7 @@ const traits = {
   crayon: 'M4 20h4l10.5-10.5a2.828 2.828 0 1 0-4-4l-10.5 10.5v4M13.5 6.5l4 4',
   coche: 'M5 12l5 5l10-10',
   cadenas: 'M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2zM11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0M8 11v-4a4 4 0 1 1 8 0v4',
+  eclair: 'M13 3v7h6l-8 11v-7h-6l8-11',
   insigne: 'M11.46 20.846a12 12 0 0 1-7.96-14.846a12 12 0 0 0 8.5-3a12 12 0 0 0 8.5 3a12 12 0 0 1-.09 7.06M15 19l2 2l4-4',
 };
 const ico = n => brut(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${traits[n]}"/></svg>`);
@@ -70,7 +71,7 @@ const lundiDe = d => plusJours(d, -((jourDe(d).getDay() + 6) % 7));
 const kilo = n => String(n).replace('.', ',') + '\u00a0kg';
 const temps = s => s >= 60 && s % 60 === 0 ? s / 60 + '\u00a0min' : s >= 100 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + '\u00a0s';
 const quoiFaire = e => pluriel(e.series, 'série') + ' de ' + (e.temps ? temps(e.reps) : e.reps);
-const av = (m, plus = '') => { const p = m && photos[m.id]; return H`<span class="${'av t' + (m ? m.t : 0) + ' ' + plus}" ${p && p.p === m.p && p.p ? brut(`style="background-image:url(${p.src})"`) : ''}>${m && !(p && p.p === m.p && p.p) ? m.nom.slice(0, 1).toUpperCase() : ''}</span>`; };
+const av = (m, plus = '') => { const p = m && photos[m.id]; return H`<span class="${'av t' + (m ? m.t : 0) + ' ' + plus + (charge(m) ? ' ec' : '')}" ${p && p.p === m.p && p.p ? brut(`style="background-image:url(${p.src})"`) : ''}>${m && !(p && p.p === m.p && p.p) ? m.nom.slice(0, 1).toUpperCase() : ''}${anneauEclair(m)}</span>`; };
 const de = nom => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(nom) ? 'd’' : 'de ') + nom;
 
 /* Chaque groupe a un objectif. On trie par objectif, jamais par sexe. */
@@ -82,7 +83,7 @@ const EN_PLUS = { muscle: 'Un exercice de plus, épaules ou bras.', gras: '10 mi
 const aussi = principal => { const v = Api.lire('aussi'); return CIBLES[v] && v !== principal ? v : null; };
 const lesDeux = (a, b) => b ? `${a} et ${b.toLowerCase()}` : a;
 const aideur = () => E.moi.coach || E.moi.assistant;
-const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>` : m.a ? H`<i class="ba">Mentor HMG</i>` : '';
+const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>` : m.a ? H`<i class="ba">Mentor HMG</i>${hexagone(m)}` : '';
 const aQuoi = e => (CIBLES[e.objectif] || CIBLES.muscle)[1];
 const but = e => BUTS[e && e.objectif] || BUTS.muscle, autres = () => (E.equipes || []).filter(e => e.id !== E.equipe.id);
 const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
@@ -106,13 +107,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -246,7 +247,7 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'passage', 'pret', 'repeter', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse();
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge();
 }
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
@@ -772,7 +773,7 @@ function bulle(m, avant) {
   const fiche = !moi && a?.a, lie = suit(avant, m);
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant Mentor HMG' : nom + ' est maintenant Mentor HMG') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
-  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>`;
+  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>${boutonAide(m, a)}`;
 }
 /* les photos d'un fil d'aide ne sont chargées qu'une fois, et jamais gardées sur le téléphone */
 const images = {};
@@ -798,7 +799,7 @@ async function chargerFil() {
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
   for (const m of r.messages) if (demandes.has(m.id)) vouloir(m, demandes.get(m.id));
-  const avant = fil.liste, neuf = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle }; neuf.sig = signature(neuf); if (neuf.sig === fil.sig) return;
+  const avant = fil.liste, neuf = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle, aidees: r.aidees }; neuf.sig = signature(neuf); if (neuf.sig === fil.sig) return;
   fil = neuf; dessinerFil(!avant); bravosRecus(avant); chargerImages();
   if (!cle && r.messages.some(m => !membre(m.m))) rafraichir();
 }
@@ -967,7 +968,7 @@ async function chargerFiche(id) {
     return;
   }
 
-  Object.assign(f, { auteur: r.nom, photos: r.photos });
+  Object.assign(f, { auteur: r.nom, photos: r.photos, badges: r.badges || {} });
 
   dessinerFeuille();
   $('.feuille .outil').focus({ preventScroll: true });
@@ -982,12 +983,14 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      <h2>${f.auteur}</h2>
+      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}</h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
 
     <p>Mentor HMG bénévole. Chaque corps avance à son rythme.</p>
+    ${vitrine(mentorDe(f))}
+    ${boutonMerci(mentorDe(f))}
 
     ${l.length < 2
       ? H`<p class="doux">Pas encore de photos à montrer.</p>`
@@ -1296,10 +1299,10 @@ actions.mode = async v => {
 /* ---------- devenir Mentor HMG : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
-  if (E.moi.assistant) return H`<div class="carte">${ico('insigne')}<div><b>Tu es Mentor HMG</b><small>Ton badge est visible dans le chat. Les questions des membres sont dans Aider.</small></div></div>`;
+  if (E.moi.assistant) return mesBadges();
   if (k && k.etat === 'attente') return H`<div class="carte">${ico('insigne')}<div><b>Candidature envoyée</b><small>Le responsable la lit et te répond ici.</small></div></div>`;
   if (k && k.etat === 'preuve') return H`<button class="carte rep" data-a="candidater">${ico('insigne')}<div><b>Le responsable te demande une preuve</b><small>${k.demande}</small></div>${ico('fleche')}</button>`;
-  return H`<button class="carte" data-a="candidater">${ico('insigne')}<div><b>Devenir Mentor HMG</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les autres.'}</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte" data-a="candidater">${medaille('eclair100')}<div><b>Devenir Mentor HMG</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les autres.'}</small></div>${ico('fleche')}</button>`;
 };
 actions.candidater = () => aller('candidater');
 ecrans.candidater = () => { const k = E.moi.candidature;
@@ -1307,6 +1310,7 @@ ecrans.candidater = () => { const k = E.moi.candidature;
     ${vue.preuve ? H`<img src="${vue.preuve}" alt="Ta preuve" style="width:100%;max-height:300px;object-fit:contain;border-radius:20px;background:#000">` : ''}<label class="btn s">${ico('image')}${vue.preuve ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" id="preuve" accept="image/*" hidden></label><p class="doux" style="font-size:15px">Par exemple une photo de ton abonnement ou de tes anciennes séances. Cache ton nom de famille, ton adresse et tout numéro. Seul le responsable la voit, et elle est effacée dès sa décision.</p><button class="btn" data-a="envoyerPreuve">Envoyer</button></main>`;
   if (E.moi.assistant || k && k.etat === 'attente') return H`<main class="page">${teteRetour('Candidature')}${blocCandidature()}</main>`;
   return H`<main class="page">${teteRetour('Devenir Mentor HMG')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des membres, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole, et ce n’est pas un diplôme de coach.</p>
+    ${attirer()}
     <label class="champ"><span>Depuis combien d’années vas-tu régulièrement à la salle ?</span><input type="text" id="annees" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4 au minimum"></label>
     <label class="champ"><span>Ta salle ou ta ville</span><input type="text" id="salle" maxlength="60" autocomplete="off" placeholder="Facultatif"></label>
     <label class="champ"><span>Ton parcours</span><textarea id="parcours" rows="4" maxlength="600" placeholder="Ce que tu pratiques, et ce que tu sais expliquer"></textarea></label>

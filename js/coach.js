@@ -137,7 +137,7 @@ ecrans.bureau = () => {
 };
 const suiteBureau = async (op, a, dit) => { const r = await Api.appel(op, a); if (probleme(r)) return; if (r.moi) poser(r); feuille = null; const v = $('.voile'); if (v) v.remove(); toast(dit); await apres.bureau(); };
 actions.voirPreuve = async id => { const r = await Api.appel('preuve_voir', { id }); if (!probleme(r)) ouvrir({ nom: 'image', src: r.src }); };
-actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Mentor HMG » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.', 'Accepter', 'accepterOui', v, 'b');
+actions.accepter = (v, b) => question('Accepter ' + b.dataset.w + ' ?', 'Le badge « Mentor HMG » s’affiche dans le chat et le groupe est prévenu. Tu pourras le retirer quand tu veux.' + (E.fondateurs ? ` Cette personne aura aussi le numéro ${FONDATEURS + 1 - E.fondateurs} des Fondateurs, à vie.` : ''), 'Accepter', 'accepterOui', v, 'b');
 actions.accepterOui = id => suiteBureau('decider', { id, choix: 'accepter' }, 'C’est fait. Le groupe est prévenu.');
 actions.refuser = (v, b) => question('Refuser ' + b.dataset.w + ' ?', 'La personne reste membre et pourra refaire une candidature.', 'Refuser', 'refuserOui', v);
 actions.refuserOui = id => suiteBureau('decider', { id, choix: 'refuser' }, 'C’est noté.');
