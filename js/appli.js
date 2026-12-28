@@ -138,7 +138,7 @@ async function rafraichir() {
   if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
 // ne redessine pas pendant qu'on écrit, qu'une feuille est ouverte ou qu'une séance est en cours
-function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
+function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'decouverte', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
 
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
@@ -403,7 +403,61 @@ const installee = () => matchMedia('(display-mode: standalone)').matches || navi
 let invitation = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; });
 const aideInstall = () => iphone() ? H`Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ». Ton compte y sera déjà ouvert.` : H`Dans le menu du navigateur, touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».`;
 ecrans.code = () => H`<main class="page"><div class="tete"></div><h1>${E.moi.coach ? H`Bienvenue ${E.moi.nom} !` : 'Garde ton code'}</h1><p class="doux" style="font-size:17px">${E.moi.coach ? 'Garde ce code. ' : ''} Il sert à retrouver ton compte si tu changes de téléphone.</p><div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>
-  ${installee() ? '' : H`<div class="carte"><div><b>Mets l’appli sur ton écran d’accueil</b><small style="margin-top:4px">${aideInstall()}</small></div></div>`}<div style="flex:1"></div><button class="btn" data-a="onglet" data-v="${E.moi.coach ? 'suivi' : 'accueil'}">C’est noté, on y va</button></main>`;
+  ${installee() ? '' : H`<div class="carte"><div><b>Mets l’appli sur ton écran d’accueil</b><small style="margin-top:4px">${aideInstall()}</small></div></div>`}<div style="flex:1"></div><button class="btn" data-a="onglet" data-v="${E.moi.coach ? 'suivi' : 'decouverte'}">C’est noté, on y va</button></main>`;
+// Première inscription uniquement, après le code de secours. La vidéo reste accessible dans le profil.
+ecrans.decouverte = () => H`<main class="page decouverte">
+  <header><h1>Découvrir HMG Fitness</h1><span>1 min 06</span></header>
+  <div class="filmHmg">
+    <video playsinline preload="none" poster="img/decouverte.webp" aria-label="Présentation de HMG Fitness" controls>
+      <source src="img/decouverte.mp4" type="video/mp4">
+      <source src="img/decouverte.webm" type="video/webm">
+      <track kind="captions" src="img/decouverte-fr.vtt" srclang="fr" label="Français">
+    </video>
+    <button class="btn" data-a="voirFilm" aria-label="Lire la présentation avec le son">Lire la vidéo</button>
+  </div>
+  <p class="doux" role="status" hidden></p>
+  <button class="btn" data-a="quitterFilm">${vue.revoir ? 'Retour' : 'Passer et ouvrir l’accueil'}</button>
+  <details><summary>Lire le guide en texte</summary>
+    <p><b>Profil.</b> Touche ta photo ou ton initiale pour changer d’objectif ou de jours de séance. Tu peux aussi régler le son, le thème et les notifications si ton appareil le permet.</p>
+    <p><b>Séances.</b> Ouvre une séance et touche un exercice pour voir le geste. Appuie sur « Commencer », note ta charge et touche « Série faite » pour lancer le repos.</p>
+    <p><b>Aide.</b> Touche « J’ai une question » pendant l’exercice. Écris ton message puis choisis « Demander à un assistant ». Retrouve la réponse dans Aide. Ton groupe ne voit pas cette discussion.</p>
+    <p><b>Groupe.</b> Vous partagez un objectif et un programme. Propose un rendez-vous, encourage les autres ou invite un ami depuis ton profil.</p>
+    <p><b>Progrès.</b> Retrouve tes séances et tes charges. Pour créer ta séance et demander l’avis d’un assistant, ouvre « Construire ma séance » dans ton profil.</p>
+    <p><b>Assistant coach bénévole.</b> Tu as au moins quatre ans de pratique régulière en salle ? Dans ton profil, sélectionne « Devenir assistant coach », complète le formulaire et envoie ta candidature au responsable.</p>
+  </details>
+</main>`;
+actions.revoirFilm = () => aller('decouverte', { revoir: true });
+actions.quitterFilm = () => {
+  $('.filmHmg video').pause();
+  if (vue.revoir) retour(); else aller('accueil', {}, true);
+};
+function indisponibleFilm() {
+  const page = $('.decouverte'); if (!page) return;
+  const message = page.querySelector('[role=status]');
+  message.textContent = 'La vidéo n’a pas pu se charger. Voici le guide en texte.';
+  message.hidden = false;
+  page.querySelector('.filmHmg').hidden = true;
+  page.querySelector('details').open = true;
+}
+apres.decouverte = () => {
+  const v = $('.filmHmg video');
+  v.controls = false;
+  v.addEventListener('play', () => {
+    v.controls = true;
+    v.parentElement.querySelector('button').hidden = true;
+  });
+  v.addEventListener('ended', () => {
+    if (!vue.revoir && v.isConnected) $('[data-a=quitterFilm]').textContent = 'Ouvrir l’accueil';
+  });
+  const echec = () => { if (v.isConnected) indisponibleFilm(); };
+  v.addEventListener('error', echec);
+  // Lorsqu'aucun format ne fonctionne, certains navigateurs signalent l'erreur sur la source seule.
+  v.querySelector('source:last-of-type').addEventListener('error', echec);
+};
+actions.voirFilm = () => {
+  const v = $('.filmHmg video');
+  v.play().catch(() => { if (v.isConnected) indisponibleFilm(); });
+};
 async function copier(t, dit) { try { await navigator.clipboard.writeText(t); toast(dit); } catch { toast('Appuie longtemps dessus pour le copier.'); } }
 actions.copierCode = () => copier(codeLisible(), 'Code copié.');
 actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.nom === 'code');
@@ -449,7 +503,7 @@ function carteReponse() {   // un assistant a répondu
 }
 function carteAider() {
   const n = (E.aide || []).filter(q => q.attend).length; if (!E.moi.assistant || !n) return '';
-  return H`<button class="carte rep" data-a="onglet" data-v="aide">${ico('aide')}<div><b>${n > 1 ? n + ' débutants attendent' : 'Un débutant attend'} une réponse</b><small>Tu peux aider en deux touches.</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte rep" data-a="onglet" data-v="aide">${ico('aide')}<div><b>${n > 1 ? n + ' membres attendent' : 'Un membre attend'} une réponse</b><small>Tu peux aider en deux touches.</small></div>${ico('fleche')}</button>`;
 }
 function motDuCoach() {
   const p = programme(), c = suivi() || coach(); if (!c || c.id === E.moi.id && !E.moi.coach || !p.mot && !p.voix) return '';
@@ -1027,8 +1081,8 @@ apres.mesEvolutions = () => chargerEvo('mes_evolutions', ({ photos: l }) => {
     <p>${!lui
       ? 'Toi seul peux voir ces photos. Tu peux toujours les enlever.'
       : paire
-        ? 'Les débutants voient ton avant et ton après.'
-        : 'Une photo de tes débuts, une d’aujourd’hui. Les débutants les voient quand le responsable a accepté les deux.'}</p>
+        ? 'Les membres voient ton avant et ton après.'
+        : 'Une photo de tes débuts, une d’aujourd’hui. Les membres les voient quand le responsable a accepté les deux.'}</p>
 
     <div class="cases-evo">
       ${Object.keys(PLACES_EVO).map(place => {
@@ -1215,13 +1269,14 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
   ${E.moi.coach ? '' : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
+  <button class="btn l" data-a="revoirFilm">${ico('image')}Découvrir HMG Fitness<small>1 min 06</small>${ico('fleche')}</button>
   <h3>Préférences</h3>${E.moi.coach ? '' : H`${autres().length ? H`<button class="btn l" data-a="changer">Mon objectif<small>${but(E.equipe).toLowerCase()}</small>${ico('fleche')}</button>` : ''}<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
   ${E.moi.essai ? '' : H`<h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>${E.moi.coach ? H`<button class="btn l" data-a="choisirCourt">${ico('cadenas')}${Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres'}${ico('fleche')}</button>` : ''}`}
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
 /* ---------- les trois modes du responsable : il essaie l'appli comme un assistant ou comme un membre, puis revient d'un geste.
    Ce sont de vrais profils du groupe. La base les crée la première fois, et les rouvre sur ses autres téléphones. */
-const MODES = { responsable: ['Responsable', 'Tes groupes, les candidatures et les alertes.', 'suivi'], assistant: ['Assistant coach', 'Tu réponds aux questions des débutants.', 'insigne'], membre: ['Membre', 'Tu t’entraînes comme un débutant.', 'haltere'] };
+const MODES = { responsable: ['Responsable', 'Tes groupes, les candidatures et les alertes.', 'suivi'], assistant: ['Assistant coach', 'Tu réponds aux questions des membres.', 'insigne'], membre: ['Membre', 'Tu suis le programme de ton groupe.', 'haltere'] };
 const boutonMode = () => E.moi.coach || comptes().responsable ? H`<button class="btn l" data-a="modes">${ico('change')}Changer de mode<small>${MODES[role()][0]}</small>${ico('fleche')}</button>` : '';
 const choixMode = () => H`<div class="choix modes" role="radiogroup" aria-label="Ton mode">${Object.entries(MODES).map(([v, [t, mot, i]]) => H`<button type="button" role="radio" class="${'rang' + (v === role() ? ' y' : '')}" aria-checked="${v === role() ? 'true' : 'false'}" data-a="mode" data-v="${v}">${ico(i)}<span><b>${t}</b><small>${mot}</small></span></button>`)}</div>`;
 actions.modes = () => ouvrir({ nom: 'modes' });
@@ -1239,17 +1294,17 @@ actions.mode = async v => {
 /* ---------- devenir assistant coach : le responsable lit et décide */
 const blocCandidature = () => {
   const k = E.moi.candidature; if (E.moi.coach) return '';
-  if (E.moi.assistant) return H`<div class="carte">${ico('insigne')}<div><b>Tu es assistant coach</b><small>Ton badge est visible dans le chat. Les questions des débutants sont dans Aider.</small></div></div>`;
+  if (E.moi.assistant) return H`<div class="carte">${ico('insigne')}<div><b>Tu es assistant coach</b><small>Ton badge est visible dans le chat. Les questions des membres sont dans Aider.</small></div></div>`;
   if (k && k.etat === 'attente') return H`<div class="carte">${ico('insigne')}<div><b>Candidature envoyée</b><small>Le responsable la lit et te répond ici.</small></div></div>`;
   if (k && k.etat === 'preuve') return H`<button class="carte rep" data-a="candidater">${ico('insigne')}<div><b>Le responsable te demande une preuve</b><small>${k.demande}</small></div>${ico('fleche')}</button>`;
-  return H`<button class="carte" data-a="candidater">${ico('insigne')}<div><b>Devenir assistant coach</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les débutants.'}</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte" data-a="candidater">${ico('insigne')}<div><b>Devenir assistant coach</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Au moins 4 ans de pratique régulière en salle ? Aide les autres bénévolement.'}</small></div>${ico('fleche')}</button>`;
 };
 actions.candidater = () => aller('candidater');
 ecrans.candidater = () => { const k = E.moi.candidature;
   if (k && k.etat === 'preuve') return H`<main class="page">${teteRetour('Ta preuve')}<div class="carte"><div><b>Le responsable demande</b><small style="font-size:16px;color:var(--t)">${k.demande}</small></div></div><label class="champ"><span>Ta réponse</span><textarea id="preuveTexte" rows="4" maxlength="600"></textarea></label>
     ${vue.preuve ? H`<img src="${vue.preuve}" alt="Ta preuve" style="width:100%;max-height:300px;object-fit:contain;border-radius:20px;background:#000">` : ''}<label class="btn s">${ico('image')}${vue.preuve ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" id="preuve" accept="image/*" hidden></label><p class="doux" style="font-size:15px">Par exemple une photo de ton abonnement ou de tes anciennes séances. Cache ton nom de famille, ton adresse et tout numéro. Seul le responsable la voit, et elle est effacée dès sa décision.</p><button class="btn" data-a="envoyerPreuve">Envoyer</button></main>`;
   if (E.moi.assistant || k && k.etat === 'attente') return H`<main class="page">${teteRetour('Candidature')}${blocCandidature()}</main>`;
-  return H`<main class="page">${teteRetour('Devenir assistant coach')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des débutants, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole.</p>
+  return H`<main class="page">${teteRetour('Devenir assistant coach')}<p class="doux" style="font-size:17px">Tu réponds en direct aux questions des membres, tous groupes compris. L’appli te propose des réponses, tu gardes le dernier mot. C’est bénévole.</p>
     <label class="champ"><span>Depuis combien d’années vas-tu régulièrement à la salle ?</span><input type="text" id="annees" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="4 au minimum"></label>
     <label class="champ"><span>Ta salle ou ta ville</span><input type="text" id="salle" maxlength="60" autocomplete="off" placeholder="Facultatif"></label>
     <label class="champ"><span>Ton parcours</span><textarea id="parcours" rows="4" maxlength="600" placeholder="Ce que tu pratiques, et ce que tu sais expliquer"></textarea></label>
