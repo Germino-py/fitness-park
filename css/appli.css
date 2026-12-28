@@ -1152,4 +1152,6 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .compteur .menu,.compteur .menu.y{background:none;color:var(--b2)}.compteur .menu select{padding:0 24px 0 8px}.compteur .menu svg.i{right:2px}
 .membres .ex{gap:13px;padding:11px 0;min-height:76px}.membres .ex>svg.i{width:20px;height:20px;color:var(--m)}.membres .ex b{line-height:1.25}.membres small.entre{color:var(--t);margin-top:2px}
 .membres .sous{margin:16px 0 2px}.membres .dit{font-size:15px;margin-top:-4px}.membres .petit{margin:18px 0 4px}#listeMembres .btn{margin-top:14px}
+/* les derniers entrés, dans Suivi */
+section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0}section.membres .sous small{font-size:.8em;font-weight:500;color:var(--m);margin-left:3px}section.membres .ex:last-child{border-bottom:0}
 .faits{margin:0;display:grid}.faits>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 2px;border-bottom:1px solid var(--l)}.faits>div:last-child{border:0}.faits dt{color:var(--m);flex:none}.faits dd{margin:0;font-weight:600;text-align:right}
