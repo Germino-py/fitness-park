@@ -2,7 +2,7 @@
 /* Tous les membres de l'appli, tous groupes confondus, avec leur date d'entrée. Le responsable seul : la base refuse cette liste à tout autre compte.
    Les derniers entrés s'affichent dès l'ouverture, dans Suivi : le groupe ouvert peut être vide alors que les autres ne le sont pas (HMG, 28/12/2026).
    La recherche et les filtres se font sur le téléphone. Ses deux profils d'essai et lui-même ne sont pas dans la liste. */
-let registre = null;   // {membres: [{id, nom, t, p, equipe, a, q (entrée), vu, n (séances), j (dernière séance), par}], essais}
+let registre = null;   // {membres: [{id, nom, t, p, equipe, a, q (entrée), vu, n (séances), j (dernière séance), s (en silence jusque-là), par}], essais}
 const SANS_TRI = { q: '', etat: '', equipe: '', entree: '', ordre: 'recent' };
 let tri = { ...SANS_TRI };
 const entreLe = m => iso(new Date(m.q)), ilYa = d => ecart(d, aujourdhui());
@@ -53,7 +53,7 @@ function filtresMembres() {
   return H`<div class="filtres" role="group" aria-label="Où en sont les membres">${Object.entries(ETATS).map(([k, [t]]) => H`<button data-a="triEtat" data-v="${k}" class="${tri.etat === k ? 'y' : ''}" aria-pressed="${String(tri.etat === k)}">${t} <i>${gardes(k).length}</i></button>`)}</div>
     <div class="filtres" role="group" aria-label="Date d’entrée et groupe">${menuTri('entree', 'Date d’entrée', [['', 'Toutes les dates'], ...Object.entries(ENTREES), ...moisConnus().map(x => [x, moisAnnee(x + '-01')])])}${(E.equipes || []).length > 1 ? menuTri('equipe', 'Groupe', [['', 'Tous les groupes'], ...E.equipes.map(e => [e.id, e.nom])]) : ''}</div>`;
 }
-const ligneMembre = m => H`<button class="ex" data-a="voirMembre" data-v="${m.id}">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small class="entre">Entrée ${ditEntree(m)}</small><small>${nomGroupe(m.equipe)}, ${ditVisite(m)}</small></div>${ico('fleche')}</button>`;
+const ligneMembre = m => H`<button class="ex" data-a="voirMembre" data-v="${m.id}">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small class="entre">Entrée ${ditEntree(m)}</small><small>${nomGroupe(m.equipe)}, ${enSilence(m.s) ? 'en silence' : ditVisite(m)}</small></div>${ico('fleche')}</button>`;
 const filtre = () => !!(tri.q.trim() || tri.etat || tri.equipe || tri.entree);
 const compteMembres = () => { const n = registre.membres.length; return typo(filtre() ? `${gardes(tri.etat).length} sur ${pluriel(n, 'membre')}` : pluriel(n, 'membre')); };
 function listeMembres() {
@@ -93,5 +93,27 @@ feuilles.membre = f => { const m = duRegistre(f.id), d = entreLe(m);
   return H`<div class="identite">${av(m)}<h2>${m.nom} ${badge(m)}<small>${nomGroupe(m.equipe)}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div>
     <dl class="faits">${[['Date d’entrée', `${dateFr(d, { day: 'numeric', month: 'long', year: 'numeric' })} à ${heure(m.q)}`], m.par != null && ['Invitation', m.par ? 'De ' + m.par : 'De toi'], ['Dernière visite', ditVisite(m).replace(/^visite /, '')],
       ['Séances faites', m.n], m.j && ['Dernière séance', ilYa(m.j) < 1 ? 'aujourd’hui' : ilYa(m.j) === 1 ? 'hier' : dateFr(m.j, { day: 'numeric', month: 'long', ...annee(m.j) })]].filter(Boolean).map(([k, v]) => H`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
-    <button class="btn" data-a="ecrireMembre" data-v="${m.id}">Écrire à ${m.nom}</button>`; };
+    ${enSilence(m.s) ? H`<p class="cite">${m.nom} ne peut pas écrire au groupe ${jusqua(m.s)}.</p>` : ''}
+    <button class="btn" data-a="ecrireMembre" data-v="${m.id}">Écrire à ${m.nom}</button>
+    <button class="btn s" data-a="${enSilence(m.s) ? 'silenceOui' : 'silence'}" data-v="${m.id}" data-w="0">${enSilence(m.s) ? 'Lui rendre la parole' : 'Mettre en silence'}</button><button class="btn v d" data-a="exclure" data-v="${m.id}">Exclure de l’appli</button>`; };
+/* Gérer quelqu'un (demande de HMG du 28/12/2026) : depuis sa fiche, un de ses messages, le groupe ou une alerte. Les durées du silence sont celles de Discord. */
+actions.gerer = async id => {
+  if (!duRegistre(id)) { const r = await Api.appel('membres'); if (probleme(r)) return; registre = r; registreLe = Date.now(); }
+  if (duRegistre(id)) ouvrir({ nom: 'membre', id }); else toast('C’est un de tes profils d’essai, ou un compte déjà supprimé.');
+};
+const SILENCES = { 1: '1 heure', 24: '1 jour', 168: '1 semaine' };
+actions.silence = id => ouvrir({ nom: 'silence', id });
+feuilles.silence = f => { const { nom } = duRegistre(f.id);
+  return H`<h2>Mettre ${nom} en silence</h2><p class="doux">${nom} ne pourra plus écrire au groupe ni dire bravo, et verra jusqu’à quand. Ses séances continuent, et ses questions dans Aide aussi. Les autres ne voient rien.</p>
+    <div class="choix">${Object.entries(SILENCES).map(([h, t]) => H`<button data-a="silenceOui" data-v="${f.id}" data-w="${h}"><b>${t}</b></button>`)}</div><button class="btn v" data-a="gerer" data-v="${f.id}">Annuler</button>`; };
+actions.silenceOui = async (id, b) => {
+  const m = duRegistre(id), r = await Api.appel('silence', { membre: id, heures: +b.dataset.w }); if (probleme(r)) return;
+  m.s = r.silence; fermer(); toast(m.s ? `${m.nom} est en silence ${jusqua(m.s)}.` : `${m.nom} peut de nouveau écrire.`);
+};
+actions.exclure = id => { const { nom } = duRegistre(id); question('Exclure ' + nom + ' ?', 'Son compte, ses séances et ses messages seront effacés. Tu ne pourras pas revenir en arrière. Avec un lien d’invitation, la personne peut revenir avec un compte neuf.', 'Exclure', 'exclureOui', id); };
+actions.exclureOui = async id => {
+  const { nom } = duRegistre(id), r = await Api.appel('retirer', { membre: id }); if (probleme(r)) return;
+  registre.membres = registre.membres.filter(m => m.id !== id); poser(r); if (vue.fil === id) aller('suivi', {}, true); else fermer();
+  toast(`${nom} n’est plus dans l’appli.`); if (lireFil()) chargerFil(); if (vue.nom === 'bureau') await apres.bureau();
+};
 actions.ecrireMembre = id => { const p = $('.page'); feuille = null; if (vue.nom === 'membres') history.replaceState({ vue: { nom: 'membres', y: p ? p.scrollTop : 0 } }, '', location.pathname); aller('aide', { fil: id }); };

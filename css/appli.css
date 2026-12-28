@@ -329,7 +329,7 @@ button{-webkit-user-select:none;user-select:none}
 .msgs .vide{line-height:1.55}
 
 /* 04 — Zone de saisie */
-.chat .ecrire{padding-inline:var(--bord);gap:10px}
+.chat .ecrire{padding-inline:var(--bord);gap:10px}.chat .ecrire.coupe{flex-direction:column;align-items:stretch;gap:4px;text-align:center;font-weight:550}.coupe .doux{font-size:15px;font-weight:400}
 .chat .ecrire textarea{
   border:1px solid var(--m);
   background:var(--k2);

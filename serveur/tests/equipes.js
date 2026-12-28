@@ -679,4 +679,24 @@ ok('le responsable voit tous ses membres et leur date d’entrée, et lui seul',
   assert.deepEqual(h('membres', ailleurs.jeton).membres.map(m => m.nom), ['Loin']);
   sql(`delete from hmg.membres where id = '${lea.etat.moi.id}'`); assert.deepEqual(h('membres', chef.jeton).membres.map(m => m.par), [null], 'la personne qui l’a invité est partie');
 });
+ok('en silence, on ne parle plus au groupe, mais on s’entraîne et on demande de l’aide', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('silence'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'silence', nom: 'Chef', equipes: [groupe('Un', 'muscle')] }), ailleurs = h('creer', null, { seize: true, cle: 'silence', nom: 'Autre', equipes: [groupe('Deux')] });
+  const entre = nom => h('rejoindre', null, { seize: true, invite: chef.etat.moi.lien, nom }), lea = entre('Léa'), sami = entre('Sami'), id = x => x.etat.moi.id, taire = (heures, qui = lea, par = chef) => h('silence', par.jeton, { membre: id(qui), heures });
+  assert.equal(lea.etat.moi.silence, null); const mot = h('ecrire', sami.jeton, { texte: 'Salut' }).id;
+  for (const x of [2, -1, null, '1 day', 1e9]) assert.equal(taire(x).err, 'invalide', String(x));
+  assert.equal(taire(1, lea, sami).err, 'interdit'); assert.equal(taire(1, lea, ailleurs).err, 'inconnu', 'chacun ses membres'); assert.equal(taire(1, chef).err, 'inconnu', 'pas lui-même');
+  const fin = new Date(taire(24).silence) - Date.now(); assert.ok(Math.abs(fin - 864e5) < 6e4, String(fin));
+  assert.ok(h('etat', lea.jeton).moi.silence); assert.ok(!JSON.stringify(h('etat', sami.jeton)).includes('"silence": "') && !h('etat', sami.jeton).membres.some(m => 'silence' in m || 's' in m), 'les autres ne le voient pas');
+  assert.ok(h('membres', chef.jeton).membres.find(m => m.nom === 'Léa').s); assert.equal(h('membres', chef.jeton).membres.find(m => m.nom === 'Sami').s, null);
+  assert.equal(h('ecrire', lea.jeton, { texte: 'Coucou' }).err, 'silence'); assert.equal(h('bravo', lea.jeton, { id: mot }).err, 'silence'); assert.equal(h('profil', lea.jeton, { nom: 'Pirate' }).err, 'silence');
+  assert.ok(h('ecrire', lea.jeton, { fil: id(lea), texte: 'J’ai mal au dos, je fais quoi ?' }).id, 'sa question d’aide passe');
+  const r = h('seance', lea.jeton, { jour, seance: 's1', titre: 'Jambes', data: [{ k: 'squat', kg: 8, s: 3 }], ressenti: 2, mot: 'Un mot caché' }); assert.ok(!r.err); assert.equal(sql(`select texte from hmg.messages where auteur = '${id(lea)}' and genre = 'seance'`), '', 'la séance compte, sans le mot');
+  // un assistant en silence ne répond plus aux autres
+  sql(`update hmg.membres set assistant = true where id = '${id(sami)}'`); assert.ok(h('ecrire', sami.jeton, { fil: id(lea), texte: 'Repose-toi.' }).id); taire(168, sami); assert.equal(h('ecrire', sami.jeton, { fil: id(lea), texte: 'Encore' }).err, 'silence'); assert.equal(h('carnet_repondre', sami.jeton, { m: id(lea), choix: 'valider' }).err, 'silence');
+  assert.equal(taire(0).silence, null); assert.ok(h('ecrire', lea.jeton, { texte: 'Coucou' }).id, 'la parole est rendue');
+  // le temps passe : tout remarche, et rien ne reste noté
+  sql(`update hmg.membres set silence = now() - interval '1 second', vu = now() - interval '1 hour' where id = '${id(sami)}'`); assert.ok(h('ecrire', sami.jeton, { texte: 'Me revoilà' }).id); assert.equal(sql(`select silence is null from hmg.membres where id = '${id(sami)}'`), 't');
+  assert.ok('silence' in h('donnees', lea.jeton)); assert.ok(h('retirer', chef.jeton, { membre: id(lea) }).moi); assert.equal(h('etat', lea.jeton).err, 'compte');
+});
 console.log(`Serveur : ${n} vérifications passent.`);
