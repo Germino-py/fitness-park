@@ -38,8 +38,8 @@ const Seance = (() => {
   const pas = kg => (kg ?? 0) < 10 ? 1 : 2.5;
   const duree = e => e.series * ((e.temps ? e.reps : e.reps * 4) + e.repos) + 45;
   const minutes = s => Math.max(5, Math.round(s.exos.reduce((n, e) => n + duree(e), 0) / 300) * 5);
-  // une série de plus sur les exercices avec poids, pour qui s'entraîne déjà chaque semaine ; l'échauffement, le gainage et les exercices courts ne bougent pas
-  const renforcer = (seances, aPoids) => seances.map(s => ({ ...s, exos: s.exos.map(e => aPoids(e) && e.series >= 3 && e.series < 5 ? { ...e, series: e.series + 1 } : e) }));
-  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge, renforcer };
+  // une série de plus ou de moins, selon l'expérience, sur les exercices choisis par « lesquels » ; l'échauffement et les exercices courts ne bougent pas
+  const regler = (seances, lesquels, plus) => seances.map(s => ({ ...s, exos: s.exos.map(e => lesquels(e) && e.series >= 3 ? { ...e, series: Math.max(2, Math.min(5, e.series + plus)) } : e) }));
+  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge, regler };
 })();
 if (typeof module !== 'undefined') module.exports = Seance;

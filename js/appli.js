@@ -74,6 +74,10 @@ const de = nom => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(nom) ? 'd’' 
 /* L'objectif, choisi une seule fois à l'arrivée : c'est aussi le groupe, et donc le programme. Les trois font travailler tout le corps. */
 const BUTS = { muscle: 'Muscle', gras: 'Perte de gras', force: 'Force' };
 const CIBLES = { muscle: ['Prendre du muscle', 'Tout le corps, avec plus de séries pour chaque muscle.'], gras: ['Perdre du gras', 'Tout le corps, puis 10 minutes de cardio tranquille.'], force: ['Gagner en force', 'Les grands exercices, des séries courtes et de longs repos.'] };
+// un deuxième objectif, si on veut : le premier donne le groupe, celui-ci ajoute un petit plus aux séances. Il reste sur le téléphone.
+const EN_PLUS = { muscle: 'Un exercice de plus, épaules ou bras.', gras: '10 minutes de cardio à la fin.', force: 'Le premier exercice plus lourd, avec de longs repos.' };
+const aussi = principal => { const v = Api.lire('aussi'); return CIBLES[v] && v !== principal ? v : null; };
+const lesDeux = (a, b) => b ? `${a} et ${b.toLowerCase()}` : a;
 const aideur = () => E.moi.coach || E.moi.assistant;
 const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>` : m.a ? H`<i class="ba">Assistant coach</i>` : '';
 const aQuoi = e => (CIBLES[e.objectif] || CIBLES.muscle)[1];
@@ -99,13 +103,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'brouillon', 'efforts', 'avis'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -144,10 +148,28 @@ function rendreSiCalme() { const a = document.activeElement; if (feuille || ['jo
 const lundi = () => lundiDe(aujourdhui());
 function faites() { const l = E.lundi === lundi() ? E.faites.slice() : []; for (const s of file()) if (lundiDe(s.jour) === lundi() && !l.some(x => x.m === E.moi.id && x.s === s.seance)) l.push({ m: E.moi.id, s: s.seance, j: s.jour }); return l; }
 const programmeEcrit = () => { const p = E.prochain && E.prochain.semaine <= lundi() ? E.prochain : E.programme; return p ? p.data : { seances: [] }; };
-/* Tout le groupe fait les mêmes exercices, débutant ou non (demande de HMG du 28/12/2026). Qui s'entraîne déjà chaque semaine a une série de plus.
-   C'est la réponse donnée à l'arrivée, gardée sur le téléphone et changée dans le profil. Un carnet qu'on suit reste comme son auteur l'a écrit. */
-const seriePlus = () => !E.moi.coach && !suivi() && Api.lire('niveau') === 'souvent';
-function programme() { const d = programmeEcrit(); return seriePlus() ? { ...d, seances: Seance.renforcer(d.seances, aPoids) } : d; }
+/* Depuis quand on va à la salle, et ce que ça change (demande de HMG du 28/12/2026). Tout le groupe fait les mêmes exercices, seul le nombre de séries bouge :
+   1 à 3 pour qui commence, la moitié pour qui revient d'un arrêt, 3 à 4 pour qui s'entraîne depuis longtemps (ACSM 2009, Stronger by Science).
+   La réponse est gardée sur le téléphone et se change dans le profil. Un carnet qu'on suit reste comme son auteur l'a écrit. */
+const NIVEAUX = {
+  debut: { titre: 'Je commence', qui: 'Première fois, ou presque', plus: -1, effet: 'Une série de moins, le temps d’apprendre les gestes.', carte: ['Moins de séries pour commencer', 'Le temps d’apprendre les gestes.'],
+    conseil: 'Des poids légers, deux séries par exercice, et le temps d’apprendre les gestes. Une question ? Pose-la pendant l’exercice.' },
+  reprise: { titre: 'Je reprends', qui: 'J’ai arrêté, ou j’y vais parfois', plus: -1, effet: 'Une série de moins, le temps de te remettre.', carte: ['Moins de séries pour reprendre', 'Le temps de te remettre.'],
+    conseil: 'Commence plus léger qu’avant, avec deux séries par exercice. Tu remonteras vite.' },
+  mois: { titre: 'Moins d’un an', qui: 'J’y vais assez souvent', plus: 0, effet: 'Les séries prévues pour le groupe.', conseil: 'Prends tes poids habituels et note-les. L’appli te les rappelle la fois d’après.' },
+  an: { titre: 'Un an ou plus', qui: 'J’ai déjà mes habitudes', plus: 1, effet: 'Une série de plus sur les exercices avec poids.', carte: ['Une série de plus pour toi', 'Tu t’entraînes depuis un an ou plus.'],
+    conseil: 'Prends tes poids habituels et note-les. Tu as une série de plus sur les exercices avec poids.' },
+};
+const niveau = () => NIVEAUX[Api.lire('niveau')];
+// qui commence ou reprend fait moins de séries, puis l'appli lui propose de les faire toutes ; « rodage » compte ses séances jusque-là
+const RODAGE = 6, enRodage = () => niveau() && niveau().plus < 0 && Api.lire('rodage') !== 'fini';
+const pourMoi = () => !E.moi.coach && !suivi();
+const seriesEnPlus = () => { const n = niveau(); return !n || !pourMoi() || n.plus < 0 && !enRodage() ? 0 : n.plus; };
+const monPlus = () => pourMoi() ? aussi(E.equipe.objectif) : null;
+function programme() {
+  const d = programmeEcrit(), n = seriesEnPlus(), plus = monPlus(); if (!n && !plus) return d;
+  const l = plus ? EXOS.completer(d.seances, plus) : d.seances; return { ...d, seances: n ? Seance.regler(l, n < 0 ? () => true : aPoids, n) : l };   // au début, deux séries partout ; ensuite, la série de plus va aux exercices avec poids
+}
 // les mêmes séances reviennent tant que personne ne change le programme : on le dit, sauf si la semaine d'après est vraiment différente
 const semaineAutre = () => { const n = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null; return n && JSON.stringify(n.data.seances) !== JSON.stringify(programmeEcrit().seances) ? n : null; };
 const suivi = () => E.programme && E.programme.de;   // on suit un carnet à la place du programme du groupe : celui d'un assistant, ou le sien
@@ -274,20 +296,30 @@ function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle
 ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.', H`<button class="btn" data-a="suite">C’est parti</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
   : H`<main class="page">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un assistant coach. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
 
-/* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'habitude et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
+/* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], JOURS_MAX = 3;
 const GROUPES = { muscle: ['curl', 'rowing', 'couche'], gras: ['epaules', 'pompe', 'thrust'], force: ['squat', 'roumain', 'tirage'] }, imagesDe = e => (GROUPES[e.objectif] || GROUPES.muscle).map(k => ({ k }));
 const mesJours = () => Api.lire('jours') || [];
 const carteChoix = (v, y, x, titre, petit) => H`<button type="button" role="radio" data-a="repondre" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}">${x ? montre(x, v === y) : ''}<span class="dit"><b>${titre}</b>${petit ? H`<small>${petit}</small>` : ''}</span><span class="rond" aria-hidden="true"></span></button>`;
 // le mouvement de la réponse choisie se lance : l'image fixe reste dessous le temps que l'image animée arrive
 const montre = (x, bouge) => { const [k, m] = x.split('-'); return H`<span class="montre" data-x="${x}" style="${`background-image:url(${EXOS.image(k, m, 'mini')})`}">${bouge && !fige ? H`<img src="${EXOS.image(k, m)}" alt="">` : ''}</span>`; };
+// un ou deux objectifs, dans l'ordre où on les touche : le premier donne le groupe, le deuxième un petit plus à chaque séance
+const cartesCible = () => { const un = Api.lire('cible'), deux = un && aussi(un);
+  return H`<div class="cartes lignes3 seules" role="group" aria-label="Tes objectifs">${Object.entries(CIBLES).map(([v, [t]]) => { const n = v === un ? 1 : v === deux ? 2 : 0;
+    return H`<button type="button" role="checkbox" data-a="cible" data-v="${v}" class="${n ? 'y' : ''}" aria-checked="${n ? 'true' : 'false'}"><span class="dit"><b>${t}</b>${deux && n ? H`<small>${n === 1 ? 'Le principal : il donne ton groupe.' : 'En plus : ' + EN_PLUS[v].toLowerCase()}</small>` : ''}</span><span class="rond" aria-hidden="true" ${deux && n ? brut(`data-n="${n}"`) : ''}></span></button>`; })}</div>`; };
+actions.cible = v => {
+  const un = Api.lire('cible'), deux = un && aussi(un);
+  if (v === un) { Api.garder('cible', deux); Api.garder('aussi', null); } else if (v === deux) Api.garder('aussi', null); else if (!un) { Api.garder('cible', v); Api.garder('aussi', null); } else Api.garder('aussi', v);
+  // sur place : une carte remplacée rejouerait l'entrée de l'écran et perdrait le clavier
+  const neuf = document.createElement('div'); neuf.innerHTML = cartesCible().s; [...$('.cartes').children].forEach((x, i) => { const n = neuf.firstChild.children[i]; x.className = n.className; x.setAttribute('aria-checked', n.getAttribute('aria-checked')); x.innerHTML = n.innerHTML; });
+  $('.pied [data-a=suite]').disabled = !Api.lire('cible');
+};
 const questions = {
-  cible: { titre: 'Quel est ton objectif ?', lit: () => Api.lire('cible'), ecrit: v => Api.garder('cible', v),
-    corps: y => H`<div class="cartes lignes3 seules" role="radiogroup">${Object.entries(CIBLES).map(([v, [t]]) => carteChoix(v, y, null, t))}</div>` },
+  cible: { titre: 'Quel est ton objectif ?', mot: 'Tu peux en choisir deux. Le premier compte le plus.', lit: () => Api.lire('cible'), corps: () => cartesCible() },
   modele: { titre: 'Qui te montre les gestes ?', mot: 'Tu pourras changer à chaque exercice.', lit: () => Api.lire('modele'), ecrit: v => Api.garder('modele', v),
     corps: y => { const k = { gras: 'fente', force: 'squat' }[Api.lire('cible')] || 'curl'; return H`<div class="cartes deux" role="radiogroup">${[['h', 'Un homme'], ['f', 'Une femme']].map(([v, t]) => carteChoix(v, y, k + '-' + v, t))}</div>`; } },
-  niveau: { titre: 'Tu vas déjà à la salle ?', mot: 'Que tu débutes ou non, tu as ta place ici.', lit: () => Api.lire('niveau'), ecrit: v => Api.garder('niveau', v),
-    corps: y => H`<div class="cartes lignes3" role="radiogroup">${[['jamais', 'Pas encore', 'Ce sera ma première fois'], ['parfois', 'De temps en temps', 'J’y vais, puis j’arrête'], ['souvent', 'Oui, chaque semaine', 'J’ai déjà mes habitudes']].map(([v, t, p]) => carteChoix(v, y, null, t, p))}</div>` },
+  niveau: { titre: 'Depuis quand tu vas à la salle ?', mot: 'Que tu débutes ou non, tes séances s’adaptent.', lit: () => niveau() && Api.lire('niveau'), ecrit: v => Api.garder('niveau', v),
+    corps: y => H`<div class="cartes lignes3" role="radiogroup">${Object.entries(NIVEAUX).map(([v, n]) => carteChoix(v, y, null, n.titre, n.qui))}</div>` },
   jours: { titre: 'Quels jours te vont le mieux ?', mot: 'Deux ou trois jours par semaine suffisent pour progresser.', lit: () => mesJours().length, corps: () => choixJours(), autre: 'Je ne sais pas encore' },
   nom: { titre: 'Comment on t’appelle ?', mot: 'Ton prénom ou un pseudo. Ton groupe le verra.', lit: () => true, bouton: 'Voir mon plan',
     corps: () => H`<input type="text" id="nom" maxlength="20" autocomplete="nickname" aria-label="Ton prénom ou un pseudo" placeholder="Ton prénom" value="${porte.nom || ''}">${accord}` },
@@ -313,18 +345,17 @@ actions.jour = (v, b) => {
 };
 async function voirInvite(code) { porte = { code }; const r = await Api.appel('voir', { invite: code }); if (probleme(r)) { if (r.err !== 'reseau') Api.garder('invite', null); return; } Api.garder('invite', code); porte = { code, info: r }; rendre(); }
 actions.voirInvite = () => { const v = $('#invite').value, m = v.match(/[#&]e=([^&\s]+)/); return voirInvite(m ? m[1] : v); };
-function entrer(r) { Api.garder('jeton', r.jeton); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
+function entrer(r) { Api.garder('jeton', r.jeton); if (r.etat.equipe && Api.lire('aussi') === r.etat.equipe.objectif) Api.garder('aussi', Api.lire('cible')); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
 /* Les questions sont finies, mais on n'a pas encore de groupe. Rien n'est parti à la base : le prénom et l'invitation attendent sur le téléphone, et l'appli s'ouvre sur les groupes. */
 const nouveau = () => E && jeton() ? null : Api.lire('nouveau');
 function finirQuestions() {
   const nom = $('#nom').value.trim(); if (!nom) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
   porte.nom = nom; Api.garder('nouveau', { nom, code: porte.code, info: porte.info }); Api.garder('invite', null); aller('pret', {}, true);
 }
-const DEBUTS = { jamais: 'La première fois, prends des poids légers et apprends les gestes. Tu peux poser une question à chaque exercice.', parfois: 'Reprends en douceur, avec des poids que tu tiens sans forcer. L’appli les retient pour toi.', souvent: 'Prends tes poids habituels et note-les. Tu as une série de plus sur les exercices avec poids.' };
 const enLigne = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0];
-ecrans.pret = () => { const [but, regle] = CIBLES[Api.lire('cible')] || CIBLES.muscle, j = mesJours();
+ecrans.pret = () => { const [but, regle] = CIBLES[Api.lire('cible')] || CIBLES.muscle, plus = aussi(Api.lire('cible')), j = mesJours();
   return H`<main class="page arrivee pret"><div class="titre"><h1>${nouveau().nom}, ton plan est prêt</h1></div><div class="scenette">${rangee({ exos: imagesDe({ objectif: Api.lire('cible') }) })}</div>
-    <ul class="recap">${[['cible', but, regle], ['calendrier', j.length ? enLigne(j.map((d, i) => i ? JOURS[d].toLowerCase() : JOURS[d])) : 'Tes jours, plus tard', j.length ? 'Ils seront marqués sur ta semaine.' : 'Tu les choisiras dans ton profil.'], ['haltere', 'Pour commencer', DEBUTS[Api.lire('niveau')] || DEBUTS.jamais]].map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>
+    <ul class="recap">${[['cible', lesDeux(but, plus && CIBLES[plus][0]), plus ? `${regle} En plus : ${EN_PLUS[plus].toLowerCase()}` : regle], ['calendrier', j.length ? enLigne(j.map((d, i) => i ? JOURS[d].toLowerCase() : JOURS[d])) : 'Tes jours, plus tard', j.length ? 'Ils seront marqués sur ta semaine.' : 'Tu les choisiras dans ton profil.'], ['haltere', 'Pour commencer', (niveau() || NIVEAUX.debut).conseil]].map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>
     <div class="pied"><button class="btn" data-a="repeter">Continuer</button></div></main>`; };
 /* Pourquoi les séances ne changent pas : trois lignes et le même geste, trois fois. Demande de HMG du 27/12/2026. À l'arrivée, puis depuis Séances. */
 const REPETER = [['coche', 'Tu maîtrises mieux le geste', 'Il devient plus naturel chaque semaine.'], ['haltere', 'Tu soulèves plus lourd', 'Un peu à la fois, quand c’est facile.'], ['courbe', 'Tu évolues plus facilement', 'L’appli retient tes poids d’une fois sur l’autre.']];
@@ -440,7 +471,9 @@ function dejaFaite(id) {
 const debut = () => !Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere');
 function motDouceur() {
   if (E.moi.coach || E.moi.assistant || cours) return '';
-  if (debut()) return H`<div class="carte pale"><div><b>Ta première séance ici</b><small>${DEBUTS[Api.lire('niveau')] || 'Prends des poids que tu tiens sans forcer et note-les. Tu peux poser une question à chaque exercice.'}</small></div></div>`;
+  if (!niveau()) return E.moi.assistant || suivi() ? '' : H`<button class="carte pale" data-a="monNiveau"><div><b>Depuis quand tu vas à la salle ?</b><small>Réponds une fois, et tes séances s’adaptent.</small></div>${ico('fleche')}</button>`;   // entré avant cette question
+  if (debut()) return H`<div class="carte pale"><div><b>Ta première séance ici</b><small>${niveau().conseil}</small></div></div>`;
+  if (enRodage() && !suivi() && Api.lire('rodage') >= RODAGE) return H`<div class="carte pale col"><b>${Api.lire('rodage')} séances faites, bravo</b><small>On ajoute une série par exercice ?</small><span class="deuxPuces"><button class="puce" data-a="finRodage" data-v="1">Oui, j’ajoute</button><button class="puce s" data-a="finRodage">Pas encore</button></span></div>`;
   const ici = (jourDe(aujourdhui()).getDay() + 6) % 7;   // pas de rappel tant qu'il reste un de ses jours cette semaine
   if (Api.lire('premiere') && !miennes().length && ici >= 3 && !mesJours().some(j => j >= ici) && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
@@ -501,7 +534,7 @@ actions.seance = v => aller('seance', { id: v });
 apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
 ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
   return H`<main class="page">${teteRetour(s.titre)}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
-    ${seriePlus() ? H`<button class="carte pale" data-a="monNiveau">${ico('plus')}<div><b>Une série de plus pour toi</b><small>Tu t’entraînes déjà chaque semaine.</small></div>${ico('fleche')}</button>` : ''}
+    ${monPlus() ? H`<p class="doux">${CIBLES[monPlus()][0]} en plus : ${EN_PLUS[monPlus()].toLowerCase()}</p>` : ''}${seriesEnPlus() ? H`<button class="carte pale" data-a="monNiveau">${ico(seriesEnPlus() > 0 ? 'plus' : 'moins')}<div><b>${niveau().carte[0]}</b><small>${niveau().carte[1]}</small></div>${ico('fleche')}</button>` : ''}
     <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small>${(E.charges || {})[e.k] ? H`<small class="avant">${kilo(E.charges[e.k])} la dernière fois</small>` : ''}</div></button>`)}</div>
     <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
 const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
@@ -576,7 +609,7 @@ actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return 
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
 // « Facile » la dernière fois : on dit de combien monter, au lieu de laisser la personne deviner
 const facile = k => (Api.lire('efforts') || {})[k] === 1;
-const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? (facile(e.k) ? `c’était facile : essaie ${kilo(d + Seance.pas(d))}` : 'comme la dernière fois') : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : Api.lire('niveau') === 'souvent' ? 'mets ton poids habituel' : 'première fois ? prends léger'; };
+const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? (facile(e.k) ? `c’était facile : essaie ${kilo(d + Seance.pas(d))}` : 'comme la dernière fois') : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : !niveau() || niveau() === NIVEAUX.debut ? 'première fois ? prends léger' : niveau() === NIVEAUX.reprise ? 'commence plus léger qu’avant' : 'mets ton poids habituel'; };
 const aPoids = e => EXOS.par[e.k] ? EXOS.par[e.k].poids : !e.temps;
 const suite = f => (...a) => { f(...a); garderCours(); rendre(); };
 actions.serie = suite(() => { reveillerSon(); const i = cours.i; Seance.serieFaite(cours); if (cours.i !== i && cours.phase === 'serie') direConsigne(); });
@@ -633,7 +666,7 @@ actions.envoyerSeance = async () => {
   if (!cours) return;
   const s = { jour: cours.jour, seance: cours.sid, titre: cours.titre, data: Seance.bilan(cours), ressenti: cours.ressenti || 2, mot: $('#mot').value.trim() };
   if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.');
-  const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
+  const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; if (enRodage()) Api.garder('rodage', (Api.lire('rodage') || 0) + 1); Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
   cours = null; garderCours(); const refus = await envoyerFile();
   if (!refus) toast(file().length ? 'Pas de réseau. Ta séance est gardée et partira toute seule.' : premiere ? `Première séance faite, ${pluriel(n, 'exercice')}. Bravo !` : 'C’est envoyé. Bravo !'); aller(E.moi.coach ? 'seances' : 'accueil', {}, true);
 };
@@ -819,8 +852,13 @@ async function autreEquipe(op, a) {
 function nouvelleEquipe(etat) { recu = {}; semaineEditee = null; progres = null; fil = { cle: '', liste: null, sig: '' }; poser(etat); }
 const boutonChanger = () => autres().length ? H`<button class="btn s" data-a="changer">${ico('change')}Changer d’objectif</button>` : '';
 actions.changer = () => ouvrir({ nom: 'changer' });
-feuilles.changer = () => H`<h2>Changer d’objectif</h2><p class="doux">Tu es dans « ${E.equipe.nom} ». Chaque objectif a son groupe et ses séances. Tes progrès et tes questions te suivent.</p><div class="choix">${autres().map(e => H`<button data-a="changerOui" data-v="${e.id}"><b>${e.nom}</b><small>${aQuoi(e)}</small></button>`)}</div><button class="btn v" data-a="fermer">Rester dans « ${E.equipe.nom} »</button>`;
-actions.changerOui = async v => { if (await autreEquipe('changer', { equipe: v })) { aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
+feuilles.changer = () => { const o = E.equipe.objectif || 'muscle', l = autres();
+  return H`<h2>Ton objectif</h2><p class="doux">${suivi() ? 'Tu suis un autre programme en ce moment : le deuxième objectif servira quand tu reviendras à celui du groupe.' : `Tu es dans « ${E.equipe.nom} ». Tu peux ajouter un deuxième objectif : tes séances changent juste un peu.`}</p>
+    <p class="sous">En plus</p>${choix([...Object.keys(CIBLES).filter(v => v !== o).map(v => [v, CIBLES[v][0], EN_PLUS[v]]), ['', 'Rien de plus']], 'aussi', aussi(o) || '')}
+    ${l.length ? H`<p class="sous">Changer de groupe</p><p class="doux">Tes progrès et tes questions te suivent.</p><div class="choix">${l.map(e => H`<button data-a="changerOui" data-v="${e.id}"><b>${e.nom}</b><small>${aQuoi(e)}</small></button>`)}</div>` : ''}<button class="btn" data-a="fermer">C’est bon</button>`; };
+actions.aussi = (v, b) => { Api.garder('aussi', v || null); cocher(b); };
+// le deuxième objectif devient le premier : l'ancien prend sa place
+actions.changerOui = async v => { const avant = E.equipe.objectif; if (await autreEquipe('changer', { equipe: v })) { if (Api.lire('aussi') === E.equipe.objectif) Api.garder('aussi', avant); aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
 
 /* ---------- progrès */
 let progres = null;
@@ -1211,11 +1249,11 @@ actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', 
 actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
 actions.mesJours = () => ouvrir({ nom: 'jours' });
 feuilles.jours = () => H`<h2>Tes jours de séance</h2><p class="doux">Ils sont marqués sur ta semaine, à l’accueil.</p>${choixJours()}<button class="btn" data-a="fermer">C’est bon</button>`;
-// le niveau : la question de l'arrivée, avec ce qu'elle change
-const NIVEAUX = [['jamais', 'Pas encore', 'Des poids légers, le temps d’apprendre les gestes.', 'je commence'], ['parfois', 'De temps en temps', 'Les séances du groupe, en douceur.', 'de temps en temps'], ['souvent', 'Oui, chaque semaine', 'Une série de plus sur les exercices avec poids.', 'chaque semaine']];
+// la question de l'arrivée, avec ce qu'elle change ; une nouvelle réponse fait repartir le compte des séances
 actions.monNiveau = () => ouvrir({ nom: 'niveau' });
-actions.niveau = (v, b) => { Api.garder('niveau', v); cocher(b); };
-feuilles.niveau = () => H`<h2>Tu vas déjà à la salle ?</h2><p class="doux">Tout le groupe fait les mêmes exercices. Ta réponse règle le nombre de séries.</p>${choix(NIVEAUX, 'niveau', Api.lire('niveau'))}<button class="btn" data-a="fermer">C’est bon</button>`;
+actions.niveau = (v, b) => { if (v !== Api.lire('niveau')) Api.garder('rodage', null); Api.garder('niveau', v); cocher(b); };
+actions.finRodage = v => { Api.garder('rodage', v ? 'fini' : null); rendre(); if (v) toast('C’est réglé : une série de plus par exercice.'); };
+feuilles.niveau = () => H`<h2>Depuis quand tu vas à la salle ?</h2><p class="doux">Tout le groupe fait les mêmes exercices. Ta réponse règle le nombre de séries.</p>${choix(Object.entries(NIVEAUX).map(([v, n]) => [v, n.titre, n === niveau() && n.plus < 0 && !enRodage() ? 'Tu fais maintenant toutes les séries.' : n.effet]), 'niveau', Api.lire('niveau'))}<button class="btn" data-a="fermer">C’est bon</button>`;
 const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
 feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
   ${E.moi.assistant || E.moi.evolutions ? H`
@@ -1225,7 +1263,7 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
   ${E.moi.coach ? '' : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
-  <h3>Préférences</h3>${E.moi.coach ? '' : H`${autres().length ? H`<button class="btn l" data-a="changer">Mon objectif<small>${but(E.equipe).toLowerCase()}</small>${ico('fleche')}</button>` : ''}<button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button><button class="btn l" data-a="monNiveau">Mon niveau<small>${(NIVEAUX.find(n => n[0] === Api.lire('niveau')) || [])[3] || 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
+  <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="changer">Mon objectif<small>${lesDeux(but(E.equipe).toLowerCase(), aussi(E.equipe.objectif) && BUTS[aussi(E.equipe.objectif)])}</small>${ico('fleche')}</button><button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button><button class="btn l" data-a="monNiveau">Mon niveau<small>${niveau() ? niveau().titre.toLowerCase() : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
   ${E.moi.essai ? '' : H`<h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>${E.moi.coach ? H`<button class="btn l" data-a="choisirCourt">${ico('cadenas')}${Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres'}${ico('fleche')}</button>` : ''}`}
   ${installee() ? '' : H`<div class="carte col"><b>Sur ton écran d’accueil</b><small>${aideInstall()}</small>${invitation ? H`<button class="puce" data-a="installer">Installer</button>` : ''}</div>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;

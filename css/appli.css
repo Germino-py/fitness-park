@@ -727,6 +727,10 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.6vw,8px)}.jours button{min-width:0;aspect-ratio:1;border-radius:50%;text-align:center;font-size:18px;font-weight:550;background:var(--k2);box-shadow:inset 0 0 0 1px var(--l);transition:background .15s,color .15s}.jours .y{background:var(--b);color:var(--bt);box-shadow:none;font-weight:700}
 .semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}
 .arrivee #nom{min-height:66px;border-radius:20px;font-size:22px;font-weight:550}
+@media(max-height:700px){.cartes.lignes3{gap:8px;grid-auto-rows:minmax(70px,auto)}.lignes3 .dit{padding-block:11px}}
+.deuxPuces{display:flex;gap:8px;margin-top:4px}
+/* deux objectifs : le numéro remplace la coche */
+.cartes .y .rond[data-n]{display:grid;place-items:center}.cartes .y .rond[data-n]:after{content:attr(data-n);width:auto;height:auto;border:0;transform:none;color:var(--bt);font-size:16px;font-weight:700;line-height:1}
 /* trois réponses courtes, au milieu de l'écran, à portée du pouce */
 .cartes.seules{align-content:center}.seules .dit b{font-size:20px}
 .page.pret{padding-top:calc(var(--haut) + 30px);gap:18px}.pret .scenette{--sol:var(--calme);height:clamp(150px,46vw,210px);border-radius:26px;flex:none}.pret .pied p{text-align:center;padding-bottom:10px;font-size:16px}
