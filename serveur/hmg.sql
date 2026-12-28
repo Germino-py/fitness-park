@@ -42,6 +42,7 @@ alter table hmg.membres add column if not exists assistant boolean not null defa
 alter table hmg.membres add column if not exists parrain uuid references hmg.membres on delete set null;
 alter table hmg.membres add column if not exists vu timestamptz not null default now();       -- pour dire qui est en ligne
 alter table hmg.membres add column if not exists regle bigint not null default 0;             -- ses questions sont réglées jusqu'à ce message
+alter table hmg.membres add column if not exists silence timestamptz;                         -- jusqu'à cette heure, ne peut plus écrire au groupe : le responsable l'a décidé
 create index if not exists membres_parrain on hmg.membres (parrain);
 create table if not exists hmg.appareils (
   empreinte bytea primary key, membre uuid not null references hmg.membres on delete cascade,
@@ -414,7 +415,7 @@ begin
     count(*) filter (where x.assistant and x.id <> m.id and x.vu > now() - interval '5 minutes') + (coalesce(bool_or(x.vu > now() - interval '5 minutes') filter (where x.coach), false) and not m.coach)::int
     into aidants, ici from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe;
   r := jsonb_build_object(
-    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'essai', m.essai, 'lien', m.lien,
+    'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'essai', m.essai, 'lien', m.lien, 'silence', case when m.silence > now() then m.silence end,
       'evolutions', (
         select count(*) from hmg.evolutions where membre = m.id
       ),
@@ -606,7 +607,7 @@ begin
   select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
   if not found then return '{"err":"compte"}'; end if;
   select groupe into gr from hmg.equipes where id = m.equipe;
-  if m.vu < now() - interval '1 minute' then update hmg.membres set vu = now() where id = m.id; end if;
+  if m.vu < now() - interval '1 minute' then update hmg.membres set vu = now(), silence = case when silence > now() then silence end where id = m.id; end if;   -- un silence fini ne laisse pas de trace
   -- le fil d'aide demandé : le sien, ou celui de n'importe quel membre pour un assistant ou le responsable
   if op in ('fil', 'ecrire', 'regler') and coalesce(a->>'fil', '') <> '' then
     select z.id into u from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'fil' and y.groupe = gr and not z.coach
@@ -620,6 +621,8 @@ begin
       and (m.coach or z.prive is null and z.equipe = m.equipe or z.prive = m.id or m.assistant and z.prive is not null);
     if not found then return '{"err":"inconnu"}'; end if;
   end if;
+  -- en silence : plus rien au groupe ni chez les autres, et on garde son prénom et sa photo. Les séances et sa propre question d'aide marchent toujours : la salle peut poser un vrai problème
+  if m.silence > now() and (op in ('bravo', 'profil', 'carnet_repondre') or op = 'ecrire' and u is distinct from m.id) then return '{"err":"silence"}'; end if;
 
   if op = 'sortir' then   -- ce téléphone n'ouvre plus le compte
     delete from hmg.appareils where empreinte = hmg.empreinte(t); return '{"ok":true}';
@@ -882,7 +885,7 @@ begin
     insert into hmg.seances (membre, semaine, seance, titre, jour, data, ressenti)
       values (m.id, hmg.lundi(d), a->>'seance', txt, d, a->'data', (a->>'ressenti')::smallint) on conflict do nothing;
     if found then
-      insert into hmg.messages (equipe, auteur, genre, titre, texte) values (m.equipe, m.id, 'seance', txt, btrim(left(coalesce(a->>'mot', ''), 300)));
+      insert into hmg.messages (equipe, auteur, genre, titre, texte) values (m.equipe, m.id, 'seance', txt, case when m.silence > now() then '' else btrim(left(coalesce(a->>'mot', ''), 300)) end);
     else
       update hmg.seances set data = a->'data', ressenti = (a->>'ressenti')::smallint
         where membre = m.id and semaine = hmg.lundi(d) and seance = a->>'seance';
@@ -928,7 +931,7 @@ begin
     return jsonb_build_object('code', c);
 
   elsif op = 'donnees' then
-    return jsonb_build_object('nom', m.nom, 'responsable', m.coach, 'assistant', m.assistant, 'arrivee', m.arrive, 'photo', m.photo,
+    return jsonb_build_object('nom', m.nom, 'responsable', m.coach, 'assistant', m.assistant, 'arrivee', m.arrive, 'silence', m.silence, 'photo', m.photo,
       'evolutions', (
         select coalesce(
           jsonb_agg(
@@ -1236,6 +1239,12 @@ begin
     delete from hmg.membres z using hmg.equipes y where y.id = z.equipe and z.id::text = a->>'membre' and y.groupe = gr and not z.coach;
     if not found then return '{"err":"inconnu"}'; end if;
     return hmg.etat(m);
+  elsif op = 'silence' then   -- couper ses messages au groupe pendant 1 heure, 1 jour ou 1 semaine ; 0 lui rend la parole
+    if coalesce(a->>'heures', '') not in ('0', '1', '24', '168') then return '{"err":"invalide"}'; end if;
+    update hmg.membres z set silence = case when a->>'heures' <> '0' then now() + make_interval(hours => (a->>'heures')::int) end
+      from hmg.equipes y where y.id = z.equipe and z.id::text = a->>'membre' and y.groupe = gr and not z.coach returning z.* into x;
+    if not found then return '{"err":"inconnu"}'; end if;
+    return jsonb_build_object('silence', x.silence);
 
   elsif op = 'bureau' then   -- ce que le responsable est seul à voir
     return jsonb_build_object(
@@ -1256,7 +1265,7 @@ begin
         'ia', (select max(pris) from hmg.relectures where fait),
         'pannes', coalesce((select jsonb_agg(jsonb_build_object('quoi', quoi, 'n', z.n, 'q', dernier) order by dernier desc) from (select * from hmg.pannes where dernier > now() - interval '7 days' order by dernier desc limit 20) z), '[]')));
   elsif op = 'membres' then   -- tous ses membres, tous groupes confondus, du plus récent au plus ancien ; sans lui ni ses profils d'essai
-    return jsonb_build_object('membres', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'equipe', z.equipe, 'a', z.assistant, 'q', z.arrive, 'vu', z.vu,
+    return jsonb_build_object('membres', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'equipe', z.equipe, 'a', z.assistant, 'q', z.arrive, 'vu', z.vu, 's', case when z.silence > now() then z.silence end,
           'n', d.n, 'j', d.j, 'par', case when p.coach then '' else p.nom end) order by z.arrive desc, z.id)   -- « par » vide : invité par le responsable
         from hmg.membres z join hmg.equipes y on y.id = z.equipe left join hmg.membres p on p.id = z.parrain
           left join lateral (select count(*) n, max(jour) j from hmg.seances where membre = z.id) d on true
