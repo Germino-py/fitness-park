@@ -187,11 +187,11 @@ const nonLus = () => { const n = E.nonlus || {}; return { chat: n.equipe || 0, a
 const sens = n => document.documentElement.style.setProperty('--sens', n);   // une question arrive de la droite, ou de la gauche quand on revient
 function aller(nom, p = {}, remplace = false) {
   sens(1); arreterSon(); feuille = null; vue = { nom, ...p }; if (Date.now() - quandToast > 500) $('#toast').hidden = true;
-  history[remplace ? 'replaceState' : 'pushState']({ vue }, '', location.pathname); rendre();
+  history[remplace ? 'replaceState' : 'pushState']({ vue }, '', adresse()); rendre();
 }
 addEventListener('popstate', e => {
   arreterSon(); sens(-1);
-  if (feuille) { feuille = null; history.pushState({ vue }, '', location.pathname); rendre(); return; }
+  if (feuille) { feuille = null; history.pushState({ vue }, '', adresse()); rendre(); return; }
   vue = e.state && e.state.vue || { nom: E && E.moi.coach ? 'suivi' : 'accueil' }; rendre();
 });
 const retour = () => history.state && history.length > 1 ? history.back() : aller(E && E.moi.coach ? 'suivi' : 'accueil', {}, true);
@@ -284,6 +284,7 @@ async function prechargerGestes(l) {   // les mouvements de la séance restent s
 // la marque, choisie par HMG : un H fait de deux moitiés pareilles, un éclair au milieu. Le même dessin que dans icons/
 const moitie = 'M288 282H423A66 66 0 0 1 489 348V550H658Q674 550 661 560L489 682V906A66 66 0 0 1 423 972H288A66 66 0 0 1 222 906V348A66 66 0 0 1 288 282Z';
 const marque = plus => H`<span class="logo ${plus || ''}">${brut(`<svg viewBox="222 282 810 690" aria-hidden="true"><path d="${moitie}"/><path transform="rotate(180 627 627)" d="${moitie}"/></svg>`)}HMG Fitness</span>`;
+const adresse = () => location.pathname + (jeton() ? '' : location.hash);   // dès qu'on a un compte, l'invitation quitte l'adresse
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
 let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
@@ -298,7 +299,8 @@ const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J�
 const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map(([v, t, petit]) => H`<button type="button" role="radio" data-a="${action}" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}"><b>${t}</b>${petit ? H`<small>${petit}</small>` : ''}</button>`)}</div>`;
 // coche sans redessiner, pour garder ce qui est déjà écrit
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
-ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.', H`<button class="btn" data-a="suite">C’est parti</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
+ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
+    H`${autreAppli() ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">C’est parti</button>`}<button class="${autreAppli() ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
   : H`<main class="page">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un assistant coach. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
 
 /* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
@@ -419,7 +421,8 @@ actions.creer = async () => {
 ecrans.retrouver = () => H`<main class="page">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
 actions.retrouver = async () => {
   const code = $('#code').value; if (/^\s*(\d\s*){6}$/.test(code)) return Api.lire('court') ? aller('court') : toast('Sur un nouveau téléphone, entre d’abord ton code de secours. Tes 6 chiffres marcheront ensuite.');
-  const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); aller(!E.moi.coach ? 'accueil' : Api.lire('court') ? 'suivi' : 'court', { choisir: true }, true);
+  const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); if (!E.moi.coach) return actions.codeNote();   // un membre qui passe de Snapchat à Safari voit ici la page pour mettre l'appli sur l'écran, s'il ne l'a pas encore vue
+  aller(Api.lire('court') ? 'suivi' : 'court', { choisir: true }, true);
 };
 /* Les six chiffres du responsable, comme pour déverrouiller un téléphone. « court » est le secret de ce téléphone : sans lui, les chiffres n'ouvrent rien. */
 ecrans.court = () => H`<main class="page court">${teteRetour(vue.choisir ? vue.un ? 'Encore une fois' : 'Choisis 6 chiffres' : 'Ton code')}<p class="doux">${vue.choisir ? vue.un ? 'Entre les mêmes chiffres pour vérifier.' : 'Ils rouvriront tes trois modes sur ce téléphone, sans lien. Ailleurs, ils n’ouvrent rien.' : 'Entre tes 6 chiffres.'}</p>
@@ -499,7 +502,7 @@ function motDuCoach() {
   return H`<div class="carte mot">${av(c)}<div><b>Le mot ${de(c.nom)}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
-  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}${carteEcran()}
+  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
     ${carteEvolution()}
     ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
@@ -1271,7 +1274,6 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
   <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="changer">Mon objectif<small>${lesDeux(but(E.equipe).toLowerCase(), aussi(E.equipe.objectif) && BUTS[aussi(E.equipe.objectif)])}</small>${ico('fleche')}</button><button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length > 6 ? 'tous les jours' : mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button><button class="btn l" data-a="monNiveau">Mon niveau<small>${niveau() ? niveau().titre.toLowerCase() : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
   ${E.moi.essai ? '' : H`<h3>Ton code de secours</h3>${codeLisible() ? H`<div class="code">${codeLisible()}</div><button class="btn l" data-a="copierCode">Copier le code</button>` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}<button class="btn v" data-a="codeNeuf">Créer un nouveau code</button>${E.moi.coach ? H`<button class="btn l" data-a="choisirCourt">${ico('cadenas')}${Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres'}${ico('fleche')}</button>` : ''}`}
-  ${installee() ? '' : H`<button class="btn l" data-a="ecran">${ico('ajouter')}Ajouter l’appli à ton écran${ico('fleche')}</button>`}
   <a class="btn l" href="donnees/" target="_blank" rel="noopener">Mes données et mes droits${ico('fleche')}</a><button class="btn l" data-a="exporter">Télécharger mes données</button><button class="btn l" data-a="fermerCompte">Me déconnecter de ce téléphone${ico('fleche')}</button><button class="btn l d" data-a="partir">${E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte'}</button>`;
 /* ---------- les trois modes du responsable : il essaie l'appli comme un assistant ou comme un membre, puis revient d'un geste.
    Ce sont de vrais profils du groupe. La base les crée la première fois, et les rouvre sur ses autres téléphones. */
@@ -1363,8 +1365,12 @@ function panne(x, ou = '') {
   const m = String(x && x.message || x || '').slice(0, 120), l = String(x && x.stack || '').match(/([\w-]+\.js)[^:\s]*:(\d+)/), quoi = [m, ou, l ? l[1] + ':' + l[2] : ''].filter(Boolean).join(', ');
   if (!m || pannes.has(quoi) || pannes.size > 5) return; pannes.add(quoi); Api.appel('panne', { quoi });
 }
-addEventListener('error', e => { if (e.error) panne(e.error); });
-addEventListener('unhandledrejection', e => panne(e.reason));
+/* Snapchat, Instagram et les extensions ajoutent leurs propres scripts à la page. Quand ils cassent, l'appli continue et HMG n'y peut rien (SCDynimacBridge, le 28/12/2026).
+   Une erreur de chez nous cite toujours un de nos fichiers. On ne se tait que si l'erreur montre qu'elle vient d'ailleurs : dans le doute, on prévient. */
+const CHEZ_NOUS = new URL('js/', document.baseURI).href;
+function dAilleurs(x, fichier) { const pile = `${x && x.stack || ''} ${fichier || ''}`; return !pile.includes(CHEZ_NOUS) && (fichier != null || !!x && x.name === 'ReferenceError' || /:\d+:\d+/.test(pile)); }
+addEventListener('error', e => { if (e.error && !dAilleurs(e.error, e.filename || '')) panne(e.error); });
+addEventListener('unhandledrejection', e => { if (!dAilleurs(e.reason)) panne(e.reason); });
 Api.surErreur = (statut, op) => panne('La base a répondu ' + statut, op);
 
 /* ---------- garder tout à jour */
@@ -1379,7 +1385,7 @@ addEventListener('online', rafraichir);
 
 async function demarrer() {
   const l = lien(), q = new URLSearchParams(location.search), vers = q.get('ouvre');
-  history.replaceState({ vue }, '', location.pathname);   // le code d'invitation ne reste pas dans l'adresse
+  history.replaceState({ vue }, '', l.e && !l.coach && autreAppli() ? adresse() : location.pathname);   // le code d'invitation ne reste pas dans l'adresse, sauf dans Snapchat ou Instagram : « Ouvrir dans Safari » doit l'emporter
   if (await recevoirPasse()) { /* l'icône vient d'être ajoutée : le compte de Safari est là */ }
   else if (nouveau() && !l.coach) { vue = { nom: 'accueil' }; rendre(); relireGroupes(l.e); }   // les questions sont faites, il reste à choisir un groupe
   else if (l.coach || l.e) {
@@ -1392,4 +1398,5 @@ async function demarrer() {
   if ('serviceWorker' in navigator && !Api.local || q.has('sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (vers) await ouvrirAvis(vers); revoirAvis();
 }
-addEventListener('hashchange', () => { if (lien().e || lien().coach) demarrer(); });
+addEventListener('hashchange', () => { if (jeton() && autreAppli()) return history.replaceState(history.state, '', location.pathname);   // on revient en arrière après avoir créé son compte
+  if (lien().e || lien().coach) demarrer(); });
