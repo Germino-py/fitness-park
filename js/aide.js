@@ -1,6 +1,6 @@
 'use strict';
 /* Les réponses toutes prêtes. Elles viennent des fiches d'exercices et de quelques règles simples : gratuit, immédiat, sans réseau et sans IA.
-   Le débutant les voit tout de suite ; l'assistant les reçoit en proposition, qu'il envoie, modifie ou ignore.
+   Le membre les voit tout de suite ; l'assistant les reçoit en proposition, qu'il envoie, modifie ou ignore.
    Une proposition = { x: le texte, e: la clé de l'exercice à montrer, ou rien }. */
 const Aide = (() => {
   const E = typeof EXOS !== 'undefined' ? EXOS : require('./exercices.js');
@@ -61,7 +61,7 @@ const Aide = (() => {
     barre: () => [{ x: 'Oui, compte-la. Une grande barre pèse le plus souvent 20 kg, les plus petites 10 ou 15 : c’est parfois écrit au bout. Ajoute ensuite les disques des deux côtés.' }],
     echec: () => [{ x: 'Non, garde une ou deux répétitions en réserve. Quand le geste se casse, la série est finie. Tu progresses quand même, et tu te blesses moins.' }],
     tremble: () => [{ x: 'C’est normal quand un muscle découvre un geste, et un côté est souvent moins sûr que l’autre. Prends un peu plus léger et va lentement.' }],
-    suite: () => [{ x: 'Tu peux, mais un jour de repos entre deux séances, c’est mieux pour débuter. Si tu viens quand même le lendemain, prends plus léger.' }],
+    suite: () => [{ x: 'Tu peux, mais un jour de repos entre deux séances, c’est mieux pour récupérer. Si tu viens quand même le lendemain, prends plus léger.' }],
     ordre: () => [{ x: 'Non, ce n’est pas grave. Garde seulement l’échauffement en premier, et fais les exercices les plus durs tant que tu es en forme.' }],
     moinsfort: () => [{ x: 'Ça arrive à tout le monde : le sommeil, le repas et la fatigue changent tout d’un jour à l’autre. Baisse un peu aujourd’hui, ça reviendra.' }],
     enplus: () => [{ x: 'Garde plutôt cette énergie pour la prochaine séance, ou monte un peu les poids la prochaine fois. Mieux vaut revenir trois fois que tout donner aujourd’hui.' }],
@@ -77,18 +77,31 @@ const Aide = (() => {
     prise: e => e ? e.alt.map(k => E.par[k]).map(a => ({ x: `Tu peux remplacer par : ${min(a.nom)}, même nombre de séries. ${a.etapes[0]} ${a.etapes[1]}`, e: a.k })) : [{ x: 'Demande combien de séries il reste, ou passe à l’exercice suivant et reviens après. L’ordre n’est pas très important.' }],
     repos: () => [{ x: 'Entre 60 et 90 secondes suffisent pour la plupart des exercices. Sur les gros exercices de jambes, tu peux aller jusqu’à 2 minutes. Reprends quand tu as retrouvé ton souffle.' }],
     courbatures: () => [{ x: 'C’est normal au début, ça passe en deux ou trois jours. Tu peux bouger doucement et travailler une autre partie du corps. Si la douleur est vive, d’un seul côté ou dans une articulation, arrête et montre-la à un médecin.' }],
-    frequence: () => [{ x: 'Trois séances par semaine, c’est très bien pour débuter. Laisse un jour de repos entre deux quand tu peux. Si tu n’en fais qu’une cette semaine, c’est déjà gagné.' }],
+    frequence: () => [{ x: 'Trois séances par semaine, c’est très bien. Laisse un jour de repos entre deux quand tu peux. Si tu n’en fais qu’une cette semaine, c’est déjà gagné.' }],
     manger: () => [{ x: 'Pas besoin de régime ni de complément pour commencer. Mange normalement, avec une source de protéines à chaque repas (œufs, poisson, viande, yaourt, lentilles), et bois de l’eau. Pour un régime ou un problème de santé, demande à un médecin ou à un diététicien.' }],
     stress: () => [{ x: 'Tout le monde a commencé comme ça, et franchement les gens regardent surtout leur propre séance. Viens à une heure calme si tu peux, suis l’appli exercice par exercice, et écris ici si tu bloques. Tu as ta place.' }],
     resultat: () => [{ x: 'Les premières semaines, tu progresses surtout en force et en aisance. Pour voir un changement, compte plutôt deux ou trois mois réguliers. Note tes charges : c’est là que tu verras tes progrès en premier.' }],
     trouver: e => e ? [{ x: `Regarde l’image et cherche ${/^(Un|Rien)/.test(e.mat) ? 'un endroit libre' : 'la même forme'} dans la salle. Tu peux aussi la montrer à l’accueil : « où est-ce que je peux faire ${min(e.nom)} ? ». Sinon, remplace par ${min(E.par[e.alt[0]].nom)}.`, e: e.k }] : [],
+    // ceux qui s'entraînent déjà, qui reviennent, qui viennent seuls ou de temps en temps
+    stagner: () => [{ x: 'Ça arrive à tout le monde après quelques mois. Baisse d’un cran cette semaine, puis essaie de faire une répétition de plus à chaque séance avant de remettre du poids. Regarde aussi ton sommeil et tes repas : ils comptent autant.' }],
+    series: () => [{ x: 'Trois séries bien faites suffisent pour progresser. Si tu t’entraînes déjà chaque semaine et que la dernière reste facile, ajoute une série, ou monte un peu le poids. Pas les deux en même temps.' }],
+    souvent: () => [{ x: 'Oui, si tu t’entraînes déjà toute l’année et que tu récupères bien. Refais une de tes trois séances, et garde au moins un ou deux jours de repos par semaine.' }],
+    split: () => [{ x: 'Avec trois séances par semaine, travailler tout le corps à chaque fois marche très bien : chaque muscle revient plusieurs fois. Si tu préfères ton découpage, tu peux le créer dans ton profil, avec « Construire ma séance ».' }],
+    lesien: () => [{ x: 'Oui. Dans ton profil, ouvre « Construire ma séance » : choisis tes exercices et demande l’avis d’un assistant. Dès qu’il a validé, tu la suis à la place des séances du groupe.' }],
+    reprise: () => [{ x: 'Bon retour ! Commence plus léger qu’avant, sans chercher tes anciens poids, puis remonte un peu à chaque séance si c’est facile. Ton corps retrouve ses habitudes plus vite que la première fois.' }],
+    irregulier: () => [{ x: 'Choisis un seul jour fixe, même pour une séance courte, et mets-le dans ton profil. Quand ce jour tient, ajoute le deuxième. Et dis à ton groupe quand tu y vas : c’est plus facile quand d’autres suivent.' }],
+    seul: () => [{ x: 'Ton groupe fait les mêmes séances que toi. Écris-lui quel jour tu y vas, et si tu bloques à la salle, pose ta question ici : un assistant te répond.' }],
+    pourqui: () => [{ x: 'Non, elle est pour tout le monde : ceux qui commencent, ceux qui reprennent et ceux qui s’entraînent depuis longtemps. Chacun met ses poids.' }],
     merci: () => [{ x: 'Avec plaisir. Tu as bien fait de demander, continue comme ça.' }],
   };
   const indices = [
     ['mal', /\b(mal (a(?! l aise)|au|aux|dans|quand|en (?!ce moment))|j ai mal(?! (dormi|partout|fait))|(fait|font|faisait|faisaient) mal|me lance|douleurs?|blessee?|coince|pince|tire dans|vertiges?|malaises?|tete qui tourne|evanoui(r|e)?|a respirer|respire mal|coeur (qui )?(s emballe|bat trop)|plus de souffle)\b|(serre|oppress\w*|appuie|brule|lance|point) .{0,14}poitrine/],
     ['pasmanger', /\b(mange (plus|presque|quasi(ment)?) ?(rien|le soir|le midi|le matin)?|mange rien|(saute|sauter) (des|les|mes|un|le) repas|a jeun depuis)\b/],
     ['courbatures', /(?<!pas |pas de |sans |pas eu de )courbature|mal partout/], ['craque', /\b(craque(nt)?|craquements?)\b/], ['sante', /asthm|enceinte|grossesse|diabet|hernie|cardiaque|epileps|\b(operee?|hypertension)\b/], ['fatigue', /\b(dors mal|mal dormi|pas dormi|dormi que|fatiguee?|crevee?)\b/],
-    ['chaquecote', /\b(par|chaque) (bras|jambe|cote)\b/], ['barre', /(poids de|pese) la barre|la barre (pese|compte)|compter? la barre/], ['echec', /plus soulever|a l echec|jusqu a (ce que|l echec)/], ['tremble', /\btrembl/],
+    ['pourqui', /\b(que|seulement|juste) pour (les )?debutante?s?\b/], ['stagner', /\b(stagne(r|s)?|stagnation|plafonne(r|s)?|(avance|progresse|bouge) plus|bloquee? (a|au|aux|sur) .{0,25}(\d+ ?(kg|kilos?)|depuis))\b/], ['lesien', /\b(garder|suivre|faire|creer|avoir) (mon|ma|mes) (propres? )?(programme|split|routine|seance a moi)|(mon|mes) propres? (programme|seances?|routine)\b/],
+    ['split', /\b(split|full ?body|half ?body|ppl|push pull)\b/], ['series', /\b(\d|deux|trois|quatre) series .{0,20}(assez|suffi\w*)|(ajouter|rajouter|faire|mettre) (une|des|\d|deux|quatre|cinq) (autres? )?series?\b(?! d un coup| d affilee| a la suite)|combien de series (par|je|il faut|faut)\b/], ['souvent', /\b(faire|venir|aller|entrainer|passer a) .{0,15}\b(4|quatre|5|cinq|6|six) (seances|jours|fois par)\b(?! (de suite|d affilee))/],
+    ['reprise', /\b(reprends?|reprendre|recommence|reviens|revenir) .{0,30}(arret|pause|mois|semaines?|ans?|vacances)\b|\bpas (ete|venue?|alle|allee|entraine|entrainee)\b.{0,20} depuis\b|\barretee? (pendant|depuis)\b/], ['irregulier', /\b(pas (tres |trop |assez )?|ir)reguli(er|ere|erement)\b|\b(pour|a|de) tenir (dans|sur|le rythme|toute|longtemps)|j arrete (toujours|a chaque fois|au bout)\b/],
+    ['seul', /\b(viens|vais|entraine|suis) (toute? )?seule? (a la salle|a chaque|la bas|pour)|\b(viens|vais|entraine) toute? seule?\b|connais personne\b/], ['chaquecote', /\b(par|chaque) (bras|jambe|cote)\b/], ['barre', /(poids de|pese) la barre|la barre (pese|compte)|compter? la barre/], ['echec', /plus soulever|a l echec|jusqu a (ce que|l echec)/], ['tremble', /\btrembl/],
     ['suite', /\bjours? (de suite|d affilee)\b/], ['ordre', /\b(desordre|dans l ordre|quel ordre)\b/], ['moinsfort', /\bmoins fort|(arrive|arrives) plus a (soulever|porter|faire)\b/], ['enplus', /\b(faire (plus|encore)|en faire plus|encore de l energie|(rajouter|ajouter) (un|une|des))\b/],
     ['cardio', /\bcardio\b|\b(velo|tapis|courir|marcher?) (apres|en plus|avant)\b/], ['memes', /\b(memes? (exos?|exercices?|seances?)|toujours pareil)\b/], ['progres', /\b(si je progresse|je progresse (vraiment|bien)|voir (mes|si) .*progr)/], ['video', /\b(envoyer?|poster?|montrer?) .*videos?\b|\bfilmer?\b/],
     ['ventre', /^(?!.*(combien|rentrer|contracter|serrer|gainer)).*\b(abdos?|ventre)\b/], ['balance', /\b(balance|(pris|prends|grossi) .*(kg|kilos?))\b/],
@@ -107,7 +120,7 @@ const Aide = (() => {
     ['sens', /\b(sens pas|sens (plus|surtout) mes|sens rien|ressens|quel muscle|bon muscle)\b/], ['repos', /\b(repos|reposer?|entre les series|combien de temps (entre|j attends|je me pose))\b/],
     ['frequence', /\b(par semaine|combien de fois|tous les jours|jours de repos)\b/], ['manger', /\b(manger|mange|proteines?|whey|creatine|regime|seche|calories?)\b/],
     ['resultat', /\b(resultats?|combien de mois|quand je vais voir|progresse pas|maigrir|perdre)\b/], ['stress', /\b(peur|stress|honte|regardent?|ose pas|nul|gene|timide|ridicule)\b/],
-    ['geste', /\b(comment (on|je|tu)? ?(fait|fais|faire)|mouvement|geste|explique|comprends? pas|technique|bien fait|dos droit)\b/], ['merci', /\b(merci|super|top|parfait)\b/],
+    ['geste', /\b(comment (on|je|tu)? ?(fait|fais|faire)(?! pour (tenir|venir))|mouvement|geste|explique|comprends? pas|technique|bien fait|dos droit)\b/], ['merci', /\b(merci|super|top|parfait)\b/],
   ];
   const surnoms = { squat: ['squat'], presse: ['presse', 'leg press'], fente: ['fente'], roumain: ['roumain', 'rdl'], extension: ['extension de jambes', 'leg extension'], pont: ['pont'], thrust: ['hip thrust', 'hip-thrust', 'thrust'], ischios: ['leg curl', 'ischio', 'curl allonge', 'curl jambe'], tirage: ['tirage', 'lat pull'], rowing: ['rowing', 'tirage horizontal', 'tirage assis'],
     developpe: ['developpe assis', 'developpe', 'chest press', 'pec'], couche: ['developpe couche', 'bench', 'le dc', 'du dc', 'au dc'], incline: ['developpe incline', 'couche incline', 'banc incline', 'dc incline'], ecarte: ['ecarte a la machine', 'ecartes', 'butterfly', 'pec deck', 'papillon'], laterales: ['elevations laterales', 'elevation laterale', 'laterales', 'laterale'],

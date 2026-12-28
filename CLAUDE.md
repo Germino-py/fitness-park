@@ -14,7 +14,7 @@ Avant de commencer une tâche, lis aussi `AGENTS.md` et `equipe/TACHES.md`.
 
 ## L'appli
 
-HMG Fitness est une appli web pour débutants en salle, sur invitation. Un groupe par objectif, la même semaine pour tout le groupe, et des assistants coachs qui répondent aux questions. Tout est à la racine : `index.html`, `css/appli.css`, `js/`, `img/`, `icons/`, `sw.js`, `manifest.webmanifest`. Aucun outil de construction.
+HMG Fitness est une appli web pour tous ceux qui vont en salle, sur invitation : ceux qui commencent, qui reprennent, qui viennent seuls ou qui s'entraînent depuis longtemps (demande de HMG du 28/12/2026). Ne dis jamais que l'appli est « pour débutants » : ça exclut du monde. Un groupe par objectif, la même semaine pour tout le groupe, et des assistants coachs qui répondent aux questions. Tout est à la racine : `index.html`, `css/appli.css`, `js/`, `img/`, `icons/`, `sw.js`, `manifest.webmanifest`. Aucun outil de construction.
 
 L'ancien jeu et Casier 07 ont été retirés le 26/12/2026. Leur code reste sur la branche `archive/avant-appli-seule`, leurs données restent dans la base (`serveur-casier/`, `supabase/`) tant que HMG ne demande pas de les effacer.
 

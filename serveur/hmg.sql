@@ -194,7 +194,7 @@ create index if not exists envois_evolution_membre
   on hmg.envois_evolution (membre, cree);
 
 -- Le carnet : les séances qu'une personne construit elle-même, une à trois. L'appli l'enregistre toute seule à chaque changement.
--- Celui d'un assistant coach arrive chez le responsable, qui choisit de le proposer aux débutants : « propose » est la version qu'il a lue.
+-- Celui d'un assistant coach arrive chez le responsable, qui choisit de le proposer aux membres : « propose » est la version qu'il a lue.
 -- Celui d'un membre reste à lui, jusqu'à ce qu'il demande l'avis d'un assistant : « valide » est la version que l'assistant a acceptée.
 create table if not exists hmg.carnets (
   membre uuid primary key references hmg.membres on delete cascade,

@@ -64,3 +64,20 @@ test('la dernière série de questions de débutants reçoit la bonne réponse, 
   assert.match(dit("faut rentrer le ventre ou le contracter pendant l'exercice ?"), /^Serre légèrement/);
   assert.equal(dit("si j'y vais pas aux memes heures chaque semaine ca change quelque chose ?"), '');
 });
+
+/* L'appli est pour tout le monde (HMG, 28/12/2026) : ceux qui s'entraînent depuis un an, qui reprennent, qui viennent seuls ou de temps en temps. */
+test('quelqu’un qui s’entraîne déjà, qui reprend ou qui vient seul reçoit une réponse pour lui', () => {
+  for (const [t, r] of [
+    ['Je stagne au développé couché depuis un mois, je fais quoi ?', /répétition de plus/], ['je suis bloqué à 60 kg au couché', /répétition de plus/], ['mes poids n’avancent plus... enfin ça avance plus', /répétition de plus/],
+    ['Je fais du 80 kg au squat, 3 séries c’est assez ?', /Trois séries bien faites/], ['Je peux ajouter une série ?', /Trois séries bien faites/], ['Combien de séries par muscle par semaine ?', /Trois séries bien faites/],
+    ['Je m’entraîne depuis un an, je peux faire 4 séances ?', /toute l’année/], ['Vaut mieux un split ou full body ?', /tout le corps à chaque fois/], ['Je peux garder mon programme à moi ?', /Construire ma séance/],
+    ['Je reprends après 6 mois d’arrêt, je reprends mes anciens poids ?', /Bon retour/], ['J’ai pas été depuis 3 semaines je reprends où ?', /Bon retour/], ['Je suis pas régulier, comment je fais pour tenir ?', /un seul jour fixe/],
+    ['Je viens tout seul et je connais personne', /Ton groupe/], ['L’appli c’est que pour les débutants ?', /tout le monde/], ['C’est trop facile pour moi, je connais déjà tout', /monte/]])
+    assert.match((un(t, 'couche')[0] || { x: '(rien)' }).x, r, t);
+});
+test('ces réponses ne prennent pas la place d’une autre', () => {
+  for (const [t, r] of [['je peux venir 4 jours de suite ?', /un jour de repos entre deux/], ['Je reprends après 3 mois d’arrêt à cause d’une hernie', /médecin/], ['J’ai raté 4 séances', /là où l’appli/], ['c’est quoi 3 séries de 12 ?', /d’affilée/]]) assert.match((un(t, 'couche')[0] || { x: '(rien)' }).x, r, t);
+  assert.deepEqual(un('je reprends après une blessure', 'couche'), []);
+});
+test('se sentir seul, sans parler de la salle, ne reçoit aucune réponse toute prête', () => { for (const t of ['je me sens seul', 'je me sens tout seul en ce moment', 'je suis seule']) assert.deepEqual(un(t, 'couche'), [], t); });
+test('aucune réponse ne parle de l’appli comme d’une appli pour débutants', () => { const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../js/aide.js'), 'utf8'); assert.doesNotMatch(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /débutant/); });

@@ -17,8 +17,8 @@ feuilles.prevenir = () => {
     <ol class="etapes"><li>Dans Safari, touche Partager, puis « Sur l’écran d’accueil ».</li><li>Ouvre l’appli avec son icône. Ton compte y est déjà.</li><li>Dans ton profil, allume les notifications.</li></ol><button class="btn v" data-a="prevenirPlus">Plus tard</button>`;
   if (etat === 'bloque') return H`<h2>Ton téléphone les bloque</h2><p class="doux">${iphone() ? 'Ouvre les Réglages de l’iPhone, puis Notifications, puis « Fit ensemble », et autorise-les.' : 'Ouvre les réglages de ton navigateur, puis Notifications, et autorise hmgfitness.fr.'} Reviens ensuite ici.</p>${fin}`;
   if (etat !== 'non') return H`<h2>Notifications</h2><p class="doux">Ce navigateur ne sait pas te prévenir. Essaie depuis ton téléphone.</p>${fin}`;
-  const [titre, mot, texte] = E.moi.coach ? ['Une question t’attend', 'Un débutant a besoin d’aide.', 'Une question, une candidature ou une alerte. La nuit, seulement les alertes graves.']
-    : E.moi.assistant ? ['Une question t’attend', 'Un débutant a besoin d’aide.', 'Quand un débutant attend une réponse. Jamais entre 23 h et 7 h 30.'] : ['On t’a répondu', 'Touche pour lire sa réponse.', 'Quand un assistant te répond, et c’est tout. Tu peux ranger ton téléphone.'];
+  const [titre, mot, texte] = E.moi.coach ? ['Une question t’attend', 'Quelqu’un a besoin d’aide.', 'Une question, une candidature ou une alerte. La nuit, seulement les alertes graves.']
+    : E.moi.assistant ? ['Une question t’attend', 'Quelqu’un a besoin d’aide.', 'Quand quelqu’un attend une réponse. Jamais entre 23 h et 7 h 30.'] : ['On t’a répondu', 'Touche pour lire sa réponse.', 'Quand un assistant te répond, et c’est tout. Tu peux ranger ton téléphone.'];
   return H`<h2>On te prévient ?</h2><div class="apercu" aria-hidden="true"><img src="icons/icone-192.png?v=3" alt=""><div><b>${titre}</b><small>${mot}</small></div><small>maintenant</small></div>
     <p style="font-size:17px">${texte}</p><p class="doux">Tes messages ne s’affichent pas sur l’écran verrouillé.</p><button class="btn" data-a="prevenirOui">Oui, préviens-moi</button><button class="btn v" data-a="prevenirPlus">Pas maintenant</button>`;
 };

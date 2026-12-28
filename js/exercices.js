@@ -63,12 +63,12 @@ const EXOS = (() => {
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   /* Une semaine de départ par objectif : trois séances qui font travailler tout le corps, que le responsable modifie comme il veut.
-     Chaque grand muscle revient au moins deux fois. Débutants : 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026).
+     Chaque grand muscle revient au moins deux fois. 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026) : chacun met ses poids, débutant ou non.
      Muscle : le plus de séries. Force : gros exercices, séries de 8, deux minutes de repos. Gras : séries de 12, repos courts, dix minutes de cardio à la fin.
      Les numéros diffèrent, pour qu'une séance faite dans un groupe ne coche rien dans un autre. */
   const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30), fin = k => ({ ...x(k, 1, 600, 0), conseil: 'Va à un rythme où tu peux parler.' });
   const departs = {
-    muscle: ['On apprend les gestes avec des poids faciles. Quand tu finis tes séries sans forcer, monte un peu.', () => [
+    muscle: ['Chacun met ses poids, l’important est un geste propre. Quand tu finis tes séries sans forcer, monte un peu.', () => [
       { id: 'm1', titre: 'Cuisses, poitrine et dos', exos: [velo(), x('squat', 3, 10, 90), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('laterales', 3, 12, 60), x('gainage', 3, 20, 45)] },
       { id: 'm2', titre: 'Fessiers, dos et bras', exos: [marche(), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('incline', 3, 10, 90), x('ischios', 3, 12, 60), x('curl', 2, 12, 60)] },
       { id: 'm3', titre: 'Jambes, épaules et dos', exos: [velo(), x('presse', 3, 10, 90), x('epaules', 3, 10, 75), x('tirage', 3, 10, 75), x('ecarte', 3, 12, 60), x('triceps', 2, 12, 60)] }]],

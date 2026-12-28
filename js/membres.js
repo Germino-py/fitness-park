@@ -7,7 +7,7 @@ let tri = { ...SANS_TRI };
 const entreLe = m => iso(new Date(m.q)), ilYa = d => ecart(d, aujourdhui());
 const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const nomGroupe = id => ((E.equipes || []).find(e => e.id === id) || E.equipe).nom;
-// un assistant coach n'est pas un débutant à relancer : la même règle que dans le suivi
+// un assistant coach n'est pas un membre à relancer : la même règle que dans le suivi
 const ETATS = {
   '': ['Tous', () => true, ''],
   actifs: ['Actifs', m => ilYa(iso(new Date(m.vu))) < 7, 'Ils ont ouvert l’appli dans les 7 derniers jours.'],

@@ -9,7 +9,7 @@ ecrans.suivi = () => {
   const eleves = E.membres.filter(m => !m.coach), f = faites().filter(x => eleves.some(m => m.id === x.m)), venus = new Set(f.map(x => x.m));
   const parJour = [...Array(7)].map((_, i) => f.filter(x => x.j === plusJours(lundi(), i)).length), max = Math.max(2, ...parJour);
   const suivi = (E.suivi || []).filter(s => membre(s.id)),
-    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un assistant coach n'est pas un débutant à relancer
+    relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un assistant coach n'est pas un membre à relancer
     z = E.bureau || {},
     aVoir = (z.evolutions || 0) + (z.carnets || 0) + (z.candidatures || 0)
       + (z.alertes || 0) + (z.pannes || 0);
@@ -115,7 +115,7 @@ ecrans.bureau = () => {
   const b = bureau; if (!b) return H`<main class="page">${teteRetour('Ton espace privé')}<p class="vide">Chargement…</p></main>`;
   const z = b.sante, k = b.candidatures;
   return H`<main class="page">${teteRetour('Ton espace privé')}<p class="doux">Toi seul vois cette page.</p>
-    <button class="${'carte' + (E.bureau?.carnets ? ' rep' : '')}" data-a="carnets">${ico('calendrier')}<div><b>Carnets des assistants</b><small>${E.bureau?.carnets ? pluriel(E.bureau.carnets, 'nouveau ou changé', 'nouveaux ou changés') : 'Tu choisis ceux que les débutants voient'}</small></div>${ico('fleche')}</button>
+    <button class="${'carte' + (E.bureau?.carnets ? ' rep' : '')}" data-a="carnets">${ico('calendrier')}<div><b>Carnets des assistants</b><small>${E.bureau?.carnets ? pluriel(E.bureau.carnets, 'nouveau ou changé', 'nouveaux ou changés') : 'Tu choisis ceux que les membres voient'}</small></div>${ico('fleche')}</button>
     <button class="carte" data-a="validerEvo">
       ${ico('image')}
       <div>
@@ -160,7 +160,7 @@ feuilles.equipes = () => H`<h2>${autres().length ? 'Tes groupes' : 'Un groupe pa
   ${E.equipes && E.equipes.length < 6 ? H`<button class="btn ${autres().length ? 's' : ''}" data-a="equipeNeuve">${ico('plus')}Créer un autre groupe</button>` : ''}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.passer = async v => { if (await autreEquipe('passer', { equipe: v })) aller('suivi', {}, true); };
 actions.equipeNeuve = () => { porte = {}; aller('equipeNeuve'); };
-ecrans.equipeNeuve = () => H`<main class="page">${teteRetour('Un autre groupe')}<p class="doux">Il a son programme et son chat. Un premier programme pour débutants est déjà prêt selon l’objectif.</p>${champsEquipe()}<div style="flex:1"></div><button class="btn" data-a="creerEquipe">Créer le groupe</button></main>`;
+ecrans.equipeNeuve = () => H`<main class="page">${teteRetour('Un autre groupe')}<p class="doux">Il a son programme et son chat. Un premier programme est déjà prêt selon l’objectif.</p>${champsEquipe()}<div style="flex:1"></div><button class="btn" data-a="creerEquipe">Créer le groupe</button></main>`;
 actions.creerEquipe = async () => {
   if (!equipeOk()) return;
   if (await autreEquipe('equipe_neuve', { equipe: $('#equipe').value, objectif: porte.objectif, programme: EXOS.depart(porte.objectif) })) { porte = {}; aller('suivi', {}, true); toast(`« ${E.equipe.nom} » est prêt.`); }
