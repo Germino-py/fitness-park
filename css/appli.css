@@ -1186,3 +1186,4 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 @keyframes pencher{from{background-position-x:0}to{background-position-x:100%}}
 .vitrine.fete{padding:26px 20px 26px}.fete .une{width:236px;height:236px}.fete h2{margin:6px 0}.fete p{color:#d9ccbf;font-size:17px}
 @media(prefers-reduced-motion:reduce){.vive{animation:none}}
+.droits{margin:10px 0 0;font-size:14px;text-align:center}
