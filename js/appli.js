@@ -294,6 +294,7 @@ const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="f
 ecrans.porte = () => entree('Plus jamais seul à la salle', 'Pour commencer, reprendre ou aller plus loin : un programme, un groupe et des Mentors HMG qui répondent à tes questions.',
   Api.lire('court') ? H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`
     : H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux" style="font-size:15px;margin:2px 0 0;text-align:center">On entre avec le lien d’un membre.</p>`);
+apres.porte = () => { chargerClics(); };
 actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = t => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1></div>`;
 actions.retour = retour;
@@ -303,7 +304,7 @@ const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map((
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
 ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
     H`${autreAppli() ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">C’est parti</button>`}<button class="${autreAppli() ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
-  : H`<main class="page">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
+  : H`<main class="page entrer">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
 
 /* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], joursMax = () => (niveau() || NIVEAUX.debut).jours;
@@ -420,17 +421,17 @@ actions.creer = async () => {
   const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
   const r = await Api.appel('creer', { cle: porte.cle, nom, seize: true, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
 };
-ecrans.retrouver = () => H`<main class="page">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
+ecrans.retrouver = () => H`<main class="page entrer">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
 actions.retrouver = async () => {
   const code = $('#code').value; if (/^\s*(\d\s*){6}$/.test(code)) return Api.lire('court') ? aller('court') : toast('Sur un nouveau téléphone, entre d’abord ton code de secours. Tes 6 chiffres marcheront ensuite.');
   const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); if (!E.moi.coach) return actions.codeNote();   // un membre qui passe de Snapchat à Safari voit ici la page pour mettre l'appli sur l'écran, s'il ne l'a pas encore vue
   aller(Api.lire('court') ? 'suivi' : 'court', { choisir: true }, true);
 };
 /* Les six chiffres du responsable, comme pour déverrouiller un téléphone. « court » est le secret de ce téléphone : sans lui, les chiffres n'ouvrent rien. */
-ecrans.court = () => H`<main class="page court">${teteRetour(vue.choisir ? vue.un ? 'Encore une fois' : 'Choisis 6 chiffres' : 'Ton code')}<p class="doux">${vue.choisir ? vue.un ? 'Entre les mêmes chiffres pour vérifier.' : 'Ils rouvriront tes trois modes sur ce téléphone, sans lien. Ailleurs, ils n’ouvrent rien.' : 'Entre tes 6 chiffres.'}</p>
+ecrans.court = () => H`<main class="${'page court' + (vue.choisir ? '' : ' entrer')}">${teteRetour(vue.choisir ? vue.un ? 'Encore une fois' : 'Choisis 6 chiffres' : 'Ton code')}<p class="doux">${vue.choisir ? vue.un ? 'Entre les mêmes chiffres pour vérifier.' : 'Ils rouvriront tes trois modes sur ce téléphone, sans lien. Ailleurs, ils n’ouvrent rien.' : 'Entre tes 6 chiffres.'}</p>
   <label class="six"><input type="text" id="six" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Tes 6 chiffres"><span aria-hidden="true">${[...'123456'].map(() => H`<i></i>`)}</span></label>
   ${vue.choisir ? H`<button class="btn v" data-a="onglet" data-v="suivi">Plus tard</button>` : H`<button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`}</main>`;
-apres.court = () => $('#six').focus({ preventScroll: true });
+apres.court = () => { if (!vue.choisir) chargerClics(); $('#six').focus({ preventScroll: true }); };
 function nonSix(mot) { const z = $('.six'); z.firstChild.value = ''; points(z.firstChild); if (z.animate && !fige) z.animate([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 380); if (navigator.vibrate) navigator.vibrate(60); toast(mot); }
 const points = i => [...i.nextElementSibling.children].forEach((x, n) => x.classList.toggle('y', n < i.value.length));
 async function six(i) {
