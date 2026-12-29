@@ -8,6 +8,7 @@
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
 [data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--coeur:#f0432b;--or:#ffb020;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
   --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
+:root[data-noir]{--fond:#0d0b09} /* un écran toujours noir : depuis iOS 26, Safari donne à ses barres la couleur du fond de la page */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
 /* iOS 26, appli ouverte depuis l'écran d'accueil : la page démarre plus courte que l'écran, de la hauteur de la barre d'état, et laisse une bande noire en bas. Une page plus haute la fait grandir (WebKit 301108) */
@@ -25,6 +26,7 @@ button:active,.btn:active{opacity:.85}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 #app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;position:relative;background:var(--k);overflow:hidden}
+[data-noir] #app{background:var(--fond)} /* un écran noir qui s'ouvre en fondu : pas d'éclair clair dessous */
 /* sur l'iPhone, l'heure et la batterie sont toujours écrites en blanc par-dessus l'appli installée : elles gardent un fond noir */
 #app:before{content:"";position:absolute;z-index:6;inset:0 0 auto;height:var(--haut);background:var(--nuit);pointer-events:none}#app:has(>.porte):before{content:none}
 /* en clair, la page s'arrondit sous ce fond noir, comme une feuille : sans ça, on dirait une bande oubliée */
@@ -78,10 +80,6 @@ button.carte:active{background:var(--k3)}
 
 /* accueil */
 .porte{padding:0;gap:0;position:relative}
-.porte .fond{position:absolute;inset:0 0 auto;width:100%;object-fit:cover;object-position:77% 10%;height:clamp(200px,44vh,410px);filter:grayscale(1)}
-.porte .bas{position:relative;z-index:2;padding:24px 22px calc(var(--bas) + 26px);display:flex;flex-direction:column;gap:12px;margin-top:clamp(200px,44vh,410px)}
-.porte h1{font-size:clamp(38px,11.5vw,50px);line-height:.98}
-.porte p{color:#d3d7de;font-size:17px;margin-bottom:10px}
 .logo{position:absolute;z-index:2;top:calc(var(--haut) + 20px);left:22px;display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;letter-spacing:-.04em}.logo svg{height:20px;width:auto;fill:var(--b)}.logo.pose{position:static}
 .champ{display:block}.champ>span{display:block;font-weight:600;margin-bottom:8px}
 input[type=text],textarea{width:100%;min-height:56px;border:1px solid var(--champ);border-radius:14px;background:var(--k2);padding:0 18px;font-size:16px;outline-offset:0}
@@ -641,10 +639,15 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 
 /* la porte d'entrée */
 .page.porte{background:#0d0b09;color:#fffaf5;--m:#bdae9f;--t:#fffaf5;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799)}
-.porte .fond{filter:none;height:clamp(210px,54dvh,540px);background:var(--sol);--sol:var(--calme)}
-.porte .fond .rangee{inset:calc(var(--haut) + 64px) 7% 8%;gap:7%}
-.porte .bas{background:none;margin-top:clamp(210px,54dvh,540px);padding-top:12px}
-.porte .bas p{color:var(--m)}
+/* sans défilement (demande de HMG du 29/12/2026) : le texte et les boutons d'abord, les mannequins prennent toute la place qui reste.
+   dvh compte la hauteur que Safari laisse vraiment, ses barres enlevées : essaie toujours 390 x 664 et 375 x 547, pas seulement l'écran entier */
+.porte .fond{flex:1 1 0;min-height:calc(var(--haut) + 60px);--sol:var(--calme)}
+.porte .fond .rangee{inset:calc(var(--haut) + clamp(46px,8dvh,64px)) 7% 8%;gap:7%}
+.porte .bas{display:flex;flex-direction:column;gap:clamp(8px,1.6dvh,12px);padding:12px 22px calc(var(--bas) + clamp(12px,2.8dvh,26px))}
+.porte h1{font-size:clamp(30px,min(11.5vw,7.2dvh),50px);line-height:.98}
+.porte .bas p{color:var(--m);font-size:clamp(15px,2.5dvh,17px);margin-bottom:clamp(2px,1.2dvh,10px)}.porte .bas .petit{margin:2px 0 0;font-size:15px}
+.porte .btn{min-height:clamp(48px,8.4dvh,56px)}
+@media(max-height:600px){.porte .bas .petit{display:none}}
 .porte .btn.s{background:#fff3e81c}.porte .btn.s::after{display:none}
 .page.porte,.arrivee{--calme:radial-gradient(58% 11% at 50% 90%,#fff3e82e,#fff3e80a 62%,#fff3e800),radial-gradient(90% 74% at 50% 40%,#1c1815,#0d0b09)}
 .libre{display:grid;place-items:center;flex:1}.libre svg.i{width:120px;height:120px;padding:34px;border-radius:50%;background:var(--ve);color:var(--b)}
@@ -710,38 +713,40 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 @media(max-height:600px){.accueil>.carte.rep small{-webkit-line-clamp:1}.grande .podium{height:146px;margin-top:10px}.grande .dit{padding:14px 0 12px 18px}.page.accueil{gap:10px}}
 
 /* l'arrivée : une question par écran. Presque tout est noir et blanc ; l'orange ne montre que la réponse choisie et le bouton */
-.page.arrivee{display:flex;flex-direction:column;gap:20px;padding-top:calc(var(--haut) + 14px);padding-bottom:0;background:var(--k)}
+.page.arrivee{gap:clamp(10px,2.5dvh,20px);padding-top:calc(var(--haut) + clamp(4px,1.7dvh,14px));padding-bottom:0;background:var(--k)}
 .arrivee .tete{gap:16px}.arrivee .retour{background:none;margin-left:-13px}.arrivee .retour::after{display:none}
 .avance{flex:1;height:4px;border-radius:4px;background:var(--k3);overflow:hidden}.avance i{display:block;height:100%;border-radius:4px;background:var(--t)}
-.titre h1{font-size:clamp(29px,8.4vw,36px)}.titre p{margin-top:10px;font-size:17px;line-height:1.4}
-.pied{position:sticky;bottom:0;margin-top:auto;padding:14px 0 calc(max(var(--bas),12px) + 10px);background:linear-gradient(var(--c),var(--k) 16px);display:grid;gap:2px}
+.titre h1{font-size:clamp(24px,min(8.4vw,5.2dvh),36px)}.titre p{margin-top:clamp(4px,1.2dvh,10px);font-size:clamp(15px,2.5dvh,17px);line-height:1.4}
+.pied{position:sticky;bottom:0;margin-top:auto;padding:clamp(6px,1.7dvh,14px) 0 calc(max(var(--bas),12px) + clamp(0px,1.2dvh,10px));background:linear-gradient(var(--c),var(--k) 16px);display:grid;gap:2px}
 .pied .btn{transition:opacity .2s,background .2s}.pied .btn[disabled]{background:var(--k3);color:var(--m);opacity:1;box-shadow:none}.pied .btn.v{color:var(--m)}
-.cartes{display:grid;gap:12px;flex:1 1 360px;grid-auto-rows:minmax(112px,1fr);max-height:594px}
+.cartes{display:grid;gap:clamp(7px,1.5dvh,12px);flex:1 1 0;min-height:0;grid-auto-rows:minmax(min-content,1fr);max-height:594px}
 .cartes button{position:relative;overflow:hidden;isolation:isolate;border-radius:26px;background:var(--calme);box-shadow:inset 0 0 0 1px var(--l);transition:box-shadow .18s}
 .cartes button.y{box-shadow:inset 0 0 0 2.5px var(--b)}
 .cartes .dit{position:absolute;left:20px;bottom:17px;top:17px;width:44%;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}.cartes .dit b{font-size:21px;font-weight:600;line-height:1.12;letter-spacing:-.025em}.cartes .dit small{font-size:14.5px;line-height:1.3}
 .montre{position:absolute;inset:0 30px 0 47%;background:center/contain no-repeat;mix-blend-mode:screen}.montre img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cartes .rond{position:absolute;right:14px;top:14px;width:28px;height:28px;border-width:1.5px;transition:background .15s}.montre~.rond{opacity:0}.y>.rond{opacity:1}.cartes .y .rond{background:var(--b);border-color:var(--b)}.cartes .y .rond:after{content:"";width:7px;height:13px;border:solid var(--bt);border-width:0 2.5px 2.5px 0;transform:rotate(42deg) translate(-1px,-1px)}
-.cartes.deux{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(250px,1fr);max-height:520px}.deux .montre{inset:40px 6px 58px}.deux .dit{width:auto;right:16px}
-.cartes.lignes3{grid-auto-rows:minmax(88px,auto);align-content:start}.lignes3 button{background:var(--k2)}.lignes3 .dit{position:static;width:auto;padding:18px 58px 18px 20px;justify-content:center}.lignes3 .rond{right:18px;top:50%;margin-top:-14px}
-@media(max-width:374px){.cartes.deux .dit b{font-size:18px}.cartes .dit{left:16px}}@media(max-height:600px){.cartes{grid-auto-rows:minmax(98px,1fr)}.cartes:not(.lignes3) .dit small{display:none}.cartes.deux{grid-auto-rows:minmax(220px,1fr)}.page.arrivee{gap:14px}.titre p{margin-top:6px;font-size:16px}}
+.cartes.deux{grid-template-columns:1fr 1fr;max-height:520px}.deux .montre{inset:40px 6px 58px}.deux .dit{width:auto;right:16px}
+.cartes.lignes3{grid-auto-rows:minmax(min-content,88px);align-content:start}.lignes3 button{background:var(--k2)}.lignes3 .dit{position:static;width:auto;height:100%;padding:clamp(5px,1.3dvh,16px) 58px clamp(5px,1.3dvh,16px) 20px;justify-content:center}.lignes3 .rond{right:18px;top:50%;margin-top:-14px}
+@media(max-width:374px){.cartes.deux .dit b{font-size:18px}.cartes .dit{left:16px}}
 .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.6vw,8px)}.jours button{min-width:0;aspect-ratio:1;border-radius:50%;text-align:center;font-size:18px;font-weight:550;background:var(--k2);box-shadow:inset 0 0 0 1px var(--l);transition:background .15s,color .15s}.jours .y{background:var(--b);color:var(--bt);box-shadow:none;font-weight:700}
 .semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}.semaineType .serre li{padding:10px 0;font-size:17px}.semaineType li>*{white-space:nowrap}.jours button{min-height:0}
+.arrivee .semaineType{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.arrivee .semaineType ol{display:grid;grid-auto-rows:minmax(min-content,60px);min-height:0;margin-bottom:clamp(6px,1.7dvh,14px)}.arrivee .semaineType li{align-items:center;padding:1px 0;line-height:1.25}.arrivee .semaineType p{flex:none}
+.arrivee:has(.jours .y) [data-a=joursPlusTard]{display:none}@media(max-height:600px){.arrivee .serre+p{display:none}}@media(max-height:500px){.arrivee:has(.jours,.lignes3:not(.seules)) .titre p,.arrivee .semaineType ol+p{display:none}.arrivee .tete{min-height:0}.arrivee .pied .btn,.entrer .btn{min-height:48px}}
 @media(max-width:374px){.semaineType ol{padding-inline:16px}.semaineType li,.semaineType .serre li{font-size:16px}.semaineType li span{font-size:14.5px}}
-.arrivee #nom{min-height:66px;border-radius:20px;font-size:22px;font-weight:550}
-@media(max-height:700px){.cartes.lignes3{gap:8px;grid-auto-rows:minmax(70px,auto)}.lignes3 .dit{padding-block:11px}}
+.arrivee #nom{min-height:clamp(52px,9.5dvh,66px);border-radius:20px;font-size:22px;font-weight:550}
 .deuxPuces{display:flex;gap:8px;margin-top:4px}
 /* deux objectifs : le numéro remplace la coche */
 .cartes .y .rond[data-n]{display:grid;place-items:center}.cartes .y .rond[data-n]:after{content:attr(data-n);width:auto;height:auto;border:0;transform:none;color:var(--bt);font-size:16px;font-weight:700;line-height:1}
 /* trois réponses courtes, au milieu de l'écran, à portée du pouce */
 .cartes.seules{align-content:center}.seules .dit b{font-size:20px}
-.page.pret{padding-top:calc(var(--haut) + 30px);gap:18px}.pret .scenette{--sol:var(--calme);height:clamp(150px,46vw,210px);border-radius:26px;flex:none}.pret .pied p{text-align:center;padding-bottom:10px;font-size:16px}
-.recap{list-style:none;border-radius:24px;background:var(--k2);padding:4px 18px}.recap li{display:flex;gap:15px;padding:16px 0}.recap li+li{border-top:1px solid var(--l)}.recap svg.i{flex:none;width:25px;height:25px;margin-top:1px;color:var(--m)}.recap b{display:block;font-size:18px;font-weight:600;line-height:1.25}.recap small{display:block;margin-top:3px;font-size:15px;line-height:1.38;color:var(--m)}
+.page.pret{padding-top:calc(var(--haut) + clamp(12px,3.4dvh,30px));gap:clamp(10px,2.2dvh,18px)}.pret .scenette{--sol:var(--calme);flex:1 1 0;min-height:0;max-height:min(62vw,300px);border-radius:26px}.pret .pied p{text-align:center;padding-bottom:10px;font-size:16px}
+.recap{list-style:none;border-radius:24px;background:var(--k2);padding:4px 18px}.recap li{display:flex;gap:15px;padding:clamp(7px,1.8dvh,16px) 0}.recap li+li{border-top:1px solid var(--l)}.recap svg.i{flex:none;width:25px;height:25px;margin-top:1px;color:var(--m)}.recap b{display:block;font-size:clamp(16px,2.6dvh,18px);font-weight:600;line-height:1.25}.recap small{display:block;margin-top:2px;font-size:clamp(14px,2.2dvh,15px);line-height:1.35;color:var(--m)}
 .lue{margin-top:10px}.lue .infos{margin:3px 0 4px}
 /* le même geste trois fois, de plus en plus net */
-.fois3 .rangee{inset:8px 4px 11px;gap:2%}.fois3 .rangee img{height:calc(var(--h)*1.16%);max-width:32%}.fois3 .rangee>:nth-child(1){opacity:.32}.fois3 .rangee>:nth-child(2){opacity:.62}
+.fois3 .rangee{inset:10px 4px 11px;gap:2%}.fois3 .rangee img{max-width:32%}.fois3 .rangee>:nth-child(1){opacity:.32}.fois3 .rangee>:nth-child(2){opacity:.62}
 .feuille .fois3{height:clamp(130px,38vw,170px);border-radius:24px;flex:none}.feuille .recap{padding:0 2px;background:none}
-@media(max-height:600px){.pret .pied p{display:none}}
+/* petit iPhone : l'image reste, plus petite (HMG, 29/12/2026). On retire d'abord la petite ligne sous les jours */
+@media(max-height:600px){.pret .pied p,.pret .recap:not(.pourquoi) li:nth-child(2) small{display:none}.pret .scenette{min-height:72px;border-radius:20px}.pret .rangee{inset:6px 10px 7px}}@media(max-height:500px){.pret .recap small{display:none}}
 /* mettre l'appli sur l'écran d'accueil : notre icône à sa place, puis les boutons du téléphone tels qu'on les voit */
 .bureau{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,5vw,22px);width:min(100%,330px);margin:0 auto 20px}
 .bureau i{display:block;aspect-ratio:1;border-radius:24%;background:#fff3e814}.bureau i:nth-child(-n+4){background:linear-gradient(#fff3e800,#fff3e814)}.bureau .la{position:relative;display:block}.bureau .la img{display:block;width:100%;border-radius:24%;box-shadow:0 0 0 1px #fff3e830,0 10px 34px #ff7a1a3d}.bureau .la small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;font-size:13px;white-space:nowrap;color:var(--t)}
@@ -750,12 +755,12 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .gestes b{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:17px;font-weight:550;min-height:30px}.gestes small{display:block;margin-top:5px;font-size:15px;line-height:1.38;color:var(--m)}
 .touche{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:10px;background:var(--k3);font-weight:600}.touche svg.i{width:19px;height:19px}
 .note2{font-size:16px;text-align:center}.ecran .pied{grid-template-columns:1fr}.versla{position:absolute;right:26px;bottom:calc(max(var(--bas),12px) + 18px);color:var(--b);pointer-events:none;animation:versla 1.1s ease-in-out infinite alternate}.versla svg.i{display:block;width:30px;height:30px}.ecran.safari .versla{position:static;justify-self:center}@keyframes versla{to{transform:translateY(7px)}}
-@media(max-height:700px){.ecran .bureau i:nth-child(-n+4){display:none}.gestes li{padding:11px 0}}
-/* trois boutons sur un petit écran, comme dans Snapchat : les mannequins laissent de la place */
-@media(max-height:760px){.porte:has(.bas>.btn.v){--place:41dvh}.porte:has(.bas>.btn.v) .fond{height:var(--place)}.porte:has(.bas>.btn.v) .bas{margin-top:var(--place)}}@media(max-height:600px){.porte:has(.bas>.btn.v){--place:27dvh}}
+@media(max-height:740px){.ecran .bureau i:nth-child(-n+4){display:none}.gestes li{padding:clamp(6px,1.7dvh,11px) 0}}@media(max-height:620px){.ecran .bureau{width:min(100%,36dvh);margin-bottom:16px}.ecran .gestes small{margin-top:2px;font-size:14px}.ecran .note2{font-size:15px}.ecran.android .note2{display:none}}@media(max-height:500px){.ecran :is(.bureau,.titre p),.ecran .note2{display:none}}
 .porte .btn.v{color:var(--m)}
 /* sans groupe, l'accueil sert à en choisir un */
-.affiche[data-a=groupe] .scenette{height:clamp(112px,32vw,140px)}.grandTitre{font-size:clamp(24px,7vw,29px);letter-spacing:-.03em;font-weight:650;margin-bottom:5px}
+.page.groupes{gap:clamp(8px,1.7dvh,16px)}.groupes .affiche{flex:0 1 172px;min-height:0;display:grid;grid-template-columns:clamp(84px,30vw,170px) minmax(0,1fr);align-items:center}.groupes .affiche .scenette{height:100%}.groupes .affiche .rangee{inset:9px 7px 8px;gap:2%}.groupes .affiche .ligne{gap:8px;padding:2px 7px 2px 14px}.groupes .affiche .infos{gap:1px 10px;line-height:1.3}.groupes .affiche .ligne b{font-size:clamp(17px,2.7dvh,20px);line-height:1.15;margin-bottom:clamp(2px,.8dvh,7px)}
+.groupes .grande .podium{height:clamp(84px,calc(52dvh - 147px),300px)}@media(max-height:600px){.groupes .grandTitre+.doux{display:none}}@media(max-height:500px){.groupes>.tete{display:none}}@media(max-width:340px){.groupes .affiche .infos svg.i{display:none}}
+.grandTitre{font-size:clamp(24px,7vw,29px);letter-spacing:-.03em;font-weight:650;margin-bottom:5px}
 .accueil .sem .p i{position:relative}.accueil .sem .p i:after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--b)}
 .btn.l small{margin-left:auto;font-size:15px}.btn.l small+svg:last-child{margin-left:0}
 
@@ -866,6 +871,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 #moisEvo::-webkit-calendar-picker-indicator{
   margin-right:12px
 }
+
+@media(max-height:600px){.entrer:has(.souci)>.doux{display:none}}
 
 .souci{
   padding:12px 15px;
@@ -1138,7 +1145,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .compteur{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:15px}.compteur button{color:var(--b2);font-weight:550;padding:0 2px}
 .prendre{padding:7px 0;gap:4px}.prendre .mini{width:76px;height:76px}.prendre button:not(.mini){flex:1;display:flex;align-items:center;gap:12px;min-height:76px;padding-left:11px}.prendre button>span:first-child{flex:1}.prendre .mini svg.i{color:#ffb988}
 #resultats .btn{margin-top:14px}#resultats .petit{margin-top:8px}
-.pied{flex:none;padding:12px var(--bord) calc(max(var(--bas),12px) + 4px);background:var(--k);border-top:1px solid var(--l)}
+#pied{flex:none;padding:12px var(--bord) calc(max(var(--bas),12px) + 4px);background:var(--k);border-top:1px solid var(--l)}
 .scenette .neuf{position:absolute;right:9px;top:9px;width:13px;height:13px;border-radius:50%;background:var(--b);box-shadow:0 0 0 3px #120e0a}
 /* les notifications : à quoi elles ressemblent, avant de demander */
 .apercu{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:24px;background:var(--k2);border:1px solid var(--l)}.apercu img{width:44px;height:44px;border-radius:11px;flex:none}.apercu>div{flex:1;display:grid;gap:1px}.apercu>small{align-self:flex-start;font-size:13px}
