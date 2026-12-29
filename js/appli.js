@@ -91,7 +91,7 @@ const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
 const detail = e => { const c = combien(e.membres); return e.nom === but(e) ? c[0].toUpperCase() + c.slice(1) : but(e) + ', ' + c; };
 
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom ou un pseudo.', age: 'L’appli est réservée aux 16 ans et plus.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
-  inconnu: 'Introuvable. Vérifie le code.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose : au moins un exercice par séance.', change: 'Ça vient de changer. Relis avant de décider.',
+  inconnu: 'Introuvable. Vérifie le code.', servie: 'Cette invitation a déjà servi. Demande un nouveau lien. Si c’est toi qui l’as utilisée, touche « J’ai déjà un compte ».', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose : au moins un exercice par séance.', change: 'Ça vient de changer. Relis avant de décider.',
   date: 'Cette date n’est pas possible.', interdit: 'Tu n’as pas accès à ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.',
   simple: 'Trop facile à deviner. Choisis d’autres chiffres.', bloque: 'Trop d’essais. Entre ton code de secours.',
   annees: 'Il faut au moins 4 ans de salle régulière.', parcours: 'Raconte ton parcours en une ou deux phrases.', deja: 'Ta candidature est déjà envoyée.', silence: 'Tes messages au groupe sont coupés pour le moment.' };
@@ -305,7 +305,7 @@ const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map((
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
 ecrans.rejoindre = () => porte.cherche ? entree('On ouvre ton invitation', 'Une seconde.', '') : porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
     H`${autreAppli() ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">C’est parti</button>`}<button class="${autreAppli() ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
-  : H`<main class="page entrer">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p>${porte.souci ? H`<p class="souci" role="alert">${porte.souci}</p>` : ''}<label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>${porte.souci ? H`<button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>` : ''}<p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
+  : H`<main class="page entrer">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p>${porte.souci ? H`<p class="souci" role="alert">${porte.souci}</p>` : ''}<label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>${porte.souci ? H`<button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>` : ''}<p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Un lien fait entrer une seule personne.</p></main>`;
 
 /* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], joursMax = () => (niveau() || NIVEAUX.debut).jours;
@@ -360,7 +360,7 @@ actions.jour = (v, b) => {
 // l'invitation est gardée avant la réponse, et le code reste dans l'adresse : une page rechargée ou une adresse recopiée ne la perd plus
 async function voirInvite(code) {
   const nom = porte.nom; porte = { ...porte, code }; Api.garder('invite', code); const r = await Api.appel('voir', { invite: code });
-  if (r.err) { if (r.err !== 'reseau') { Api.garder('invite', null); if (lien().e) history.replaceState(history.state, '', location.pathname); } porte = { nom, code, souci: erreurs[r.err] || 'Ça n’a pas marché. Réessaie.' }; return rendre(); }
+  if (r.err) { if (r.err !== 'reseau') { Api.garder('invite', null); if (lien().e) history.replaceState(history.state, '', location.pathname); } porte = { nom, code: r.err === 'servie' ? '' : code, souci: erreurs[r.err] || 'Ça n’a pas marché. Réessaie.' }; return rendre(); }
   if (!jeton()) history.replaceState(history.state, '', location.pathname + '#e=' + encodeURIComponent(code)); porte = { nom, code, info: r }; rendre();
 }
 const codeDans = v => { const m = v.match(/[#&]e=([^&\s]+)/); return m ? m[1] : v.trim(); };
@@ -374,7 +374,7 @@ function entrer(r) { Api.garder('jeton', r.jeton); if (r.etat.equipe && Api.lire
 const nouveau = () => E && jeton() ? null : Api.lire('nouveau');
 function finirQuestions() {
   const nom = $('#nom').value.trim(); if (!nom) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  porte.nom = nom; Api.garder('nouveau', { nom, code: porte.code, info: porte.info }); Api.garder('invite', null); aller('pret', {}, true);
+  porte.nom = nom; Api.garder('nouveau', { nom, code: porte.code, info: porte.info, cle: auHasard() }); Api.garder('invite', null); aller('pret', {}, true);
 }
 const enLigne = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0];
 ecrans.pret = () => { const [but, regle] = CIBLES[Api.lire('cible')] || CIBLES.muscle, plus = aussi(Api.lire('cible')), j = mesJours();
@@ -411,17 +411,17 @@ feuilles.groupe = f => { const n = nouveau(), e = n.info.equipes.find(x => x.id 
 actions.rejoindreGroupe = async id => {
   const n = nouveau(), z = $('#nom'), nom = z ? z.value.trim() : n.nom; if (!nom) return toast(erreurs.nom);
   if (nom !== n.nom) Api.garder('nouveau', { ...n, nom });
-  const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true });
+  const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
-  if (r.err === 'inconnu') { feuille = null; return relireGroupes(); }
+  if (r.err === 'inconnu' || r.err === 'servie') { feuille = null; return relireGroupes(); }
   if (probleme(r)) return; entrer(r); aller('code', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
-  const n = nouveau(), r = await Api.appel('voir', { invite: code || n.code }); if (!nouveau() || r.err === 'reseau') return;
+  const n = nouveau(), r = await Api.appel('voir', { invite: code || n.code, cle: n.cle }); if (!nouveau() || r.err === 'reseau') return;
   if (r.err && code && code !== n.code) return probleme(r);
-  if (r.err) { if (r.err !== 'inconnu') return probleme(r);
-    Api.garder('nouveau', null); porte = { nom: n.nom, souci: 'Cette invitation ne marche plus. Demande un nouveau lien.' }; feuille = null; history.replaceState({ vue: vue = { nom: 'rejoindre' } }, '', location.pathname); return rendre(); }
+  if (r.err) { if (r.err !== 'inconnu' && r.err !== 'servie') return probleme(r);
+    Api.garder('nouveau', null); porte = { nom: n.nom, souci: r.err === 'servie' ? erreurs.servie : 'Cette invitation ne marche plus. Demande un nouveau lien.' }; feuille = null; history.replaceState({ vue: vue = { nom: 'rejoindre' } }, '', location.pathname); return rendre(); }
   Api.garder('nouveau', { ...nouveau(), code: code || n.code, info: r }); if (!feuille && onglets().some(o => o[0] === vue.nom)) rendre();
 }
 const champsEquipe = () => H`<div class="champ"><span>L’objectif du groupe</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}</div><label class="champ"><span>Le nom du groupe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Muscle, le soir"></label>`;
@@ -849,22 +849,28 @@ actions.signalerOui = async motif => { const r = await Api.appel('signaler', { i
 actions.copierMsg = () => { const x = feuille.m.x; fermer(); return copier(x, 'Texte copié.'); };
 actions.effacer = async id => { const r = await Api.appel('effacer', { id: +id }); fermer(); if (!probleme(r)) await chargerFil(); };
 
-const lienAppli = () => 'https://hmgfitness.fr/', lienInvite = () => (Api.local ? location.origin + location.pathname : lienAppli()) + '#e=' + E.moi.lien;
-const texteInvite = () => `Viens t’entraîner avec nous sur HMG Fitness : un programme, un groupe et des gens qui répondent à tes questions. Ton invitation : ${lienInvite()}`;
+const lienAppli = () => 'https://hmgfitness.fr/', lienInvite = () => (Api.local ? location.origin + location.pathname : lienAppli()) + '#e=' + feuille.lien;
+const texteInvite = () => `Viens t’entraîner avec nous sur HMG Fitness : un programme, un groupe et des gens qui répondent à tes questions. Ton invitation, pour toi seulement : ${lienInvite()}`;
 feuilles.equipe = () => H`<div><h2>${E.equipe.nom}</h2><p class="doux" style="margin-top:6px">Objectif : ${but(E.equipe).toLowerCase()}</p></div><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${lienPhoto(m, av(m))}<div>${lienPhoto(m, H`<b>${m.nom} ${badge(m)}</b>`)}<small>${m.coach ? 'Gère l’appli' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="reglerEquipe">Changer le nom ou l’objectif</button>` : boutonChanger()}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.equipe = () => ouvrir({ nom: 'equipe' });
-// « Copier » dans le menu de partage d'un iPhone copie toute la phrase, que Safari cherche au lieu d'ouvrir : notre bouton, lui, copie seulement le lien
-actions.inviter = () => ouvrir({ nom: 'inviter' });
-feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code petit">${lienInvite()}</div>
-  <button class="btn" data-a="copierLien">Copier le lien</button>
-  ${navigator.share ? H`<button class="btn s" data-a="envoyerLien">${ico('partage')}Envoyer</button>` : H`<a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a>`}
-  <p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
-actions.copierLien = () => copier(lienInvite(), 'Lien copié.');
+/* Une invitation fait entrer une seule personne (demande de HMG du 29/12/2026) : chaque ouverture de cette feuille en crée une neuve, et celles déjà envoyées marchent toujours.
+   « Copier » dans le menu de partage d'un iPhone copie toute la phrase, que Safari cherche au lieu d'ouvrir : notre bouton, lui, copie seulement le lien. */
+actions.inviter = async () => {
+  ouvrir({ nom: 'inviter' }); const f = feuille, r = await Api.appel('inviter'); if (feuille !== f) return;
+  if (r.err) { fermer(); return probleme(r); } f.lien = r.lien; dessinerFeuille();
+};
+feuilles.inviter = f => H`<h2>Invite une personne</h2><p class="doux">Ce lien marche une seule fois : il s’arrête dès que la personne a créé son profil.</p>
+  <div class="code petit" aria-live="polite">${f.lien ? lienInvite() : 'On prépare ton lien…'}</div>
+  <button class="btn" data-a="copierLien" ${f.lien ? '' : brut('disabled')}>Copier le lien</button>
+  ${navigator.share ? H`<button class="btn s" data-a="envoyerLien" ${f.lien ? '' : brut('disabled')}>${ico('partage')}Envoyer</button>` : H`<a class="btn s" href="${f.lien ? 'https://wa.me/?text=' + encodeURIComponent(texteInvite()) : '#'}" target="_blank" rel="noopener">Envoyer par WhatsApp</a>`}
+  ${f.lien ? H`<p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${f.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p>` : ''}
+  <button class="btn v" data-a="inviter">Un lien pour une autre personne</button><button class="btn v" data-a="annulerLiens">Annuler mes anciens liens</button><button class="btn v" data-a="fermer">Fermer</button>`;
+actions.copierLien = () => copier(lienInvite(), 'Lien copié. Il est pour une seule personne.');
 actions.envoyerLien = async () => { try { await navigator.share({ text: texteInvite() }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
 const question = (titre, texte, bouton, action, v = '', style = 's d') => ouvrir({ nom: 'question', titre, texte, bouton, action, v, style });
 feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="${'btn ' + f.style}" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
-actions.nouveauLien = () => question('Changer le lien ?', 'L’ancien ne marchera plus. Les personnes déjà entrées restent.', 'Changer le lien', 'lienOui');
-actions.lienOui = async () => { const r = await Api.appel('lien_neuf'); if (probleme(r)) return; poser(r); ouvrir({ nom: 'inviter' }); };
+actions.annulerLiens = () => question('Annuler tes liens ?', 'Les liens que tu as envoyés et que personne n’a encore utilisés ne marcheront plus. Les personnes déjà entrées restent.', 'Annuler ces liens', 'liensOui');
+actions.liensOui = async () => { const r = await Api.appel('lien_neuf'); if (probleme(r)) return; poser(r); fermer(); toast('Tes anciens liens ne marchent plus.'); };
 actions.reglerEquipe = () => { porte.objectif = E.equipe.objectif || 'tout'; ouvrir({ nom: 'reglerEquipe' }); };
 feuilles.reglerEquipe = () => H`<h2>Le groupe</h2><label class="champ"><span>Son nom</span><input type="text" id="saisie" maxlength="40" value="${E.equipe.nom}" autocomplete="off"></label><div class="champ"><span>Son objectif</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}<p class="doux" style="font-size:15px;margin-top:8px">Le programme ne change pas tout seul. Pense à l’adapter.</p></div><button class="btn" data-a="reglerEquipeOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
 feuilles.saisie = f => H`<h2>${f.titre}</h2><input type="text" id="saisie" maxlength="${f.max}" value="${f.valeur}" aria-label="${f.titre}" autocomplete="off"><button class="btn" data-a="${f.action}">${f.bouton || 'Enregistrer'}</button><button class="btn v" data-a="fermer">Annuler</button>`;
