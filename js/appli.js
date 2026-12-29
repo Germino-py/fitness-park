@@ -130,7 +130,7 @@ async function envoyerFile() {
       Api.garder('file', file().slice(1));
       if (r.err) { refus = true; toast(r.err === 'date' ? 'Une séance de plus de 14 jours n’a pas pu être envoyée.' : 'Une séance n’a pas pu être envoyée.'); } else poser(r);
     }
-  } finally { envoiEnCours = false; }
+  } finally { envoiEnCours = false; if (vue.nom === 'envoyee' && !feuille) rendre(); }   // la page de fin dit si c'est parti
   return refus;
 }
 let relecture = 0;
@@ -465,7 +465,7 @@ ecrans.code = () => H`<main class="page"><div class="tete"></div><h1>${E.moi.coa
   <div style="flex:1"></div><button class="btn" data-a="codeNote">C’est noté, on y va</button></main>`;
 async function copier(t, dit) { try { await navigator.clipboard.writeText(t); toast(dit); } catch { toast('Appuie longtemps dessus pour le copier.'); } }
 actions.copierCode = () => copier(codeLisible(), 'Code copié.');
-actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.nom === 'code');
+actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || ['code', 'envoyee'].includes(vue.nom));
 
 /* ---------- accueil du membre */
 function semaine() {
@@ -560,7 +560,7 @@ ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id)
   return H`<main class="page">${teteRetour(s.titre)}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
     ${monPlus() ? H`<p class="doux">${CIBLES[monPlus()][0]} en plus : ${EN_PLUS[monPlus()].toLowerCase()}</p>` : ''}${seriesEnPlus() ? H`<button class="carte pale" data-a="monNiveau">${ico(seriesEnPlus() > 0 ? 'plus' : 'moins')}<div><b>${niveau().carte[0]}</b><small>${niveau().carte[1]}</small></div>${ico('fleche')}</button>` : ''}
     <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small>${(E.charges || {})[e.k] ? H`<small class="avant">${kilo(E.charges[e.k])} la dernière fois</small>` : ''}</div></button>`)}</div>
-    <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p>` : ''}<div><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
+    <div style="flex:1"></div>${estFaite(s.id) ? H`<p class="doux" style="text-align:center">Tu l’as déjà faite cette semaine.</p><button class="btn s" data-a="story" data-v="${s.id}">${ico('partage')}Partager en story</button>` : ''}<div><button class="btn" data-a="commencer" data-v="${s.id}">${estFaite(s.id) ? 'La refaire' : 'Commencer'}</button></div></main>`; };
 const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
 feuilles.fiche = f => { const e = EXOS.par[f.k];
   if (!e) return H`<h2>${f.titre}</h2><p class="doux">Cet exercice a été ajouté à la main, il n’a pas encore d’image. Pose ta question dans Aide si tu as un doute.</p><button class="btn s" data-a="fermer">Fermer</button>`;
@@ -675,11 +675,14 @@ async function veiller() { const il = vue.nom === 'joue' && cours && cours.phase
 
 let fetee = null;   // l'anneau ne se remplit qu'une fois, pas à chaque réponse touchée
 const anneau = (part, contenu, neuf) => H`<div class="${'cercle' + (neuf ? ' neuf' : '')}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${part > 0 ? H`<circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(100, 100 * part)} 100"/>` : ''}</svg><p>${contenu}</p></div>`;
+const chezMoi = () => E.moi.coach ? 'seances' : 'accueil';
+const teteFin = mot => H`<div class="tete"><button class="retour" data-a="onglet" data-v="${chezMoi()}" aria-label="${mot}">${ico('fermer')}</button><small>Fin de séance</small></div>`;
+const victoire = (n, total, titre, exos, neuf) => H`<section class="victoire">${anneau(n / total, H`<b>${n}<span>/${total}</span></b><small>séries</small>`, neuf)}<h1>Bravo, ${E.moi.nom} !</h1><p>${titre}, ${pluriel(exos, 'exercice')}. ${n === total ? 'Tu as tout validé.' : 'Chaque série compte.'}</p></section>`;
 function finSeance() {
   const liste = Seance.bilan(cours), r = cours.ressenti || 0, neuf = fetee !== cours; fetee = cours;
   const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), avant = E.charges || {}, kg = liste.filter(e => e.kg);
-  return H`<main class="page bilan"><div class="tete"><button class="retour" data-a="onglet" data-v="${E.moi.coach ? 'seances' : 'accueil'}" aria-label="Plus tard">${ico('fermer')}</button><small>Fin de séance</small></div>
-    ${n ? H`<section class="victoire">${anneau(n / total, H`<b>${n}<span>/${total}</span></b><small>séries</small>`, neuf)}<h1>Bravo, ${E.moi.nom} !</h1><p>${cours.titre}, ${pluriel(liste.length, 'exercice')}. ${n === total ? 'Tu as tout validé.' : 'Chaque série compte.'}</p></section>
+  return H`<main class="page bilan">${teteFin('Plus tard')}
+    ${n ? H`${victoire(n, total, cours.titre, liste.length, neuf)}
     ${kg.length ? H`<div class="trace lignes">${kg.map(e => H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${!avant[e.k] ? 'Première charge notée' : e.kg > avant[e.k] ? 'Plus lourd que la dernière fois' : e.kg === avant[e.k] ? 'Comme la dernière fois' : 'Dernière fois : ' + kilo(avant[e.k])}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
     <p class="sous" id="questionEffort">C’était comment ?</p><div class="choix3" role="group" aria-labelledby="questionEffort">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${String(r === i + 1)}">${t}</button>`)}</div>
     ${enSilence(E.moi.silence) ? '' : H`<details class="motGroupe" ${cours.motOuvert || cours.mot ? 'open' : ''}><summary>${ico('plus')}Ajouter un mot pour le groupe</summary><textarea id="mot" rows="2" maxlength="300" aria-label="Un mot pour le groupe" placeholder="Séance finie, ça fait du bien !">${cours.mot || ''}</textarea></details>`}<button class="btn" data-a="envoyerSeance">Envoyer au groupe</button><button class="btn s" data-a="story">${ico('partage')}Partager en story</button>`
@@ -687,13 +690,23 @@ function finSeance() {
 }
 const garderMot = () => { const z = $('#mot'); if (z) { cours.mot = z.value; cours.motOuvert = $('.motGroupe').open; } garderCours(); };   // en silence, il n'y a pas de mot à écrire
 actions.ressenti = v => { cours.ressenti = +v; garderMot(); rendre(); };
-actions.envoyerSeance = async () => {
+const seanceDe = c => ({ jour: c.jour, seance: c.sid, titre: c.titre, data: Seance.bilan(c) });
+actions.envoyerSeance = () => {
   if (!cours) return; garderMot();
-  const s = { jour: cours.jour, seance: cours.sid, titre: cours.titre, data: Seance.bilan(cours), ressenti: cours.ressenti || 2, mot: enSilence(E.moi.silence) ? '' : (cours.mot || '').trim() };
+  const s = { ...seanceDe(cours), ressenti: cours.ressenti || 2, mot: enSilence(E.moi.silence) ? '' : (cours.mot || '').trim() };
+  const fin = { jour: s.jour, seance: s.seance, image: chiffresStory(s, Seance.minutesFaites(cours)), n: s.data.reduce((a, e) => a + e.s, 0), total: cours.exos.reduce((a, e) => a + Number(e.series), 0), titre: s.titre, exos: s.data.length };
   if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.');
-  const premiere = !Api.lire('premiere') && !Object.keys(E.charges || {}).length, n = s.data.length; if (enRodage()) Api.garder('rodage', (Api.lire('rodage') || 0) + 1); Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
-  cours = null; garderCours(); const refus = await envoyerFile();
-  if (!refus) toast(file().length ? 'Pas de réseau. Ta séance est gardée et partira toute seule.' : premiere ? `Première séance faite, ${pluriel(n, 'exercice')}. Bravo !` : 'C’est envoyé. Bravo !'); aller(E.moi.coach ? 'seances' : 'accueil', {}, true);
+  if (enRodage()) Api.garder('rodage', (Api.lire('rodage') || 0) + 1); Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
+  cours = null; garderCours(); const envoi = envoyerFile(); aller('envoyee', fin, true);
+  envoi.then(refus => { if (refus && vue.nom === 'envoyee') aller(chezMoi(), {}, true); });   // sans l'attendre : la story s'ouvre pendant que ça part
+};
+/* La séance est partie, mais la page reste : on peut encore la mettre en story, et c'est la personne qui ferme (demande de HMG du 29/12/2026).
+   Tout est dans `vue` : la séance en cours, elle, n'existe plus. */
+ecrans.envoyee = () => {
+  const attend = file().some(s => s.jour === vue.jour && s.seance === vue.seance);
+  return H`<main class="page bilan partie">${teteFin('Terminer')}${victoire(vue.n, vue.total, vue.titre, vue.exos)}
+    <p class="groupeOk" role="status">${ico(attend ? 'horloge' : 'coche')}<span>${!attend ? 'Envoyée au groupe' : envoiEnCours ? 'Envoi au groupe…' : 'Pas de réseau, elle partira toute seule'}</span></p>
+    <button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s" data-a="onglet" data-v="${chezMoi()}">Terminer</button></main>`;
 };
 
 /* ---------- la voix du responsable */
@@ -915,7 +928,7 @@ ecrans.progres = () => {
 };
 apres.progres = async () => { const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; } const neuf = JSON.stringify(r.seances) !== JSON.stringify(progres); progres = r.seances; if (neuf && vue.nom === 'progres' && !feuille) rendre(); };
 actions.detail = v => { const s = progres.find(x => x.semaine + ' ' + x.seance === v); if (s) ouvrir({ nom: 'detail', s }); };
-feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}</p><div>${s.data.map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${pluriel(e.s, 'série')} de ${EXOS.par[e.k] && EXOS.par[e.k].temps ? temps(e.r) : e.r}</small></div>${e.kg ? H`<b>${kilo(e.kg)}</b>` : ''}</div>`)}</div><button class="btn s d" data-a="oublier" data-v="${s.semaine + ' ' + s.seance}">Supprimer cette séance</button><button class="btn v" data-a="fermer">Fermer</button>`;
+feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}</p><div>${s.data.map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${pluriel(e.s, 'série')} de ${EXOS.par[e.k] && EXOS.par[e.k].temps ? temps(e.r) : e.r}</small></div>${e.kg ? H`<b>${kilo(e.kg)}</b>` : ''}</div>`)}</div><button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s d" data-a="oublier" data-v="${s.semaine + ' ' + s.seance}">Supprimer cette séance</button><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await Api.appel('oublier', { semaine, seance }); if (probleme(r)) return; poser(r); progres = progres.filter(x => x.semaine + ' ' + x.seance !== v); fermer(); };
 
 /* ---------- profil */
