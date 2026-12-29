@@ -99,6 +99,7 @@ let finToast, quandToast = 0;
 // Une feuille qui a une place pour ses soucis les garde à côté de son bouton, sans rien recouvrir.
 function toast(t) { const s = $('.feuille .souci'); if (s) { s.textContent = typo(t); s.hidden = false; return s.scrollIntoView({ block: 'nearest' }); }
   const z = $('#toast'); quandToast = Date.now(); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
+const auHasard = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
 const probleme = r => { if (r && r.err) { toast(erreurs[r.err] || 'Ça n’a pas marché. Réessaie.'); return true; } return false; };
 
 function poser(etat) { if (!etat || etat.err || !etat.moi) return; E = etat; Api.garder('etat', E); chercherPhotos(); }
@@ -302,9 +303,9 @@ const accord = H`<label class="case"><input type="checkbox" id="accord"><span>J�
 const choix = (l, action, y) => H`<div class="choix" role="radiogroup">${l.map(([v, t, petit]) => H`<button type="button" role="radio" data-a="${action}" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}"><b>${t}</b>${petit ? H`<small>${petit}</small>` : ''}</button>`)}</div>`;
 // coche sans redessiner, pour garder ce qui est déjà écrit
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
-ecrans.rejoindre = () => porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
+ecrans.rejoindre = () => porte.cherche ? entree('On ouvre ton invitation', 'Une seconde.', '') : porte.info ? questions[vue.etape] ? ecranQuestion() : entree(H`${porte.info.parrain} t’invite à t’entraîner`, autreAppli() ? `Tu es dans ${autreAppli()}. Passe dans ${navigateur()} pour pouvoir mettre l’appli sur ton écran.` : 'Réponds à quelques questions et ton plan est prêt. Ça prend une minute.',
     H`${autreAppli() ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">C’est parti</button>`}<button class="${autreAppli() ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>`)
-  : H`<main class="page entrer">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p><label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button><p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
+  : H`<main class="page entrer">${teteRetour('Ton invitation')}<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p>${porte.souci ? H`<p class="souci" role="alert">${porte.souci}</p>` : ''}<label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>${porte.souci ? H`<button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>` : ''}<p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Chaque membre a un lien à partager.</p></main>`;
 
 /* ---------- l'arrivée : une question par écran. L'objectif, le modèle, l'expérience et les jours restent sur le téléphone ; le prénom part à la base en rejoignant un groupe */
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], joursMax = () => (niveau() || NIVEAUX.debut).jours;
@@ -356,8 +357,18 @@ actions.jour = (v, b) => {
   Api.garder('jours', y ? [...l, d].sort((x, z) => x - z) : l.filter(x => x !== d)); b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); $('.semaineType').innerHTML = semaineType().s;
   const s = $('.pied [data-a=suite]'); if (s) s.disabled = !mesJours().length;
 };
-async function voirInvite(code) { porte = { code }; const r = await Api.appel('voir', { invite: code }); if (probleme(r)) { if (r.err !== 'reseau') Api.garder('invite', null); return; } Api.garder('invite', code); porte = { code, info: r }; rendre(); }
-actions.voirInvite = () => { const v = $('#invite').value, m = v.match(/[#&]e=([^&\s]+)/); return voirInvite(m ? m[1] : v); };
+// l'invitation est gardée avant la réponse, et le code reste dans l'adresse : une page rechargée ou une adresse recopiée ne la perd plus
+async function voirInvite(code) {
+  const nom = porte.nom; porte = { ...porte, code }; Api.garder('invite', code); const r = await Api.appel('voir', { invite: code });
+  if (r.err) { if (r.err !== 'reseau') { Api.garder('invite', null); if (lien().e) history.replaceState(history.state, '', location.pathname); } porte = { nom, code, souci: erreurs[r.err] || 'Ça n’a pas marché. Réessaie.' }; return rendre(); }
+  if (!jeton()) history.replaceState(history.state, '', location.pathname + '#e=' + encodeURIComponent(code)); porte = { nom, code, info: r }; rendre();
+}
+const codeDans = v => { const m = v.match(/[#&]e=([^&\s]+)/); return m ? m[1] : v.trim(); };
+actions.voirInvite = () => { const v = codeDans($('#invite').value); if (!v) return toast('Colle le lien ou le code.'); return voirInvite(v); };
+// un lien collé dans la case : pas besoin de toucher Continuer
+document.addEventListener('paste', e => { if (e.target.id === 'invite') setTimeout(() => { const z = $('#invite'); if (z && /[#&]e=\w{10}/.test(z.value)) actions.voirInvite(); }); });
+// un lien suivi depuis dehors : on ne montre pas la page du code pendant qu'on le lit
+function ouvrirInvite(code) { porte = { nom: porte.nom, code, cherche: true }; vue = { nom: 'rejoindre' }; rendre(); return voirInvite(code); }
 function entrer(r) { Api.garder('jeton', r.jeton); if (r.etat.equipe && Api.lire('aussi') === r.etat.equipe.objectif) Api.garder('aussi', Api.lire('cible')); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
 /* Les questions sont finies, mais on n'a pas encore de groupe. Rien n'est parti à la base : le prénom et l'invitation attendent sur le téléphone, et l'appli s'ouvre sur les groupes. */
 const nouveau = () => E && jeton() ? null : Api.lire('nouveau');
@@ -408,8 +419,9 @@ actions.rejoindreGroupe = async id => {
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
   const n = nouveau(), r = await Api.appel('voir', { invite: code || n.code }); if (!nouveau() || r.err === 'reseau') return;
-  if (r.err && code && code !== n.code) return toast(erreurs.inconnu);
-  if (r.err) { probleme(r); if (r.err === 'inconnu') { Api.garder('nouveau', null); toast('Cette invitation ne marche plus. Demande un nouveau lien.'); vue = { nom: 'porte' }; feuille = null; rendre(); } return; }
+  if (r.err && code && code !== n.code) return probleme(r);
+  if (r.err) { if (r.err !== 'inconnu') return probleme(r);
+    Api.garder('nouveau', null); porte = { nom: n.nom, souci: 'Cette invitation ne marche plus. Demande un nouveau lien.' }; feuille = null; history.replaceState({ vue: vue = { nom: 'rejoindre' } }, '', location.pathname); return rendre(); }
   Api.garder('nouveau', { ...nouveau(), code: code || n.code, info: r }); if (!feuille && onglets().some(o => o[0] === vue.nom)) rendre();
 }
 const champsEquipe = () => H`<div class="champ"><span>L’objectif du groupe</span>${choix(Object.entries(BUTS), 'objectif', porte.objectif)}</div><label class="champ"><span>Le nom du groupe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Muscle, le soir"></label>`;
@@ -438,7 +450,7 @@ async function six(i) {
   i.value = i.value.replace(/\D/g, ''); points(i); const code = i.value; if (code.length < 6 || i.disabled) return;
   if (vue.choisir && !vue.un) { if (/^(\d)\1{5}$/.test(code) || ['123456', '654321'].includes(code)) return nonSix(erreurs.simple); vue.un = code; rendre(); return; }
   if (vue.choisir && code !== vue.un) { vue.un = null; rendre(); return nonSix('Ce n’est pas le même code. Recommence.'); }
-  i.disabled = true; const appareil = Api.lire('court') || [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
+  i.disabled = true; const appareil = Api.lire('court') || auHasard();
   const r = await Api.appel(vue.choisir ? 'court' : 'court_ouvrir', { appareil, code }); i.disabled = false; if (!i.isConnected) return;
   if (vue.choisir) { if (probleme(r)) { vue.un = null; return rendre(); } Api.garder('court', appareil); aller('suivi', {}, true); return toast('C’est noté. Ces 6 chiffres rouvrent l’appli sur ce téléphone.'); }
   if (r.err === 'faux') { nonSix(`Ce n’est pas ça. Il te reste ${pluriel(r.reste, 'essai')}.`); return i.focus(); }
@@ -841,12 +853,14 @@ const lienAppli = () => 'https://hmgfitness.fr/', lienInvite = () => (Api.local 
 const texteInvite = () => `Viens t’entraîner avec nous sur HMG Fitness : un programme, un groupe et des gens qui répondent à tes questions. Ton invitation : ${lienInvite()}`;
 feuilles.equipe = () => H`<div><h2>${E.equipe.nom}</h2><p class="doux" style="margin-top:6px">Objectif : ${but(E.equipe).toLowerCase()}</p></div><button class="btn b" data-a="inviter">${ico('partage')}Inviter quelqu’un</button><div>${E.membres.map(m => H`<div class="ex">${lienPhoto(m, av(m))}<div>${lienPhoto(m, H`<b>${m.nom} ${badge(m)}</b>`)}<small>${m.coach ? 'Gère l’appli' : pluriel(faites().filter(x => x.m === m.id).length, 'séance') + ' cette semaine'}</small></div>${E.moi.coach && !m.coach ? H`<button class="puce s" data-a="gerer" data-v="${m.id}">Gérer</button>` : ''}</div>`)}</div>${E.moi.coach ? H`<button class="btn s" data-a="reglerEquipe">Changer le nom ou l’objectif</button>` : boutonChanger()}<button class="btn v" data-a="fermer">Fermer</button>`;
 actions.equipe = () => ouvrir({ nom: 'equipe' });
-actions.inviter = async () => {
-  if (navigator.share) { try { await navigator.share({ text: texteInvite() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  ouvrir({ nom: 'inviter' });
-};
-feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code" style="font-size:16px;letter-spacing:0;overflow-wrap:anywhere">${lienInvite()}</div><button class="btn" data-a="copierLien">Copier le lien</button><a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a><p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
+// « Copier » dans le menu de partage d'un iPhone copie toute la phrase, que Safari cherche au lieu d'ouvrir : notre bouton, lui, copie seulement le lien
+actions.inviter = () => ouvrir({ nom: 'inviter' });
+feuilles.inviter = () => H`<h2>Ton lien d’invitation</h2><p class="doux">On n’entre qu’avec un lien comme celui-ci. La personne choisit son groupe en arrivant.</p><div class="code petit">${lienInvite()}</div>
+  <button class="btn" data-a="copierLien">Copier le lien</button>
+  ${navigator.share ? H`<button class="btn s" data-a="envoyerLien">${ico('partage')}Envoyer</button>` : H`<a class="btn s" href="${'https://wa.me/?text=' + encodeURIComponent(texteInvite())}" target="_blank" rel="noopener">Envoyer par WhatsApp</a>`}
+  <p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${E.moi.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p><button class="btn v" data-a="nouveauLien">Changer mon lien</button><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierLien = () => copier(lienInvite(), 'Lien copié.');
+actions.envoyerLien = async () => { try { await navigator.share({ text: texteInvite() }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
 const question = (titre, texte, bouton, action, v = '', style = 's d') => ouvrir({ nom: 'question', titre, texte, bouton, action, v, style });
 feuilles.question = f => H`<h2>${f.titre}</h2><p class="doux">${f.texte}</p><button class="${'btn ' + f.style}" data-a="${f.action}" data-v="${f.v}">${f.bouton}</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.nouveauLien = () => question('Changer le lien ?', 'L’ancien ne marchera plus. Les personnes déjà entrées restent.', 'Changer le lien', 'lienOui');
@@ -1392,19 +1406,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ra
 addEventListener('online', rafraichir);
 
 async function demarrer() {
-  const l = lien(), q = new URLSearchParams(location.search), vers = q.get('ouvre');
-  history.replaceState({ vue }, '', l.e && !l.coach && autreAppli() ? adresse() : location.pathname);   // le code d'invitation ne reste pas dans l'adresse, sauf dans Snapchat ou Instagram : « Ouvrir dans Safari » doit l'emporter
+  const l = lien(), avait = jeton(), q = new URLSearchParams(location.search), vers = q.get('ouvre');
+  history.replaceState({ vue }, '', l.coach ? location.pathname : adresse());   // la clé du responsable ne reste jamais dans l'adresse. Une invitation y reste tant qu'il n'y a pas de compte : on peut la recopier, ou l'emporter dans Safari
   if (await recevoirPasse()) { /* l'icône vient d'être ajoutée : le compte de Safari est là */ }
   else if (nouveau() && !l.coach) { vue = { nom: 'accueil' }; rendre(); relireGroupes(l.e); }   // les questions sont faites, il reste à choisir un groupe
   else if (l.coach || l.e) {
     if (jeton() && E) { rendre(); toast(l.e && !E.moi.coach && autres().length ? 'Tu as déjà un compte. Pour changer de groupe, ouvre ton profil.' : 'Tu as déjà un compte sur ce téléphone.'); }
     else if (l.coach) { porte = { cle: l.coach }; vue = { nom: 'coacher' }; rendre(); const r = await Api.appel('cle', { cle: l.coach }); if (r.ok === false) { vue = { nom: 'porte' }; rendre(); toast(erreurs.cle); } }
-    else { porte = { code: l.e }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(l.e); }
-  } else if (!E && Api.lire('invite')) { porte = { code: Api.lire('invite') }; vue = { nom: 'rejoindre' }; rendre(); await voirInvite(porte.code); }   // la page s'est rechargée pendant l'arrivée
+    else await ouvrirInvite(l.e);
+  } else if (!E && Api.lire('invite')) await ouvrirInvite(Api.lire('invite'));   // la page s'est rechargée pendant l'arrivée
   else { if (!E && Api.lire('court')) vue = { nom: 'court' }; rendre(); }   // un téléphone connu demande tout de suite les six chiffres
-  rafraichir();
+  // le compte gardé ici n'existe plus : l'invitation qu'on vient d'ouvrir sert quand même (vu par HMG le 29/12/2026)
+  rafraichir().then(() => { if (avait && l.e && !l.coach && !jeton()) ouvrirInvite(l.e); });
   if ('serviceWorker' in navigator && !Api.local || q.has('sw')) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (vers) await ouvrirAvis(vers); revoirAvis();
 }
-addEventListener('hashchange', () => { if (jeton() && autreAppli()) return history.replaceState(history.state, '', location.pathname);   // on revient en arrière après avoir créé son compte
+addEventListener('hashchange', () => { if (history.state) { if (jeton()) history.replaceState(history.state, '', location.pathname); return; }   // on revient en arrière dans l'appli : ce n'est pas un nouveau lien
   if (lien().e || lien().coach) demarrer(); });
