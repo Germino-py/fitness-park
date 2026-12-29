@@ -11,7 +11,7 @@ const Seance = (() => {
   const suivant = c => c.exos[c.i + 1] || null;
   function avancer(c) {   // passer à l'exercice suivant, ou finir
     if (c.i + 1 < c.exos.length) { c.i++; c.s = 1; return false; }
-    c.phase = 'fin'; c.fin = 0; return true;
+    c.phase = 'fin'; c.fin = 0; c.finie = Date.now(); return true;
   }
   function serieFaite(c, maintenant = Date.now()) {
     if (c.phase === 'fin' || c.phase === 'repos') return c;
@@ -35,6 +35,8 @@ const Seance = (() => {
   }
   // ce qui part à la base : les exercices vraiment faits
   const bilan = c => c.exos.filter(e => e.faites > 0).map(e => ({ k: e.k, nom: e.nom, s: e.faites, r: e.reps, ...(e.kg != null && e.kg > 0 ? { kg: e.kg } : {}) }));
+  // le temps passé, pour l'image « Séance finie ». Une séance laissée ouverte des heures ne veut rien dire : pas de minutes
+  const minutesFaites = c => { const m = Math.round((c.finie - c.debut) / 60000); return m >= 1 && m <= 180 ? m : null; };
   const pas = kg => (kg ?? 0) < 10 ? 1 : 2.5;
   const duree = e => e.series * ((e.temps ? e.reps : e.reps * 4) + e.repos) + 45;
   const minutes = s => Math.max(5, Math.round(s.exos.reduce((n, e) => n + duree(e), 0) / 300) * 5);
@@ -46,6 +48,6 @@ const Seance = (() => {
     return n ? [...seances, ...Array.from({ length: Math.max(0, Math.min(7, jours) - n) }, (_, i) => ({ ...court(seances[i % n], i % n), id: seances[i % n].id + 'bcdefg'[Math.floor(i / n)], encore: i % n + 1 }))] : []; };
   // passer à moins de jours sans tout refaire : on garde des jours espacés
   const garderJours = (jours, max) => jours.length <= max ? jours : Array.from({ length: max }, (_, i) => jours[Math.floor(i * jours.length / max)]);
-  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, pas, minutes, charge, regler, semaine, garderJours };
+  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, minutesFaites, pas, minutes, charge, regler, semaine, garderJours };
 })();
 if (typeof module !== 'undefined') module.exports = Seance;

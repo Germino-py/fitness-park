@@ -86,3 +86,9 @@ test('passer à moins de jours garde des jours espacés', () => {
   assert.deepEqual(S.garderJours([0, 1, 2, 3, 4, 5, 6], 3), [0, 2, 4]); assert.deepEqual(S.garderJours([0, 2], 3), [0, 2]);
   assert.equal(new Set(S.garderJours([0, 1, 2, 3, 4, 5, 6], 5)).size, 5);
 });
+test('les minutes de l’image « Séance finie » : le vrai temps, ou rien', () => {
+  const c = S.creer(s(), '2026-12-29', {}, Date.now() - 42 * 60000); assert.equal(S.minutesFaites(c), null, 'pas encore finie');
+  S.sauter(c); S.sauter(c); assert.equal(c.phase, 'fin'); assert.equal(S.minutesFaites(c), 42);
+  assert.equal(S.minutesFaites({ debut: 0, finie: 10000 }), null); assert.equal(S.minutesFaites({ debut: 0, finie: 5 * 3600000 }), null, 'laissée ouverte');
+  assert.equal(S.minutesFaites({ debut: 0 }), null, 'séance commencée avant cette version');
+});

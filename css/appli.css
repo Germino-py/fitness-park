@@ -444,6 +444,7 @@ textarea::placeholder,input::placeholder{opacity:1}
 .choix3+.champ{margin-top:6px}
 .choix3+.champ textarea{border-color:var(--m);border-radius:18px}
 [data-a=envoyerSeance]{min-height:58px;border-radius:17px}
+.story{display:block;width:auto;height:min(46vh,440px);aspect-ratio:9/16;margin:0 auto;border-radius:18px;background:#0d0b09}
 
 /* 08 — Profil */
 .feuille[data-nom=profil] .identite{padding:10px 0 14px}
