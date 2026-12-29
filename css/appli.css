@@ -647,7 +647,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .porte h1{font-size:clamp(30px,min(11.5vw,7.2dvh),50px);line-height:.98}
 .porte .bas p{color:var(--m);font-size:clamp(15px,2.5dvh,17px);margin-bottom:clamp(2px,1.2dvh,10px)}.porte .bas .petit{margin:2px 0 0;font-size:15px}
 .porte .btn{min-height:clamp(48px,8.4dvh,56px)}
-@media(max-height:600px){.porte .bas .petit{display:none}}@media(max-height:480px){.porte .fond .rangee{display:none}}
+@media(max-height:600px){.porte .bas .petit{display:none}}
 .porte .btn.s{background:#fff3e81c}.porte .btn.s::after{display:none}
 .page.porte,.arrivee{--calme:radial-gradient(58% 11% at 50% 90%,#fff3e82e,#fff3e80a 62%,#fff3e800),radial-gradient(90% 74% at 50% 40%,#1c1815,#0d0b09)}
 .libre{display:grid;place-items:center;flex:1}.libre svg.i{width:120px;height:120px;padding:34px;border-radius:50%;background:var(--ve);color:var(--b)}
@@ -745,7 +745,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 /* le même geste trois fois, de plus en plus net */
 .fois3 .rangee{inset:10px 4px 11px;gap:2%}.fois3 .rangee img{max-width:32%}.fois3 .rangee>:nth-child(1){opacity:.32}.fois3 .rangee>:nth-child(2){opacity:.62}
 .feuille .fois3{height:clamp(130px,38vw,170px);border-radius:24px;flex:none}.feuille .recap{padding:0 2px;background:none}
-@media(max-height:600px){.pret .pied p,.pret:not(.ecran) .scenette{display:none}}@media(max-height:500px){.pret .recap small{display:none}}
+/* petit iPhone : l'image reste, plus petite (HMG, 29/12/2026). On retire d'abord la petite ligne sous les jours */
+@media(max-height:600px){.pret .pied p,.pret .recap:not(.pourquoi) li:nth-child(2) small{display:none}.pret .scenette{min-height:72px;border-radius:20px}.pret .rangee{inset:6px 10px 7px}}@media(max-height:500px){.pret .recap small{display:none}}
 /* mettre l'appli sur l'écran d'accueil : notre icône à sa place, puis les boutons du téléphone tels qu'on les voit */
 .bureau{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,5vw,22px);width:min(100%,330px);margin:0 auto 20px}
 .bureau i{display:block;aspect-ratio:1;border-radius:24%;background:#fff3e814}.bureau i:nth-child(-n+4){background:linear-gradient(#fff3e800,#fff3e814)}.bureau .la{position:relative;display:block}.bureau .la img{display:block;width:100%;border-radius:24%;box-shadow:0 0 0 1px #fff3e830,0 10px 34px #ff7a1a3d}.bureau .la small{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;font-size:13px;white-space:nowrap;color:var(--t)}

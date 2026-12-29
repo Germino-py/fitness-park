@@ -383,7 +383,7 @@ ecrans.pret = () => { const [but, regle] = CIBLES[Api.lire('cible')] || CIBLES.m
     <div class="pied"><button class="btn" data-a="repeter">Continuer</button></div></main>`; };
 /* Pourquoi les séances ne changent pas : trois lignes et le même geste, trois fois. Demande de HMG du 27/12/2026. À l'arrivée, puis depuis Séances. */
 const REPETER = [['coche', 'Tu maîtrises mieux le geste', 'Il devient plus naturel chaque semaine.'], ['haltere', 'Tu soulèves plus lourd', 'Un peu à la fois, quand c’est facile.'], ['courbe', 'Tu évolues plus facilement', 'L’appli retient tes poids d’une fois sur l’autre.']];
-const repeter = objectif => { const [e] = imagesDe({ objectif }); return H`<p class="doux">Plus tu les répètes, plus tu progresses.</p><div class="scenette fois3">${rangee({ exos: [e, e, e] })}</div><ul class="recap">${REPETER.map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>`; };
+const repeter = objectif => { const [e] = imagesDe({ objectif }); return H`<p class="doux">Plus tu les répètes, plus tu progresses.</p><div class="scenette fois3">${rangee({ exos: [e, e, e] })}</div><ul class="recap pourquoi">${REPETER.map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>`; };
 actions.repeter = () => aller('repeter');
 ecrans.repeter = () => H`<main class="page arrivee pret"><div class="titre"><h1>Les mêmes exercices, chaque semaine</h1></div>${repeter(Api.lire('cible'))}<div class="pied"><button class="btn" data-a="versGroupes">Entrer dans l’appli</button></div></main>`;
 actions.pourquoi = () => ouvrir({ nom: 'pourquoi' });
