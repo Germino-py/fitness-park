@@ -1073,7 +1073,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 }
 
 .chemin-evo li:first-child:before{
-  top:21px;
+  top:18px;
   bottom:-16px
 }
 
@@ -1090,10 +1090,11 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .chemin-evo li:first-child:after{
   content:"";
   position:absolute;
-  left:calc(var(--rail)/2 - 7px);
-  top:3px;
-  width:14px;
-  height:14px;
+  left:calc(var(--rail)/2 - 8px);
+  top:2px;
+  box-sizing:border-box;
+  width:16px;
+  height:16px;
   border:2px solid var(--m);
   border-radius:50%
 }
