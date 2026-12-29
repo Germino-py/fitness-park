@@ -1040,13 +1040,12 @@ feuilles.evolution = f => {
 
 const partsPhoto = n => `Avant ${n} %, après ${100-n} %`;
 
-// « 5 ans et 11 mois » : on voit que ça prend du temps.
-function dureeEvo(a, b) {
-  const [x, y] = [a, b].map(p => +p.mois.slice(0,4) * 12 + +p.mois.slice(5));
-  const n = y - x, ans = Math.floor(n / 12), mois = n % 12;
+// « 2023 - 2026 », comme HMG l'a demandé le 30/12/2026. Dans la même année, les mois disent plus : « Mars - novembre 2026 »
+function anneesEvo(a, b) {
+  const [x, y] = [a, b].map(p => p.mois.slice(0, 4));
 
-  return [ans && pluriel(ans, 'an'), mois && mois + ' mois']
-    .filter(Boolean).join(' et ');
+  if (x !== y) return `${x} - ${y}`;
+  return a.mois === b.mois ? moisPhoto(b) : `${dateFr(a.mois + '-01', { month: 'long' })} - ${moisPhoto(b)}`;
 }
 
 // l'étiquette est collée à sa photo : la poignée la découvre et la cache avec elle
@@ -1054,7 +1053,7 @@ const coteEvo = (p, nom) => H`<div class="cote">
       <img src="${p.src}" alt="${nom + ', ' + moisPhoto(p)}"><b aria-hidden="true">${nom}</b>
     </div>`;
 
-// sous les photos, l'histoire se lit de haut en bas : le début, le temps passé, aujourd'hui (demande de HMG du 29/12/2026)
+// sous les photos : les années, puis un chemin avec les deux phrases du mentor (demande de HMG du 29/12/2026)
 const comparer = ([a, b]) => H`
   <div class="compare-evo">
     ${coteEvo(b, 'Après')}${coteEvo(a, 'Avant')}
@@ -1068,11 +1067,13 @@ const comparer = ([a, b]) => H`
       aria-valuetext="${partsPhoto(50)}">
   </div>
 
-  <ol class="chemin-evo">
-    <li><small>${moisPhoto(a)}</small>${a.phrase && H`<p>${a.phrase}</p>`}</li>
-    <li>${dureeEvo(a, b)}</li>
-    <li><i aria-hidden="true">${ico('eclair')}</i><small>${moisPhoto(b)}</small>${b.phrase && H`<p>${b.phrase}</p>`}</li>
-  </ol>`;
+  <div class="chemin-evo">
+    <h3>${anneesEvo(a, b)}</h3>
+    ${(a.phrase || b.phrase) && H`<ol>
+      ${a.phrase && H`<li class="depart-evo">${a.phrase}</li>`}
+      ${b.phrase && H`<li><i aria-hidden="true">${ico('eclair')}</i>${b.phrase}</li>`}
+    </ol>`}
+  </div>`;
 
 document.addEventListener('input', ({ target: s }) => {
   if (!s.matches('.compare-evo input')) return;
