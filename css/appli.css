@@ -512,6 +512,12 @@ textarea::placeholder,input::placeholder{opacity:1}
 .bilan .choix3 .y{background:var(--pale);color:var(--b2);border:2px solid var(--b2)}
 .bilan textarea{border-color:var(--m)}
 .bilan>.btn{margin-top:auto;min-height:56px}
+.bilan>.btn~.btn{margin-top:0}
+/* après l'envoi au groupe, la même page reste ouverte, avec la story */
+.partie{gap:12px}.partie .victoire{margin-top:auto;padding:0}.partie .victoire .cercle{width:clamp(96px,min(48vw,26dvh),210px)}
+.partie .groupeOk{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 auto auto;font-weight:600;line-height:1.35;text-wrap:balance}.groupeOk svg.i{width:22px;height:22px;flex:none;color:var(--b2)}
+@media(max-height:600px){.partie .victoire .cercle b{font-size:38px}.partie .victoire .cercle small{margin-top:2px}.partie .victoire h1{margin-top:4px;font-size:28px}}@media(max-height:500px){.page.partie{gap:8px}.partie .victoire .cercle{width:88px}.partie .victoire .cercle b{font-size:28px}.partie .victoire .cercle small{display:none}}
+.partie>.btn{margin-top:0}
 .depart{display:grid;gap:15px;text-align:center;padding:30px 20px}
 .depart>svg.i{width:68px;height:68px;padding:16px;margin:auto;background:var(--pale);color:var(--b2);border-radius:22px}
 .depart h2{font-size:24px}
