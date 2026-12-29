@@ -1,7 +1,7 @@
 -- =====================================================================================================
 -- HMG Fitness (projet Supabase « hmgfitness », Paris). Peut être rejoué sans rien perdre.
 -- Trois rôles : le responsable (colonne « coach », une ligne par équipe), les Mentors HMG (colonne « assistant »), les membres.
--- On n'entre qu'avec le lien personnel de quelqu'un qui est déjà là.
+-- On n'entre qu'avec l'invitation de quelqu'un qui est déjà là. Chacune fait entrer une seule personne.
 -- Le site n'a qu'une clé publique : elle n'ouvre que la fonction public.hmg(op, t, a). Aucune table n'est lisible.
 --   op = l'action, t = le jeton secret de l'appareil (seule son empreinte est gardée), a = les paramètres.
 -- Toute réponse est un objet ; en cas de refus : {"err": "…"}.
@@ -336,7 +336,7 @@ begin
 exception when data_exception then
   return false;
 end $$;
--- le lien personnel : c'est la seule façon d'entrer
+-- l'ancien lien personnel, valable sans limite : il ne sert plus depuis le 29/12/2026 (voir hmg.invitations). À retirer à la prochaine installation complète de la base
 alter table hmg.membres add column if not exists lien text not null default hmg.hasard(10);
 create unique index if not exists membres_lien on hmg.membres (lien);
 -- des règles simples, qui marchent sans IA : rend « gravité|motif », ou rien
@@ -545,6 +545,7 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------------- toutes les actions
+-- « voir », « rejoindre » et « lien_neuf » n'arrivent plus ici : public.hmg les donne à hmg.entrer. À retirer d'ici à la prochaine installation complète, avec membres.lien
 create or replace function hmg.agir(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   m hmg.membres; e hmg.equipes; x hmg.membres; g hmg.messages;
@@ -1380,8 +1381,80 @@ begin
 end $$;
 
 -- La seule porte ouverte au site.
+-- ----------------------------------------------------------------------------------- les invitations
+-- La seule façon d'entrer (demande de HMG du 29/12/2026) : un lien neuf à chaque fois, qui s'arrête quand un profil est créé avec, pas quand on l'ouvre.
+-- « cle » est l'empreinte d'un secret du téléphone : si la réponse se perd en route, la même personne peut recommencer sans rester dehors.
+create table if not exists hmg.invitations (
+  code text primary key, de uuid not null references hmg.membres on delete cascade, faite timestamptz not null default now(),
+  prise timestamptz, par uuid references hmg.membres on delete set null, cle bytea, annulee timestamptz);
+create index if not exists invitations_de on hmg.invitations (de, faite);
+create index if not exists invitations_par on hmg.invitations (par);
+alter table hmg.invitations enable row level security;
+revoke all on hmg.invitations from public, anon, authenticated;
+-- les liens d'avant, déjà envoyés, marchent encore une fois. Une seule reprise : la table est vide à ce moment-là
+insert into hmg.invitations (code, de) select lien, id from hmg.membres where not exists (select 1 from hmg.invitations) on conflict do nothing;
+
+create or replace function hmg.entrer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare m hmg.membres; x hmg.membres; e hmg.equipes; i hmg.invitations; c text; k bytea; n int; b bigint; txt text;
+begin
+  a := coalesce(a, '{}');
+  if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 10000 then return '{"err":"invalide"}'; end if;
+
+  if op in ('inviter', 'lien_neuf') then
+    if t is null or t !~ '^[a-f0-9]{64}$' then return '{"err":"compte"}'; end if;
+    select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
+    if not found then return '{"err":"compte"}'; end if;
+    if op = 'lien_neuf' then   -- annuler ses invitations que personne n'a encore prises. Le responsable a une ligne par groupe
+      update hmg.invitations set annulee = now() where prise is null and annulee is null and (de = m.id or m.coach and de in
+        (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = (select groupe from hmg.equipes where id = m.equipe)));
+      return hmg.etat(m);
+    end if;
+    -- une invitation neuve ; les précédentes marchent toujours si personne ne s'en est servi
+    if (select count(*) from hmg.invitations where de = m.id and faite > now() - interval '1 day') >= 60 then return '{"err":"plafond"}'; end if;
+    c := hmg.hasard(10); insert into hmg.invitations (code, de) values (c, m.id);
+    return jsonb_build_object('lien', c);
+  end if;
+
+  -- ---- sans compte
+  c := hmg.code_net(a->>'invite'); txt := hmg.propre(a->>'nom', 20);
+  if op = 'rejoindre' then
+    if txt = '' then return '{"err":"nom"}'; end if;
+    if a->'seize' is distinct from 'true'::jsonb then return '{"err":"age"}'; end if;   -- 16 ans ou plus, déclaré par la personne
+    perform 1 from hmg.invitations where code = c for update;   -- deux personnes en même temps : la deuxième attend, puis trouve l'invitation prise
+  end if;
+  select * into i from hmg.invitations where code = c and annulee is null;
+  if not found then return '{"err":"inconnu"}'; end if;
+  if i.prise is not null then
+    if a->>'cle' ~ '^[a-f0-9]{64}$' then k := hmg.empreinte(a->>'cle'); end if;
+    if i.par is null or i.cle is null or i.cle is distinct from k or i.prise < now() - interval '1 day' then return '{"err":"servie"}'; end if;
+    if op = 'rejoindre' then   -- la réponse d'avant s'est perdue en route : le même téléphone retrouve le compte qu'il vient de créer
+      c := hmg.hasard(12); update hmg.membres set code = hmg.empreinte(c) where id = i.par returning * into m;
+      return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
+    end if;
+  end if;
+  select * into x from hmg.membres where id = i.de;
+  if op = 'voir' then   -- à qui est ce lien, et quels groupes il ouvre
+    return jsonb_build_object('parrain', x.nom, 'coach', x.coach, 'assistant', x.assistant, 'equipe', x.equipe,
+      'equipes', hmg.soeurs((select groupe from hmg.equipes where id = x.equipe)));
+  elsif op is distinct from 'rejoindre' then return '{"err":"invalide"}'; end if;
+  -- le groupe choisi, sinon celui de la personne qui invite
+  select y.* into e from hmg.equipes y where y.id::text = coalesce(nullif(a->>'equipe', ''), x.equipe::text)
+    and y.groupe = (select groupe from hmg.equipes where id = x.equipe) for update;
+  if not found then return '{"err":"inconnu"}'; end if;
+  select count(*) into n from hmg.membres where equipe = e.id;
+  if n >= 60 then return '{"err":"complet"}'; end if;
+  if exists (select 1 from hmg.membres where equipe = e.id and lower(nom) = lower(txt)) then return '{"err":"pris"}'; end if;
+  if not hmg.plafond('arrivees', 500) then return '{"err":"plafond"}'; end if;
+  c := hmg.hasard(12);
+  insert into hmg.membres (equipe, nom, teinte, code, parrain) values (e.id, txt, n % 8, hmg.empreinte(c), x.id) returning * into m;
+  update hmg.invitations set prise = now(), par = m.id, cle = case when a->>'cle' ~ '^[a-f0-9]{64}$' then hmg.empreinte(a->>'cle') end where code = i.code;
+  insert into hmg.messages (equipe, auteur, genre) values (e.id, m.id, 'arrivee') returning id into b;
+  insert into hmg.lus values (m.id, e.id, b);
+  return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
+end $$;
+
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
-language sql volatile set search_path to '' as $$ select hmg.agir(op, t, a) $$;
+language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a) else hmg.agir(op, t, a) end $$;
 
 -- ------------------------------------------------------------------------------- l'IA qui lit les messages
 -- À chaque nouveau message, la base réveille la fonction « ia » (serveur/ia), qui prend les messages pas encore lus et rend des alertes et des propositions.
@@ -1565,7 +1638,7 @@ revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
-grant execute on function hmg.agir(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
+grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
 select cron.schedule('hmg_menage', '23 3 * * *', $$
