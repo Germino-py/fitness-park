@@ -1019,12 +1019,11 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}</h2>
+      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>Mentor HMG bénévole. Chaque corps avance à son rythme.</small></h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
 
-    <p>Mentor HMG bénévole. Chaque corps avance à son rythme.</p>
     ${vitrine(mentorDe(f))}
     ${boutonMerci(mentorDe(f))}
 
@@ -1050,15 +1049,15 @@ function dureeEvo(a, b) {
     .filter(Boolean).join(' et ');
 }
 
-const comparer = ([a, b]) => H`
-  <div class="dates-evo">
-    <span>Avant<b>${moisPhoto(a)}</b></span>
-    <span>Après<b>${moisPhoto(b)}</b></span>
-  </div>
+// l'étiquette est collée à sa photo : la poignée la découvre et la cache avec elle
+const coteEvo = (p, nom) => H`<div class="cote">
+      <img src="${p.src}" alt="${nom + ', ' + moisPhoto(p)}"><b aria-hidden="true">${nom}</b>
+    </div>`;
 
+// sous les photos, l'histoire se lit de haut en bas : le début, le temps passé, aujourd'hui (demande de HMG du 29/12/2026)
+const comparer = ([a, b]) => H`
   <div class="compare-evo">
-    <img src="${b.src}" alt="${'Après, ' + moisPhoto(b)}">
-    <img src="${a.src}" alt="${'Avant, ' + moisPhoto(a)}">
+    ${coteEvo(b, 'Après')}${coteEvo(a, 'Avant')}
 
     <span aria-hidden="true">
       ${ico('retour')}${ico('fleche')}
@@ -1066,14 +1065,14 @@ const comparer = ([a, b]) => H`
 
     <input type="range" min="0" max="100" value="50"
       aria-label="${'Comparer ' + moisPhoto(a) + ' à ' + moisPhoto(b)}"
-      aria-valuetext="${partsPhoto(50)}"
-      aria-describedby="aideEvo">
+      aria-valuetext="${partsPhoto(50)}">
   </div>
 
-  <small id="aideEvo">Fais glisser la poignée. ${dureeEvo(a, b)} entre les deux photos.</small>
-
-  ${a.phrase && H`<p><b>Avant</b> · ${a.phrase}</p>`}
-  ${b.phrase && H`<p><b>Après</b> · ${b.phrase}</p>`}`;
+  <ol class="chemin-evo">
+    <li><small>${moisPhoto(a)}</small>${a.phrase && H`<p>${a.phrase}</p>`}</li>
+    <li>${dureeEvo(a, b)}</li>
+    <li><i aria-hidden="true">${ico('eclair')}</i><small>${moisPhoto(b)}</small>${b.phrase && H`<p>${b.phrase}</p>`}</li>
+  </ol>`;
 
 document.addEventListener('input', ({ target: s }) => {
   if (!s.matches('.compare-evo input')) return;
