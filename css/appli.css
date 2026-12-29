@@ -711,7 +711,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 
 /* l'arrivée : une question par écran. Presque tout est noir et blanc ; l'orange ne montre que la réponse choisie et le bouton */
 .page.arrivee{display:flex;flex-direction:column;gap:20px;padding-top:calc(var(--haut) + 14px);padding-bottom:0;background:var(--k)}
-.arrivee .tete{gap:16px;padding-right:50px}.arrivee .retour{background:none;margin-left:-13px}.arrivee .retour::after{display:none}
+.arrivee .tete{gap:16px}.arrivee .retour{background:none;margin-left:-13px}.arrivee .retour::after{display:none}
 .avance{flex:1;height:4px;border-radius:4px;background:var(--k3);overflow:hidden}.avance i{display:block;height:100%;border-radius:4px;background:var(--t)}
 .titre h1{font-size:clamp(29px,8.4vw,36px)}.titre p{margin-top:10px;font-size:17px;line-height:1.4}
 .pied{position:sticky;bottom:0;margin-top:auto;padding:14px 0 calc(max(var(--bas),12px) + 10px);background:linear-gradient(var(--c),var(--k) 16px);display:grid;gap:2px}
@@ -1187,3 +1187,8 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .vitrine.fete{padding:26px 20px 26px}.fete .une{width:236px;height:236px}.fete h2{margin:6px 0}.fete p{color:#d9ccbf;font-size:17px}
 @media(prefers-reduced-motion:reduce){.vive{animation:none}}
 .droits{margin:10px 0 0;font-size:14px;text-align:center}
+/* ---------- les boutons de l'arrivée s'enfoncent sous le doigt, comme une touche (js/clics.js) */
+.arrivee .bruit{margin:0 -13px 0 0;color:var(--m)}.arrivee .bruit svg.i{width:22px;height:22px}
+.arrivee :is(.cartes button,.jours button,.pied .btn),.porte .btn{transition:box-shadow .18s,background .15s,color .15s,scale .24s cubic-bezier(.3,1.7,.5,1)}
+.arrivee :is(.cartes button,.jours button,.pied .btn):active,.porte .btn:active{scale:.965;opacity:1;transition-duration:.05s}.arrivee .jours button:active{scale:.9}
+@media(prefers-reduced-motion:reduce){.arrivee :is(.cartes button,.jours button,.pied .btn):active,.porte .btn:active{scale:1}}
