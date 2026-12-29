@@ -7,5 +7,6 @@ Allow: /img/
 Allow: /fonts/
 Allow: /icons/
 Allow: /donnees/
+Allow: /charte/
 Disallow: /
 Sitemap: https://hmgfitness.fr/sitemap.xml
