@@ -1019,12 +1019,11 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}</h2>
+      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>Mentor HMG bénévole. Chaque corps avance à son rythme.</small></h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
 
-    <p>Mentor HMG bénévole. Chaque corps avance à son rythme.</p>
     ${vitrine(mentorDe(f))}
     ${boutonMerci(mentorDe(f))}
 
@@ -1041,24 +1040,23 @@ feuilles.evolution = f => {
 
 const partsPhoto = n => `Avant ${n} %, après ${100-n} %`;
 
-// « 5 ans et 11 mois » : on voit que ça prend du temps.
-function dureeEvo(a, b) {
-  const [x, y] = [a, b].map(p => +p.mois.slice(0,4) * 12 + +p.mois.slice(5));
-  const n = y - x, ans = Math.floor(n / 12), mois = n % 12;
+// « 2023 - 2026 », comme HMG l'a demandé le 30/12/2026. Dans la même année, les mois disent plus : « Mars - novembre 2026 »
+function anneesEvo(a, b) {
+  const [x, y] = [a, b].map(p => p.mois.slice(0, 4));
 
-  return [ans && pluriel(ans, 'an'), mois && mois + ' mois']
-    .filter(Boolean).join(' et ');
+  if (x !== y) return `${x} - ${y}`;
+  return a.mois === b.mois ? moisPhoto(b) : `${dateFr(a.mois + '-01', { month: 'long' })} - ${moisPhoto(b)}`;
 }
 
-const comparer = ([a, b]) => H`
-  <div class="dates-evo">
-    <span>Avant<b>${moisPhoto(a)}</b></span>
-    <span>Après<b>${moisPhoto(b)}</b></span>
-  </div>
+// l'étiquette est collée à sa photo : la poignée la découvre et la cache avec elle
+const coteEvo = (p, nom) => H`<div class="cote">
+      <img src="${p.src}" alt="${nom + ', ' + moisPhoto(p)}"><b aria-hidden="true">${nom}</b>
+    </div>`;
 
+// sous les photos : les années, puis un chemin avec les deux phrases du mentor (demande de HMG du 29/12/2026)
+const comparer = ([a, b]) => H`
   <div class="compare-evo">
-    <img src="${b.src}" alt="${'Après, ' + moisPhoto(b)}">
-    <img src="${a.src}" alt="${'Avant, ' + moisPhoto(a)}">
+    ${coteEvo(b, 'Après')}${coteEvo(a, 'Avant')}
 
     <span aria-hidden="true">
       ${ico('retour')}${ico('fleche')}
@@ -1066,14 +1064,16 @@ const comparer = ([a, b]) => H`
 
     <input type="range" min="0" max="100" value="50"
       aria-label="${'Comparer ' + moisPhoto(a) + ' à ' + moisPhoto(b)}"
-      aria-valuetext="${partsPhoto(50)}"
-      aria-describedby="aideEvo">
+      aria-valuetext="${partsPhoto(50)}">
   </div>
 
-  <small id="aideEvo">Fais glisser la poignée. ${dureeEvo(a, b)} entre les deux photos.</small>
-
-  ${a.phrase && H`<p><b>Avant</b> · ${a.phrase}</p>`}
-  ${b.phrase && H`<p><b>Après</b> · ${b.phrase}</p>`}`;
+  <div class="chemin-evo">
+    <h3>${anneesEvo(a, b)}</h3>
+    ${(a.phrase || b.phrase) && H`<ol>
+      ${a.phrase && H`<li class="depart-evo">${a.phrase}</li>`}
+      ${b.phrase && H`<li><i aria-hidden="true">${ico('eclair')}</i>${b.phrase}</li>`}
+    </ol>`}
+  </div>`;
 
 document.addEventListener('input', ({ target: s }) => {
   if (!s.matches('.compare-evo input')) return;

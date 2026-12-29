@@ -2,7 +2,7 @@
 /* Noir chaud, orange et verre : le style choisi par HMG le 26/12/2026 d'après une image de référence. Clair par défaut depuis le 26/12/2026, sombre au choix dans le profil (js/theme.js).
    --k page, --s et --sv feuilles, --bu bulles, --k2 cartes, --k3 boutons discrets, --k4 fond des vidéos, --sol lumière sous les mannequins, --l traits, --t texte, --m texte doux,
    --b orange et --bt texte posé dessus, --b2 texte orange, --trait orange des dessins sur fond clair, --arret interrupteur éteint, --coeur et --or le cœur des bravos et ses étincelles, --i et --i2 choix actif, --ve et --re remplissage et reflet du verre. */
-:root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--arret:#8a7b6c;--flou:blur(16px) saturate(1.7);
+:root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px);--bord:clamp(14px,4.6vw,22px);--b:#ff7a1a;--bt:#1f0d00;--nuit:#0d0b09;--sur-nuit:#fffaf5;--arret:#8a7b6c;--flou:blur(16px) saturate(1.7);
   --sol:radial-gradient(62% 26% at 50% 92%,#ff7a1a7a,#ff7a1a1f 62%,#ff7a1a00),radial-gradient(90% 80% at 50% 40%,#241a12,#120e0a)}
 :root{color-scheme:dark;--fond:#050302;--k:#0d0b09;--s:#181310;--sv:#181310db;--c:#0d0b0900;--bu:#272220;--k2:#fff3e810;--k3:#fff3e81c;--moi:#6a3410;--moi2:#fffaf5;--k4:#000;--l:#ffe6cc21;--t:#fffaf5;--m:#bdae9f;--b2:#ff9d57;--actif:#ff9d57;--r:#ff8a7a;--coeur:#ff5b45;--or:#ffc65c;--ok:#4fe08a;--pale:#ff7a1a29;--i:#fffaf5;--i2:#1f1207;--champ:#ffe6cc4d;--ba:#0e3b2f;--ba2:#8ce8c9;--br:#ff7a1a33;--br2:#ffc49b;
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
@@ -987,24 +987,15 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   flex:1
 }
 
-/* Les dates restent visibles pendant la comparaison */
-
-.dates-evo{
-  display:flex;
-  justify-content:space-between;
-  gap:8px;
-  font-size:14px;
-  color:var(--m)
-}
-
-.dates-evo span:last-child{
-  text-align:right
-}
-
-.dates-evo b{
+.feuille[data-nom=evolution] .tete h2 small{
   display:block;
-  font-size:16px;
-  color:var(--t)
+  margin-top:3px;
+  color:var(--m);
+  font-size:15px;
+  font-weight:400;
+  line-height:1.35;
+  letter-spacing:0;
+  text-wrap:balance
 }
 
 /* Les deux photos remplissent le même cadre, sans être déformées : la tête d'abord, si une photo est plus haute */
@@ -1017,7 +1008,7 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   isolation:isolate
 }
 
-.compare-evo img,.compare-evo input{
+.compare-evo .cote,.compare-evo img,.compare-evo input{
   position:absolute;
   inset:0;
   width:100%;
@@ -1028,8 +1019,117 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
   background:var(--k3)
 }
 
-.compare-evo img+img{
+.compare-evo .cote+.cote{
   clip-path:inset(0 calc(100% - var(--part)) 0 0)
+}
+
+/* Avant et Après, chacun dans le coin de sa photo */
+
+.compare-evo .cote b{
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  padding:7px 13px;
+  border-radius:99px;
+  background:color-mix(in srgb,var(--nuit) 78%,transparent);
+  color:var(--sur-nuit);
+  font-size:14px;
+  font-weight:600;
+  line-height:1.2
+}
+
+.compare-evo .cote+.cote b{
+  right:auto;
+  left:12px
+}
+
+/* Sous les photos : les années, puis un chemin du début à aujourd'hui */
+
+.chemin-evo{
+  --rail:26px;
+  display:grid;
+  gap:16px;
+  padding:18px 20px 20px;
+  background:var(--k2);
+  border:1px solid var(--l);
+  border-radius:22px
+}
+
+.chemin-evo h3{
+  margin:0;
+  color:var(--t);
+  font-size:clamp(26px,7.6vw,32px);
+  font-weight:650;
+  line-height:1.1;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+  text-wrap:balance
+}
+
+.chemin-evo h3:first-letter{
+  text-transform:uppercase
+}
+
+.chemin-evo ol{
+  display:grid;
+  gap:20px;
+  margin:0;
+  padding:0;
+  list-style:none
+}
+
+.chemin-evo li{
+  position:relative;
+  min-height:var(--rail);
+  padding:1px 0 0 calc(var(--rail) + 14px);
+  color:var(--t);
+  font-size:18px;
+  font-weight:550;
+  line-height:24px;
+  letter-spacing:-.01em;
+  text-wrap:balance;
+  overflow-wrap:anywhere
+}
+
+/* le rail : gris au départ, orange à l'arrivée */
+.chemin-evo .depart-evo:not(:last-child):before{
+  content:"";
+  position:absolute;
+  left:calc(var(--rail)/2 - 1px);
+  top:21px;
+  bottom:-20px;
+  width:2px;
+  background:linear-gradient(var(--champ) 30%,var(--b))
+}
+
+.chemin-evo .depart-evo:after{
+  content:"";
+  position:absolute;
+  left:calc(var(--rail)/2 - 8px);
+  top:5px;
+  box-sizing:border-box;
+  width:16px;
+  height:16px;
+  border:2px solid var(--m);
+  border-radius:50%
+}
+
+.chemin-evo i{
+  position:absolute;
+  left:0;
+  top:0;
+  display:grid;
+  place-items:center;
+  width:var(--rail);
+  height:var(--rail);
+  border-radius:50%;
+  background:var(--b);
+  color:var(--bt)
+}
+
+.chemin-evo i svg.i{
+  width:16px;
+  height:16px
 }
 
 /* Ligne de séparation */
