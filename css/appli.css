@@ -1189,6 +1189,6 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .droits{margin:10px 0 0;font-size:14px;text-align:center}
 /* ---------- les boutons de l'arrivée s'enfoncent sous le doigt, comme une touche (js/clics.js) */
 .arrivee .bruit{margin:0 -13px 0 0;color:var(--m)}.arrivee .bruit svg.i{width:22px;height:22px}
-.arrivee :is(.cartes button,.jours button,.pied .btn),.porte .btn{transition:box-shadow .18s,background .15s,color .15s,scale .24s cubic-bezier(.3,1.7,.5,1)}
-.arrivee :is(.cartes button,.jours button,.pied .btn):active,.porte .btn:active{scale:.965;opacity:1;transition-duration:.05s}.arrivee .jours button:active{scale:.9}
-@media(prefers-reduced-motion:reduce){.arrivee :is(.cartes button,.jours button,.pied .btn):active,.porte .btn:active{scale:1}}
+.arrivee :is(.cartes button,.jours button,.pied .btn),:is(.porte,.entrer) .btn{transition:box-shadow .18s,background .15s,color .15s,scale .24s cubic-bezier(.3,1.7,.5,1)}
+.arrivee :is(.cartes button,.jours button,.pied .btn):active,:is(.porte,.entrer) .btn:active{scale:.965;opacity:1;transition-duration:.05s}.arrivee .jours button:active{scale:.9}
+@media(prefers-reduced-motion:reduce){.arrivee :is(.cartes button,.jours button,.pied .btn):active,:is(.porte,.entrer) .btn:active{scale:1}}

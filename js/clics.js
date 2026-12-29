@@ -1,11 +1,11 @@
 'use strict';
-/* Le bruit des choix, à l'arrivée (demande de HMG du 29/12/2026) : un clic mécanique court quand on touche une réponse, plus léger quand on la retire, plus grave sur Continuer.
+/* Le bruit des choix, à l'arrivée (demande de HMG du 29/12/2026) : un clic mécanique court quand on touche une réponse, plus léger quand on la retire, plus grave sur Continuer et sur les boutons de la première page.
    Le bouton avec le haut-parleur le coupe. Un iPhone en mode silencieux le coupe aussi, et la musique de la personne continue.
    Un vrai interrupteur ne fait jamais deux fois le même bruit : cinq prises tournent, à peine plus aiguës ou plus graves. Tout tient dans un fichier (sons/LICENCE.txt), toujours aux mêmes places. */
-const FICHIER_CLICS = 'sons/clics.wav?v=1', LEGER = 5, GRAVE = 6, VALIDER = ['suite', 'joursPlusTard', 'repeter', 'versGroupes'];
+const FICHIER_CLICS = 'sons/clics.wav?v=1', LEGER = 5, GRAVE = 6, VALIDER = ['porte', 'voirInvite', 'retrouver', 'sortirIci', 'suite', 'joursPlusTard', 'repeter', 'versGroupes'];
 let clics = null, contexteClics = null, dernierClic = 0, tourClic = 0, reposClics = 0;
 const avecClics = () => !Api.lire('sansClic'), saitCliquer = () => !!(window.AudioContext || window.webkitAudioContext);
-// le fichier arrive pendant qu'on lit la première page : le premier toucher a déjà son bruit
+// demandé par la première page et par l'arrivée : le fichier est là quand on touche le premier bouton
 async function chargerClics() {
   if (clics || !avecClics() || !saitCliquer()) return;
   clics = {};
@@ -25,7 +25,7 @@ function clic(n) {
 const toucheClic = () => { dernierClic = (dernierClic + 1 + Math.floor(Math.random() * 4)) % 5; return dernierClic; };   // jamais deux fois la même prise de suite
 // avant l'action : on sait encore si la réponse était déjà choisie
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-a]'); if (!b || occupe || feuille || !b.closest('.arrivee,.porte')) return;
+  const b = e.target.closest && e.target.closest('[data-a]'); if (!b || occupe || feuille || !b.closest('.arrivee,.porte,.entrer')) return;
   const a = b.dataset.a, y = b.classList.contains('y');
   if (VALIDER.includes(a)) clic(GRAVE);
   else if (a === 'repondre') clic(toucheClic());
