@@ -1242,6 +1242,12 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .petit{font-size:15px;text-align:center;text-wrap:pretty}
 .carte.avis{gap:12px}.carte.avis>div{display:flex;align-items:center;gap:12px}.carte.avis>div>div{flex:1}.avis .cite{background:var(--k3);border-radius:18px}
 .assistants .rang{min-height:72px}.assistants .rang>span:first-child{flex:none}.assistants .rang>span:last-child{flex:1}
+/* choisir son mentor dans Aide (js/mentor.js) : une ligne « À » au-dessus de la saisie, comme dans un mail */
+.aqui{flex:none;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:4px var(--bord);text-align:left}.aqui>span:first-child,.aqui em{color:var(--m);font-size:15px;font-style:normal}.aqui b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aqui em{color:var(--t);text-decoration:underline;text-underline-offset:3px}
+.aqui .av{width:30px;height:30px;font-size:14px}.aqui svg.i{width:24px;height:24px;color:var(--m)}.aqui+.ecrire{border-top:0;padding-top:2px}.feuille .aqui{background:var(--k3);border-radius:18px;padding:4px 16px;min-height:52px}
+.av.tous{background:var(--k);color:var(--t)}.av.tous svg.i{width:24px;height:24px}.pour{margin-left:8px;padding:2px 9px;border-radius:99px;background:var(--pale);color:var(--b2);font-size:13px;font-weight:650;white-space:nowrap}.carte.rep .pour{background:#1f0d0099;color:#fff}
+@media(max-height:600px){.rapides{max-height:26dvh}}@media(max-height:500px){.rapides{max-height:52px}}
+.relance{flex-wrap:wrap}.relance>div{flex:1 1 200px}.relance .puce{flex:1 0 auto}
 .page.choisir{padding-top:0;gap:0}
 .chercher{position:sticky;top:0;z-index:3;background:var(--k);margin:0 calc(-1*var(--bord));padding:calc(var(--haut) + 18px) var(--bord) 10px;display:grid;gap:10px}
 .cherche{display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-radius:99px;background:var(--k2);border:1px solid var(--champ)}.cherche:focus-within{border-color:var(--b2);outline:2px solid var(--b2)}.cherche svg.i{width:21px;height:21px;color:var(--m)}

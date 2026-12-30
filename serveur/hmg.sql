@@ -83,7 +83,7 @@ create table if not exists hmg.seances (
 create table if not exists hmg.messages (
   id bigint generated always as identity primary key,
   equipe uuid not null references hmg.equipes on delete cascade,
-  prive uuid references hmg.membres on delete cascade,                                  -- vide : toute l'équipe ; sinon : le fil d'aide de ce membre, lu aussi par tous les assistants
+  prive uuid references hmg.membres on delete cascade,                                  -- vide : toute l'équipe ; sinon : le fil d'aide de ce membre, lu aussi par tous les assistants, ou par celui qu'il a choisi (« pour »)
   auteur uuid not null references hmg.membres on delete cascade,
   genre text not null check (genre in ('texte', 'seance', 'programme', 'arrivee')),
   texte text not null default '' check (char_length(texte) <= 1000),
@@ -93,6 +93,7 @@ create index if not exists messages_fil on hmg.messages (equipe, prive, id);
 create index if not exists messages_prive on hmg.messages (prive);
 create index if not exists messages_auteur on hmg.messages (auteur, envoye);
 alter table hmg.messages add column if not exists exo text check (exo ~ '^[a-z0-9]{1,16}$');   -- l'exercice dont on parle
+alter table hmg.messages add column if not exists pour uuid;   -- le mentor choisi : lui, la personne qui demande et le responsable lisent ce message, personne d'autre. Sans lien vers sa fiche, exprès : s'il part, la question ne s'ouvre pas aux autres
 create table if not exists hmg.images (                                                 -- photos envoyées dans un fil d'aide, gardées 14 jours
   message bigint primary key references hmg.messages on delete cascade,
   src text not null check (octet_length(src) <= 260000), cree timestamptz not null default now());
@@ -506,10 +507,12 @@ begin
   -- les questions de tous les groupes : celles qui attendent d'abord, la plus ancienne en tête
   if m.coach or m.assistant then
     r := r || jsonb_build_object('aide', coalesce((select jsonb_agg(jsonb_build_object('m', q.prive, 'nom', q.nom, 't', q.teinte, 'equipe', q.equipe_nom, 'texte', left(q.texte, 160), 'exo', q.exo,
-        'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend or q.relire, 'relire', q.relire, 'pour', q.pour_nom) order by q.attend or q.relire desc, case when q.attend then q.id end, q.id desc) from (
-      select z.*, x.nom, x.teinte, y.nom equipe_nom, z.auteur = z.prive and z.id > x.regle and (z.titre is distinct from 'carnet' or d.membre is not null) attend, d.membre is not null relire, d.pour_nom
+        'image', exists (select 1 from hmg.images where message = q.id), 'q', q.envoye, 'attend', q.attend or q.relire, 'relire', q.relire, 'pour', q.pour_nom, 'moi', q.pour = m.id) order by q.attend or q.relire desc, case when q.attend then q.id end, q.id desc) from (
+      select z.*, x.nom, x.teinte, y.nom equipe_nom, d.membre is not null relire, case when d.membre is not null then d.pour_nom else (select nom from hmg.membres where id = z.pour) end pour_nom,
+          z.auteur = z.prive and z.id > x.regle and (z.titre is distinct from 'carnet' or d.membre is not null) and not exists (select 1 from hmg.messages where prive = x.id and id > z.id and auteur <> x.id) attend
         from hmg.membres x join hmg.equipes y on y.id = x.equipe
-        join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) z on true
+        -- une question posée à un mentor choisi n'existe pas pour les autres
+        join lateral (select * from hmg.messages where prive = x.id and (m.coach or pour is null or pour = m.id) order by id desc limit 1) z on true
         -- une demande d'avis sur une séance n'attend que l'assistant choisi, ou le responsable
         left join lateral (select k.membre, p.nom pour_nom from hmg.carnets k join hmg.membres p on p.id = k.pour where k.membre = x.id and not x.assistant and k.etat = 'attente' and (m.coach or k.pour = m.id)) d on true
         where y.groupe = e.groupe and x.id <> m.id order by attend desc, case when z.auteur = z.prive and z.id > x.regle then z.id end, z.id desc limit 400) q), '[]'));
@@ -1453,8 +1456,60 @@ begin
   return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));
 end $$;
 
+-- Choisir son mentor (demande de HMG du 30/12/2026). Une question part à tous les mentors, ou à un seul : alors lui et le responsable la lisent, jamais les autres mentors.
+-- Jamais en tête à tête : le responsable lit tout, et l'IA aussi. Cette fonction passe avant hmg.agir pour tout ce qui touche un fil d'aide.
+create or replace function hmg.message_pour() returns trigger language plpgsql set search_path to '' as $$
+declare c uuid;
+begin
+  if new.titre is not distinct from 'carnet' then return new; end if;
+  if new.auteur = new.prive then new.pour := nullif(current_setting('hmg.pour', true), '')::uuid; return new; end if;
+  -- la réponse du mentor choisi, ou du responsable, reste entre les mêmes personnes que la question
+  select pour into c from hmg.messages where prive = new.prive and auteur = new.prive order by id desc limit 1;
+  if c = new.auteur or exists (select 1 from hmg.membres where id = new.auteur and coach) then new.pour := c; end if;
+  return new;
+end $$;
+create or replace trigger message_pour before insert on hmg.messages for each row when (new.prive is not null) execute function hmg.message_pour();
+create or replace function hmg.aide(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare m hmg.membres; x hmg.membres; gr uuid; r jsonb; c uuid;
+begin
+  a := coalesce(a, '{}');
+  if jsonb_typeof(a) <> 'object' then return '{"err":"invalide"}'; end if;
+  select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
+  if not found then return hmg.agir(op, t, a); end if;   -- il dit pourquoi
+  select groupe into gr from hmg.equipes where id = m.equipe;
+
+  if op in ('bravo', 'image', 'signaler') then   -- un message posé à un autre mentor n'existe pas pour celui-ci
+    if a->>'id' ~ '^\d{1,15}$' and exists (select 1 from hmg.messages where id = (a->>'id')::bigint and pour is not null and pour <> m.id and prive <> m.id and not m.coach) then return '{"err":"inconnu"}'; end if;
+
+  elsif op = 'ecrire' and coalesce(a->>'pour', '') <> '' then
+    if a->>'fil' is distinct from m.id::text then return '{"err":"invalide"}'; end if;
+    select z.* into x from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'pour' and y.groupe = gr and z.id <> m.id and (z.assistant or z.coach);
+    if not found then return '{"err":"mentor"}'; end if;   -- il n'aide plus : la question ne part pas, la personne choisit à nouveau
+    perform set_config('hmg.pour', x.id::text, true); r := hmg.agir(op, t, a); perform set_config('hmg.pour', '', true); return r;
+
+  elsif op = 'aide_ouvrir' then   -- le mentor choisi ne répond pas : la personne montre sa question à tous
+    update hmg.messages set pour = null where prive = m.id and auteur = m.id and pour is not null
+      and id > coalesce((select max(id) from hmg.messages where prive = m.id and auteur <> m.id), 0) returning pour into c;
+    if found then
+      for c in select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.id <> m.id and (z.coach or z.assistant) loop perform hmg.avertir(c, 'question', m.nom, true); end loop;
+      perform hmg.envoyer_avis();
+    end if;
+    return '{"ok":true}';
+
+  elsif op = 'fil' and coalesce(a->>'fil', '') <> '' then
+    r := hmg.agir(op, t, a); if r ? 'err' then return r; end if;
+    -- chaque message dit à qui il est posé, et ceux posés à un autre mentor s'en vont, avec le prénom de qui y a répondu
+    r := r || jsonb_build_object('messages', coalesce((select jsonb_agg(v || case when z.pour is null then '{}' else jsonb_build_object('p', z.pour) end order by z.id)
+      from jsonb_array_elements(r->'messages') v join hmg.messages z on z.id = (v->>'id')::bigint where m.coach or z.pour is null or m.id in (z.pour, z.prive)), '[]'));
+    return r || jsonb_build_object('gens', (select jsonb_object_agg(k, v) from jsonb_each(r->'gens') g(k, v) where k = a->>'fil' or exists (select 1 from jsonb_array_elements(r->'messages') w where w->>'m' = k)),
+      'choisis', coalesce((select jsonb_object_agg(z.id, z.nom) from hmg.membres z where z.id::text in (select w->>'p' from jsonb_array_elements(r->'messages') w)), '{}'));
+  end if;
+  return hmg.agir(op, t, a);
+end $$;
+
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
-language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a) else hmg.agir(op, t, a) end $$;
+language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a)
+  when op in ('fil', 'ecrire', 'image', 'bravo', 'signaler', 'aide_ouvrir') then hmg.aide(op, t, a) else hmg.agir(op, t, a) end $$;
 
 -- ------------------------------------------------------------------------------- l'IA qui lit les messages
 -- À chaque nouveau message, la base réveille la fonction « ia » (serveur/ia), qui prend les messages pas encore lus et rend des alertes et des propositions.
@@ -1478,7 +1533,7 @@ begin
         'role', case when x.coach then 'responsable' when x.assistant then 'assistant' else 'membre' end, 'texte', hmg.masque(g.texte), 'exo', g.exo,
         'question', g.prive is not null and g.auteur = g.prive and g.titre is distinct from 'carnet' and g.id > x.regle and not exists (select 1 from hmg.messages y where y.prive = g.prive and y.id > g.id and y.auteur <> g.auteur),
         'avant', coalesce((select jsonb_agg(jsonb_build_object('role', case when p.auteur = g.auteur then 'même personne' else 'autre personne' end, 'texte', hmg.masque(p.texte), 'exo', p.exo) order by p.id)
-          from (select * from hmg.messages p where p.prive = g.prive and p.id < g.id and p.genre = 'texte' order by p.id desc limit 6) p), '[]')) order by g.id)
+          from (select * from hmg.messages p where p.prive = g.prive and p.id < g.id and p.genre = 'texte' and (p.pour is null or p.pour = g.pour) order by p.id desc limit 6) p), '[]')) order by g.id)
       from hmg.messages g join hmg.membres x on x.id = g.auteur where g.id = any(ids)));
   elsif op = 'rendre' then
     for z in select * from jsonb_array_elements(coalesce(a->'alertes', '[]')) loop
@@ -1564,10 +1619,10 @@ create or replace function hmg.message_avis() returns trigger language plpgsql s
 declare de text := (select nom from hmg.membres where id = new.auteur); gr uuid := (select groupe from hmg.equipes where id = new.equipe); relire boolean := new.titre is not distinct from 'carnet'; choisi hmg.membres; c uuid;
 begin
   if new.auteur <> new.prive then perform hmg.avertir(new.prive, case when relire then 'carnet' else 'reponse' end, de);
-  else   -- une question va à tous ceux qui aident, une séance à relire à la personne choisie. Le responsable a une ligne par groupe.
-    if relire then select z.* into choisi from hmg.carnets k join hmg.membres z on z.id = k.pour where k.membre = new.prive; end if;
+  else   -- une question va à tous ceux qui aident, ou au mentor choisi ; une séance à relire, à la personne choisie. Le responsable a une ligne par groupe.
+    if relire then select z.* into choisi from hmg.carnets k join hmg.membres z on z.id = k.pour where k.membre = new.prive; else select * into choisi from hmg.membres where id = new.pour; end if;
     for c in select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.id <> new.auteur and (z.coach or z.assistant)
-      and (not relire or z.id = choisi.id or z.coach and choisi.coach) loop perform hmg.avertir(c, case when relire then 'relire' else 'question' end, de, true); end loop;
+      and (not relire and new.pour is null or z.id = choisi.id or z.coach and choisi.coach) loop perform hmg.avertir(c, case when relire then 'relire' else 'question' end, de, true); end loop;
   end if;
   perform hmg.envoyer_avis(); return null;
 exception when others then raise warning 'hmg.message_avis : %', sqlerrm; return null;
@@ -1599,7 +1654,7 @@ begin
   elsif op = 'prendre' then
     -- une question de la nuit qui a déjà sa réponse ne réveille personne
     update hmg.avis v set envoye = now() from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id = v.membre and v.genre = 'question' and v.envoye is null and v.quand > v.cree and v.quand <= now()
-      and not exists (select 1 from hmg.membres x join hmg.equipes e on e.id = x.equipe join lateral (select * from hmg.messages where prive = x.id order by id desc limit 1) g on true
+      and not exists (select 1 from hmg.membres x join hmg.equipes e on e.id = x.equipe join lateral (select * from hmg.messages where prive = x.id and (z.coach or pour is null or pour = z.id) order by id desc limit 1) g on true
         where e.groupe = y.groupe and x.id <> z.id and g.auteur = x.id and g.id > x.regle and g.titre is distinct from 'carnet');
     select array_agg(id) into ids from (select id from hmg.avis where envoye is null and essais < 3 and quand <= now() and quand > now() - interval '1 day' and (pris is null or pris < now() - interval '2 minutes') order by id limit 60 for update skip locked) q;
     update hmg.avis set pris = now(), essais = essais + 1 where id = any(ids);
@@ -1638,7 +1693,7 @@ revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
-grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
+grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
 select cron.schedule('hmg_menage', '23 3 * * *', $$
