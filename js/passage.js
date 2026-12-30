@@ -94,7 +94,7 @@ const GESTES_ECRAN = () => {
 };
 actions.ecran = () => aller('ecran');
 const quitterEcran = () => aller(E.moi.coach ? 'suivi' : 'accueil', {}, true);
-actions.codeNote = () => installee() || ouAjouter() === 'ordi' || Api.lire('ecran') ? quitterEcran() : aller('ecran', { debut: true }, true);
+const bienvenue = () => installee() || ouAjouter() === 'ordi' || Api.lire('ecran') ? quitterEcran() : aller('ecran', { debut: true }, true);
 actions.quitterEcran = () => vue.debut ? quitterEcran() : retour();
 actions.installer = async () => { const i = invitation; if (!i) return; i.prompt(); const r = await i.userChoice; if (r && r.outcome === 'accepted') return; invitation = null; if (vue.nom === 'ecran') rendre(); };   // refusé : il ne resservira pas, on montre les gestes
 ecrans.ecran = () => {
