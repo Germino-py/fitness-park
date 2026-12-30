@@ -9,6 +9,6 @@ Pour demander un accord : contact.hmgfitness@gmail.com
 Certains éléments viennent d'autres auteurs et gardent leur propre licence :
 - les polices : fonts/LICENCE-*.txt (SIL Open Font License)
 - les icônes Tabler : js/LICENCE-Tabler-MIT.txt (MIT)
-- les mouvements en 3D de Talktofit 3D et gym3d : img/gestes/LICENCE-Talktofit-3D.txt (MIT)
+- les mouvements en 3D de Talktofit 3D et gym3d, et les deux corps de l'écran Progrès (img/corps/) : img/gestes/LICENCE-Talktofit-3D.txt (MIT)
 - le bruit des choix à l'arrivée, un clavier enregistré par Thomas Lai pour kbsim : sons/LICENCE.txt (MIT)
 - la carte et les données de salles de l'ancien jeu : contributeurs OpenStreetMap (ODbL)

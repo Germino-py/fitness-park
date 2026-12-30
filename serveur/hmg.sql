@@ -44,6 +44,8 @@ alter table hmg.membres add column if not exists vu timestamptz not null default
 alter table hmg.membres add column if not exists regle bigint not null default 0;             -- ses questions sont réglées jusqu'à ce message
 alter table hmg.membres add column if not exists silence timestamptz;                         -- jusqu'à cette heure, ne peut plus écrire au groupe : le responsable l'a décidé
 create index if not exists membres_parrain on hmg.membres (parrain);
+-- ses mesures (demande de HMG du 30/12/2026) : {"accord": le jour où il a dit oui, "poids": {"2026-12-30": 78.4}, …}. Lui seul les lit, par hmg.parcours : ni le responsable, ni l'IA, ni hmg.etat. Elles partent avec son compte
+alter table hmg.membres add column if not exists mesures jsonb not null default '{}';
 create table if not exists hmg.appareils (
   empreinte bytea primary key, membre uuid not null references hmg.membres on delete cascade,
   vu timestamptz not null default now());
@@ -437,6 +439,18 @@ do $$ declare u uuid; begin
   for u in select z.id from hmg.membres z where z.assistant and z.essai is null and not z.coach and not exists (select 1 from hmg.fondateurs where membre = z.id)
     order by (select min(envoye) from hmg.messages where auteur = z.id and genre = 'arrivee' and titre = 'assistant'), z.arrive, z.id
   loop perform hmg.fonder(u); end loop; end $$;
+-- le numéro 1 est à HMG (demande du 30/12/2026) : il est réservé dès qu'un responsable ouvre ses groupes, et les mentors commencent au numéro 2
+create or replace function hmg.numero_un() returns trigger language plpgsql set search_path to '' as $$
+begin
+  insert into hmg.fondateurs (groupe, numero, membre) select groupe, 1, new.id from hmg.equipes where id = new.equipe on conflict do nothing;
+  return null;
+end $$;
+create or replace trigger numero_un after insert on hmg.membres for each row when (new.coach) execute function hmg.numero_un();
+insert into hmg.fondateurs (groupe, numero, membre) select distinct on (y.groupe) y.groupe, 1, z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach order by y.groupe, y.cree, y.id on conflict do nothing;
+-- les lignes d'une même personne : le responsable en a une par groupe, les autres une seule
+create or replace function hmg.lignes(u uuid) returns setof uuid language sql stable set search_path to '' as
+$$ select z.id from hmg.membres moi join hmg.equipes e on e.id = moi.equipe join hmg.equipes y on y.groupe = e.groupe join hmg.membres z on z.equipe = y.id
+    where moi.id = u and (z.id = moi.id or moi.coach and z.coach) $$;
 -- --------------------------------------------------------------------------------------- l'état complet
 create or replace function hmg.etat(m hmg.membres) returns jsonb language plpgsql stable set search_path to '' as $$
 declare
@@ -450,28 +464,30 @@ begin
   r := jsonb_build_object(
     'moi', jsonb_build_object('id', m.id, 'nom', m.nom, 'coach', m.coach, 'assistant', m.assistant, 'essai', m.essai, 'lien', m.lien, 'silence', case when m.silence > now() then m.silence end,
       'evolutions', (
-        select count(*) from hmg.evolutions where membre = m.id
+        select count(*) from hmg.evolutions where membre in (select hmg.lignes(m.id))
       ),
       'invites', (select count(*) from hmg.membres where essai is null and (parrain = m.id or m.coach and parrain in (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = e.groupe))),
       'candidature', (select jsonb_build_object('etat', etat, 'demande', demande) from hmg.candidatures where membre = m.id)),
     'equipe', jsonb_build_object('id', e.id, 'nom', e.nom, 'objectif', e.objectif), 'equipes', hmg.soeurs(e.groupe),
     'aidants', jsonb_build_object('total', aidants, 'ici', ici),
     'avis', (select valeur from hmg.reglages where cle = 'avis_publique'),   -- vide : les notifications sont éteintes
-    -- Assistants du même groupe qui montrent leurs deux photos.
+    -- Mentors du même groupe, et responsable, qui montrent leurs deux photos.
+    -- Le responsable a une ligne par groupe : c'est celle du groupe ouvert qui compte.
     -- Aucune image, aucune phrase dans l’état complet.
     'evolutions', coalesce((
       select jsonb_object_agg(q.membre, q.total) from (
-        select p.membre, count(*) as total
+        select case when z.coach then (select id from hmg.membres where equipe = m.equipe and coach) else p.membre end as membre, count(*) as total
         from hmg.evolutions p
         join hmg.membres z on z.id = p.membre
         join hmg.equipes y on y.id = z.equipe
         where y.groupe = e.groupe
-          and z.assistant
+          and (z.assistant or z.coach)
           and p.acceptee
           and p.place is not null
-        group by p.membre
+        group by 1
         having count(*) = 2
       ) q
+      where q.membre is not null
     ), '{}'),
     'fondateurs', 20 - coalesce((select max(numero) from hmg.fondateurs where groupe = e.groupe), 0),   -- les places qui restent
     'jour', auj, 'lundi', lun,
@@ -548,7 +564,7 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------------- toutes les actions
--- « voir », « rejoindre » et « lien_neuf » n'arrivent plus ici : public.hmg les donne à hmg.entrer. À retirer d'ici à la prochaine installation complète, avec membres.lien
+-- « voir », « rejoindre » et « lien_neuf » n'arrivent plus ici : public.hmg les donne à hmg.entrer. « evolution_ajouter » non plus : c'est hmg.parcours. À retirer d'ici à la prochaine installation complète, avec membres.lien
 create or replace function hmg.agir(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare
   m hmg.membres; e hmg.equipes; x hmg.membres; g hmg.messages;
@@ -1507,9 +1523,89 @@ begin
   return hmg.agir(op, t, a);
 end $$;
 
+-- Le parcours de chacun : ses mesures, et les photos Avant et Après (demandes de HMG du 30/12/2026 : le responsable montre les siennes aussi). Cette fonction passe avant hmg.agir.
+-- Le responsable a une ligne par groupe : ses photos suivent celle qu'il ouvre, et chaque groupe les voit. Il les accepterait lui-même : elles sont donc acceptées tout de suite.
+create or replace function hmg.parcours(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare m hmg.membres; x hmg.membres; gr uuid; j text; txt text; mes jsonb; q text; v numeric;
+begin
+  a := coalesce(a, '{}');
+  if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 1000000 then return '{"err":"invalide"}'; end if;
+  select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
+  if not found then return hmg.agir(op, t, a); end if;   -- il dit pourquoi
+  select groupe into gr from hmg.equipes where id = m.equipe;
+
+  if op = 'evolution' then
+    select z.* into x from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'membre' and y.groupe = gr and z.coach;
+    if not found then return hmg.agir(op, t, a); end if;
+    return jsonb_build_object('nom', x.nom, 'coach', true, 'badges', '{}'::jsonb, 'photos', coalesce((
+      select jsonb_agg(jsonb_build_object('mois', p.mois, 'phrase', p.phrase, 'src', p.src) order by p.mois, p.cree, p.id)
+        from hmg.evolutions p where p.membre in (select hmg.lignes(x.id)) and p.acceptee and p.place is not null having count(*) = 2), '[]'));
+  end if;
+
+  -- Ses mesures, pour ses courbes. Le responsable a une ligne par groupe : elles y sont toutes pareilles.
+  if op in ('progres', 'mesure', 'mesures_effacer', 'donnees') then
+    if op in ('mesure', 'mesures_effacer') then perform 1 from hmg.membres where id in (select hmg.lignes(m.id)) order by id for update; end if;
+    mes := coalesce((select z.mesures from hmg.membres z where z.id in (select hmg.lignes(m.id)) and z.mesures <> '{}' limit 1), '{}');
+    if op = 'mesures_effacer' then mes := '{}';
+    elsif op = 'mesure' then
+      q := a->>'quoi'; j := a->>'jour';
+      if coalesce(q, '') not in ('poids', 'taille', 'hanches', 'poitrine', 'bras', 'cuisse', 'grandeur') then return '{"err":"invalide"}'; end if;
+      if j is null or j !~ '^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' or not pg_input_is_valid(j, 'date') or j::date > hmg.aujourdhui() then return '{"err":"date"}'; end if;
+      if a->'valeur' = 'null'::jsonb then mes := mes #- array[q, j];
+      else
+        -- des chiffres sur le corps : il dit oui une fois, avant le premier
+        if not mes ? 'accord' then if a->'accord' is distinct from 'true'::jsonb then return '{"err":"accord"}'; end if; mes := jsonb_build_object('accord', hmg.aujourdhui()); end if;
+        if jsonb_typeof(a->'valeur') is distinct from 'number' then return '{"err":"mesure"}'; end if;
+        v := round((a->>'valeur')::numeric, 1);
+        if not (case q when 'poids' then v between 25 and 300 when 'taille' then v between 40 and 200 when 'hanches' then v between 50 and 200 when 'poitrine' then v between 50 and 200 when 'bras' then v between 15 and 80 when 'cuisse' then v between 25 and 120 else v between 100 and 230 end) then return '{"err":"mesure"}'; end if;
+        if (select count(*) from jsonb_object_keys(coalesce(mes->q, '{}'))) >= 500 and not coalesce(mes->q, '{}') ? j or not hmg.plafond('mesures', 5000) then return '{"err":"plafond"}'; end if;
+        mes := jsonb_set(mes, array[q], coalesce(mes->q, '{}') || jsonb_build_object(j, v));
+      end if;
+    end if;
+    if op in ('mesure', 'mesures_effacer') then update hmg.membres set mesures = mes where id in (select hmg.lignes(m.id)); end if;
+    if op <> 'donnees' then return case when op = 'progres' then hmg.agir(op, t, a) else '{}'::jsonb end || jsonb_build_object('mesures', mes); end if;
+  end if;
+
+  if m.coach then
+    perform 1 from hmg.equipes where groupe = gr order by id for update;   -- deux téléphones, deux groupes : l'un après l'autre
+    if op = 'partir' then   -- il supprime ce groupe, pas ses photos
+      update hmg.evolutions set membre = (select l from hmg.lignes(m.id) l where l <> m.id limit 1) where membre = m.id and exists (select 1 from hmg.lignes(m.id) l where l <> m.id);
+    else
+      update hmg.evolutions set membre = m.id where membre <> m.id and membre in (select hmg.lignes(m.id));
+      update hmg.envois_evolution set membre = m.id where membre <> m.id and membre in (select hmg.lignes(m.id));
+    end if;
+  end if;
+  if op = 'donnees' then return hmg.agir(op, t, a) || jsonb_build_object('mesures', mes); end if;
+  if op <> 'evolution_ajouter' then return hmg.agir(op, t, a); end if;
+
+  -- Deux téléphones ne peuvent pas remplir la même place en même temps.
+  select z.* into x from hmg.membres z where z.id = m.id and (z.assistant or z.coach) for update;
+  if not found then return '{"err":"interdit"}'; end if;
+  if coalesce(a->>'place', '') not in ('avant', 'apres') then return '{"err":"invalide"}'; end if;
+  if a->'atteste' is distinct from 'true'::jsonb then return '{"err":"attestation"}'; end if;
+  j := a->>'mois';
+  if j is null or j !~ '^[0-9]{4}-(0[1-9]|1[0-2])$' or left(j, 4) = '0000' or j > to_char(hmg.aujourdhui(), 'YYYY-MM') then return '{"err":"date"}'; end if;
+  if a ? 'phrase' and (jsonb_typeof(a->'phrase') <> 'string' or length(a->>'phrase') > 80) then return '{"err":"phrase"}'; end if;
+  txt := hmg.propre(a->>'phrase', 80);
+  if hmg.regles(txt, true) is not null or lower(txt) ~ '\m(poids|kilos?|tour de taille|classement|note|promis|garanti(e|s|es)?)\M|[0-9] *(kg|cm|/10)' then return '{"err":"phrase"}'; end if;
+  -- Avant est plus ancienne qu'Après. On compare à la dernière photo envoyée pour l'autre place.
+  if exists (select 1 from (select p.mois from hmg.evolutions p where p.membre = m.id and p.place <> a->>'place' order by p.acceptee limit 1) q
+    where case when a->>'place' = 'avant' then j >= q.mois else j <= q.mois end) then return '{"err":"ordre"}'; end if;
+  if not hmg.jpeg_evolution(a->>'src') then return '{"err":"photo"}'; end if;
+  -- 20 envois en 24 heures, photos enlevées comprises : chacun essaie plusieurs photos avant de trouver les deux bonnes.
+  if (select count(*) from hmg.envois_evolution where membre = m.id and cree > now() - interval '1 day') >= 20 or not hmg.plafond('evolutions', 300) then return '{"err":"photos"}'; end if;
+  insert into hmg.envois_evolution (membre) values (m.id);
+  -- Un nouvel envoi remplace celui qui attend, avec un autre numéro : le responsable n'accepte jamais une photo qu'il n'a pas vue.
+  -- La photo déjà acceptée reste visible jusqu'à la réponse. Celles du responsable prennent leur place tout de suite.
+  insert into hmg.evolutions (membre, place, mois, phrase, src, atteste, acceptee) values (m.id, a->>'place', j, txt, a->>'src', true, m.coach)
+    on conflict (membre, place, acceptee) where place is not null do update set id = excluded.id, mois = excluded.mois, phrase = excluded.phrase, src = excluded.src, cree = excluded.cree;
+  return hmg.etat(x);
+end $$;
+
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
 language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a)
-  when op in ('fil', 'ecrire', 'image', 'bravo', 'signaler', 'aide_ouvrir') then hmg.aide(op, t, a) else hmg.agir(op, t, a) end $$;
+  when op in ('fil', 'ecrire', 'image', 'bravo', 'signaler', 'aide_ouvrir') then hmg.aide(op, t, a)
+  when op in ('evolution', 'mes_evolutions', 'evolution_ajouter', 'evolution_enlever', 'donnees', 'partir', 'progres', 'mesure', 'mesures_effacer') then hmg.parcours(op, t, a) else hmg.agir(op, t, a) end $$;
 
 -- ------------------------------------------------------------------------------- l'IA qui lit les messages
 -- À chaque nouveau message, la base réveille la fonction « ia » (serveur/ia), qui prend les messages pas encore lus et rend des alertes et des propositions.
@@ -1693,7 +1789,7 @@ revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
-grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
+grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.parcours(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
 select cron.schedule('hmg_menage', '23 3 * * *', $$
