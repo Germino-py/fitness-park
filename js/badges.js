@@ -27,8 +27,8 @@ const vitrine = m => { const c = charge(m), moi = m.id === E.moi.id; return H`
 // la personne de la fiche ouverte : elle peut venir d'un autre groupe
 const mentorDe = f => ({ id: f.id, nom: f.auteur, t: 0, ...(membre(f.id) || qui(f.id)), ...f.badges, a: true });
 
-// les quatre médailles côte à côte : celles qui restent à gagner sont dans l'ombre
-const echelle = nb => H`<ol class="echelle">${ECLAIRS.map(([s, , f]) => H`<li class="${nb == null || nb >= s ? '' : 'attend'}">${medaille(f)}<b>${s}</b></li>`)}</ol>`;
+// les quatre médailles côte à côte, toujours dans leur métal : celles qui restent à gagner portent un cadenas (grises, elles se ressemblaient toutes)
+const echelle = nb => H`<ol class="echelle">${ECLAIRS.map(([s, , f]) => { const pris = nb == null || nb >= s; return H`<li class="${pris ? '' : 'attend'}"><span class="metal">${medaille(f)}${pris ? '' : H`<i class="verrou" role="img" aria-label="À gagner">${ico('cadenas')}</i>`}</span><b>${s}</b></li>`; })}</ol>`;
 actions.badges = () => ouvrir({ nom: 'badges' });
 feuilles.badges = () => {
   const m = membre(E.moi.id), nb = m.nb || 0, c = charge(m), suivant = ECLAIRS[c], avant = c ? ECLAIRS[c - 1][0] : 0;
