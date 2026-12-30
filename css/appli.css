@@ -8,9 +8,9 @@
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
 [data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--coeur:#f0432b;--or:#ffb020;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
   --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
-/* le chat du groupe, une couleur par objectif : --d1 et --d2 les lumières du dégradé, --d3 et --d4 son haut et son bas, --moi la bulle de la personne */
-.fond{--moi:#a34500;--moi2:#fff;--d1:#7a3506;--d2:#a84a08;--d3:#120a05;--d4:#2a1406}.fond.gras{--moi:#b3271c;--d1:#7d241c;--d2:#a83a2e;--d3:#140806;--d4:#2b0f0b}.fond.force{--moi:#33608f;--d1:#2f465e;--d2:#4a6682;--d3:#0a0e12;--d4:#131b24}
-[data-theme=clair] .fond{--d1:#ffc48a;--d2:#ff9d5c;--d3:#fff3e2;--d4:#ffe9c7}[data-theme=clair] .fond.gras{--d1:#ff9f8e;--d2:#fb7f74;--d3:#fff0ec;--d4:#ffe0cf}[data-theme=clair] .fond.force{--moi:#2c4a6b;--d1:#a9bacd;--d2:#8099b5;--d3:#f3f6f8;--d4:#e4eaf0}
+/* le chat du groupe, une couleur par objectif : --d1 le fond, --d2 à --d4 la lumière des haltères pleins, --d5 les traits fins, --moi la bulle de la personne */
+.haltes{--d1:#120d0a;--d2:#ff7a1a;--d3:#ffa646;--d4:#b84400;--d5:#ff7a1a;--moi:#a34500;--moi2:#fff}.haltes.gras{--d1:#140b0a;--d2:#ff5a4a;--d3:#ff8a6a;--d4:#b32a2a;--d5:#ff5a4a;--moi:#b3271c}.haltes.force{--d1:#0b0f14;--d2:#5f9fe0;--d3:#8cc0f0;--d4:#2f5f96;--d5:#5f9fe0;--moi:#33608f}
+[data-theme=clair] .haltes{--d1:#fbeedd;--d2:#ffd9b0;--d3:#ffc48a;--d4:#ffe9cf;--d5:#a34500;--moi:#a34500;--moi2:#fff}[data-theme=clair] .haltes.gras{--d1:#fce8e3;--d2:#ffc9be;--d3:#ffb0a3;--d4:#ffe3dc;--d5:#b3271c;--moi:#b3271c}[data-theme=clair] .haltes.force{--d1:#e8eef4;--d2:#c5d6e8;--d3:#a9c2dc;--d4:#e2ebf4;--d5:#2c4a6b;--moi:#2c4a6b}
 :root[data-noir]{--fond:#0d0b09} /* un écran toujours noir : depuis iOS 26, Safari donne à ses barres la couleur du fond de la page */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
@@ -1345,14 +1345,28 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .grand-champ{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;border-bottom:2px solid var(--b)}.grand-champ input{width:3.4ch;border:0;background:none;padding:0;text-align:right;font-size:64px;line-height:1.1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums;outline:0}.grand-champ input::placeholder{color:var(--k3);opacity:1}.grand-champ span{font-size:24px;font-weight:600;color:var(--m)}
 .autre-corps{position:absolute;z-index:1;right:calc(var(--bord) - 8px);bottom:0;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:14px;font-weight:600;color:var(--m)}.autre-corps svg.i{width:18px;height:18px}
 
-/* le fond du chat d'un groupe (HMG, 30/12/2026) : un dégradé qui reste en place derrière les messages */
-.fond{background:radial-gradient(80% 45% at 8% 18%,var(--d1),transparent),radial-gradient(75% 45% at 100% 42%,var(--d2),transparent),radial-gradient(90% 40% at 0% 78%,var(--d2),transparent),radial-gradient(90% 40% at 90% 100%,var(--d1),transparent),linear-gradient(var(--d3),var(--d4))}
-.chat.fond .haut{background:var(--s)}
-.chat.fond .ecrire{border:0}.chat.fond .ecrire.coupe{background:var(--s)}
-.chat.fond .ecrire textarea{background:var(--s);border-color:var(--l)}
-.fond .note,.fond .vide{background:var(--s);border-radius:99px;padding:6px 14px}.fond .vide{border-radius:20px;padding:12px 18px}
-.fond .mg>.bv:not(.s) svg.i{box-sizing:content-box;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--s) 72%,transparent)}
-#app:has(>.fond) nav:before{content:none}
+/* le fond du chat d'un groupe (HMG, 30/12/2026) : quatre sortes de mini haltères, chacun choisit la sienne par un appui long. Le fond reste en place derrière les messages */
+.haltes{position:relative;isolation:isolate;background:var(--d1)}
+.haltes:is(.traits,.pleins):before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.haltes.traits:before{background:var(--d5);opacity:.26;-webkit-mask:url(../img/fonds/trait.svg?v=1);mask:url(../img/fonds/trait.svg?v=1)}[data-theme=clair] .haltes.traits:before{opacity:.2}
+.haltes.pleins:before{background:radial-gradient(70% 40% at 85% 25%,var(--d3),transparent),radial-gradient(80% 45% at 5% 75%,var(--d2),transparent),var(--d4);opacity:.55;-webkit-mask:url(../img/fonds/plein.svg?v=1);mask:url(../img/fonds/plein.svg?v=1)}[data-theme=clair] .haltes.pleins:before{opacity:1}
+.haltes.vrai{background:#1a1410 url(../img/fonds/vrai-muscle-sombre.webp?v=1) 0 0/250px}.haltes.vrai.gras{background:#1d1210 url(../img/fonds/vrai-gras-sombre.webp?v=1) 0 0/250px}.haltes.vrai.force{background:#11171e url(../img/fonds/vrai-force-sombre.webp?v=1) 0 0/250px}
+[data-theme=clair] .haltes.vrai{background:#f8e6d3 url(../img/fonds/vrai-muscle-clair.webp?v=1) 0 0/250px}[data-theme=clair] .haltes.vrai.gras{background:#fae0d9 url(../img/fonds/vrai-gras-clair.webp?v=1) 0 0/250px}[data-theme=clair] .haltes.vrai.force{background:#dfe7ef url(../img/fonds/vrai-force-clair.webp?v=1) 0 0/250px}
+.haltes.relief{background:#1a1410 url(../img/fonds/relief-muscle-sombre.webp?v=1) 0 0/112px}.haltes.relief.gras{background:#1d1210 url(../img/fonds/relief-gras-sombre.webp?v=1) 0 0/112px}.haltes.relief.force{background:#11171e url(../img/fonds/relief-force-sombre.webp?v=1) 0 0/112px}
+[data-theme=clair] .haltes.relief{background:#f8e6d3 url(../img/fonds/relief-muscle-clair.webp?v=1) 0 0/112px}[data-theme=clair] .haltes.relief.gras{background:#fae0d9 url(../img/fonds/relief-gras-clair.webp?v=1) 0 0/112px}[data-theme=clair] .haltes.relief.force{background:#dfe7ef url(../img/fonds/relief-force-clair.webp?v=1) 0 0/112px}
+.chat.haltes .msgs{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* les aperçus, dans la feuille où on choisit */
+.fonds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.apercu{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;height:clamp(104px,18dvh,150px);padding:10px;border-radius:18px;margin-bottom:10px;overflow:hidden}
+.apercu i{align-self:flex-start;margin:0;width:58%;height:19px;border-radius:4px 11px 11px;background:var(--bu)}.apercu i+i{width:46%;align-self:flex-end;border-radius:11px 4px 11px 11px;background:var(--moi)}
+.apercu.haltes.vrai{background-size:150px!important}.apercu.haltes.relief{background-size:72px!important}.apercu.pleins:before{-webkit-mask-size:124px;mask-size:124px}.apercu.traits:before{-webkit-mask-size:50px;mask-size:50px}
+.apercu .rond{position:absolute;opacity:0}.y .apercu .rond{opacity:1}
+.chat.haltes .haut{background:var(--s)}
+.chat.haltes .ecrire{border:0}.chat.haltes .ecrire.coupe{background:var(--s)}
+.chat.haltes .ecrire textarea{background:var(--s);border-color:var(--l)}
+.haltes .note,.haltes .vide{background:var(--s);border-radius:99px;padding:6px 14px}.haltes .vide{border-radius:20px;padding:12px 18px}
+.haltes .mg>.bv:not(.s) svg.i{box-sizing:content-box;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--s) 72%,transparent)}
+#app:has(>.haltes) nav:before{content:none}
 
 /* les objectifs en images (HMG, 30/12/2026) : le mannequin dans la lumière de son objectif, comme le chat du groupe */
 .scenette.gras,.mini.gras,.tuile.gras .scenette{--sol:radial-gradient(70% 30% at 50% 94%,#ff5a4a8c,#ff5a4a24 62%,#ff5a4a00),radial-gradient(90% 80% at 50% 40%,#2a1512,#120b09)}

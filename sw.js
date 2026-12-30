@@ -6,11 +6,13 @@ const CACHE = 'hmg-site', VOIX = 'hmg-voix', PAGE = './';
 const exercices = 'squat presse fente roumain extension pont tirage rowing developpe pompe epaules curl triceps gainage chien velo marche couche incline ecarte laterales ischios thrust'.split(' ');
 const gestes = '?v=3';   // la version des images, la même que dans js/exercices.js
 const fixes = ['fonts/host-grotesk-latin-wght-normal.woff2'], minis = exercices.flatMap(k => ['h-mini', 'f-mini', 'h-pose', 'f-pose'].map(x => `img/gestes/${k}-${x}.webp${gestes}`));
+// les fonds du chat, la même version que dans css/appli.css
+const fonds = ['trait.svg', 'plein.svg', ...['vrai', 'relief'].flatMap(n => ['muscle', 'gras', 'force'].flatMap(g => ['sombre', 'clair'].map(t => `${n}-${g}-${t}.webp`)))].map(x => `img/fonds/${x}?v=1`);
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), r = await fetch(PAGE, { cache: 'reload' }), html = await r.clone().text();
   await c.put(PAGE, r);
   const liens = [...html.matchAll(/(?:src|href)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest[^"]*)"/g)].map(x => x[1]);
-  await c.addAll([...liens, ...fixes]); await Promise.allSettled(minis.map(u => c.add(u))); await self.skipWaiting();   // une miniature ratée ne bloque pas l'installation
+  await c.addAll([...liens, ...fixes]); await Promise.allSettled([...minis, ...fonds].map(u => c.add(u))); await self.skipWaiting();   // une miniature ratée ne bloque pas l'installation
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const vieux = (await caches.keys()).filter(k => k !== CACHE && k !== VOIX);
