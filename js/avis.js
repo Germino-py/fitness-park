@@ -5,7 +5,7 @@
 const avisPeut = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const etatAvis = () => !E || !E.avis ? 'absent' : avisPeut() ? Notification.permission === 'denied' ? 'bloque' : Notification.permission === 'granted' && Api.lire('avis') ? 'oui' : 'non' : iphone() && !installee() ? 'installer' : 'absent';
 const aProposer = () => ['non', 'installer'].includes(etatAvis()) && Date.now() - (Api.lire('avisPlus') || 0) > 7 * 864e5;
-const reglageAvis = () => etatAvis() === 'absent' ? '' : reglage2('prevenir', 'Notifications', etatAvis() === 'oui');
+const reglageAvis = () => etatAvis() === 'absent' ? '' : reglage2('prevenir', 'Notifications', etatAvis() === 'oui', 'cloche');
 const cartePrevenir = () => aProposer() ? H`<button class="carte" data-a="prevenir">${ico('cloche')}<div><b>Allumer les notifications</b><small>${aideur() ? 'Dès qu’une question attend.' : 'Dès qu’on te répond, même appli fermée.'}</small></div>${ico('fleche')}</button>` : '';
 // dans le fil d'aide, seulement quand la dernière question attend encore
 function dessinerAvis() { const z = $('#prevenir'), d = (fil.liste || []).at(-1); if (!z) return; const x = d && d.m === E.moi.id ? cartePrevenir() : ''; if (!!x !== !!z.firstChild) z.innerHTML = x ? x.s : ''; }
