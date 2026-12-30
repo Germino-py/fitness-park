@@ -27,7 +27,7 @@ function semainesDeSuite() { let d = lundi(), n = 0; const l = new Set(progres.m
 
 /* ---------- la page */
 ecrans.progres = () => {
-  const tete = E.moi.coach ? teteRetour('Tes progrès') : H`<div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>`;
+  const tete = H`<div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>`;
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
     <section class="corps3d" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${autreCorps()}</section>
@@ -38,14 +38,14 @@ ecrans.progres = () => {
     <div class="bascule labo-choix" role="group" aria-label="Courbe">${Object.entries(COURBES).map(([v, t]) => H`<button data-a="courbe" data-v="${v}" class="${labo.courbe === v ? 'y' : ''}" aria-pressed="${labo.courbe === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <section class="courbe" data-sorte="${labo.courbe}">${panneau()}</section>
     ${progres.length ? H`<h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
-    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${s.semaine + ' ' + s.seance}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}</main>`);
+    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${cleSeance(s)}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}</main>`);
 };
 // le corps d'une femme ou d'un homme : le même choix que pour les exercices
 const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
 actions.autreCorps = () => { Api.garder('modele', modele('squat') === 'f' ? 'h' : 'f'); $('.autre-corps').outerHTML = autreCorps().s; if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; monterCorps(); montrerCourbe(); };
 function lectures() {
   const l = dansPeriode(), n = l.length, series = l.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), prevues = labo.periode === 'semaine' ? programme().seances.length : 0, kg = souleve(l), [v, u] = lourd(kg), suite = semainesDeSuite();
-  return H`<div class="lecture hg"><b>${n}${prevues ? H`<i>/${prevues}</i>` : ''}</b><small>${n > 1 || prevues > 1 ? 'séances' : 'séance'}</small></div>
+  return H`<div class="lecture hg"><b>${n}${prevues >= n && prevues ? H`<i>/${prevues}</i>` : ''}</b><small>${n > 1 || prevues > 1 ? 'séances' : 'séance'}</small></div>
     <div class="lecture hd"><b>${series}</b><small>${series > 1 ? 'séries' : 'série'}</small></div>
     ${kg ? H`<div class="lecture bg"><b>${v}<i>${u}</i></b><small>soulevés</small></div>` : ''}${suite > 1 ? H`<div class="lecture bd"><b>${suite}</b><small>semaines de\u00a0suite</small></div>` : ''}`;
 }
@@ -143,9 +143,10 @@ apres.progres = async () => {
   const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
   const avant = JSON.stringify([progres, mesures]); progres = r.seances; rangerMesures(r.mesures); const neuf = avant !== JSON.stringify([progres, mesures]); if (neuf && vue.nom === 'progres' && !feuille) rendre();
 };
-actions.detail = v => { const s = progres.find(x => x.semaine + ' ' + x.seance === v); if (s) ouvrir({ nom: 'detail', s }); };
-feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}</p><div>${s.data.map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${pluriel(e.s, 'série')} de ${EXOS.par[e.k] && EXOS.par[e.k].temps ? temps(e.r) : e.r}</small></div>${e.kg ? H`<b>${kilo(e.kg)}</b>` : ''}</div>`)}</div><button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s d" data-a="oublier" data-v="${s.semaine + ' ' + s.seance}">Supprimer cette séance</button><button class="btn v" data-a="fermer">Fermer</button>`;
-actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await Api.appel('oublier', { semaine, seance }); if (probleme(r)) return; poser(r); progres = progres.filter(x => x.semaine + ' ' + x.seance !== v); fermer(); };
+const cleSeance = s => [s.semaine, s.seance, s.g].filter(Boolean).join(' ');   // g : le responsable l'a faite avec un autre de ses groupes
+actions.detail = v => { const s = progres.find(x => cleSeance(x) === v); if (s) ouvrir({ nom: 'detail', s }); };
+feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}</p><div>${s.data.map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${pluriel(e.s, 'série')} de ${EXOS.par[e.k] && EXOS.par[e.k].temps ? temps(e.r) : e.r}</small></div>${e.kg ? H`<b>${kilo(e.kg)}</b>` : ''}</div>`)}</div><button class="btn" data-a="story">${ico('partage')}Partager en story</button>${s.g ? H`<p class="doux">Tu l’as faite avec le groupe ${s.g}. Pour la supprimer, ouvre ce groupe.</p>` : H`<button class="btn s d" data-a="oublier" data-v="${cleSeance(s)}">Supprimer cette séance</button>`}<button class="btn v" data-a="fermer">Fermer</button>`;
+actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await Api.appel('oublier', { semaine, seance }); if (probleme(r)) return; poser(r); progres = progres.filter(x => cleSeance(x) !== v); fermer(); };
 
 /* ---------- ses mesures : une à la fois, un chiffre et un jour. On demande son accord une seule fois, avant la première : ce sont des chiffres sur son corps. */
 Object.assign(erreurs, { mesure: 'Vérifie le chiffre.', accord: 'Coche la case pour continuer.' });

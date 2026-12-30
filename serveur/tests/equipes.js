@@ -763,6 +763,15 @@ ok('les mesures : à soi seul, après un oui, et effacées pour de vrai', () => 
   note(chef, 'poids', 80, { accord: true }); h('passer', t, { equipe: deux }); assert.equal(h('progres', t).mesures.poids[auj], 80); note(chef, 'bras', 38); h('partir', t); assert.deepEqual(h('progres', t).mesures, { accord: auj, poids: { [auj]: 80 }, bras: { [auj]: 38 } });
   assert.equal(h('mesure', 'x'.repeat(40), { quoi: 'poids', valeur: 60, jour: auj }).err, h('etat', 'x'.repeat(40)).err);
 });
+ok('le responsable retrouve ses séances de tous ses groupes, et personne d’autre', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('perfs'), 1, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'perfs', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), t = chef.jeton, [un, deux] = chef.etat.equipes.map(e => e.id), lea = h('rejoindre', null, { seize: true, invite: lien(chef), equipe: un, nom: 'Léa' });
+  const fait = (x, kg) => h('seance', x.jeton, { jour, seance: 'm1', titre: 'Jambes', data: [{ k: 'squat', kg, s: 3 }], ressenti: 2 });
+  h('passer', t, { equipe: un }); fait(chef, 60); fait(lea, 20); h('passer', t, { equipe: deux }); assert.equal(h('etat', t).charges.squat, 60, 'la dernière charge suit'); assert.equal(fait(chef, 65).charges.squat, 65);
+  const l = h('progres', t).seances; assert.deepEqual(l.map(s => [s.g, s.data[0].kg]), [['Un', 60], [undefined, 65]]); h('passer', t, { equipe: un }); assert.deepEqual(h('progres', t).seances.map(s => s.g), [undefined, 'Deux']);
+  assert.deepEqual(h('progres', lea.jeton).seances.map(s => [s.g, s.data[0].kg]), [[undefined, 20]]); assert.equal(h('etat', lea.jeton).charges.squat, 20);
+  h('oublier', t, { semaine: l[0].semaine, seance: 'm1' }); assert.deepEqual(h('progres', t).seances.map(s => s.g), ['Deux'], 'supprimer ne touche que le groupe ouvert');
+});
 ok('une invitation fait entrer une seule personne', () => {
   sql("insert into hmg.cles_coach values (hmg.empreinte('liens'), 1, now() + interval '1 day')");
   const c = h('creer', null, { seize: true, cle: 'liens', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), un = lien(c), deux = lien(c), cle = 'a'.repeat(64);

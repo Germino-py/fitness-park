@@ -51,7 +51,7 @@ async function choisirStory(id) {
   if (vue.nom === 'joue') { if (!cours) return; garderMot(); return chiffresStory(seanceDe(cours), Seance.minutesFaites(cours)); }
   if (vue.nom === 'envoyee') return vue.image;
   if (feuille && feuille.nom === 'detail') return chiffresStory(feuille.s);
-  const celle = l => l.find(x => x.seance === id && lundiDe(x.jour) === lundi()); let s = celle(file());
+  const celle = l => l.find(x => x.seance === id && !x.g && lundiDe(x.jour) === lundi()); let s = celle(file());
   if (!s) { const r = await Api.appel('progres'); if (probleme(r)) return; progres = r.seances; s = celle(progres); }
   return s && chiffresStory(s);
 }

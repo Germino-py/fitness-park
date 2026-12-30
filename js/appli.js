@@ -19,7 +19,7 @@ const traits = {
   haltere: 'M2 12h1M6 8h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2M6 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1zM9 12h6M15 7v10a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-10a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1zM18 8h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M22 12h-1',
   bulle: 'M21 14l-3-3h-7a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v10M14 15v2a1 1 0 0 1-1 1h-7l-3 3v-10a1 1 0 0 1 1-1h2',
   courbe: 'M3 17l6-6l4 4l8-8M14 7l7 0l0 7',
-  suivi: 'M3 3v18h18M20 18v3M16 16v5M12 13v8M8 16v5M3 11c6 0 5-5 9-5s3 5 9 5',
+  suivi: 'M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85',
   loupe: 'M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0M21 21l-6-6',
   retour: 'M15 6l-6 6l6 6',
   fermer: 'M18 6l-12 12M6 6l12 12',
@@ -203,7 +203,7 @@ function ouvrir(f) { feuille = f; const v = $('.voile'); if (v) v.remove(); dess
 function fermer() { feuille = null; arreterSon(); const v = $('.voile'); if (v) v.remove(); rendre(); }
 
 const ecrans = {}, feuilles = {}, actions = {}, apres = {};
-const onglets = () => E && E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['programme', 'calendrier', 'Programme'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['seances', 'haltere', 'Séances']]
+const onglets = () => E && E.moi.coach ? [['suivi', 'suivi', 'Suivi'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', 'Aider'], ['progres', 'courbe', 'Progrès']]   // il s'entraîne aussi (demande de HMG du 30/12/2026) ; son programme s'ouvre depuis Séances et Suivi
   : [['accueil', 'maison', 'Accueil'], ['seances', 'haltere', 'Séances'], ['chat', 'bulle', 'Groupe'], ['aide', 'aide', E && E.moi.assistant ? 'Aider' : 'Aide'], ['progres', 'courbe', 'Progrès']];
 const nav = () => { const n = E ? nonLus() : {}; return H`<nav aria-label="Menu"><div class="ilot">${onglets().map(([v, i, t2]) => {
   const y = vue.nom === v, k = n[v] && !(y && (v === 'chat' || v === 'aide' && !aideur())) ? n[v] : 0;
@@ -525,6 +525,7 @@ ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
 ecrans.seances = () => { const p = programme(), de = suivi(), pr = semaineAutre(), f = p.seances.filter(s => estFaite(s.id)).length, la = cours ? null : (aFaire() || {}).id;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>
+    ${E.moi.coach ? H`<button class="carte" data-a="programmeGroupe">${ico('calendrier')}<div><b>Le programme du groupe</b><small>Changer les séances ou ton mot.</small></div>${ico('fleche')}</button>` : ''}
     ${p.seances.length && !pr ? H`<button class="carte pale" data-a="pourquoi">${ico('change')}<div><b>Mêmes exercices chaque semaine</b><small>C’est comme ça qu’on progresse.</small></div>${ico('fleche')}</button>` : ''}
     ${!de ? '' : de.id === E.moi.id ? H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>${nomCarnet()}</b><small>${de.par ? 'Validé par ' + de.par : 'Tu suis tes propres séances'}</small></div>${ico('fleche')}</button>`
       : H`<div class="carte">${av(de)}<div><b>${p.titre || 'Les séances ' + enNom(de)}</b><small>${p.titre ? 'Les séances ' + enNom(de) : 'Mentor HMG'}</small></div><button class="puce s" data-a="suivre">Arrêter</button></div>`}
@@ -1273,7 +1274,6 @@ actions.enleverEvoOui = id => modifierEvo(
 );
 
 actions.profil = () => ouvrir({ nom: 'profil' });
-actions.mesProgres = () => aller('progres');   // le responsable s'entraîne aussi, mais son menu n'a pas d'onglet Progrès
 actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
 actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
 actions.mesJours = () => ouvrir({ nom: 'jours' });
@@ -1289,7 +1289,7 @@ feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.m
     <button class="btn l" data-a="mesEvolutions">
       ${ico('image')}Mon évolution${ico('fleche')}
     </button>` : ''}
-  ${E.moi.coach ? H`<button class="btn l" data-a="mesProgres">${ico('courbe')}Mes progrès${ico('fleche')}</button>` : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
+  ${E.moi.coach ? '' : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
   <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="changer">Mon objectif<small>${lesDeux(but(E.equipe).toLowerCase(), aussi(E.equipe.objectif) && BUTS[aussi(E.equipe.objectif)])}</small>${ico('fleche')}</button><button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length > 6 ? 'tous les jours' : mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button><button class="btn l" data-a="monNiveau">Mon niveau<small>${niveau() ? niveau().titre.toLowerCase() : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
