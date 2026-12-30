@@ -8,6 +8,9 @@
   --ico:#fffaf5d9;--ilot:linear-gradient(145deg,#ffffff2b,#ffffff0f 46%,#ff9a4a1f),#1d161199;--ve:linear-gradient(145deg,#ffffff2e,#ffffff0d 46%,#ff9a4a1a);--re:linear-gradient(140deg,#ffffff8c,#ffffff14 38%,#ffffff0a 62%,#ff9d5799);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a1f,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a14,#ff7a1a00)}
 [data-theme=clair]{color-scheme:light;--fond:#e6ddd3;--k:#f7f2ec;--s:#fffdfa;--sv:#fbf6f0;--c:#f7f2ec00;--bu:#fff;--moi:#ffd9ba;--moi2:#1d1209;--k2:#ffffffd9;--k3:#efe7de;--l:#e3d8cb;--t:#1d1209;--m:#67594b;--b2:#a34500;--trait:#e8620a;--actif:#a34500;--r:#b32036;--coeur:#f0432b;--or:#ffb020;--ok:#00805b;--pale:#ffe6d2;--i:#1d1209;--i2:#fff;--champ:#b9a996;--ba:#d7f6eb;--ba2:#005542;--br:#ffe3cd;--br2:#8a3a00;
   --ico:#1d1209d9;--ilot:linear-gradient(145deg,#fffffff2,#ffffff8c 46%,#ffe3cb99),#fffdfa80;--ve:linear-gradient(145deg,#ffffffd9,#ffffff99 46%,#ffe9d6b3);--re:linear-gradient(140deg,#fff,#ffffff80 38%,#d9c7b466 62%,#ff9d57b3);--ambiance:radial-gradient(85% 38% at 0% 0%,#ff7a1a21,#ff7a1a00),radial-gradient(90% 40% at 100% 100%,#ff7a1a17,#ff7a1a00)}
+/* le chat du groupe, une couleur par objectif : --mur fond, --moi la bulle de la personne, --estompe la force du mannequin */
+.fond{--estompe:.58;--mur:#160e08;--moi:#74380f}.fond.gras{--mur:#190a08;--moi:#802a22}.fond.force{--mur:#0c1014;--moi:#2d435b}
+[data-theme=clair] .fond{--estompe:.55;--mur:#fce7cf;--moi:#ffcb8c}[data-theme=clair] .fond.gras{--mur:#fde0d9;--moi:#ffbfb3}[data-theme=clair] .fond.force{--mur:#e3e7ec;--moi:#c9d6e6}
 :root[data-noir]{--fond:#0d0b09} /* un écran toujours noir : depuis iOS 26, Safari donne à ses barres la couleur du fond de la page */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;height:100%;overscroll-behavior:none}
@@ -1350,3 +1353,14 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .feuille .serie-choix{margin:0 -18px;padding-inline:18px}.feuille .serie-choix.mots button{min-width:0}
 .grand-champ{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;border-bottom:2px solid var(--b)}.grand-champ input{width:3.4ch;border:0;background:none;padding:0;text-align:right;font-size:64px;line-height:1.1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums;outline:0}.grand-champ input::placeholder{color:var(--k3);opacity:1}.grand-champ span{font-size:24px;font-weight:600;color:var(--m)}
 .autre-corps{position:absolute;z-index:1;right:calc(var(--bord) - 8px);bottom:0;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:14px;font-weight:600;color:var(--m)}.autre-corps svg.i{width:18px;height:18px}
+
+/* le fond du chat d'un groupe (HMG, 30/12/2026) : le mannequin reste en place derrière les messages, même quand le clavier s'ouvre */
+.fond{position:relative;isolation:isolate}
+.decor{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--mur);pointer-events:none}
+.decor img{position:absolute;left:64%;top:calc(var(--haut) + 92px);height:calc(100lvh - var(--haut) - var(--bas) - 250px);min-height:380px;transform:translateX(-50%);opacity:var(--estompe)}
+.chat.fond .haut{background:var(--s)}
+.chat.fond .ecrire{border:0}.chat.fond .ecrire.coupe{background:var(--s)}
+.chat.fond .ecrire textarea{background:var(--s);border-color:var(--l)}
+.fond .note,.fond .vide{background:var(--s);border-radius:99px;padding:6px 14px}.fond .vide{border-radius:20px;padding:12px 18px}
+.fond .mg>.bv:not(.s) svg.i{box-sizing:content-box;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--mur) 82%,transparent)}
+#app:has(>.fond) nav:before{content:none}
