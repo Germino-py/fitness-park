@@ -1,5 +1,6 @@
 Les images des exercices ajoutés le 27/12/2026 (la liste est dans js/exercices-plus.js) sont dessinées avec le lecteur, les corps et les mouvements de Talktofit 3D :
 https://github.com/cihataykas/talktofit-3d-exercises
+Les deux corps de l'écran Progrès (img/corps/, ajoutés le 30/12/2026) viennent du même endroit, allégés avec outils/corps/.
 Couleurs, tenue, cheveux et cadrage changés pour HMG Fitness. Le nom et le logo de TalktoFit ne sont pas utilisés.
 
 Certaines machines viennent de gym3d, de devteamdrew. Les deux licences :

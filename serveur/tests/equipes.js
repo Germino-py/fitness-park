@@ -280,9 +280,8 @@ ok('évolution : une photo Avant, une photo Après, accord, groupes et effacemen
   const choix = (id, choix = 'accepter', j = chef) =>
     h('evolution_decider', j, { id, choix });
 
-  // Le membre et le responsable ne peuvent pas déposer de photo.
+  // Un membre ne peut pas déposer de photo.
   assert.equal(ajouter().err, 'interdit');
-  assert.equal(ajouter({}, chef).err, 'interdit');
 
   // Donner le badge par le parcours normal.
   h('candidater', t, {
@@ -704,29 +703,65 @@ ok('les badges des mentors : une personne compte une fois, et rien ne se gonfle 
   const chef = h('creer', null, { seize: true, cle: 'badges', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'gras')] }), ailleurs = h('creer', null, { seize: true, cle: 'badges', nom: 'Autre', equipes: [groupe('Loin')] });
   const [un, deux] = chef.etat.equipes.map(e => e.id), entre = (nom, equipe = un) => h('rejoindre', null, { seize: true, invite: lien(chef), equipe, nom }), id = x => x.etat.moi.id;
   const accepte = x => { h('candidater', x.jeton, { annees: '6', parcours: 'Je m’entraîne trois fois par semaine.' }); const k = h('bureau', chef.jeton).candidatures.find(c => c.m === id(x)); h('decider', chef.jeton, { id: k.id, choix: 'accepter' }); return x; };
-  const lea = entre('Léa'), tom = entre('Tom', deux); assert.equal(h('etat', lea.jeton).fondateurs, 20);
+  const lea = entre('Léa'), tom = entre('Tom', deux); assert.equal(h('etat', lea.jeton).fondateurs, 19, 'le numéro 1 est à HMG');
   const karim = accepte(entre('Karim')), sami = accepte(entre('Sami', deux)), voit = (x, qui) => h('etat', x.jeton).membres.find(m => m.id === id(qui));
-  assert.deepEqual([voit(lea, karim).fo, voit(tom, sami).fo, h('etat', lea.jeton).fondateurs], [1, 2, 18], 'les numéros suivent l’ordre des acceptations, tous groupes confondus'); assert.equal(voit(lea, karim).nb, 0); assert.ok(!('nb' in voit(lea, lea)));
+  assert.deepEqual([voit(lea, karim).fo, voit(tom, sami).fo, h('etat', lea.jeton).fondateurs], [2, 3, 17], 'les numéros suivent l’ordre des acceptations, tous groupes confondus'); assert.equal(voit(lea, karim).nb, 0); assert.ok(!('nb' in voit(lea, lea)));
   const demande = (x, texte = 'Je règle comment ?') => h('ecrire', x.jeton, { fil: id(x), texte }).id, repond = (m, x) => h('ecrire', m.jeton, { fil: id(x), texte: 'Comme ça.' }).id, aidee = (x, m, oui = true) => h('aidee', x.jeton, { id: m, oui });
   const q = demande(lea), r1 = repond(karim, lea), r2 = repond(karim, lea), r3 = repond(sami, lea);
   assert.equal(aidee(lea, r1).badges.nb, 1); assert.equal(aidee(lea, r2).badges.nb, 1, 'une personne compte une seule fois'); assert.equal(aidee(lea, r3).badges.nb, 1, 'un mentor d’un autre groupe aussi');
-  const f = h('fil', lea.jeton, { fil: id(lea) }); assert.deepEqual(f.aidees, { [id(karim)]: r1, [id(sami)]: r3 }); assert.equal(f.gens[id(karim)].nb, 1); assert.equal(f.gens[id(karim)].fo, 1);
+  const f = h('fil', lea.jeton, { fil: id(lea) }); assert.deepEqual(f.aidees, { [id(karim)]: r1, [id(sami)]: r3 }); assert.equal(f.gens[id(karim)].nb, 1); assert.equal(f.gens[id(karim)].fo, 2);
   assert.equal(h('fil', karim.jeton, { fil: id(lea) }).aidees, null, 'le mentor ne voit pas qui a touché'); assert.ok(!JSON.stringify(h('etat', karim.jeton)).includes('aidees'));
   for (const [x, m] of [[lea, q], [karim, r1], [tom, r1], [sami, r1], [chef, r1], [ailleurs, r1]]) assert.ok(['interdit', 'inconnu'].includes(aidee(x, m).err), 'ni soi-même, ni pour quelqu’un d’autre'); assert.equal(aidee(lea, 'x').err, 'invalide');
   const mot = h('ecrire', karim.jeton, { texte: 'Salut' }).id; assert.equal(aidee(lea, mot).err, 'interdit', 'pas dans le groupe'); demande(karim); assert.equal(aidee(karim, repond(karim, karim)).err, 'interdit', 'pas à sa propre question');
   assert.equal(aidee(lea, r3, false).badges.nb, 0, 'on peut l’enlever'); assert.equal(aidee(lea, r3).badges.nb, 1);
   // les profils d'essai du responsable : ils marchent entre eux, sans rien ajouter à un vrai mentor ni prendre un numéro
   const essai = { jeton: h('mode', chef.jeton, { quoi: 'membre' }).jeton }, faux = { jeton: h('mode', chef.jeton, { quoi: 'assistant' }).jeton }; for (const x of [essai, faux]) x.etat = h('etat', x.jeton);
-  demande(essai); assert.equal(aidee(essai, repond(karim, essai)).badges.nb, 1, 'le vrai mentor ne gagne rien'); assert.equal(aidee(essai, repond(faux, essai)).badges.nb, 1); assert.ok(!('fo' in h('evolution', lea.jeton, { membre: id(faux) }).badges)); assert.equal(h('etat', lea.jeton).fondateurs, 18);
+  demande(essai); assert.equal(aidee(essai, repond(karim, essai)).badges.nb, 1, 'le vrai mentor ne gagne rien'); assert.equal(aidee(essai, repond(faux, essai)).badges.nb, 1); assert.ok(!('fo' in h('evolution', lea.jeton, { membre: id(faux) }).badges)); assert.equal(h('etat', lea.jeton).fondateurs, 17);
   // le merci du responsable, et lui seul
   const merci = (x, mot, par = chef) => h('merci', par.jeton, { membre: id(x), mot }); for (const x of [karim, lea]) assert.equal(merci(karim, 'Bravo', x).err, 'interdit'); assert.equal(merci(karim, 'Bravo', ailleurs).err, 'inconnu'); assert.equal(merci(lea, 'Bravo').err, 'inconnu', 'seulement un mentor');
   assert.deepEqual(merci(karim, 'Toujours <b>là</b>  ').badges.me, { x: 'Toujours <b>là</b>', de: 'Chef' }); assert.equal(merci(karim, 'é'.repeat(300)).badges.me.x.length, 120); assert.equal(voit(lea, karim).me.de, 'Chef'); assert.ok(h('evolution', tom.jeton, { membre: id(karim) }).badges.me, 'la fiche se lit depuis un autre groupe'); assert.ok(!('me' in merci(karim, ' ').badges));
-  assert.equal(h('membres', chef.jeton).membres.find(m => m.nom === 'Karim').fo, 1); const d = h('donnees', lea.jeton); assert.deepEqual(d.mentors_remercies.map(m => m.mentor).sort(), ['Karim', 'Sami']); assert.equal(h('donnees', karim.jeton).badges.nb, 1);
+  assert.equal(h('membres', chef.jeton).membres.find(m => m.nom === 'Karim').fo, 2); const d = h('donnees', lea.jeton); assert.deepEqual(d.mentors_remercies.map(m => m.mentor).sort(), ['Karim', 'Sami']); assert.equal(h('donnees', karim.jeton).badges.nb, 1);
   // qui part reste compté sans son nom ; un mentor retiré puis repris garde son numéro ; un numéro n'est jamais redonné
   h('retirer', chef.jeton, { membre: id(lea) }); assert.equal(voit(chef, karim).nb, 1); assert.equal(sql(`select count(*) from hmg.aidees where mentor = '${id(karim)}' and membre is null`), '1');
-  h('assistant_retirer', chef.jeton, { membre: id(karim) }); assert.ok(!('nb' in voit(chef, karim))); accepte(karim); assert.equal(voit(chef, karim).fo, 1);
-  h('retirer', chef.jeton, { membre: id(sami) }); assert.equal(h('etat', tom.jeton).fondateurs, 18); accepte(tom); assert.equal(h('etat', tom.jeton).membres.find(m => m.id === id(tom)).fo, 3);
+  h('assistant_retirer', chef.jeton, { membre: id(karim) }); assert.ok(!('nb' in voit(chef, karim))); accepte(karim); assert.equal(voit(chef, karim).fo, 2);
+  h('retirer', chef.jeton, { membre: id(sami) }); assert.equal(h('etat', tom.jeton).fondateurs, 17); accepte(tom); assert.equal(h('etat', tom.jeton).membres.find(m => m.id === id(tom)).fo, 4);
   sql(`update hmg.fondateurs set numero = 20 where membre = '${id(tom)}'`); const tard = accepte(entre('Tard')); assert.ok(!('fo' in voit(chef, tard)), 'après le vingtième, plus de numéro'); assert.equal(h('etat', tard.jeton).fondateurs, 0);
+});
+ok('le responsable montre aussi son avant et son après, dans tous ses groupes', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('photos'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'photos', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'gras')] }), ailleurs = h('creer', null, { seize: true, cle: 'photos', nom: 'Autre', equipes: [groupe('Loin')] }), t = chef.jeton;
+  const [un, deux] = chef.etat.equipes.map(e => e.id), entre = (nom, equipe) => h('rejoindre', null, { seize: true, invite: lien(chef), equipe, nom }), lea = entre('Léa', un), tom = entre('Tom', deux);
+  const image = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AL//Z';
+  const poser = (place, mois, plus = {}) => h('evolution_ajouter', t, { src: image, place, mois, atteste: true, ...plus }), chez = x => { const e = h('etat', x.jeton), id = e.membres.find(m => m.coach).id; return { n: e.evolutions[id], fiche: h('evolution', x.jeton, { membre: id }) }; };
+  assert.equal(poser('avant', '2020-01', { atteste: false }).err, 'attestation'); assert.equal(poser('avant', '2020-01', { phrase: '80 kg' }).err, 'phrase'); assert.equal(poser('avant', '2020-01', { src: 'x' }).err, 'photo'); assert.equal(poser('milieu', '2020-01').err, 'invalide');
+  assert.equal(poser('avant', '2020-01', { phrase: 'Mes débuts' }).moi.evolutions, 1); assert.equal(chez(lea).n, undefined, 'une seule photo ne se montre pas'); assert.deepEqual(chez(lea).fiche.photos, []);
+  assert.equal(poser('apres', '2019-12').err, 'ordre'); const e = poser('apres', '2024-01'); assert.equal(e.moi.evolutions, 2); assert.equal(e.bureau.evolutions, 0, 'rien à accepter : ce sont les siennes');
+  for (const x of [lea, tom, chef]) { const c = chez(x); assert.equal(c.n, 2, 'vues de chaque groupe'); assert.deepEqual(c.fiche.photos.map(p => p.mois), ['2020-01', '2024-01']); assert.equal(c.fiche.nom, 'Chef'); assert.equal(c.fiche.coach, true); assert.equal(Object.keys(h('etat', x.jeton).evolutions).length, 1, 'une seule fois'); }
+  assert.equal(h('evolution', ailleurs.jeton, { membre: chef.etat.moi.id }).err, 'inconnu');
+  // il ouvre un autre groupe : ce sont toujours les mêmes photos, et une nouvelle prend la place de l'ancienne
+  h('passer', t, { equipe: deux }); assert.equal(h('etat', t).moi.evolutions, 2); assert.equal(h('mes_evolutions', t).photos.length, 2); assert.equal(h('donnees', t).evolutions.length, 2);
+  assert.equal(poser('apres', '2025-06').moi.evolutions, 2); for (const x of [lea, tom]) assert.deepEqual(chez(x).fiche.photos.map(p => p.mois), ['2020-01', '2025-06']);
+  // supprimer un groupe ne supprime pas ses photos, les enlever si
+  assert.ok(h('partir', t).ok); assert.equal(h('etat', t).equipe.id, un); assert.equal(h('mes_evolutions', t).photos.length, 2); assert.equal(chez(lea).n, 2);
+  assert.ok(h('evolution_enlever', t, { id: h('mes_evolutions', t).photos[0].id }).moi); assert.equal(chez(lea).n, undefined); assert.deepEqual(chez(lea).fiche.photos, []); assert.equal(h('etat', lea.jeton).fondateurs, 19);
+  // sur un seul téléphone, une photo remplacée pendant que le responsable la regarde n'est pas acceptée à la place de l'autre
+  h('candidater', lea.jeton, { annees: 5, parcours: 'Je pratique en salle depuis cinq ans.' }); h('decider', t, { id: h('bureau', t).candidatures[0].id, choix: 'accepter' });
+  const envoie = mois => h('evolution_ajouter', lea.jeton, { src: image, place: 'avant', mois, atteste: true }); envoie('2021-01'); const vue = h('evolution_attente', t).id; envoie('2021-02'); assert.equal(h('evolution_decider', t, { id: vue, choix: 'accepter' }).err, 'inconnu'); assert.equal(h('evolution_attente', t).mois, '2021-02');
+});
+ok('les mesures : à soi seul, après un oui, et effacées pour de vrai', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('mesures'), 1, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'mesures', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'gras')] }), t = chef.jeton, [un, deux] = chef.etat.equipes.map(e => e.id), entre = nom => h('rejoindre', null, { seize: true, invite: lien(chef), equipe: un, nom }), lea = entre('Léa'), tom = entre('Tom');
+  const auj = sql('select hmg.aujourdhui()'), note = (x, quoi, valeur, plus = {}) => h('mesure', x.jeton, { quoi, valeur, jour: auj, ...plus });
+  assert.deepEqual(h('progres', lea.jeton), { seances: [], mesures: {} }); assert.equal(note(lea, 'poids', 61.5).err, 'accord', 'rien sans son oui'); assert.deepEqual(h('progres', lea.jeton).mesures, {});
+  assert.deepEqual(note(lea, 'poids', 61.55, { accord: true }).mesures, { accord: auj, poids: { [auj]: 61.6 } }); assert.equal(note(lea, 'poids', 61, { jour: '2026-01-10' }).mesures.poids['2026-01-10'], 61, 'une ancienne mesure, sans redemander');
+  assert.equal(note(lea, 'poids', 60.9).mesures.poids[auj], 60.9, 'la même journée se corrige'); assert.equal(note(lea, 'taille', 70).mesures.taille[auj], 70);
+  for (const [q, v, plus, err] of [['poids', 12, {}, 'mesure'], ['poids', '61', {}, 'mesure'], ['poids', undefined, {}, 'mesure'], ['bras', 200, {}, 'mesure'], ['fesses', 90, {}, 'invalide'], ['poids', 61, { jour: '2099-01-01' }, 'date'], ['poids', 61, { jour: '2026-02-31' }, 'date'], ['poids', 61, { jour: null }, 'date']]) assert.equal(note(lea, q, v, plus).err, err, q + ' ' + v);
+  // personne d'autre ne les reçoit, et le responsable non plus
+  for (const x of [tom, chef]) for (const [op, a] of [['etat'], ['membres'], ['bureau'], ['progres'], ['donnees'], ['membre', { membre: lea.etat.moi.id }]]) assert.ok(!JSON.stringify(h(op, x.jeton, a || {})).includes('60.9'), op); assert.ok(!JSON.stringify(h('etat', lea.jeton)).includes('60.9')); assert.equal(h('donnees', lea.jeton).mesures.poids[auj], 60.9);
+  assert.deepEqual(Object.keys(note(lea, 'poids', null).mesures.poids), ['2026-01-10']); assert.ok(!sql(`select mesures from hmg.membres where id = '${lea.etat.moi.id}'`).includes('60.9')); assert.deepEqual(h('mesures_effacer', lea.jeton).mesures, {}); assert.equal(note(lea, 'poids', 61).err, 'accord', 'tout effacer retire aussi le oui');
+  // le responsable garde les siennes quand il ouvre un autre groupe
+  note(chef, 'poids', 80, { accord: true }); h('passer', t, { equipe: deux }); assert.equal(h('progres', t).mesures.poids[auj], 80); note(chef, 'bras', 38); h('partir', t); assert.deepEqual(h('progres', t).mesures, { accord: auj, poids: { [auj]: 80 }, bras: { [auj]: 38 } });
+  assert.equal(h('mesure', 'x'.repeat(40), { quoi: 'poids', valeur: 60, jour: auj }).err, h('etat', 'x'.repeat(40)).err);
 });
 ok('une invitation fait entrer une seule personne', () => {
   sql("insert into hmg.cles_coach values (hmg.empreinte('liens'), 1, now() + interval '1 day')");

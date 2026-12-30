@@ -2,10 +2,11 @@
    L'éclair du logo se charge autour de la photo du mentor, à 1, 10, 50 puis 100 personnes aidées. On compte des personnes, jamais des messages,
    et seulement quand un membre touche « Ça m'a aidé » sous une réponse à sa question. « Fondateur » est numéroté, pour les 20 premiers mentors, à vie.
    « Merci » est donné par le responsable, avec un mot. Un badge dit combien de gens on a aidés, pas ce qu'on sait : rien ici ne doit ressembler à un diplôme.
+   Le responsable les porte tous (demande de HMG du 30/12/2026) : son rôle le dit, jamais un nombre de personnes aidées qui serait faux. Le numéro 1 est à lui.
    Un mentor porte trois champs, venus de hmg.badges : nb (personnes aidées), fo (son numéro) et me (le merci : x le mot, de qui). */
 const ECLAIRS = [[1, 'Étincelle', 'eclair1'], [10, 'Courant', 'eclair10'], [50, 'Haute tension', 'eclair50'], [100, 'Foudre', 'eclair100']];
 const FONDATEURS = 20, VERSION_BADGES = '?v=1';
-const charge = m => m && m.a ? ECLAIRS.filter(([s]) => (m.nb || 0) >= s).length : 0;   // de 0 à 4
+const charge = m => m && m.coach ? 4 : m && m.a ? ECLAIRS.filter(([s]) => (m.nb || 0) >= s).length : 0;   // de 0 à 4
 const personnes = n => n > 1 ? n + ' personnes' : 'une personne';
 const fichierBadge = f => 'img/badges/' + f + '.webp' + VERSION_BADGES;
 const medaille = (f, plus = '', vif = '') => H`<img class="${'medaille ' + plus}" src="${fichierBadge(f)}" alt="" width="480" height="480" decoding="async" data-vif="${vif}">`;
@@ -17,15 +18,18 @@ function anneauEclair(m) {
   const c = charge(m), l = c * 25; if (!c) return '';
   return H`<svg class="${'foudre c' + c}" viewBox="0 0 44 48" aria-hidden="true"><circle class="fond" cx="22" cy="22" r="20"/><circle class="plein" cx="22" cy="22" r="20" pathLength="100" transform="${`rotate(${90 - l * 1.8} 22 22)`}" stroke-dasharray="${l + ' 100'}"/><circle class="pile2" cx="22" cy="41.2" r="6.6"/><path d="${TRAIT_ECLAIR}" transform="translate(6.94 13.01) scale(.68)"/></svg>`;
 }
-const hexagone = m => m && m.a && m.fo ? H`<span class="hexa" role="img" aria-label="${'Fondateur numéro ' + m.fo}">${m.fo}</span>` : '';
+const hexagone = m => { const n = m && (m.coach ? 1 : m.a && m.fo); return n ? H`<span class="hexa" role="img" aria-label="${'Fondateur numéro ' + n}">${n}</span>` : ''; };
 
 /* ---------- la fiche d'un mentor, et ses propres badges */
-const vitrine = m => { const c = charge(m), moi = m.id === E.moi.id; return H`
+const carteBadge = (image, titre, mot) => H`<div class="carte gagne">${medaille(image)}<div><b>${titre}</b><small>${mot}</small></div></div>`;
+const vitrineResponsable = moi => H`<div class="vitrine">${grande('eclair100')}<div><b>Tous les badges</b><small>${moi ? 'Tu es responsable de HMG Fitness : tu les portes tous.' : 'Le responsable de HMG Fitness les porte tous.'}</small></div></div>
+  ${carteBadge('fondateur1', 'Fondateur n° 1', 'À l’origine de HMG Fitness.')}${carteBadge('merci', 'Merci', 'Pour avoir créé HMG Fitness.')}`;
+const vitrine = m => { const c = charge(m), moi = m.id === E.moi.id; if (m.coach) return vitrineResponsable(moi); return H`
   <div class="vitrine">${c ? grande(ECLAIRS[c - 1][2]) : medaille('eclair1', 'une eteinte')}<div><b>${c ? ECLAIRS[c - 1][1] : 'Un éclair à charger'}</b><small>${c ? (moi ? 'Tu as aidé ' : m.nom + ' a aidé ') + personnes(m.nb) : 'La première personne aidée l’allume.'}</small></div></div>
-  ${m.fo ? H`<div class="carte gagne">${medaille('fondateur' + m.fo)}<div><b>Fondateur n° ${m.fo}</b><small>Parmi les ${FONDATEURS} premiers mentors. Ce badge reste à vie.</small></div></div>` : ''}
-  ${m.me ? H`<div class="carte gagne">${medaille('merci')}<div><b>Merci de ${m.me.de}</b><small>« ${m.me.x} »</small></div></div>` : ''}`; };
+  ${m.fo ? carteBadge('fondateur' + m.fo, 'Fondateur n° ' + m.fo, `Parmi les ${FONDATEURS} premiers mentors. Ce badge reste à vie.`) : ''}
+  ${m.me ? carteBadge('merci', 'Merci de ' + m.me.de, `« ${m.me.x} »`) : ''}`; };
 // la personne de la fiche ouverte : elle peut venir d'un autre groupe
-const mentorDe = f => ({ id: f.id, nom: f.auteur, t: 0, ...(membre(f.id) || qui(f.id)), ...f.badges, a: true });
+const mentorDe = f => ({ id: f.id, nom: f.auteur, t: 0, ...(membre(f.id) || qui(f.id)), ...f.badges, a: true, coach: !!f.coach });
 
 // les quatre médailles côte à côte, toujours dans leur métal : celles qui restent à gagner portent un cadenas (grises, elles se ressemblaient toutes)
 const echelle = nb => H`<ol class="echelle">${ECLAIRS.map(([s, , f]) => { const pris = nb == null || nb >= s; return H`<li class="${pris ? '' : 'attend'}"><span class="metal">${medaille(f)}${pris ? '' : H`<i class="verrou" role="img" aria-label="À gagner">${ico('cadenas')}</i>`}</span><b>${s}</b></li>`; })}</ol>`;
@@ -34,10 +38,10 @@ feuilles.badges = () => {
   const m = membre(E.moi.id), nb = m.nb || 0, c = charge(m), suivant = ECLAIRS[c], avant = c ? ECLAIRS[c - 1][0] : 0;
   return H`<div class="tete"><h2>Tes badges</h2><button class="outil" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div>
     ${vitrine(m)}
-    <div class="carte col">${suivant ? H`<b>Encore ${personnes(suivant[0] - nb)} avant « ${suivant[1]} »</b><span class="montee" role="img" aria-label="${nb + ' sur ' + suivant[0]}"><i style="${`width:${Math.max(4, Math.round(100 * (nb - avant) / (suivant[0] - avant)))}%`}"></i></span>` : H`<b>Ton éclair est plein. Merci pour eux.</b>`}${echelle(nb)}</div>
-    <p class="doux">Une personne compte une seule fois, quand elle touche « Ça m’a aidé » sous ta réponse.</p>`;
+    ${m.coach ? H`<div class="carte col"><b>Les quatre éclairs</b>${echelle()}</div><p class="doux">Un mentor les gagne en aidant 1, 10, 50 puis 100 personnes. Toi, tu les as parce que tu es responsable.</p>` : H`<div class="carte col">${suivant ? H`<b>Encore ${personnes(suivant[0] - nb)} avant « ${suivant[1]} »</b><span class="montee" role="img" aria-label="${nb + ' sur ' + suivant[0]}"><i style="${`width:${Math.max(4, Math.round(100 * (nb - avant) / (suivant[0] - avant)))}%`}"></i></span>` : H`<b>Ton éclair est plein. Merci pour eux.</b>`}${echelle(nb)}</div>
+    <p class="doux">Une personne compte une seule fois, quand elle touche « Ça m’a aidé » sous ta réponse.</p>`}`;
 };
-const mesBadges = () => { const m = membre(E.moi.id), c = charge(m); return H`<button class="carte mes-badges" data-a="badges">${medaille(ECLAIRS[Math.max(0, c - 1)][2], c ? '' : 'eteinte')}<div><b>Tes badges de Mentor HMG</b><small>${c ? `« ${ECLAIRS[c - 1][1]} », ${personnes(m.nb)} ${m.nb > 1 ? 'aidées' : 'aidée'}` : 'La première personne aidée allume ton éclair.'}</small></div>${ico('fleche')}</button>`; };
+const mesBadges = () => { const m = membre(E.moi.id), c = charge(m); return m.coach ? H`<button class="carte mes-badges" data-a="badges">${medaille('eclair100')}<div><b>Tous tes badges</b><small>Les quatre éclairs, Fondateur n° 1 et Merci.</small></div>${ico('fleche')}</button>` : H`<button class="carte mes-badges" data-a="badges">${medaille(ECLAIRS[Math.max(0, c - 1)][2], c ? '' : 'eteinte')}<div><b>Tes badges de Mentor HMG</b><small>${c ? `« ${ECLAIRS[c - 1][1]} », ${personnes(m.nb)} ${m.nb > 1 ? 'aidées' : 'aidée'}` : 'La première personne aidée allume ton éclair.'}</small></div>${ico('fleche')}</button>`; };
 
 /* ---------- « Devenir Mentor HMG » */
 const attirer = () => { const libres = E.fondateurs || 0; return H`<div class="vitrine attire">${grande('eclair100')}<div><b>Chaque personne aidée charge ton éclair</b><small>Il entoure ta photo dans le groupe. Il change à 1, 10, 50 et 100 personnes.</small></div>${echelle()}</div>
@@ -75,7 +79,7 @@ feuilles.badgeGagne = f => { const m = membre(E.moi.id), n = f.neuf, e = n.c && 
   return H`<div class="vitrine fete">${grande(image)}<div role="status"><h2>${titre}</h2><p>${texte}</p></div></div><button class="btn" data-a="fermer">Continuer</button>`; };
 
 /* ---------- le responsable donne le badge Merci, depuis la fiche du mentor */
-const boutonMerci = m => !E.moi.coach ? '' : H`<button class="btn s" data-a="merci" data-v="${m.id}">${ico('coeur')}${m.me ? 'Changer mon badge Merci' : 'Donner le badge Merci'}</button>`;
+const boutonMerci = m => !E.moi.coach || m.coach ? '' : H`<button class="btn s" data-a="merci" data-v="${m.id}">${ico('coeur')}${m.me ? 'Changer mon badge Merci' : 'Donner le badge Merci'}</button>`;
 actions.merci = id => ouvrir({ nom: 'merci', id, auteur: feuille.auteur, badges: feuille.badges });
 feuilles.merci = f => H`<h2>Dire merci à ${f.auteur}</h2>${medaille('merci', 'moyenne')}<p class="doux">Ce badge est rare : toi seul peux le donner. Ton mot s’affiche sur sa fiche, et tout le monde peut le lire.</p>
   <textarea id="motMerci" rows="3" maxlength="120" aria-label="Ton mot" placeholder="Pourquoi tu lui dis merci">${f.badges.me ? f.badges.me.x : ''}</textarea>

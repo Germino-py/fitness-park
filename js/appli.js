@@ -84,7 +84,7 @@ const EN_PLUS = { muscle: 'Un exercice de plus, épaules ou bras.', gras: '10 mi
 const aussi = principal => { const v = Api.lire('aussi'); return CIBLES[v] && v !== principal ? v : null; };
 const lesDeux = (a, b) => b ? `${a} et ${b.toLowerCase()}` : a;
 const aideur = () => E.moi.coach || E.moi.assistant;
-const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>` : m.a ? H`<i class="ba">Mentor HMG</i>${hexagone(m)}` : '';
+const badge = m => !m ? '' : m.coach ? H`<i class="ba r">Responsable</i>${hexagone(m)}` : m.a ? H`<i class="ba">Mentor HMG</i>${hexagone(m)}` : '';
 const aQuoi = e => (CIBLES[e.objectif] || CIBLES.muscle)[1];
 const but = e => BUTS[e && e.objectif] || BUTS.muscle, autres = () => (E.equipes || []).filter(e => e.id !== E.equipe.id);
 const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
@@ -149,7 +149,7 @@ async function rafraichir() {
   if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
 // ne redessine pas pendant qu'on écrit, qu'une feuille est ouverte ou qu'une séance est en cours
-function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
+function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres', 'progres'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
 
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
@@ -250,7 +250,7 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'passage', 'pret', 'repeter', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge();
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge();
 }
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
@@ -793,12 +793,13 @@ const suit = (a, m) => !!a && a.m === m.m && !['arrivee', 'seance', 'programme']
 function bulle(m, avant) {
   const a = filCle() ? qui(m.m) : membre(m.m), moi = deMoi(m), nom = a ? a.nom : 'Ancien membre';
   if (m.g === 'arrivee' && m.t === 'programme') return H`<p class="note">Nouveau programme à suivre dans Séances. ${m.x}</p>`;
-  if (m.g === 'arrivee' && !moi && a?.a)
+  const montre = a && (a.a || a.coach);   // sa fiche s'ouvre : ses badges, son avant et son après
+  if (m.g === 'arrivee' && !moi && montre)
     return H`<p class="note">${lienPhoto(a, nom)} ${m.t === 'assistant'
       ? 'est maintenant Mentor HMG'
       : 'a rejoint le groupe'}</p>`;
 
-  const fiche = !moi && a?.a, lie = suit(avant, m);
+  const fiche = !moi && montre, lie = suit(avant, m);
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant Mentor HMG' : nom + ' est maintenant Mentor HMG') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
   return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}${pourBulle(m)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>${boutonAide(m, a)}`;
@@ -907,29 +908,7 @@ actions.aussi = (v, b) => { Api.garder('aussi', v || null); cocher(b); };
 // le deuxième objectif devient le premier : l'ancien prend sa place
 actions.changerOui = async v => { const avant = E.equipe.objectif; if (await autreEquipe('changer', { equipe: v })) { if (Api.lire('aussi') === E.equipe.objectif) Api.garder('aussi', avant); aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
 
-/* ---------- progrès */
-let progres = null;
-ecrans.progres = () => {
-  const page = contenu => cadre(H`<main class="page suiviPerso"><div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>${contenu}</main>`);
-  if (progres === null) return page(H`<p class="vide" role="status">Chargement…</p>`);
-  if (!progres.length) return page(H`<section class="trace depart">${ico('calendrier')}<h2>Une séance pour commencer</h2><p>Après ta première séance, tu verras ici tes séances et les charges que tu notes.</p><button class="btn" data-a="onglet" data-v="seances">Voir mes séances</button></section>`);
-  // on ne montre que les semaines écoulées depuis la première séance : quelqu'un qui arrive ne voit pas une rangée de zéros
-  const debut = lundi(), premiere = progres.reduce((a, s) => s.semaine < a ? s.semaine : a, debut), toutes = Array.from({ length: 8 }, (_, i) => plusJours(debut, (i - 7) * 7)), dates = toutes.filter(d => d >= premiere), nb = dates.map(d => progres.filter(s => s.semaine === d).length), k = dates.length;
-  const max = Math.max(1, ...nb), charges = new Map(), semaine = progres.filter(s => s.semaine === debut), n = semaine.length, prevues = programme().seances.length, series = semaine.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), exos = new Set(semaine.flatMap(s => s.data.map(e => e.k || e.nom))).size;
-  let suite = 0; while (suite < k && nb[k - 1 - suite]) suite++;
-  for (const s of progres) for (const e of s.data) if (e.kg > 0) { const cle = e.k || 'nom:' + e.nom; charges.set(cle, { k: e.k, nom: e.nom, kg: e.kg, avant: charges.get(cle)?.kg }); }
-  return page(H`<section class="trace rythme"><div class="tour">${anneau(prevues ? n / prevues : n ? 1 : 0, H`<b>${n}${prevues ? H`<span>/${prevues}</span>` : ''}</b><small>${prevues > 1 || n > 1 ? 'séances' : 'séance'}</small>`)}<div><h2>Cette semaine</h2><p>${suite > 1 ? suite + ' semaines de suite. ' : ''}${prevues && n >= prevues ? 'Ta semaine est complète. Bravo !' : n ? 'Tu as pris du temps pour toi.' : 'Ta prochaine séance comptera ici.'}</p></div></div>
-      ${n ? H`<div class="trois"><div><b>${series}</b><small>${series > 1 ? 'séries' : 'série'}</small></div><div><b>${exos}</b><small>${exos > 1 ? 'exercices' : 'exercice'}</small></div></div>` : ''}
-      ${k > 1 ? H`<h3>Séances par semaine</h3><div class="huit" role="img" aria-label="${dates.map((d, i) => dateFr(d) + ' : ' + nb[i]).join(', ')}">${nb.map(v => H`<div><b>${v || ''}</b><i style="height:${v ? 72 * v / max : 4}px"></i></div>`)}</div>
-      <div class="axe"><small>${dateFr(dates[0])}</small><small>Cette semaine</small></div>` : H`<p class="regularite">${ico('calendrier')} C’est ta première semaine. Les suivantes s’ajouteront ici.</p>`}</section>
-    ${charges.size ? H`<h2 class="sous">Tes charges</h2><div class="trace lignes">${[...charges.values()].map(e => H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${e.avant == null ? 'Premier repère' : 'Avant : ' + kilo(e.avant)}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
-    <h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
-    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${s.semaine + ' ' + s.seance}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>`);
-};
-apres.progres = async () => { const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; } const neuf = JSON.stringify(r.seances) !== JSON.stringify(progres); progres = r.seances; if (neuf && vue.nom === 'progres' && !feuille) rendre(); };
-actions.detail = v => { const s = progres.find(x => x.semaine + ' ' + x.seance === v); if (s) ouvrir({ nom: 'detail', s }); };
-feuilles.detail = ({ s }) => H`<h2>${s.titre}</h2><p class="doux">${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}</p><div>${s.data.map(e => H`<div class="ex"><div><b>${e.nom}</b><small>${pluriel(e.s, 'série')} de ${EXOS.par[e.k] && EXOS.par[e.k].temps ? temps(e.r) : e.r}</small></div>${e.kg ? H`<b>${kilo(e.kg)}</b>` : ''}</div>`)}</div><button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s d" data-a="oublier" data-v="${s.semaine + ' ' + s.seance}">Supprimer cette séance</button><button class="btn v" data-a="fermer">Fermer</button>`;
-actions.oublier = async v => { const [semaine, seance] = v.split(' '), r = await Api.appel('oublier', { semaine, seance }); if (probleme(r)) return; poser(r); progres = progres.filter(x => x.semaine + ' ' + x.seance !== v); fermer(); };
+let progres = null;   // les séances déjà faites ; l'écran est dans js/progres.js
 
 /* ---------- profil */
 
@@ -947,7 +926,7 @@ const moisPhoto = (p, court = false) => dateFr(p.mois + '-01', {
   year: 'numeric'
 });
 
-const lienPhoto = (m, contenu) => m && m.a && m.id
+const lienPhoto = (m, contenu) => m && (m.a || m.coach) && m.id
   ? H`<button class="vers-evo" data-a="evolution" data-v="${m.id}"
       aria-label="${'Voir la fiche ' + de(m.nom)}">${contenu}</button>`
   : contenu;
@@ -1004,7 +983,7 @@ async function chargerFiche(id) {
     return;
   }
 
-  Object.assign(f, { auteur: r.nom, photos: r.photos, badges: r.badges || {} });
+  Object.assign(f, { auteur: r.nom, coach: r.coach, photos: r.photos, badges: r.badges || {} });
 
   dessinerFeuille();
   $('.feuille .outil').focus({ preventScroll: true });
@@ -1019,7 +998,7 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>Mentor HMG bénévole. Chaque corps avance à son rythme.</small></h2>
+      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>${f.coach ? 'Responsable et Mentor HMG' : 'Mentor HMG bénévole'}. Chaque corps avance à son rythme.</small></h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
@@ -1109,7 +1088,7 @@ ecrans.mesEvolutions = () => pageEvo('Mon évolution');
 const PLACES_EVO = { avant: 'Avant', apres: 'Après' };
 
 apres.mesEvolutions = () => chargerEvo('mes_evolutions', ({ photos: l }) => {
-  const lui = E.moi.assistant;
+  const chef = E.moi.coach, lui = E.moi.assistant || chef;   // le responsable n'attend l'accord de personne
   const montree = place => l.find(p => p.place === place && p.acceptee);
   const attend = place => l.find(p => p.place === place && !p.acceptee);
   const paire = montree('avant') && montree('apres');
@@ -1120,7 +1099,7 @@ apres.mesEvolutions = () => chargerEvo('mes_evolutions', ({ photos: l }) => {
       ? 'Toi seul peux voir ces photos. Tu peux toujours les enlever.'
       : paire
         ? 'Les membres voient ton avant et ton après.'
-        : 'Une photo de tes débuts, une d’aujourd’hui. Les membres les voient quand le responsable a accepté les deux.'}</p>
+        : 'Une photo de tes débuts, une d’aujourd’hui. Les membres les voient ' + (chef ? 'dès que tu as mis les deux.' : 'quand le responsable a accepté les deux.')}</p>
 
     <div class="cases-evo">
       ${Object.keys(PLACES_EVO).map(place => {
@@ -1140,7 +1119,7 @@ apres.mesEvolutions = () => chargerEvo('mes_evolutions', ({ photos: l }) => {
 
             <small>${!lui
               ? 'Privée'
-              : p.acceptee ? 'Acceptée'
+              : chef ? (paire ? 'En ligne' : 'Enregistrée') : p.acceptee ? 'Acceptée'
               : montree(place) ? 'En attente, l’ancienne reste visible' : 'En attente'}</small>
 
             ${lui ? H`
@@ -1207,7 +1186,7 @@ feuilles.ajoutEvo = f => H`
   <p class="souci" role="alert" hidden></p>
 
   <button class="btn" data-a="envoyerEvo">
-    Envoyer au responsable
+    ${E.moi.coach ? 'Enregistrer la photo' : 'Envoyer au responsable'}
   </button>
 
   <button class="btn v" data-a="fermer">Annuler</button>`;
@@ -1276,7 +1255,7 @@ actions.envoyerEvo = () => {
     mois,
     atteste,
     phrase: $('#phraseEvo').value
-  }, 'Photo en attente.');
+  }, E.moi.coach ? 'Photo enregistrée.' : 'Photo en attente.');
 };
 
 actions.enleverEvo = id => question(
@@ -1294,6 +1273,7 @@ actions.enleverEvoOui = id => modifierEvo(
 );
 
 actions.profil = () => ouvrir({ nom: 'profil' });
+actions.mesProgres = () => aller('progres');   // le responsable s'entraîne aussi, mais son menu n'a pas d'onglet Progrès
 actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
 actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
 actions.mesJours = () => ouvrir({ nom: 'jours' });
@@ -1304,12 +1284,12 @@ actions.niveau = (v, b) => { if (v !== Api.lire('niveau')) Api.garder('rodage', 
 actions.finRodage = v => { Api.garder('rodage', v ? 'fini' : null); rendre(); if (v) toast('C’est réglé : une série de plus par exercice.'); };
 feuilles.niveau = () => H`<h2>Depuis quand tu vas à la salle ?</h2><p class="doux">Tout le groupe fait les mêmes exercices. Ta réponse règle le nombre de séries.</p>${choix(Object.entries(NIVEAUX).map(([v, n]) => [v, n.titre, n === niveau() && n.plus < 0 && !enRodage() ? 'Tu fais maintenant toutes les séries.' : n.effet]), 'niveau', Api.lire('niveau'))}<button class="btn" data-a="fermer">C’est bon</button>`;
 const reglage2 = (action, titre, y) => H`<button class="btn l" data-a="${action}" role="switch" aria-checked="${y ? 'true' : 'false'}">${titre}<i></i></button>`;
-feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
-  ${E.moi.assistant || E.moi.evolutions ? H`
+feuilles.profil = () => H`<div class="identite">${av(membre(E.moi.id))}<h2>${E.moi.nom}<small>${E.moi.coach ? 'Responsable et Mentor HMG' : E.equipe.nom}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer le profil">${ico('fermer')}</button></div>
+  ${E.moi.assistant || E.moi.coach || E.moi.evolutions ? H`
     <button class="btn l" data-a="mesEvolutions">
       ${ico('image')}Mon évolution${ico('fleche')}
     </button>` : ''}
-  ${E.moi.coach ? '' : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
+  ${E.moi.coach ? H`<button class="btn l" data-a="mesProgres">${ico('courbe')}Mes progrès${ico('fleche')}</button>` : H`<button class="btn l" data-a="carnet">${ico('crayon')}${nomCarnet()}<small>${etatCarnet()}</small>${ico('fleche')}</button>`}
   <div class="duo"><label class="btn l">${ico('image')}Ma photo<input type="file" id="photo" accept="image/*" hidden></label><button class="btn l" data-a="monNom">Mon prénom</button></div>${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="btn v" data-a="sansPhoto">Retirer ma photo</button>` : ''}
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}${boutonMode()}${blocCandidature()}
   <h3>Préférences</h3>${E.moi.coach ? '' : H`<button class="btn l" data-a="changer">Mon objectif<small>${lesDeux(but(E.equipe).toLowerCase(), aussi(E.equipe.objectif) && BUTS[aussi(E.equipe.objectif)])}</small>${ico('fleche')}</button><button class="btn l" data-a="mesJours">Mes jours de séance<small>${mesJours().length > 6 ? 'tous les jours' : mesJours().length ? mesJours().map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir'}</small>${ico('fleche')}</button><button class="btn l" data-a="monNiveau">Mon niveau<small>${niveau() ? niveau().titre.toLowerCase() : 'à choisir'}</small>${ico('fleche')}</button>`}${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre')}${reglage2('discret', 'Séance sans son', Api.lire('discret'))}${reglageAvis()}
@@ -1334,8 +1314,8 @@ actions.mode = async v => {
 };
 /* ---------- devenir Mentor HMG : le responsable lit et décide */
 const blocCandidature = () => {
-  const k = E.moi.candidature; if (E.moi.coach) return '';
-  if (E.moi.assistant) return mesBadges();
+  const k = E.moi.candidature;
+  if (E.moi.assistant || E.moi.coach) return mesBadges();
   if (k && k.etat === 'attente') return H`<div class="carte">${ico('insigne')}<div><b>Candidature envoyée</b><small>Le responsable la lit et te répond ici.</small></div></div>`;
   if (k && k.etat === 'preuve') return H`<button class="carte rep" data-a="candidater">${ico('insigne')}<div><b>Le responsable te demande une preuve</b><small>${k.demande}</small></div>${ico('fleche')}</button>`;
   return H`<button class="carte" data-a="candidater">${medaille('eclair100')}<div><b>Devenir Mentor HMG</b><small>${k ? 'Ta candidature n’a pas été retenue cette fois. Tu peux la refaire.' : 'Tu t’entraînes depuis 4 ans ou plus ? Aide les autres.'}</small></div>${ico('fleche')}</button>`;
