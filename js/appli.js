@@ -414,7 +414,7 @@ actions.rejoindreGroupe = async id => {
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
   if (r.err === 'inconnu' || r.err === 'servie') { feuille = null; return relireGroupes(); }
-  if (probleme(r)) return; entrer(r); aller('code', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`);
+  if (probleme(r)) return; entrer(r); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
@@ -431,12 +431,12 @@ ecrans.coacher = () => H`<main class="page"><div class="tete">${marque('pose')}<
   <label class="champ"><span>Ton prénom</span><input type="text" id="nom" maxlength="20" autocomplete="given-name"></label>${accord}<button class="btn" data-a="creer">Ouvrir mes groupes</button></main>`;
 actions.creer = async () => {
   const nom = $('#nom').value; if (!nom.trim()) return toast(erreurs.nom); if (!$('#accord').checked) return toast('Coche la case pour continuer.');
-  const r = await Api.appel('creer', { cle: porte.cle, nom, seize: true, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); aller('code', {}, true);
+  const r = await Api.appel('creer', { cle: porte.cle, nom, seize: true, equipes: Object.entries(BUTS).map(([objectif, n]) => ({ nom: n, objectif, programme: EXOS.depart(objectif) })) }); if (probleme(r)) return; entrer(r); bienvenue();
 };
 ecrans.retrouver = () => H`<main class="page entrer">${teteRetour('Retrouver ton compte')}<p class="doux">Entre ton code de secours. Il est dans ton profil, sur le téléphone où tu utilises déjà l’appli.</p><label class="champ"><span>Code de secours</span><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="btn" data-a="retrouver">Ouvrir mon compte</button></main>`;
 actions.retrouver = async () => {
   const code = $('#code').value; if (/^\s*(\d\s*){6}$/.test(code)) return Api.lire('court') ? aller('court') : toast('Sur un nouveau téléphone, entre d’abord ton code de secours. Tes 6 chiffres marcheront ensuite.');
-  const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); if (!E.moi.coach) return actions.codeNote();   // un membre qui passe de Snapchat à Safari voit ici la page pour mettre l'appli sur l'écran, s'il ne l'a pas encore vue
+  const r = await Api.appel('retrouver', { code }); if (probleme(r)) return; entrer(r); Api.garder('code', code.toUpperCase().replace(/[^0-9A-Z]/g, '')); if (!E.moi.coach) return bienvenue();   // un membre qui passe de Snapchat à Safari voit ici la page pour mettre l'appli sur l'écran, s'il ne l'a pas encore vue
   aller(Api.lire('court') ? 'suivi' : 'court', { choisir: true }, true);
 };
 /* Les six chiffres du responsable, comme pour déverrouiller un téléphone. « court » est le secret de ce téléphone : sans lui, les chiffres n'ouvrent rien. */
@@ -459,13 +459,12 @@ async function six(i) {
   entrer(r); aller('modes', {}, true);
 }
 actions.choisirCourt = () => aller('court', { choisir: true });
+// le code de secours se lit dans le profil, plus sur une page à l'entrée (demande de HMG du 30/12/2026)
 const codeLisible = () => (Api.lire('code') || '').replace(/(.{4})(?=.)/g, '$1-');
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, iphone = () => /iPhone|iPad/.test(navigator.userAgent);
-ecrans.code = () => H`<main class="page"><div class="tete"></div><h1>${E.moi.coach ? H`Bienvenue ${E.moi.nom} !` : 'Garde ton code'}</h1><p class="doux" style="font-size:17px">${E.moi.coach ? 'Garde ce code. ' : ''} Il sert à retrouver ton compte si tu changes de téléphone.</p><div class="code">${codeLisible()}</div><button class="btn s" data-a="copierCode">Copier le code</button>
-  <div style="flex:1"></div><button class="btn" data-a="codeNote">C’est noté, on y va</button></main>`;
 async function copier(t, dit) { try { await navigator.clipboard.writeText(t); toast(dit); } catch { toast('Appuie longtemps dessus pour le copier.'); } }
 actions.copierCode = () => copier(codeLisible(), 'Code copié.');
-actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || ['code', 'envoyee'].includes(vue.nom));
+actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.nom === 'envoyee');
 
 /* ---------- accueil du membre */
 function semaine() {
