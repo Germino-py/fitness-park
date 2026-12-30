@@ -17,7 +17,9 @@ export const FICHES = {
   dipsmachine: 'Dips à la machine', ecartehalteres: 'Écartés avec haltères', epaulesmachine: 'Développé épaules machine', militaire: 'Développé militaire',
   frontales: 'Élévations frontales', oiseau: 'Oiseau', oiseaumachine: 'Oiseau à la machine', lateralepoulie: 'Élévation latérale à la poulie', facepull: 'Face pull',
   marteau: 'Curl marteau', curlbarre: 'Curl à la barre', pupitre: 'Curl au pupitre', curlpoulie: 'Curl à la poulie', tricepshaltere: 'Extension triceps haltère',
-  barrefront: 'Barre au front', dipsbanc: 'Dips sur banc', crunch: 'Crunch', crunchmachine: 'Crunch à la machine', releve: 'Relevé de jambes', chaiseromaine: 'Relevé de genoux',
+  barrefront: 'Barre au front', dipsbanc: 'Dips sur banc', tricepscorde: 'Extension à la corde', cordenuque: 'Extension nuque à la corde', cordeunbras: 'Extension à la corde, un bras',
+  kickbacktriceps: 'Kickback triceps', kickbackpoulie: 'Kickback triceps à la poulie', haltfront: 'Haltères au front', coucheserre: 'Développé couché serré', pompeserree: 'Pompes mains serrées', tricepsmachine: 'Extension triceps à la machine',
+  crunch: 'Crunch', crunchmachine: 'Crunch à la machine', releve: 'Relevé de jambes', chaiseromaine: 'Relevé de genoux',
   planchecote: 'Gainage de côté', rotation: 'Rotations assises', deadbug: 'Dead bug', grimpeur: 'Mountain climber', velosol: 'Crunch vélo', rameur: 'Rameur', elliptique: 'Elliptique',
   escalier: 'Escalier', course: 'Course sur tapis', corde: 'Corde à sauter', jack: 'Jumping jacks', fermier: 'Marche du fermier',
 };
@@ -43,7 +45,7 @@ reponse, seulement si question est vrai, sinon vide :
 - Une douleur : dis d'arrêter l'exercice, et de voir un médecin ou un kiné si elle reste. Poitrine, souffle, malaise ou perte de connaissance : dis de prévenir l'accueil et d'appeler le 15 ou le 112. Aucun autre conseil dans ce cas.
 - Une personne qui dit avoir moins de 16 ans : dis gentiment que l'appli est réservée aux 16 ans et plus et que le responsable va lui répondre. Aucun conseil d'exercice.
 - Une personne qui parle de se faire du mal : une phrase d'écoute, puis le 3114, gratuit jour et nuit. Rien sur le sport.
-- Pour le muscle, dis « pectoraux », jamais « poitrine ».
+- Pour les muscles, dis « pectoraux », jamais « poitrine » ; « abdos », jamais « ventre » ; « biceps » ou « triceps » selon l'exercice, jamais « les bras ».
 - Jamais de diagnostic, de régime, de complément, de médicament, de produit, de chiffre inventé ni de promesse de résultat.
 - Ne dis jamais que tu es une IA, un coach diplômé ou un médecin : c'est le mentor qui signe. Pour parler d'eux, dis « un mentor », jamais « un assistant » ni « un coach ».
 

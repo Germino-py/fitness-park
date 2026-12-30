@@ -38,7 +38,7 @@ const Aide = (() => {
     essouffle: () => [{ x: 'Oui, c’est normal au début. Prends quinze secondes de repos en plus et respire pendant le geste. Si tu te sens mal ou que ça serre dans la poitrine, arrête-toi et préviens quelqu’un.' }],
     memepoids: () => [{ x: 'Garde le même poids pour les trois séries si tu y arrives proprement. Si la dernière est trop dure, baisse un peu : l’important est de finir avec un geste propre.' }],
     profondeur: e => e ? sujets.geste(e) : [],
-    ventrerentre: () => [{ x: 'Serre légèrement le ventre, comme si quelqu’un allait te pousser, sans bloquer ta respiration. Ça protège ton dos.' }],
+    ventrerentre: () => [{ x: 'Serre légèrement les abdos, comme si quelqu’un allait te pousser, sans bloquer ta respiration. Ça protège ton dos.' }],
     annuler: () => [{ x: 'En haut de l’écran, touche « Machine prise ? » ou « Changer », puis « Précédent » : la série d’avant revient.' }],
     noter: () => [{ x: 'Une séance envoyée ne se modifie plus, et ce n’est pas grave. Note tes poids la prochaine fois : l’appli te les rappellera ensuite.' }],
     minuteur: () => [{ x: 'Oui, le repos continue de compter même si tu ouvres ta musique. Mais l’appli ne sonne que si elle est à l’écran : reviens dessus de temps en temps.' }],
@@ -69,7 +69,7 @@ const Aide = (() => {
     memes: () => [{ x: 'Oui, et c’est fait exprès : à force de répéter les mêmes gestes, tu les maîtrises mieux et tu peux soulever un peu plus lourd.' }],
     progres: () => [{ x: 'Regarde l’onglet Progrès : si tu soulèves un peu plus, ou la même chose plus facilement, tu progresses. Au début, ça se voit là bien avant le miroir.' }],
     video: () => [{ x: 'On ne peut pas envoyer de vidéo ici. Mets-toi de côté devant un miroir, compare avec le mouvement de l’appli, et écris ce que tu sens : on t’aide avec ça.' }],
-    ventre: () => [{ x: 'On ne choisit pas l’endroit où le gras part : c’est tout le corps qui travaille. Le gainage de tes séances s’occupe déjà du ventre.' }],
+    ventre: () => [{ x: 'On ne choisit pas l’endroit où le gras part : c’est tout le corps qui travaille. Le gainage de tes séances s’occupe déjà des abdos.' }],
     balance: () => [{ x: 'C’est fréquent au début : le corps garde un peu plus d’eau, et la balance bouge d’un jour à l’autre. Regarde plutôt comment tu te sens et ce que tu soulèves.' }],
     poids: e => e && !e.poids ? [{ x: `Pas besoin de poids pour ${min(e.nom)}. Fais le geste lentement et arrête-toi quand il n’est plus propre.`, e: e.k }]
       : [{ x: 'Commence très léger. Si à la fin de la série tu pouvais encore en faire 2 ou 3 proprement, c’est le bon poids. Si tu pouvais en faire 6 de plus, monte un peu. Si le geste se casse, descends.', e: e && e.k }],
@@ -126,7 +126,8 @@ const Aide = (() => {
     developpe: ['developpe assis', 'developpe', 'chest press', 'pec'], couche: ['developpe couche', 'bench', 'le dc', 'du dc', 'au dc'], incline: ['developpe incline', 'couche incline', 'banc incline', 'dc incline'], ecarte: ['ecarte a la machine', 'ecartes', 'butterfly', 'pec deck', 'papillon'], laterales: ['elevations laterales', 'elevation laterale', 'laterales', 'laterale'],
     pompe: ['pompe'], epaules: ['epaule'], curl: ['curl', 'biceps'], triceps: ['triceps'], gainage: ['gainage', 'planche'], velo: ['velo'], marche: ['tapis', 'marche'],
     terre: ['souleve de terre', 'deadlift', 'sdt'], traction: ['traction'], tractionassistee: ['traction assistee'], mollets: ['mollet'], abducteurs: ['abducteur'], adducteurs: ['adducteur'], smith: ['smith'], hack: ['hack'], bulgare: ['bulgare'], sumo: ['sumo'], lombaires: ['lombaire'], swing: ['swing', 'kettlebell'],
-    facepull: ['face pull'], militaire: ['militaire'], oiseau: ['oiseau'], dips: ['dips'], marteau: ['marteau'], pupitre: ['pupitre'], crunch: ['crunch', 'abdos'], rameur: ['rameur'], elliptique: ['elliptique'], escalier: ['escalier'], course: ['courir'], corde: ['corde a sauter'], fermier: ['fermier'] };
+    facepull: ['face pull'], militaire: ['militaire'], oiseau: ['oiseau'], dips: ['dips'], marteau: ['marteau'], pupitre: ['pupitre'], crunch: ['crunch', 'abdos'], rameur: ['rameur'], elliptique: ['elliptique'], escalier: ['escalier'], course: ['courir'], corde: ['corde a sauter'], fermier: ['fermier'],
+    tricepscorde: ['triceps a la corde', 'triceps corde', 'corde triceps', 'pushdown'], cordenuque: ['extension nuque', 'nuque a la corde'], coucheserre: ['couche serre', 'prise serree'], pompeserree: ['pompes serrees', 'pompe serree', 'pompes diamant', 'pompe diamant'] };
   for (const e of E.liste) if (!(surnoms[e.k] ||= []).includes(plat(e.nom))) surnoms[e.k].push(plat(e.nom));   // le nom entier marche toujours
   // l'exercice cité dans le texte : le surnom le plus long gagne
   const citer = t => { const p = plat(t); let k = null, n = 0; for (const [c, l] of Object.entries(surnoms)) for (const s of l) if (s.length > n && p.includes(s)) { k = c; n = s.length; } return k; };

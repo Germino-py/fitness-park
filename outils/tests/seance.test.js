@@ -41,6 +41,10 @@ test('la recherche trouve un exercice par son petit nom, son muscle ou son maté
   for (const e of EXOS.liste) { assert.match(e.k, /^[a-z0-9]{1,16}$/); assert.ok(e.h > 0 && e.h <= 100, e.k); for (const p of e.parts) assert.ok(EXOS.MUSCLES.includes(p), e.k); for (const a of e.avec) assert.ok(EXOS.MATERIEL.includes(a), e.k); assert.ok(ks(e.nom).includes(e.k), e.nom); }
   for (const [q, k] of [['dc', 'couche'], ['mollets', 'mollets'], ['EPAULES', 'epaules'], ['abdos', 'crunch'], ['fesses', 'pont'], ['tractions', 'traction'], ['sdt', 'terre'], ['courir', 'course']]) assert.ok(ks(q).includes(k), q);
   assert.ok(ks('', 'Pectoraux', 'Machine').every(k => EXOS.par[k].parts.includes('Pectoraux') && EXOS.par[k].avec.includes('Machine'))); assert.equal(ks('zzz').length, 0);
+  // demande de HMG du 31/12/2026 : biceps, triceps et abdos à la place de bras et ventre, et des triceps à la corde. Les mots d'avant trouvent encore les exercices
+  assert.ok(!EXOS.MUSCLES.includes('Bras') && !EXOS.MUSCLES.includes('Ventre')); for (const e of EXOS.liste) { assert.doesNotMatch(e.zone, /^(Bras|Ventre)/, e.k); assert.doesNotMatch(e.muscles, /ventre|(?<!avant-)bras/, e.k); assert.ok(!(e.parts.includes('Biceps') && e.parts.includes('Triceps')), e.k); }
+  assert.deepEqual([...ks('triceps corde')].sort(), ['cordenuque', 'cordeunbras', 'tricepscorde']); for (const m of ['Biceps', 'Triceps', 'Abdos']) { assert.ok(ks('', m).length >= 10, m); assert.equal(EXOS.par[ks(m)[0]].parts[0], m); }
+  assert.ok(ks('ventre').includes('crunch') && ks('bras').includes('curl') && ks('bras').includes('triceps')); assert.equal(EXOS.titre([{ k: 'curl' }, { k: 'triceps' }]), 'Biceps et triceps');
   assert.equal(EXOS.ajout('corde', 'gras').reps, 30); assert.equal(EXOS.ajout('rameur', 'gras').reps, 300);
 });
 test('une semaine de départ par objectif, sans numéro de séance en commun', () => {

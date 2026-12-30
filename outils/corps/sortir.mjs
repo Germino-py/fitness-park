@@ -3,7 +3,7 @@ import fs from 'node:fs'; import { Skin, Asset, readClip, paintMuscles } from '.
 const D = '/chemin/talktofit-3d-exercises/data/', [, , clip = 'dumbbell-lateral-raise', cible = '0.10'] = process.argv
 const ab = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const cat = JSON.parse(fs.readFileSync(D + 'catalog.json'))
-const GROUPES = [['Quads', 'Hamstrings', 'Adductors', 'Abductors', 'Calves', 'Tibialis'], ['Glutes'], ['Upper Back', 'Lats', 'Lower Back', 'Traps'], ['Chest'], ['Front Delts', 'Side Delts', 'Rear Delts'], ['Biceps', 'Triceps', 'Forearms'], ['Core', 'Obliques']]
+const GROUPES = [['Quads', 'Hamstrings', 'Adductors', 'Abductors', 'Calves', 'Tibialis'], ['Glutes'], ['Upper Back', 'Lats', 'Lower Back', 'Traps'], ['Chest'], ['Front Delts', 'Side Delts', 'Rear Delts'], ['Biceps'], ['Triceps'], ['Core', 'Obliques']]
 const pas = (a, x0, x1) => { const t = Math.max(0, Math.min(1, (a - x0) / (x1 - x0))); return t * t * (3 - 2 * t) }
 for (const s of ['male', 'female']) {
   const rig = new Asset(JSON.parse(fs.readFileSync(`${D}rigs/body-grip-${s}.json`)), ab(`${D}rigs/body-grip-${s}.bin`)), H = s === 'female' ? 1.71 : 1.82
