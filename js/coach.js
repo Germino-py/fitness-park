@@ -39,6 +39,7 @@ ecrans.suivi = () => {
     <div class="carte">${ico('calendrier')}<div><b>${semaineAutre() ? 'De nouvelles séances lundi' : 'La semaine prochaine, mêmes séances'}</b><small>${semaineAutre() ? 'Le groupe les voit déjà.' : 'Tu n’as rien à faire.'}</small></div><button class="puce s" data-a="semaineProchaine">Changer</button></div></main>`);
 };
 actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller('programme'); };
+actions.programmeGroupe = () => { semaineEditee = null; aller('programme'); };
 
 /* ---------- l'espace privé : personne d'autre ne voit cet écran, et la base le refuse à tout autre compte */
 let bureau = null;
@@ -189,7 +190,7 @@ function noter(data, jetees = []) {
 const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; noter(d, Array.isArray(jetees) ? jetees : []); };
 ecrans.programme = () => {
   const s = semaineVue(), suivante = s !== lundi(), p = plan();
-  return cadre(H`<main class="page"><div class="tete"><h1>Programme</h1>${boutonProfil()}</div>
+  return cadre(H`<main class="page">${teteRetour('Programme')}
     <div class="onglets"><button data-a="semaine" data-v="0" class="${suivante ? '' : 'y'}">Cette semaine</button><button data-a="semaine" data-v="1" class="${suivante ? 'y' : ''}">La prochaine</button></div>
     <p class="doux">Semaine du ${dateFr(s)}${p && p.data ? (p.modifie ? ', changements pas encore envoyés' : p.publie ? ', publiée' : p.suite ? ', la même que la semaine passée' : ', pas encore publiée') : ''}</p>
     ${!p ? H`<p class="vide">Chargement…</p>` : p.vide ? H`<div class="carte col"><h2>Rien de prêt pour l’instant</h2><p class="doux">Sans nouveau programme, le groupe refait la semaine en cours.</p><button class="btn b" data-a="reprendreSemaine">Partir de cette semaine</button><button class="btn s" data-a="semaineVide">Partir d’une page vide</button></div>`

@@ -508,7 +508,7 @@ begin
     -- la dernière charge de chaque exercice, pour la proposer la fois suivante
     'charges', coalesce((select jsonb_object_agg(k, kg) from (
       select distinct on (x->>'k') x->>'k' k, x->'kg' kg from hmg.seances s, jsonb_array_elements(s.data) x
-      where s.membre = m.id and jsonb_typeof(x->'kg') = 'number' and x->>'k' is not null order by x->>'k', s.fait desc) c), '{}'),
+      where s.membre in (select hmg.lignes(m.id)) and jsonb_typeof(x->'kg') = 'number' and x->>'k' is not null order by x->>'k', s.fait desc) c), '{}'),
     'nonlus', jsonb_build_object(
       'equipe', (select count(*) from hmg.messages where equipe = m.equipe and prive is null and auteur <> m.id
         and id > coalesce((select dernier from hmg.lus where membre = m.id and fil = m.equipe), 0)),
@@ -1563,7 +1563,12 @@ begin
       end if;
     end if;
     if op in ('mesure', 'mesures_effacer') then update hmg.membres set mesures = mes where id in (select hmg.lignes(m.id)); end if;
-    if op <> 'donnees' then return case when op = 'progres' then hmg.agir(op, t, a) else '{}'::jsonb end || jsonb_build_object('mesures', mes); end if;
+    if op <> 'donnees' then return case when op = 'progres' then hmg.agir(op, t, a) else '{}'::jsonb end || jsonb_build_object('mesures', mes)
+      -- le responsable s'entraîne avec le groupe qu'il a ouvert : ses progrès réunissent les trois (g : le nom de l'autre groupe)
+      || case when op = 'progres' and m.coach then jsonb_build_object('seances', coalesce((select jsonb_agg(jsonb_build_object('semaine', s.semaine, 'seance', s.seance, 'titre', s.titre, 'jour', s.jour, 'ressenti', s.ressenti, 'data', s.data)
+          || case when s.membre = m.id then '{}' else jsonb_build_object('g', s.groupe) end order by s.jour, s.fait)
+        from (select z.*, y.nom groupe from hmg.seances z join hmg.membres w on w.id = z.membre join hmg.equipes y on y.id = w.equipe
+          where z.membre in (select hmg.lignes(m.id)) order by z.jour desc, z.fait desc limit 200) s), '[]')) else '{}' end; end if;
   end if;
 
   if m.coach then
