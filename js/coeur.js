@@ -9,7 +9,7 @@ function boutonCoeur(m) {
   if (deMoi(m)) return n ? H`<span class="bv s y" data-c="${m.id}">${ico('coeur')}${n}</span>` : '';
   return H`<button class="${'bv' + (seance ? ' s' : '') + (m.moi ? ' y' : '')}" data-a="bravo" data-v="${m.id}" data-c="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="${'Dire bravo à ' + (a ? a.nom : 'ce membre') + (n ? ', ' + n : '')}">${ico('coeur')}${seance ? H`${m.moi ? n : 'Dire bravo'}${!m.moi && m.b ? H`<small>${m.b}</small>` : ''}` : m.b || ''}</button>`;
 }
-const signature = f => JSON.stringify([f.liste, f.regle, f.gens, f.aidees]) + aujourdhui();
+const signature = f => JSON.stringify([f.liste, f.regle, f.gens, f.aidees, f.choisis]) + aujourdhui();
 const vouloir = (m, oui) => { if (!!m.moi !== oui) { m.moi = oui; m.b = Math.max(0, (m.b || 0) + (oui ? 1 : -1)); } };
 const leCoeur = id => $(`#msgs [data-c="${id}"]`);
 function redire(m) {   // seulement ce bouton : redessiner toute la discussion couperait l'animation

@@ -751,4 +751,43 @@ ok('une invitation fait entrer une seule personne', () => {
   assert.equal(h('inviter', null).err, 'compte'); for (let i = 0; i < 59; i++) lien(lea); assert.equal(h('inviter', lea.jeton).err, 'plafond');
   assert.equal(sql("select string_agg(grantee, ',') from information_schema.role_table_grants where table_schema = 'hmg' and table_name = 'invitations' and grantee in ('anon', 'authenticated', 'PUBLIC')"), '');
 });
+ok('choisir son mentor : lui et le responsable lisent la question, les autres mentors n’en voient rien', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('choisir'), 1, now() + interval '1 day'); delete from hmg.avis");
+  const chef = h('creer', null, { seize: true, cle: 'choisir', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), autreGroupe = chef.etat.equipes.find(e => e.id !== chef.etat.equipe.id).id;
+  const entre = (nom, equipe = chef.etat.equipe.id) => h('rejoindre', null, { seize: true, invite: lien(chef), equipe, nom }), id = x => x.etat.moi.id;
+  const nour = entre('Nour'), sana = entre('Sana', autreGroupe), marc = entre('Marc'), lou = entre('Lou'); sql(`update hmg.membres set assistant = true where id in ('${id(sana)}', '${id(marc)}')`);
+  const fil = (x, de = nour) => h('fil', x.jeton, { fil: id(de) }), textes = x => fil(x).messages.map(m => m.x), liste = x => h('etat', x.jeton).aide.find(q => q.m === id(nour));
+  const demande = (texte, plus = {}) => h('ecrire', nour.jeton, { fil: id(nour), texte, ...plus }), repond = (x, texte) => h('ecrire', x.jeton, { fil: id(nour), texte });
+  [chef, sana, marc].forEach((x, i) => assert.ok(!h('avis', x.jeton, { avis: { endpoint: 'https://fcm.googleapis.com/fcm/send/choisir' + i, p256dh: 'P'.repeat(87), auth: 'a'.repeat(22) } }).err));
+  const attend = () => { const l = sql(`select string_agg(m.nom || ' ' || v.genre, ', ' order by m.nom) from hmg.avis v join hmg.membres m on m.id = v.membre where v.genre = 'question' and m.id in ('${[chef, sana, marc].map(id).join("','")}')`); sql("delete from hmg.avis"); return l; };
+  // sans choix, rien ne change
+  const un = demande('Question pour tous').id; for (const x of [chef, sana, marc]) assert.deepEqual([textes(x), liste(x).attend, liste(x).pour], [['Question pour tous'], true, null]); assert.equal(attend(), 'Chef question, Marc question, Sana question');
+  // qui peut être choisi : un mentor ou le responsable de l'appli, pas un membre, pas soi, pas quelqu'un d'ailleurs
+  for (const pour of [id(lou), id(nour), ines.etat.moi.id, 'x', "'"]) assert.equal(demande('x', { pour }).err, 'mentor'); assert.equal(h('ecrire', marc.jeton, { fil: id(nour), texte: 'x', pour: id(sana) }).err, 'invalide', 'le choix est à la personne qui demande');
+  assert.equal(h('ecrire', nour.jeton, { texte: 'x', pour: id(sana) }).err, 'invalide', 'jamais dans le chat du groupe'); assert.equal(fil(nour).messages.length, 1);
+  // une question pour Sana, d'un autre groupe
+  const deux = demande('Une question pour Sana', { pour: id(sana), image: 'data:image/jpeg;base64,BBBB' }).id; assert.ok(deux); assert.equal(attend(), 'Sana question');
+  assert.deepEqual([textes(sana).length, textes(chef).length, textes(marc)], [2, 2, ['Question pour tous']]); assert.ok(!JSON.stringify([h('etat', marc.jeton), fil(marc)]).includes('pour Sana'));
+  assert.deepEqual([liste(sana).texte, liste(sana).moi, liste(sana).pour, liste(chef).pour, liste(chef).moi, liste(marc).texte, liste(marc).attend], ['Une question pour Sana', true, 'Sana', 'Sana', false, 'Question pour tous', true]);
+  assert.deepEqual([fil(nour).messages.at(-1).p, fil(nour).choisis], [id(sana), { [id(sana)]: 'Sana' }]); assert.deepEqual(fil(marc).choisis, {});
+  for (const op of ['image', 'bravo', 'signaler']) assert.equal(h(op, marc.jeton, { id: deux }).err, 'inconnu', op); assert.equal(h('image', sana.jeton, { id: deux }).src, 'data:image/jpeg;base64,BBBB'); assert.ok(h('image', chef.jeton, { id: deux }).src); assert.ok(!h('bravo', marc.jeton, { id: un }).err);
+  // sa réponse et celle du responsable restent entre eux, avec leur prénom
+  repond(sana, 'Réponse de Sana'); repond(chef, 'Le responsable ajoute'); assert.deepEqual([textes(nour).length, textes(sana).length, textes(chef).length, textes(marc).length], [4, 4, 4, 1]); assert.deepEqual(Object.values(fil(marc).gens).map(g => g.nom), ['Nour']);
+  assert.equal(liste(sana).attend, false); assert.equal(liste(marc).attend, false, 'Sana a vu toute la discussion : la première question n’attend plus'); assert.ok(!h('aidee', nour.jeton, { id: fil(nour).messages[2].id }).err);
+  // un autre mentor répond à ce qu'il voit, tout le monde le lit
+  repond(marc, 'Moi je dis ça'); assert.equal(textes(sana).at(-1), 'Moi je dis ça'); assert.equal(fil(nour).messages.at(-1).p, undefined);
+  // la question suivante sans choix repart à tous
+  sql('delete from hmg.avis'); demande('Encore pour tous'); assert.equal(textes(marc).at(-1), 'Encore pour tous'); assert.equal(attend(), 'Chef question, Marc question, Sana question');
+  // le responsable choisi : ses lignes sont prévenues, les mentors non
+  demande('Pour le chef', { pour: id(chef) }); assert.ok(!textes(sana).includes('Pour le chef')); assert.equal(textes(chef).at(-1), 'Pour le chef'); assert.match(attend(), /^Chef question$/);
+  // Sana ne répond pas : la question s'ouvre à tous, et seulement elle
+  repond(chef, 'Réponse du chef'); demande('Sana, tu es là ?', { pour: id(sana) }); sql('delete from hmg.avis'); assert.ok(!textes(marc).includes('Sana, tu es là ?'));
+  assert.equal(h('aide_ouvrir', marc.jeton).ok, true); assert.ok(!textes(marc).includes('Sana, tu es là ?'), 'seule la personne qui a demandé peut l’ouvrir'); assert.equal(h('aide_ouvrir', nour.jeton).ok, true); assert.equal(textes(marc).at(-1), 'Sana, tu es là ?'); assert.equal(liste(marc).attend, true);
+  for (const t of ['Pour le chef', 'Réponse du chef', 'Une question pour Sana', 'Réponse de Sana']) assert.ok(!textes(marc).includes(t), t); assert.equal(attend(), 'Chef question, Marc question, Sana question'); h('aide_ouvrir', nour.jeton); assert.equal(attend(), '');
+  // l'IA lit la question, mais ne s'en sert pas pour répondre à une question ouverte
+  sql('delete from hmg.relectures'); const lu = JSON.parse(sql(`select hmg.veille('prendre')`)).messages.filter(x => x.texte.includes('tu es là')); assert.equal(lu.length, 1); assert.ok(!JSON.stringify(lu[0].avant).includes('pour Sana')); assert.ok(!JSON.stringify(lu[0].avant).includes('Pour le chef'));
+  // elle n'aide plus, ou s'en va : ses questions ne s'ouvrent pas aux autres
+  demande('Encore pour Sana', { pour: id(sana) }); h('assistant_retirer', chef.jeton, { membre: id(sana) }); assert.equal(fil(sana).err, 'interdit'); assert.equal(demande('x', { pour: id(sana) }).err, 'mentor'); h('retirer', chef.jeton, { membre: id(sana) });
+  assert.ok(!textes(marc).includes('Encore pour Sana')); assert.equal(textes(chef).at(-1), 'Encore pour Sana'); assert.equal(h('fil', lou.jeton, { fil: id(nour) }).err, 'interdit');
+});
 console.log(`Serveur : ${n} vérifications passent.`);

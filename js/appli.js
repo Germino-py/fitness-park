@@ -93,6 +93,7 @@ const detail = e => { const c = combien(e.membres); return e.nom === but(e) ? c[
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom ou un pseudo.', age: 'L’appli est réservée aux 16 ans et plus.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
   inconnu: 'Introuvable. Vérifie le code.', servie: 'Cette invitation a déjà servi. Demande un nouveau lien. Si c’est toi qui l’as utilisée, touche « J’ai déjà un compte ».', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose : au moins un exercice par séance.', change: 'Ça vient de changer. Relis avant de décider.',
   date: 'Cette date n’est pas possible.', interdit: 'Tu n’as pas accès à ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.',
+  mentor: 'Cette personne ne répond plus aux questions. Choisis quelqu’un d’autre.',
   simple: 'Trop facile à deviner. Choisis d’autres chiffres.', bloque: 'Trop d’essais. Entre ton code de secours.',
   annees: 'Il faut au moins 4 ans de salle régulière.', parcours: 'Raconte ton parcours en une ou deux phrases.', deja: 'Ta candidature est déjà envoyée.', silence: 'Tes messages au groupe sont coupés pour le moment.' };
 let finToast, quandToast = 0;
@@ -109,13 +110,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -605,7 +606,7 @@ ecrans.joue = () => {
     ${e.temps ? (chrono ? H`<button class="btn s" data-a="stopChrono">Arrêter</button>` : H`<button class="btn" data-a="chrono">Démarrer ${temps(e.reps)}</button>`) : H`<button class="btn" data-a="serie">${cours.s === e.series ? 'Dernière série faite' : 'Série faite'}</button>`}<button class="btn v q" data-a="demander">${ico('aide')}J’ai une question</button></div></main>`;
 };
 /* « J'ai une question » : une réponse tout de suite, puis un mentor si ça ne suffit pas */
-const presence = () => { const a = E.aidants || { total: 0, ici: 0 }; return a.ici ? H`<span class="ici"></span>${a.ici > 1 ? a.ici + ' personnes peuvent te répondre maintenant' : 'Une personne peut te répondre maintenant'}` : 'Personne n’est en ligne tout de suite. Tu auras la réponse ici.'; };
+const presence = () => { if (pourQui()) return quiLit(); const a = E.aidants || { total: 0, ici: 0 }; return a.ici ? H`<span class="ici"></span>${a.ici > 1 ? a.ici + ' personnes peuvent te répondre maintenant' : 'Une personne peut te répondre maintenant'}` : 'Personne n’est en ligne tout de suite. Tu auras la réponse ici.'; };
 function bandeauReponse() {
   if (E.reponse?.a && E.reponse.m && !aideur())
     return auteurReponse(E.reponse, true);
@@ -614,19 +615,19 @@ function bandeauReponse() {
 }
 actions.lireReponse = () => { const q = E.reponse; ouvrir({ nom: 'reponse', q: { x: q.x || 'Une photo t’attend dans Aide.', e: q.e }, de: q.nom, badge: q }); Api.garder('attente', null); E.reponse = null; Api.appel('fil', { fil: E.moi.id }); };
 actions.demander = () => ouvrir({ nom: 'demander' });
-feuilles.demander = () => { const e = Seance.exo(cours); return H`<h2>Ta question sur : ${e.nom}</h2><div class="choix">${Aide.rapides.filter(q => EXOS.par[e.k] || !['geste', 'prise'].includes(q.c)).map(q => H`<button data-a="rapide" data-v="${q.c}"><b>${q.t}</b></button>`)}</div>
-  <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête"></textarea></label><button class="btn b" data-a="poserQuestion">Demander à un mentor</button><p class="doux" style="font-size:15px;text-align:center">${presence()}<br>Ton groupe ne voit pas ta question.</p><button class="btn v" data-a="fermer">Fermer</button>`; };
+feuilles.demander = f => { const e = Seance.exo(cours); return H`<h2>Ta question sur : ${e.nom}</h2><div class="choix">${Aide.rapides.filter(q => EXOS.par[e.k] || !['geste', 'prise'].includes(q.c)).map(q => H`<button data-a="rapide" data-v="${q.c}"><b>${q.t}</b></button>`)}</div>
+  <label class="champ"><span>Ou écris-la</span><textarea id="maQuestion" rows="2" maxlength="600" placeholder="Il n’y a pas de question bête">${f.texte || ''}</textarea></label>${aQui()}<button class="btn b" data-a="poserQuestion">Demander à ${unMentor()}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}${pourQui() ? '' : brut('<br>Ton groupe ne voit pas ta question.')}</p><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.rapide = c => { const e = Seance.exo(cours), l = Aide.reponse(c, e.k); ouvrir({ nom: 'reponse', q: l[0] || { x: 'Pose la question à un mentor, il te répond avec tes mots.' }, plus: l.slice(1), c }); };
 feuilles.reponse = f => { const m = f.c === 'mal', r = f.c && Aide.rapides.find(x => x.c === f.c);
-  return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : f.attente ? 'En attendant un mentor' : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
+  return H`<h2>${f.de ? lienPhoto({ ...f.badge, id: f.badge?.m }, f.de + ' te répond') : f.attente ? 'En attendant ' + unMentor() : r.t}</h2>${f.q.e && EXOS.par[f.q.e] && !m ? H`<div class="studio court">${mouvement(f.q.e)}</div>` : ''}<p style="font-size:17px;white-space:pre-wrap">${f.q.x}</p>
   ${f.c === 'prise' ? H`<div>${[f.q, ...(f.plus || [])].filter(x => x.e).map(x => H`<button class="carte" style="margin-bottom:8px" data-a="remplacerExo" data-v="${x.e}"><span class="mini">${geste(x.e)}</span><div><b>${EXOS.par[x.e].nom}</b><small>Remplacer maintenant</small></div>${ico('fleche')}</button>`)}</div>` : ''}
   ${m ? H`<button class="btn" data-a="sauter">Passer cet exercice</button>` : H`<button class="btn" data-a="fermer">${f.de ? 'Merci, je reprends' : 'C’est bon, j’ai compris'}</button>`}
-  ${f.attente ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse d’un mentor s’affichera ici.</p>${etatAvis() === 'non' ? H`<button class="btn s" data-a="prevenir">${ico('cloche')}Préviens-moi quand on me répond</button>` : ''}` : f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m ? 'Prévenir un mentor' : 'Demander à un mentor'}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
+  ${f.attente ? H`<p class="doux" style="font-size:15px;text-align:center">Ta question est partie. La réponse ${pourQui() ? de(pourQui().nom) : 'd’un mentor'} s’affichera ici.</p>${etatAvis() === 'non' ? H`<button class="btn s" data-a="prevenir">${ico('cloche')}Préviens-moi quand on me répond</button>` : ''}` : f.de || f.envoye ? H`<button class="btn s" data-a="onglet" data-v="aide">Ouvrir la discussion</button>` : H`${aQui()}<button class="btn s" data-a="envoyerRapide" data-v="${f.c}">${m && !pourQui() ? 'Prévenir un mentor' : 'Demander à ' + unMentor()}</button><p class="doux" style="font-size:15px;text-align:center">${presence()}</p>`}`; };
 async function envoyerQuestion(texte) {
   const mal = Aide.douleur(texte); if (mal && !(feuille && feuille.c === 'mal')) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal' });   // la consigne d'arrêt d'abord, même sans réseau
-  const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k }); if (probleme(r)) return;
+  const r = await Api.appel('ecrire', { fil: E.moi.id, texte, exo: Seance.exo(cours).k, ...pourLui() }); if (probleme(r)) { if (r.err === 'mentor') { oublierQui(); if (feuille?.nom === 'demander') feuille.texte = texte; if (feuille) dessinerFeuille(); } return; }
   Api.garder('attente', Date.now()); const deja = feuille && feuille.nom === 'reponse', prete = !mal && !deja && Aide.proposer(texte, Seance.exo(cours).k)[0];   // personne n'est toujours là : la réponse de la fiche d'abord, celle d'un mentor ensuite
-  if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else if (prete) ouvrir({ nom: 'reponse', q: prete, attente: true }); else fermer(); toast(mal ? 'Les mentors sont prévenus. Arrête cet exercice.' : 'C’est envoyé. La réponse s’affichera ici.');
+  if (mal) ouvrir({ nom: 'reponse', q: { x: Aide.STOP }, c: 'mal', envoye: true }); else if (prete) ouvrir({ nom: 'reponse', q: prete, attente: true }); else fermer(); const p = pourQui(); toast(mal ? (p ? `C’est envoyé à ${p.nom}.` : 'Les mentors sont prévenus.') + ' Arrête cet exercice.' : `C’est envoyé${p ? ' à ' + p.nom : ''}. La réponse s’affichera ici.`);
 }
 actions.poserQuestion = () => { const t = $('#maQuestion').value.trim(); return t ? envoyerQuestion(t) : toast('Écris ta question.'); };
 actions.envoyerRapide = c => envoyerQuestion(Aide.rapides.find(x => x.c === c).t);
@@ -732,7 +733,7 @@ actions.ecouter = id => { if (enLecture === id) { arreterSon(); marquer(); } els
 function direConsigne() { const e = cours && cours.phase !== 'fin' && Seance.exo(cours); if (e && e.voix && !Api.lire('discret')) jouer(e.voix); }
 
 /* ---------- le chat du groupe et les fils d'aide
-   Le chat est lu par tout le groupe. Un fil d'aide est lu par la personne qui demande, par tous les mentors et par le responsable. */
+   Le chat est lu par tout le groupe. Un fil d'aide est lu par la personne qui demande, par tous les mentors et par le responsable. Une question posée à un seul mentor n'est lue que par lui et le responsable (js/mentor.js). */
 const filCle = () => vue.nom === 'aide' ? vue.fil || (aideur() ? '' : E.moi.id) : '';
 const lireFil = () => vue.nom === 'chat' || vue.nom === 'aide' && !!filCle();
 /* En silence (HMG, 28/12/2026) : le responsable a coupé les messages au groupe pour un moment. La personne voit jusqu'à quand, les autres ne voient rien. Sa question d'aide et ses séances marchent toujours. */
@@ -741,14 +742,14 @@ const jusqua = q => { const d = iso(new Date(q)), n = ecart(aujourdhui(), d); re
 const saisie = (place, photo) => enSilence(E.moi.silence) && filCle() !== E.moi.id ? H`<div class="ecrire coupe"><p>${vue.nom === 'chat' ? 'Tu ne peux pas écrire au groupe' : 'Tu ne peux pas répondre'} ${jusqua(E.moi.silence)}. Le responsable l’a décidé. <a href="charte/#decision" target="_blank" rel="noopener">Voir les règles</a></p>${vue.nom === 'chat' ? H`<p class="doux">Tes séances continuent, et tu peux poser une question dans Aide.</p>` : ''}</div>` : H`<form class="ecrire" data-f="ecrire">${photo ? H`<label class="outil" aria-label="Ajouter une photo">${ico('image')}<input type="file" id="photoAide" accept="image/*" hidden></label>` : ''}<textarea id="texte" rows="1" maxlength="1000" aria-label="Ton message" placeholder="${place}">${vue.texte || ''}</textarea><button class="envoi" aria-label="Envoyer">${ico('envoi')}</button></form>`;
 const messages = brut('<div class="msgs" id="msgs" role="log" aria-label="Messages"></div>');
 ecrans.chat = () => cadre(H`<div class="chat sousnav"><div class="haut"><button class="tete" data-a="equipe"><span class="pile" style="padding-left:10px">${E.membres.slice(0, 3).map(m => av(m))}</span><span style="flex:1"><b style="font-size:19px;display:block;overflow-wrap:anywhere;line-height:1.15">${E.equipe.nom}</b><small>${pluriel(E.membres.length, 'membre')}</small></span>${ico('fleche')}</button></div>${messages}${saisie('Écrire au groupe')}</div>`);
-ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${ico('aide')}${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux">${presence()}<br>Ton groupe ne voit pas cette discussion.</p></div>${messages}<div id="prevenir"></div>
-  <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}${ico('fleche')}</button>`)}</div>${saisie('Ta question', true)}</div>`);
+ecrans.aide = () => aideur() && !vue.fil ? listeAide() : vue.fil && vue.fil !== E.moi.id ? repondre() : cadre(H`<div class="chat sousnav"><div class="haut"><div class="tete">${aideur() ? H`<button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button>` : ''}<h1>${ico('aide')}${aideur() ? 'Ma question' : 'Aide'}</h1>${boutonProfil()}</div><p class="doux" id="quilit">${presence()}${pourQui() ? '' : brut('<br>Ton groupe ne voit pas cette discussion.')}</p></div>${messages}<div id="prevenir"></div>
+  <div class="rapides" id="rapides">${['Comment je m’organise ?', 'J’ai peur du regard des autres', 'Quel poids prendre ?', 'J’ai des courbatures'].map(t => H`<button class="puce s" data-a="phrase" data-v="${t}">${t}${ico('fleche')}</button>`)}</div>${aQui()}${saisie('Ta question', true)}</div>`);
 actions.phrase = t => { const z = $('#texte'); z.value = t; vue.texte = t; taille(z); z.focus(); };
 const depuis = q => { const n = Math.floor((Date.now() - new Date(q)) / 60000); return n < 1 ? 'à l’instant' : n < 60 ? 'il y a ' + n + '\u00a0min' : n < 1440 ? 'il y a ' + Math.floor(n / 60) + '\u00a0h' : jourMsg(q).toLowerCase(); };
-const ligneAide = q => q.relire ? H`<button class="carte rep" data-a="relire" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${E.moi.coach && q.pour !== E.moi.nom ? 'Demande l’avis ' + de(q.pour) + ' sur sa séance' : 'Te demande ton avis sur sa séance'}</small></div>${ico('fleche')}</button>` : H`<button class="${'carte' + (q.attend ? ' rep' : '')}" data-a="prive" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${q.exo && EXOS.par[q.exo] ? EXOS.par[q.exo].nom + ' : ' : ''}${(q.texte || (q.image ? 'Une photo' : '')).slice(0, 110)}</small><small>${q.equipe}, ${depuis(q.q)}</small></div>${ico('fleche')}</button>`;
+const ligneAide = q => q.relire ? H`<button class="carte rep" data-a="relire" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}</b><small>${E.moi.coach && q.pour !== E.moi.nom ? 'Demande l’avis ' + de(q.pour) + ' sur sa séance' : 'Te demande ton avis sur sa séance'}</small></div>${ico('fleche')}</button>` : H`<button class="${'carte' + (q.attend ? ' rep' : '')}" data-a="prive" data-v="${q.m}">${av({ t: q.t, nom: q.nom })}<div><b>${q.nom}${q.pour ? H`<span class="pour">${q.moi || E.moi.coach && q.pour === E.moi.nom ? 'Pour toi' : 'Pour ' + q.pour}</span>` : ''}</b><small>${q.exo && EXOS.par[q.exo] ? EXOS.par[q.exo].nom + ' : ' : ''}${(q.texte || (q.image ? 'Une photo' : '')).slice(0, 110)}</small><small>${q.equipe}, ${depuis(q.q)}</small></div>${ico('fleche')}</button>`;
 function listeAide() {
-  const l = E.aide || [], a = l.filter(q => q.attend), f = l.filter(q => !q.attend);
-  return cadre(H`<main class="page"><div class="tete"><h1>Aider</h1>${boutonProfil()}</div><p class="doux">Les questions de tous les groupes. Les autres mentors et le responsable lisent aussi ces discussions.</p>${cartePrevenir()}
+  const l = E.aide || [], a = l.filter(q => q.attend).sort((x, y) => !!y.moi - !!x.moi), f = l.filter(q => !q.attend);
+  return cadre(H`<main class="page"><div class="tete"><h1>Aider</h1>${boutonProfil()}</div><p class="doux">Les questions de tous les groupes. Les autres mentors et le responsable les lisent aussi${E.moi.coach ? '. Une question posée à un seul mentor, lui et toi la lisez.' : ', sauf celles marquées « Pour toi » : là, seulement le responsable.'}</p>${cartePrevenir()}
     ${a.length ? H`<h2 class="sous">En attente</h2>${a.map(ligneAide)}` : H`<div class="carte"><div><b>Aucune question en attente</b><small>Les questions et les séances à relire s’affichent ici.</small></div></div>`}
     ${f.length ? H`<h2 class="sous">Déjà répondu</h2>${f.map(ligneAide)}` : ''}
     ${E.moi.assistant ? H`<div style="flex:1"></div><button class="btn s" data-a="prive" data-v="${E.moi.id}">J’ai une question, moi aussi</button>` : ''}</main>`);
@@ -800,23 +801,23 @@ function bulle(m, avant) {
   const fiche = !moi && a?.a, lie = suit(avant, m);
   if (m.g === 'arrivee') { const p = a && a.r && membre(a.r); return H`<p class="note">${m.t === 'assistant' ? (moi ? 'Tu es maintenant Mentor HMG' : nom + ' est maintenant Mentor HMG') : moi ? 'Tu as rejoint le groupe' : nom + ' a rejoint le groupe' + (p ? ', invité par ' + p.nom : '')}</p>`; }
   const e = m.e && EXOS.par[m.e], corps = m.g === 'seance' ? H`<span class="at">${m.t}<small>Séance terminée</small></span>${m.x}` : m.g === 'programme' ? H`${m.x || 'Le programme est prêt.'}<span class="at">Semaine du ${dateFr(m.t)}<small>Nouveau programme</small></span>` : m.x || (m.i ? 'Photo' : '');
-  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>${boutonAide(m, a)}`;
+  return H`<div class="${'mg t' + (a ? a.t : 0) + (moi ? ' me' : '') + (suit(avant, m) ? ' lie' : '')}">${moi ? '' : fiche && !lie ? lienPhoto(a, av(a)) : av(a)}<div class="bu">${fiche && !lie ? lienPhoto(a, H`<b>${nom} ${badge(a)}</b>`) : ''}<button data-a="message" data-v="${m.id}">${moi || fiche ? '' : H`<b>${nom} ${badge(a)}</b>`}${corps}<time datetime="${m.q}">${heure(m.q)}${pourBulle(m)}</time></button>${m.i ? H`<button class="ph" data-a="voirImage" data-v="${m.id}">${images[m.id] ? H`<img src="${images[m.id]}" alt="Photo envoyée">` : 'Photo'}</button>` : ''}${e ? H`<button class="at fi" data-a="fiche" data-v="${e.k}"><span class="mini">${geste(e.k)}</span><span>${e.nom}<small>Voir le geste</small></span>${ico('fleche')}</button>` : ''}${m.t === 'carnet' && filCle() ? H`<button class="at fi" data-a="${vue.fil && vue.fil !== E.moi.id ? 'relire' : 'carnet'}" data-v="${vue.fil || ''}"><span class="mini">${ico('calendrier')}</span><span>${vue.fil && vue.fil !== E.moi.id ? 'Sa séance' : 'Ma séance'}<small>Ouvrir</small></span>${ico('fleche')}</button>` : ''}</div>${boutonCoeur(m)}</div>${boutonAide(m, a)}`;
 }
 /* les photos d'un fil d'aide ne sont chargées qu'une fois, et jamais gardées sur le téléphone */
 const images = {};
 async function chargerImages() { for (const m of fil.liste || []) if (m.i && !(m.id in images)) { images[m.id] = ''; const r = await Api.appel('image', { id: m.id }); if (r.src) { images[m.id] = r.src; dessinerFil(); } else if (r.err === 'reseau') delete images[m.id]; } }
 actions.voirImage = id => images[id] && ouvrir({ nom: 'image', src: images[id] });
 feuilles.image = f => H`<img src="${f.src}" alt="Photo envoyée" style="width:100%;border-radius:20px"><button class="btn v" data-a="fermer">Fermer</button>`;
-const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : H`<b>Pose ta question, même la plus simple.</b>Les Mentors HMG ont au moins 4 ans de salle. Ils peuvent tous la lire et te répondre, le responsable aussi. Ton groupe ne la voit pas.`;
+const vide = () => !filCle() ? 'Aucun message pour l’instant.' : vue.fil && vue.fil !== E.moi.id ? 'Écris-lui un petit mot.' : H`<b>Pose ta question, même la plus simple.</b>Les Mentors HMG ont au moins 4 ans de salle.${pourQui() ? '' : ' Ils peuvent tous la lire et te répondre, le responsable aussi. Ton groupe ne la voit pas.'}`;
 function dessinerFil(forcer) {
   const z = $('#msgs'); if (!z) return;
   const enBas = forcer || z.scrollHeight - z.scrollTop - z.clientHeight < 90;
   if (!fil.liste) { z.innerHTML = '<p class="vide">Chargement…</p>'; return; }
   let j = '', avant = null; const v = [];
   for (const m of fil.liste) { const d = jourMsg(m.q); if (d !== j) { j = d; v.push(H`<p class="note">${d}</p>`); } v.push(bulle(m, avant)); avant = m; }
-  z.innerHTML = H`${v}${!fil.liste.length ? H`<p class="vide">${vide()}</p>` : ''}`.s;
+  z.innerHTML = H`${v}${!fil.liste.length ? H`<p class="vide">${vide()}</p>` : ''}${suiteQui()}`.s;
   const ra = $('#rapides'); if (ra) ra.hidden = !!fil.liste.length; dessinerAvis();
-  dessinerProps(); if (enBas) z.scrollTop = z.scrollHeight;
+  dessinerProps(); if (enBas) z.scrollTop = fil.liste.length ? z.scrollHeight : 0;
 }
 async function chargerFil() {
   const cle = filCle(), nom = vue.nom, v = vague, r = await Api.appel('fil', cle ? { fil: cle } : {});
@@ -826,13 +827,13 @@ async function chargerFil() {
   if (r.err) { if (!fil.liste) { const z = $('#msgs'); if (z) z.innerHTML = '<p class="vide">Pas de réseau. Les messages arriveront dès que possible.</p>'; } return; }
   if (!cle) E.nonlus.equipe = 0; else if (cle === E.moi.id) { E.nonlus.aide = 0; E.reponse = null; Api.garder('attente', null); }
   for (const m of r.messages) if (demandes.has(m.id)) vouloir(m, demandes.get(m.id));
-  const avant = fil.liste, neuf = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle, aidees: r.aidees }; neuf.sig = signature(neuf); if (neuf.sig === fil.sig) return;
+  const avant = fil.liste, neuf = { cle, pour: nom, liste: r.messages, gens: r.gens, regle: r.regle, aidees: r.aidees, choisis: r.choisis }; neuf.sig = signature(neuf); if (neuf.sig === fil.sig) return;
   fil = neuf; dessinerFil(!avant); bravosRecus(avant); chargerImages();
   if (!cle && r.messages.some(m => !membre(m.m))) rafraichir();
 }
 async function envoyer(a) {
-  const r = await Api.appel('ecrire', { ...a, ...(filCle() ? { fil: filCle() } : {}) }, a.image ? 45000 : 15000);
-  if (probleme(r)) { if (r.err === 'silence') { await rafraichir(); rendre(); } return false; }
+  const r = await Api.appel('ecrire', { ...a, ...(filCle() ? { fil: filCle() } : {}), ...(filCle() === E.moi.id ? pourLui() : {}) }, a.image ? 45000 : 15000);
+  if (probleme(r)) { if (r.err === 'silence') { await rafraichir(); rendre(); } if (r.err === 'mentor') oublierQui(); return false; }
   await chargerFil(); const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight; if (aideur() && filCle()) rafraichir(); return true;
 }
 async function ecrire() {
@@ -850,7 +851,7 @@ async function photoAide(f) {
   let image; try { image = await reduire(f, 1000, 250000); } catch { return toast(erreurs.photo); }
   ouvrir({ nom: 'photoAide', image });
 }
-feuilles.photoAide = f => H`<h2>Envoyer cette photo ?</h2><img src="${f.image}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:20px;background:#000"><p class="doux">Prends la machine ou le réglage, pas les gens autour. Tous les Mentors HMG et le responsable la voient. Elle s’efface après 14 jours.</p><button class="btn b" data-a="photoAideOui">Envoyer la photo</button><button class="btn v" data-a="fermer">Annuler</button>`;
+feuilles.photoAide = f => H`<h2>Envoyer cette photo ?</h2><img src="${f.image}" alt="" style="width:100%;max-height:46vh;object-fit:contain;border-radius:20px;background:#000"><p class="doux">Prends la machine ou le réglage, pas les gens autour. ${pourQui() && filCle() === E.moi.id ? pourQui().coach ? 'Seul le responsable la voit.' : pourQui().nom + ' et le responsable la voient.' : 'Tous les Mentors HMG et le responsable la voient.'} Elle s’efface après 14 jours.</p><button class="btn b" data-a="photoAideOui">Envoyer la photo</button><button class="btn v" data-a="fermer">Annuler</button>`;
 actions.photoAideOui = async () => { const image = feuille.image, texte = ($('#texte') || {}).value || ''; feuille = null; const v = $('.voile'); if (v) v.remove(); if (await envoyer({ image, texte: texte.trim() }) && $('#texte')) { $('#texte').value = vue.texte = ''; } };
 const taille = z => { z.style.height = 'auto'; z.style.height = Math.min(130, z.scrollHeight + 2) + 'px'; };
 actions.message = id => { const m = fil.liste.find(x => x.id === +id); if (m) ouvrir({ nom: 'message', m }); };
