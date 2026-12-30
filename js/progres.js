@@ -3,7 +3,7 @@
    Toujours noir, comme la séance. En haut, le corps en 3D (js/corps.js) : les muscles travaillés s'allument. Dessous, trois sortes de courbes : les charges, le corps, la régularité.
    Un point est une séance ou une mesure, jamais une estimation : avec un seul point, on montre le point et on le dit. Une mesure n'est jamais bonne ni mauvaise,
    sans but ni couleur qui juge : un membre peut avoir 16 ans. Lui seul la voit (`membres.mesures`, hmg.parcours). */
-const MESURES = { poids: ['Poids', 'kg', 25, 300], taille: ['Tour de taille', 'cm', 40, 200], hanches: ['Tour de hanches', 'cm', 50, 200], poitrine: ['Poitrine', 'cm', 50, 200], bras: ['Bras', 'cm', 15, 80], cuisse: ['Cuisse', 'cm', 25, 120], grandeur: ['Taille', 'cm', 100, 230] };
+const MESURES = { poids: ['Poids', 'kg', 25, 300], taille: ['Tour de taille', 'cm', 40, 200], hanches: ['Tour de hanches', 'cm', 50, 200], poitrine: ['Pectoraux', 'cm', 50, 200], bras: ['Bras', 'cm', 15, 80], cuisse: ['Cuisse', 'cm', 25, 120], grandeur: ['Taille', 'cm', 100, 230] };
 const PERIODES = { semaine: 'Cette semaine', mois: '4 semaines', tout: 'Tout' }, COURBES = { charges: 'Charges', corps: 'Mon corps', rythme: 'Régularité' };
 const labo = { periode: 'semaine', courbe: 'charges', exo: '', mesure: 'poids', muscle: '', corps: null, toile: null };
 let mesures = [], accordMesures = false;   // il a déjà dit oui, une fois, avant sa première mesure

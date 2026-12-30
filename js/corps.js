@@ -3,7 +3,7 @@
    et les muscles travaillés s'allument en orange. Dessiné par le téléphone avec WebGL, sans bibliothèque : le corps vient de Talktofit 3D (licence MIT,
    img/gestes/LICENCE-Talktofit-3D.txt), allégé par outils/corps/. Sans WebGL, la page montre une image fixe, et la liste des muscles dit la même chose. */
 const Corps = (() => {
-  const GROUPES = ['Jambes', 'Fessiers', 'Dos', 'Poitrine', 'Épaules', 'Bras', 'Ventre'];   // l'ordre des poids dans les fichiers .bin
+  const GROUPES = ['Jambes', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Bras', 'Ventre'];   // l'ordre des poids dans les fichiers .bin
   const DERRIERE = ['Fessiers', 'Dos'];
   const adresse = m => `img/corps/corps-${m}.bin?v=1`;
   const gardes = {};
