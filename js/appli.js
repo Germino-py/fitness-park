@@ -80,7 +80,7 @@ const de = nom => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(nom) ? 'd’' 
 const BUTS = { muscle: 'Muscle', gras: 'Perte de gras', force: 'Force' };
 const CIBLES = { muscle: ['Prendre du muscle', 'Tout le corps, avec plus de séries pour chaque muscle.'], gras: ['Perdre du gras', 'Tout le corps, puis 10 minutes de cardio tranquille.'], force: ['Gagner en force', 'Les grands exercices, des séries courtes et de longs repos.'] };
 // un deuxième objectif, si on veut : le premier donne le groupe, celui-ci ajoute un petit plus aux séances. Il reste sur le téléphone.
-const EN_PLUS = { muscle: 'Un exercice de plus, épaules ou bras.', gras: '10 minutes de cardio à la fin.', force: 'Le premier exercice plus lourd, avec de longs repos.' };
+const EN_PLUS = { muscle: 'Un exercice de plus (épaules, biceps ou triceps).', gras: '10 minutes de cardio à la fin.', force: 'Le premier exercice plus lourd, avec de longs repos.' };
 const aussi = principal => { const v = Api.lire('aussi'); return CIBLES[v] && v !== principal ? v : null; };
 const lesDeux = (a, b) => b ? `${a} et ${b.toLowerCase()}` : a;
 const aideur = () => E.moi.coach || E.moi.assistant;

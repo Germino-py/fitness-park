@@ -1319,7 +1319,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .lecture.bg b,.lecture.bd b{font-size:25px}.lecture.bg i{font-size:14px}
 @keyframes allume{from{opacity:0;translate:0 10px;filter:blur(6px)}}
 .labo-choix{align-self:stretch}.labo-choix button{flex:1 1 auto;padding:0 8px;text-align:center}
-.parmuscle{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 14px;padding:4px 2px}
+.parmuscle{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 14px;padding:4px 2px}
 .parmuscle>*{display:grid;gap:3px;align-content:start;min-height:58px;position:relative;font-variant-numeric:tabular-nums}.parmuscle span{font-size:14px;color:var(--m)}.parmuscle b{font-size:21px;line-height:1.1;letter-spacing:-.03em}.parmuscle b small{font-size:13px;font-weight:500}
 .parmuscle i{height:3px;border-radius:3px;margin-top:4px;background:linear-gradient(90deg,var(--b),#ffb870) 0/calc(var(--f)*100%) 100% no-repeat,var(--k3);transition:background-size .7s cubic-bezier(.2,.8,.3,1)}
 .parmuscle .y span{color:var(--t)}.parmuscle .y:before{content:"";position:absolute;inset:-7px -8px -8px;border-radius:14px;background:var(--k2)}.parmuscle .y>*{position:relative}
@@ -1340,7 +1340,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .cases{display:grid;grid-template-columns:16px repeat(12,1fr);gap:6px;align-items:center}.cases span{font-size:12px;color:var(--m)}.cases i{aspect-ratio:1;border-radius:30%;background:var(--k3)}.cases .oui{background:linear-gradient(145deg,#ffb870,var(--b) 60%);box-shadow:0 0 14px #ff7a1a80;animation:allume .5s calc(var(--x)*45ms + .1s) backwards}.cases .auj{outline:1.5px solid var(--b2);outline-offset:2px}.cases .plustard{opacity:.35}
 .labo .axe{display:flex;justify-content:space-between}.vierge{position:relative;display:grid;place-items:center;min-height:210px;text-align:center}.vierge svg{position:absolute;inset:18px 0 auto;width:100%;height:auto;overflow:visible}.vierge path{fill:none;stroke:var(--k3);stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}.vierge p{position:relative;max-width:270px;color:var(--m)}
 .prive{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px}.prive svg.i{width:17px;height:17px}
-@media(max-width:350px){.parmuscle{grid-template-columns:repeat(3,1fr)}.lecture b{font-size:30px}.labo-choix button{font-size:14px;padding:0 5px}.chiffre>b{font-size:44px}}
+@media(max-width:350px){.lecture b{font-size:30px}.labo-choix button{font-size:14px;padding:0 5px}.chiffre>b{font-size:44px}}
 @media(prefers-reduced-motion:reduce){.lecture,.trait .ligne,.bout,.bout:after,.cases .oui{animation:none}}
 .feuille .serie-choix{margin:0 -18px;padding-inline:18px}.feuille .serie-choix.mots button{min-width:0}
 .grand-champ{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;border-bottom:2px solid var(--b)}.grand-champ input{width:3.4ch;border:0;background:none;padding:0;text-align:right;font-size:64px;line-height:1.1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums;outline:0}.grand-champ input::placeholder{color:var(--k3);opacity:1}.grand-champ span{font-size:24px;font-weight:600;color:var(--m)}
