@@ -40,7 +40,7 @@ test('la recherche trouve un exercice par son petit nom, son muscle ou son maté
   assert.equal(EXOS.liste.length, new Set(EXOS.liste.map(e => e.nom)).size, 'deux exercices portent le même nom');
   for (const e of EXOS.liste) { assert.match(e.k, /^[a-z0-9]{1,16}$/); assert.ok(e.h > 0 && e.h <= 100, e.k); for (const p of e.parts) assert.ok(EXOS.MUSCLES.includes(p), e.k); for (const a of e.avec) assert.ok(EXOS.MATERIEL.includes(a), e.k); assert.ok(ks(e.nom).includes(e.k), e.nom); }
   for (const [q, k] of [['dc', 'couche'], ['mollets', 'mollets'], ['EPAULES', 'epaules'], ['abdos', 'crunch'], ['fesses', 'pont'], ['tractions', 'traction'], ['sdt', 'terre'], ['courir', 'course']]) assert.ok(ks(q).includes(k), q);
-  assert.ok(ks('', 'Poitrine', 'Machine').every(k => EXOS.par[k].parts.includes('Poitrine') && EXOS.par[k].avec.includes('Machine'))); assert.equal(ks('zzz').length, 0);
+  assert.ok(ks('', 'Pectoraux', 'Machine').every(k => EXOS.par[k].parts.includes('Pectoraux') && EXOS.par[k].avec.includes('Machine'))); assert.equal(ks('zzz').length, 0);
   assert.equal(EXOS.ajout('corde', 'gras').reps, 30); assert.equal(EXOS.ajout('rameur', 'gras').reps, 300);
 });
 test('une semaine de départ par objectif, sans numéro de séance en commun', () => {
