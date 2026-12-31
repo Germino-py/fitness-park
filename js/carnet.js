@@ -58,7 +58,7 @@ apres.carnet = async () => {
 function debutCarnet() { const a = E.moi.assistant;
   return H`<main class="page">${teteRetour(nomCarnet())}<div class="affiche"><span class="scenette">${rangee({ exos: imagesDe(E.equipe) })}</span></div>
     ${E.moi.coach ? H`<h2>Ton programme à toi</h2><p class="doux">Jusqu’à sept séances par semaine, avec tes exercices, tes répétitions et tes repos. Personne d’autre ne les voit, et le groupe garde son programme.</p>`
-      : a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, jusqu’à sept par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
+      : a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, jusqu’à sept par semaine. Le responsable les reçoit toutes seules, et peut les proposer à tous les membres.</p>`
       : H`<h2>Tu choisis, un Mentor HMG relit</h2><ol class="etapes">${['Choisis tes exercices.', 'Envoie ta séance au mentor de ton choix.', 'Il la valide, te conseille ou la modifie. Une fois validée, tu la suis toute la semaine.'].map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol>`}
     <div style="flex:1"></div><button class="btn" data-a="seanceVide">Choisir mes exercices</button><button class="btn s" data-a="seanceNeuve">Partir d’une séance toute prête</button></main>`; }
 function carteAvis(c) {
@@ -201,7 +201,7 @@ apres.carnetDe = () => { if (!carnetsLus) return lireCarnets(); };
 ecrans.carnetDe = () => { const c = carnetLu(); if (!c) return H`<main class="page">${teteRetour('Carnet')}<p class="vide">${carnetsLus ? 'Ce carnet n’existe plus.' : 'Chargement…'}</p></main>`;
   return H`<main class="page">${teteRetour(nomDuCarnet(c))}<div class="carte mot">${av({ id: c.m, nom: c.nom, t: c.t })}<div><b>${c.nom}, objectif ${but(c).toLowerCase()}</b><small>${c.data.mot || 'Changé ' + depuis(c.q) + '.'}</small></div></div>
     ${c.propose ? H`<div class="carte">${c.pareil ? rond(true) : ico('change')}<div><b>${c.pareil ? 'Proposé aux membres' : 'Le carnet a changé'}</b><small>${c.pareil ? c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.' : 'Les membres voient encore la version d’avant.'}</small></div></div>` : ''}${seancesLues(c.data)}
-    <div style="flex:1"></div>${c.pareil ? '' : H`<button class="btn" data-a="proposerCarnet" data-v="${c.m}">${c.propose ? 'Proposer la nouvelle version' : 'Proposer aux membres'}</button>`}${c.propose ? H`<button class="btn s" data-a="retirerCarnet" data-v="${c.m}">Ne plus le proposer</button>` : H`<p class="doux petit">Ceux qui ont l’objectif ${but(c).toLowerCase()} le verront dans Séances et pourront le suivre.</p>`}</main>`; };
+    <div style="flex:1"></div>${c.pareil ? '' : H`<button class="btn" data-a="proposerCarnet" data-v="${c.m}">${c.propose ? 'Proposer la nouvelle version' : 'Proposer aux membres'}</button>`}${c.propose ? H`<button class="btn s" data-a="retirerCarnet" data-v="${c.m}">Ne plus le proposer</button>` : H`<p class="doux petit">Tous les membres le verront dans Séances et pourront le suivre, quel que soit leur objectif.</p>`}</main>`; };
 async function deciderCarnet(membre, a, dit) {
   const r = await Api.appel('carnet_proposer', { membre, ...a }); if (probleme(r)) { if (['change', 'inconnu'].includes(r.err)) await lireCarnets(); return; }
   relecture++; poser(r); await lireCarnets(); toast(dit);
