@@ -110,7 +110,7 @@ actions.silenceOui = async (id, b) => {
   const m = duRegistre(id), r = await Api.appel('silence', { membre: id, heures: +b.dataset.w }); if (probleme(r)) return;
   m.s = r.silence; fermer(); toast(m.s ? `${m.nom} est en silence ${jusqua(m.s)}.` : `${m.nom} peut de nouveau écrire.`);
 };
-actions.exclure = id => { const { nom } = duRegistre(id); question('Exclure ' + nom + ' ?', 'Son compte, ses séances et ses messages seront effacés. Tu ne pourras pas revenir en arrière. Son lien a déjà servi : pour revenir, il lui faudrait une nouvelle invitation.', 'Exclure', 'exclureOui', id); };
+actions.exclure = id => { const { nom } = duRegistre(id); question('Exclure ' + nom + ' ?', 'Son compte, ses séances et ses messages seront effacés. Tu ne pourras pas revenir en arrière. Son lien a déjà servi : pour revenir, il lui faudrait une nouvelle invitation, ou ton lien public s’il est ouvert.', 'Exclure', 'exclureOui', id); };
 actions.exclureOui = async id => {
   const { nom } = duRegistre(id), r = await Api.appel('retirer', { membre: id }); if (probleme(r)) return;
   registre.membres = registre.membres.filter(m => m.id !== id); poser(r); if (vue.fil === id) aller('suivi', {}, true); else fermer();

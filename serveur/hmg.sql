@@ -1424,11 +1424,14 @@ create index if not exists invitations_de on hmg.invitations (de, faite);
 create index if not exists invitations_par on hmg.invitations (par);
 alter table hmg.invitations enable row level security;
 revoke all on hmg.invitations from public, anon, authenticated;
+-- le lien public du responsable (demande de HMG du 31/12/2026), pour une bio ou une story : hmgfitness.fr/rejoindre, toujours la même adresse, qu'il ouvre ou ferme.
+-- « entree », dans hmg.reglages, garde ses groupes tant que c'est ouvert, vide sinon. Chaque entrée laisse une ligne ici, déjà prise : c'est elle qui permet de recommencer si la réponse se perd.
+alter table hmg.invitations add column if not exists publique boolean not null default false;
 -- les liens d'avant, déjà envoyés, marchent encore une fois. Une seule reprise : la table est vide à ce moment-là
 insert into hmg.invitations (code, de) select lien, id from hmg.membres where not exists (select 1 from hmg.invitations) on conflict do nothing;
 
 create or replace function hmg.entrer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
-declare m hmg.membres; x hmg.membres; e hmg.equipes; i hmg.invitations; c text; k bytea; n int; b bigint; txt text;
+declare m hmg.membres; x hmg.membres; e hmg.equipes; i hmg.invitations; c text; k bytea; n int; b bigint; txt text; publique boolean;
 begin
   a := coalesce(a, '{}');
   if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 10000 then return '{"err":"invalide"}'; end if;
@@ -1442,6 +1445,15 @@ begin
         (select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = (select groupe from hmg.equipes where id = m.equipe)));
       return hmg.etat(m);
     end if;
+    if a ? 'public' then   -- le lien public : le lire, l'ouvrir ou le fermer. Le responsable seul
+      if not m.coach then return '{"err":"interdit"}'; end if;
+      select groupe::text into txt from hmg.equipes where id = m.equipe;
+      if a->>'public' in ('ouvrir', 'fermer') then
+        insert into hmg.reglages values ('entree', case a->>'public' when 'ouvrir' then txt else '' end) on conflict (cle) do update set valeur = excluded.valeur;
+      end if;
+      return jsonb_build_object('ouvert', exists (select 1 from hmg.reglages where cle = 'entree' and valeur = txt),
+        'entres', (select count(*) from hmg.invitations v join hmg.membres z on z.id = v.par join hmg.equipes y on y.id = z.equipe where v.publique and y.groupe::text = txt));
+    end if;
     -- une invitation neuve ; les précédentes marchent toujours si personne ne s'en est servi
     if (select count(*) from hmg.invitations where de = m.id and faite > now() - interval '1 day') >= 60 then return '{"err":"plafond"}'; end if;
     c := hmg.hasard(10); insert into hmg.invitations (code, de) values (c, m.id);
@@ -1449,16 +1461,27 @@ begin
   end if;
 
   -- ---- sans compte
-  c := hmg.code_net(a->>'invite'); txt := hmg.propre(a->>'nom', 20);
+  c := hmg.code_net(a->>'invite'); txt := hmg.propre(a->>'nom', 20); publique := c = hmg.code_net('rejoindre');   -- neuf signes : jamais un code tiré au hasard, qui en a dix
+  if a->>'cle' ~ '^[a-f0-9]{64}$' then k := hmg.empreinte(a->>'cle'); end if;
   if op = 'rejoindre' then
     if txt = '' then return '{"err":"nom"}'; end if;
     if a->'seize' is distinct from 'true'::jsonb then return '{"err":"age"}'; end if;   -- 16 ans ou plus, déclaré par la personne
-    perform 1 from hmg.invitations where code = c for update;   -- deux personnes en même temps : la deuxième attend, puis trouve l'invitation prise
+    if not publique then perform 1 from hmg.invitations where code = c for update;   -- deux personnes en même temps : la deuxième attend, puis trouve l'invitation prise
+    elsif k is not null then perform pg_advisory_xact_lock(hashtext(encode(k, 'hex'))); end if;   -- le même téléphone deux fois de suite : un seul compte
   end if;
-  select * into i from hmg.invitations where code = c and annulee is null;
-  if not found then return '{"err":"inconnu"}'; end if;
+  if publique then   -- l'entrée d'avant de ce téléphone, si sa réponse s'est perdue ; sinon le responsable, si c'est ouvert
+    select v.* into i from hmg.invitations v where v.publique and v.cle = k and v.par is not null and v.prise > now() - interval '1 day' order by v.prise desc limit 1;
+    if not found then
+      select z.* into x from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe::text = (select valeur from hmg.reglages where cle = 'entree')
+        order by y.id::text is not distinct from a->>'equipe' desc, y.cree limit 1;
+      if not found then return '{"err":"ferme"}'; end if;
+      i.de := x.id;
+    end if;
+  else
+    select * into i from hmg.invitations where code = c and annulee is null;
+    if not found then return '{"err":"inconnu"}'; end if;
+  end if;
   if i.prise is not null then
-    if a->>'cle' ~ '^[a-f0-9]{64}$' then k := hmg.empreinte(a->>'cle'); end if;
     if i.par is null or i.cle is null or i.cle is distinct from k or i.prise < now() - interval '1 day' then return '{"err":"servie"}'; end if;
     if op = 'rejoindre' then   -- la réponse d'avant s'est perdue en route : le même téléphone retrouve le compte qu'il vient de créer
       c := hmg.hasard(12); update hmg.membres set code = hmg.empreinte(c) where id = i.par returning * into m;
@@ -1480,7 +1503,8 @@ begin
   if not hmg.plafond('arrivees', 500) then return '{"err":"plafond"}'; end if;
   c := hmg.hasard(12);
   insert into hmg.membres (equipe, nom, teinte, code, parrain) values (e.id, txt, n % 8, hmg.empreinte(c), x.id) returning * into m;
-  update hmg.invitations set prise = now(), par = m.id, cle = case when a->>'cle' ~ '^[a-f0-9]{64}$' then hmg.empreinte(a->>'cle') end where code = i.code;
+  if publique then insert into hmg.invitations (code, de, prise, par, cle, publique) values (hmg.hasard(10), x.id, now(), m.id, k, true);
+  else update hmg.invitations set prise = now(), par = m.id, cle = k where code = i.code; end if;
   insert into hmg.messages (equipe, auteur, genre) values (e.id, m.id, 'arrivee') returning id into b;
   insert into hmg.lus values (m.id, e.id, b);
   return jsonb_build_object('jeton', hmg.ouvrir(m.id), 'code', c, 'etat', hmg.etat(m));

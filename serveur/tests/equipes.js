@@ -818,6 +818,27 @@ ok('une invitation fait entrer une seule personne', () => {
   assert.equal(h('inviter', null).err, 'compte'); for (let i = 0; i < 59; i++) lien(lea); assert.equal(h('inviter', lea.jeton).err, 'plafond');
   assert.equal(sql("select string_agg(grantee, ',') from information_schema.role_table_grants where table_schema = 'hmg' and table_name = 'invitations' and grantee in ('anon', 'authenticated', 'PUBLIC')"), '');
 });
+ok('le lien public : beaucoup de monde par la même adresse, quand le responsable l’ouvre', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('public'), 1, now() + interval '1 day')");
+  const c = h('creer', null, { seize: true, cle: 'public', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), deux = c.etat.equipes.find(e => e.nom === 'Deux').id;
+  const entre = (nom, plus = {}) => h('rejoindre', null, { seize: true, invite: 'rejoindre', nom, ...plus }), voir = (plus = {}) => h('voir', null, { invite: 'rejoindre', ...plus }), regle = (quoi, x = c) => h('inviter', x.jeton, { public: quoi });
+  // fermé au départ, et lire ne l'ouvre pas
+  assert.equal(voir().err, 'ferme'); assert.equal(entre('Tôt').err, 'ferme'); assert.deepEqual(regle('lire'), { ouvert: false, entres: 0 }); assert.equal(voir().err, 'ferme');
+  assert.deepEqual(regle('ouvrir'), { ouvert: true, entres: 0 }); assert.equal(voir().parrain, 'Chef'); assert.equal(voir().equipes.length, 2);
+  // plusieurs personnes, dans le groupe de leur choix, avec les mêmes règles que les autres
+  const cle = 'c'.repeat(64), ana = entre('Ana', { cle, equipe: deux }), bob = entre('Bob'), eve = entre('Ève', { cle: 'd'.repeat(64) });
+  assert.equal(ana.etat.equipe.id, deux); assert.equal(bob.etat.moi.nom, 'Bob'); assert.equal(eve.etat.moi.nom, 'Ève'); assert.deepEqual(regle('lire'), { ouvert: true, entres: 3 }); assert.equal(h('etat', c.jeton).moi.invites, 3);
+  assert.equal(entre('Bob').err, 'pris'); assert.equal(entre(' ').err, 'nom'); assert.equal(h('rejoindre', null, { invite: 'rejoindre', nom: 'Max' }).err, 'age'); assert.equal(entre('Max', { equipe: '00000000-0000-0000-0000-000000000000' }).err, 'inconnu');
+  // la réponse s'est perdue : le même téléphone retrouve son compte, même si on a fermé entre-temps
+  assert.deepEqual(regle('fermer'), { ouvert: false, entres: 3 }); assert.equal(entre('Ana', { cle, equipe: deux }).etat.moi.id, ana.etat.moi.id); assert.equal(voir({ cle }).parrain, 'Chef');
+  assert.equal(entre('Ana', { cle: 'e'.repeat(64) }).err, 'ferme'); assert.equal(voir().err, 'ferme'); assert.equal(h('etat', bob.jeton).moi.nom, 'Bob', 'ceux qui sont entrés restent');
+  // une personne exclue ne revient pas toute seule avec sa clé quand c'est fermé, et les liens de chacun ne changent pas
+  h('retirer', c.jeton, { membre: eve.etat.moi.id }); assert.equal(entre('Ève', { cle: 'd'.repeat(64) }).err, 'ferme'); assert.equal(regle('lire').entres, 2);
+  const seul = lien(bob); assert.ok(!h('rejoindre', null, { seize: true, invite: seul, nom: 'Zoé' }).err); assert.equal(h('voir', null, { invite: seul }).err, 'servie');
+  // annuler ses liens ne ferme pas le lien public ; le responsable seul le règle, et seulement le sien
+  regle('ouvrir'); h('lien_neuf', c.jeton); assert.equal(voir().parrain, 'Chef'); assert.equal(regle('fermer', bob).err, 'interdit'); assert.equal(regle('ouvrir', ana).err, 'interdit'); assert.equal(h('inviter', null, { public: 'ouvrir' }).err, 'compte'); assert.equal(voir().parrain, 'Chef');
+  regle('fermer');
+});
 ok('choisir son mentor : lui et le responsable lisent la question, les autres mentors n’en voient rien', () => {
   sql("insert into hmg.cles_coach values (hmg.empreinte('choisir'), 1, now() + interval '1 day'); delete from hmg.avis");
   const chef = h('creer', null, { seize: true, cle: 'choisir', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), autreGroupe = chef.etat.equipes.find(e => e.id !== chef.etat.equipe.id).id;

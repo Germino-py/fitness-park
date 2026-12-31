@@ -92,7 +92,7 @@ const combien = n => n ? pluriel(n, 'membre') : 'personne pour l’instant';
 const detail = e => { const c = combien(e.membres); return e.nom === but(e) ? c[0].toUpperCase() + c.slice(1) : but(e) + ', ' + c; };
 
 const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 'Ton compte n’est plus ouvert sur ce téléphone.', nom: 'Écris un prénom ou un pseudo.', age: 'L’appli est réservée aux 16 ans et plus.', pris: 'Ce prénom est déjà pris dans le groupe. Ajoute une lettre.', complet: 'Ce groupe est complet. Choisis-en un autre.',
-  inconnu: 'Introuvable. Vérifie le code.', servie: 'Cette invitation a déjà servi. Demande un nouveau lien. Si c’est toi qui l’as utilisée, touche « J’ai déjà un compte ».', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose : au moins un exercice par séance.', change: 'Ça vient de changer. Relis avant de décider.',
+  inconnu: 'Introuvable. Vérifie le code.', servie: 'Cette invitation a déjà servi. Demande un nouveau lien. Si c’est toi qui l’as utilisée, touche « J’ai déjà un compte ».', ferme: 'Les inscriptions sont fermées pour l’instant. Reviens plus tard, ou demande une invitation à quelqu’un qui utilise déjà l’appli.', plafond: 'Trop de demandes aujourd’hui. Réessaie demain.', doucement: 'Doucement, attends quelques secondes.', cle: 'Ce lien n’est plus valable.', programme: 'Il manque quelque chose : au moins un exercice par séance.', change: 'Ça vient de changer. Relis avant de décider.',
   date: 'Cette date n’est pas possible.', interdit: 'Tu n’as pas accès à ça.', son: 'Cet enregistrement ne passe pas. Fais-le plus court.', plein: 'Il n’y a plus de place. Supprime d’anciens fichiers.', format: 'Choisis une vidéo MP4 ou MOV.', lourd: 'Vidéo trop lourde : 40 Mo au plus, soit 10 à 20 secondes.', photo: 'Cette photo ne passe pas.', vide: 'Écris un message.',
   mentor: 'Cette personne ne répond plus aux questions. Choisis quelqu’un d’autre.',
   simple: 'Trop facile à deviner. Choisis d’autres chiffres.', bloque: 'Trop d’essais. Entre ton code de secours.',
@@ -378,13 +378,13 @@ actions.jour = (v, b) => {
 // l'invitation est gardée avant la réponse, et le code reste dans l'adresse : une page rechargée ou une adresse recopiée ne la perd plus
 async function voirInvite(code) {
   const nom = porte.nom; porte = { ...porte, code }; Api.garder('invite', code); const r = await Api.appel('voir', { invite: code });
-  if (r.err) { if (r.err !== 'reseau') { Api.garder('invite', null); if (lien().e) history.replaceState(history.state, '', location.pathname); } porte = { nom, code: r.err === 'servie' ? '' : code, souci: erreurs[r.err] || 'Ça n’a pas marché. Réessaie.' }; return rendre(); }
+  if (r.err) { if (r.err !== 'reseau') { Api.garder('invite', null); if (lien().e) history.replaceState(history.state, '', location.pathname); } porte = { nom, code: r.err === 'servie' || r.err === 'ferme' ? '' : code, souci: erreurs[r.err] || 'Ça n’a pas marché. Réessaie.' }; return rendre(); }
   if (!jeton()) history.replaceState(history.state, '', location.pathname + '#e=' + encodeURIComponent(code)); porte = { nom, code, info: r }; rendre();
 }
-const codeDans = v => { const m = v.match(/[#&]e=([^&\s]+)/); return m ? m[1] : v.trim(); };
+const codeDans = v => { const m = v.match(/[#&]e=([^&\s]+)/); return m ? m[1] : /\/rejoindre\b/i.test(v) ? 'rejoindre' : v.trim(); };   // un lien, le lien public du responsable, ou un code
 actions.voirInvite = () => { const v = codeDans($('#invite').value); if (!v) return toast('Colle le lien ou le code.'); return voirInvite(v); };
 // un lien collé dans la case : pas besoin de toucher Continuer
-document.addEventListener('paste', e => { if (e.target.id === 'invite') setTimeout(() => { const z = $('#invite'); if (z && /[#&]e=\w{10}/.test(z.value)) actions.voirInvite(); }); });
+document.addEventListener('paste', e => { if (e.target.id === 'invite') setTimeout(() => { const z = $('#invite'); if (z && /[#&]e=\w{9}|\/rejoindre\b/i.test(z.value)) actions.voirInvite(); }); });
 // un lien suivi depuis dehors : on ne montre pas la page du code pendant qu'on le lit
 function ouvrirInvite(code) { porte = { nom: porte.nom, code, cherche: true }; vue = { nom: 'rejoindre' }; rendre(); return voirInvite(code); }
 function entrer(r) { Api.garder('jeton', r.jeton); if (r.etat.equipe && Api.lire('aussi') === r.etat.equipe.objectif) Api.garder('aussi', Api.lire('cible')); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
@@ -431,15 +431,15 @@ actions.rejoindreGroupe = async id => {
   if (nom !== n.nom) Api.garder('nouveau', { ...n, nom });
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
-  if (r.err === 'inconnu' || r.err === 'servie') { feuille = null; return relireGroupes(); }
+  if (['inconnu', 'servie', 'ferme'].includes(r.err)) { feuille = null; return relireGroupes(); }
   if (probleme(r)) return; entrer(r); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
   const n = nouveau(), r = await Api.appel('voir', { invite: code || n.code, cle: n.cle }); if (!nouveau() || r.err === 'reseau') return;
   if (r.err && code && code !== n.code) return probleme(r);
-  if (r.err) { if (r.err !== 'inconnu' && r.err !== 'servie') return probleme(r);
-    Api.garder('nouveau', null); porte = { nom: n.nom, souci: r.err === 'servie' ? erreurs.servie : 'Cette invitation ne marche plus. Demande un nouveau lien.' }; feuille = null; history.replaceState({ vue: vue = { nom: 'rejoindre' } }, '', location.pathname); return rendre(); }
+  if (r.err) { if (!['inconnu', 'servie', 'ferme'].includes(r.err)) return probleme(r);
+    Api.garder('nouveau', null); porte = { nom: n.nom, souci: r.err !== 'inconnu' ? erreurs[r.err] : 'Cette invitation ne marche plus. Demande un nouveau lien.' }; feuille = null; history.replaceState({ vue: vue = { nom: 'rejoindre' } }, '', location.pathname); return rendre(); }
   Api.garder('nouveau', { ...nouveau(), code: code || n.code, info: r }); if (!feuille && onglets().some(o => o[0] === vue.nom)) rendre();
 }
 const champsEquipe = () => H`<div class="champ"><span>L’objectif du groupe</span>${choixBut(porte.objectif)}</div><label class="champ"><span>Le nom du groupe</span><input type="text" id="equipe" maxlength="40" autocomplete="off" placeholder="Muscle, le soir"></label>`;
@@ -920,7 +920,7 @@ feuilles.inviter = f => H`<h2>Invite une personne</h2><p class="doux">Ce lien ma
   <button class="btn" data-a="copierLien" ${f.lien ? '' : brut('disabled')}>Copier le lien</button>
   ${navigator.share ? H`<button class="btn s" data-a="envoyerLien" ${f.lien ? '' : brut('disabled')}>${ico('partage')}Envoyer</button>` : H`<a class="btn s" href="${f.lien ? 'https://wa.me/?text=' + encodeURIComponent(texteInvite()) : '#'}" target="_blank" rel="noopener">Envoyer par WhatsApp</a>`}
   ${f.lien ? H`<p class="doux" style="text-align:center">Ou donne ce code : <b style="color:var(--t)">${f.lien.replace(/(.{5})(?=.)/, '$1-')}</b></p>` : ''}
-  <div class="bloc"><button class="btn l" data-a="inviter">${ico('ajouter')}Un lien pour une autre personne${ico('fleche')}</button><button class="btn l" data-a="annulerLiens">${ico('poubelle')}Annuler mes anciens liens${ico('fleche')}</button></div><button class="btn v" data-a="fermer">Fermer</button>`;
+  <div class="bloc"><button class="btn l" data-a="inviter">${ico('ajouter')}Un lien pour une autre personne${ico('fleche')}</button><button class="btn l" data-a="annulerLiens">${ico('poubelle')}Annuler mes anciens liens${ico('fleche')}</button>${E.moi.coach ? ligneProfil('lienPublic', 'gens', 'Un lien pour tout le monde') : ''}</div><button class="btn v" data-a="fermer">Fermer</button>`;
 actions.copierLien = () => copier(lienInvite(), 'Lien copié. Il est pour une seule personne.');
 actions.envoyerLien = async () => { try { await navigator.share({ text: texteInvite() }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
 const question = (titre, texte, bouton, action, v = '', style = 's d') => ouvrir({ nom: 'question', titre, texte, bouton, action, v, style });
@@ -1342,7 +1342,7 @@ feuilles.profil = () => { const o = E.equipe.objectif, j = mesJours();
     <h2><button data-a="monNom" aria-label="${E.moi.nom + ', changer mon prénom'}">${E.moi.nom}${ico('crayon')}</button></h2><p class="doux">${E.moi.coach ? 'Responsable et Mentor HMG' : 'Groupe ' + E.equipe.nom}</p>
     ${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="lien" data-a="sansPhoto">Retirer ma photo</button>` : ''}</div>
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}
-  ${E.moi.coach ? H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>` : H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('changer', 'cible', 'Mon objectif', lesDeux(but(E.equipe).toLowerCase(), aussi(o) && BUTS[aussi(o)]))}${ligneProfil('mesJours', 'calendrier', 'Mes jours', j.length > 6 ? 'tous les jours' : j.length ? j.map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir')}${ligneProfil('monNiveau', 'haltere', aideur() ? 'Mes séries' : 'Mon niveau', aideur() ? niveau() === NIVEAUX.an ? 'une de plus' : 'celles du groupe' : niveau() ? niveau().titre.toLowerCase() : 'à choisir')}${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>`}
+  ${E.moi.coach ? H`<div class="bloc">${ligneProfil('lienPublic', 'gens', 'Mon lien public', 'Instagram')}</div><h3>Mon entraînement</h3><div class="bloc">${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>` : H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('changer', 'cible', 'Mon objectif', lesDeux(but(E.equipe).toLowerCase(), aussi(o) && BUTS[aussi(o)]))}${ligneProfil('mesJours', 'calendrier', 'Mes jours', j.length > 6 ? 'tous les jours' : j.length ? j.map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir')}${ligneProfil('monNiveau', 'haltere', aideur() ? 'Mes séries' : 'Mon niveau', aideur() ? niveau() === NIVEAUX.an ? 'une de plus' : 'celles du groupe' : niveau() ? niveau().titre.toLowerCase() : 'à choisir')}${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>`}
   ${E.moi.assistant || E.moi.coach || E.moi.evolutions || comptes().responsable ? H`<div class="bloc">${E.moi.assistant || E.moi.coach || E.moi.evolutions ? ligneProfil('mesEvolutions', 'image', 'Mon évolution') : ''}${boutonMode()}</div>` : ''}${blocCandidature()}
   <h3>Réglages</h3><div class="bloc">${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre', 'lune')}${reglage2('discret', 'Séance sans son', Api.lire('discret'), 'muet')}${reglageAvis()}</div>
   ${E.moi.essai ? '' : H`<h3>Mon code de secours</h3><div class="bloc">${codeLisible() ? H`<div class="code">${codeLisible()}</div>${ligneProfil('copierCode', 'partage', 'Copier le code')}` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}${ligneProfil('codeNeuf', 'change', 'Créer un nouveau code')}${E.moi.coach ? ligneProfil('choisirCourt', 'cadenas', Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres') : ''}</div>`}
