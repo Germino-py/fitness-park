@@ -27,6 +27,7 @@ function semainesDeSuite() { let d = lundi(), n = 0; const l = new Set(progres.m
 
 /* ---------- la page */
 ecrans.progres = () => {
+  preparerGuide();   // la première fois, une démonstration avec des séances d'exemple (js/guide.js)
   const tete = H`<div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>`;
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
@@ -40,7 +41,7 @@ ecrans.progres = () => {
     <section class="courbe" data-sorte="${labo.courbe}">${panneau()}</section>
     ${progres.length ? H`<h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
     <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${cleSeance(s)}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
-    <button class="btn v" data-a="revoirFilm">Revoir la vidéo</button></main>`);
+    <button class="btn v" data-a="revoirGuide">Revoir la démonstration</button></main>`);
 };
 // le corps d'une femme ou d'un homme : le même choix que pour les exercices
 const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
@@ -80,7 +81,7 @@ function ficheMuscle() {
   const g = labo.muscle; if (!g) return '';
   const c = chiffresDe(g, dansPeriode()), derniere = progres.filter(s => s.data.some(e => quiTouche(e, g))).reduce((a, s) => s.jour > a ? s.jour : a, ''), sem = Array.from({ length: 8 }, (_, i) => { const d = plusJours(lundi(), 7 * (i - 7)); return { d, n: chiffresDe(g, progres.filter(s => s.semaine === d)).series }; }), max = Math.max(1, ...sem.map(x => x.n));
   const faits = new Set(c.exos.map(e => e.k)), autres = EXOS.chercher('', g).filter(e => e.parts[0] === g && !faits.has(e.k)).slice(0, 10);
-  return H`<section class="muscle" aria-label="${g}"><div class="tete-muscle"><div><h2>${g}</h2><p>${derniere ? 'Dernière fois ' + ilYA(derniere) : 'Pas encore travaillé ici'}</p></div><button class="rb" data-a="muscle" data-v="${g}" aria-label="Fermer">${ico('fermer')}</button></div>
+  return H`<section class="fiche-muscle" aria-label="${g}"><div class="tete-muscle"><div><h2>${g}</h2><p>${derniere ? 'Dernière fois ' + ilYA(derniere) : 'Pas encore travaillé ici'}</p></div><button class="rb" data-a="muscle" data-v="${g}" aria-label="Fermer">${ico('fermer')}</button></div>
     ${derniere ? H`<div class="chiffres-muscle"><div><b>${c.series}</b><small>${c.series > 1 ? 'séries' : 'série'}</small></div><div><b>${c.seances}</b><small>${c.seances > 1 ? 'séances' : 'séance'}</small></div><div><b>${c.exos.length}</b><small>${c.exos.length > 1 ? 'exercices' : 'exercice'}</small></div></div>
     <div class="semaines" role="img" aria-label="${'Séries par semaine : ' + sem.map(x => dateFr(x.d) + ', ' + x.n).join(' ; ')}">${sem.map((x, i) => H`<div class="${i === 7 ? 'y' : ''}"><b>${x.n || ''}</b><i style="${`--h:${(x.n / max).toFixed(2)};--x:${i}`}"></i></div>`)}</div><div class="axe"><small>${dateFr(sem[0].d)}</small><small>Séries par semaine</small><small>Maintenant</small></div>` : ''}
     ${c.exos.length ? H`<h3>Ce qui l’a fait travailler</h3><div>${c.exos.slice(0, 5).map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${pluriel(e.series, 'série')}${e.kg ? `, ${kilo(e.kg)} la dernière fois` : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
@@ -171,9 +172,9 @@ async function monterCorps() {
   cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher();
 }
 apres.progres = async () => {
-  if (filmAttendu()) ouvrirFilm(true);   // la première fois, la vidéo d'abord (js/film.js) ; le corps se monte quand elle se ferme
-  if (progres !== null && !filmOuvert()) { monterCorps(); suivreDoigt(); }
+  if (progres !== null) { monterCorps(); suivreDoigt(); }
   const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
+  if (exemple) { const montrees = mesures; exemple.progres = r.seances; rangerMesures(r.mesures); exemple.mesures = mesures; mesures = montrees; return; }   // la démonstration est à l'écran : les siennes attendent
   const avant = JSON.stringify([progres, mesures]); progres = r.seances; rangerMesures(r.mesures); const neuf = avant !== JSON.stringify([progres, mesures]); if (neuf && vue.nom === 'progres' && !feuille) rendre();
 };
 const cleSeance = s => [s.semaine, s.seance, s.g].filter(Boolean).join(' ');   // g : le responsable l'a faite avec un autre de ses groupes
