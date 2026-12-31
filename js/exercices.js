@@ -38,11 +38,11 @@ const EXOS = (() => {
     chien: 'le bas du dos et les fessiers', velo: 'les cuisses et les fessiers', marche: 'les jambes et les fessiers',
   };
   // pour chercher un exercice : les muscles (le premier est le principal), le matériel, et les autres mots qu'on tape pour le trouver
-  const MUSCLES = ['Jambes', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Abdos', 'Cardio'], MATERIEL = ['Machine', 'Haltères', 'Barre', 'Poids du corps'];
+  const MUSCLES = ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos', 'Cardio'], MATERIEL = ['Machine', 'Haltères', 'Barre', 'Poids du corps'];
   const tri = {
-    squat: ['Jambes Fessiers', 'Haltères', 'goblet quadriceps quadri'], presse: ['Jambes Fessiers', 'Machine', 'leg press quadriceps quadri'], fente: ['Jambes Fessiers', 'Haltères, Poids du corps', 'lunge quadriceps quadri'],
-    roumain: ['Fessiers Jambes', 'Haltères', 'sdt rdl deadlift ischios ischio jambiers'], extension: ['Jambes', 'Machine', 'leg extension quadriceps quadri'], pont: ['Fessiers', 'Poids du corps', 'glute bridge relevé de bassin'],
-    ischios: ['Jambes', 'Machine', 'ischio jambiers couché flexion'], thrust: ['Fessiers', 'Barre', 'poussée de hanches'],
+    squat: ['Quadriceps Fessiers', 'Haltères', 'goblet quadriceps quadri'], presse: ['Quadriceps Fessiers', 'Machine', 'leg press quadriceps quadri'], fente: ['Quadriceps Fessiers', 'Haltères, Poids du corps', 'lunge quadriceps quadri'],
+    roumain: ['Fessiers Ischios', 'Haltères', 'sdt rdl deadlift ischios ischio jambiers'], extension: ['Quadriceps', 'Machine', 'leg extension quadriceps quadri'], pont: ['Fessiers', 'Poids du corps', 'glute bridge relevé de bassin'],
+    ischios: ['Ischios', 'Machine', 'ischio jambiers couché flexion'], thrust: ['Fessiers', 'Barre', 'poussée de hanches'],
     tirage: ['Dos Biceps', 'Machine', 'lat pulldown poulie haute dorsaux'], rowing: ['Dos Biceps', 'Machine', 'rameur poulie basse dorsaux tirage assis'],
     developpe: ['Pectoraux Triceps', 'Machine', 'chest press pecs pectoraux'], couche: ['Pectoraux Triceps', 'Barre', 'dc bench press pecs pectoraux'], incline: ['Pectoraux Épaules', 'Haltères', 'dc di haut des pecs pectoraux'],
     ecarte: ['Pectoraux', 'Machine', 'butterfly pec deck pecs pectoraux'], pompe: ['Pectoraux Triceps', 'Poids du corps', 'push up pecs pectoraux'],
@@ -108,7 +108,7 @@ const EXOS = (() => {
   const depart = but => { const [mot, seances, courtes] = departs[but] || departs.muscle; return { mot, seances: seances(), ...(courtes ? { courtes: courtes() } : {}) }; };
   /* La recherche : chaque mot tapé doit se retrouver dans le nom, les muscles, le matériel ou les autres noms de l'exercice, sans tenir compte des accents. */
   const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ');
-  const AUSSI = { Jambes: 'cuisses', Fessiers: 'fesses', Biceps: 'bras', Triceps: 'bras', Abdos: 'ventre abdominaux', Pectoraux: 'pecs poitrine', Cardio: 'échauffement' };   // comment on appelle aussi ces muscles
+  const AUSSI = { Quadriceps: 'cuisses jambes', Ischios: 'ischio jambiers cuisses jambes', Adducteurs: 'cuisses jambes', Mollets: 'jambes', 'Avant-bras': 'bras poignets', Fessiers: 'fesses', Biceps: 'bras', Triceps: 'bras', Abdos: 'ventre abdominaux', Pectoraux: 'pecs poitrine', Cardio: 'échauffement' };   // comment on appelle aussi ces muscles
   const index = Object.fromEntries(Object.values(par).map(e => [e.k, ' ' + simple([e.nom, e.zone, e.mat, e.muscles, e.parts.join(' '), e.avec.join(' '), tri[e.k][2], ...e.parts.map(m => AUSSI[m] || '')].join(' '))]));
   // en premier, ceux dont c'est le nom ou le muscle principal : « triceps » montre l'extension à la corde avant le développé couché
   const premiers = Object.fromEntries(Object.values(par).map(e => [e.k, ' ' + simple([e.nom, e.parts[0], AUSSI[e.parts[0]] || ''].join(' '))])), loin = (e, mots) => mots.every(m => premiers[e.k].includes(' ' + m)) ? 0 : 1;
