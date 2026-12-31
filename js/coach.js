@@ -191,6 +191,20 @@ function noter(data, jetees = []) {
   if (!garderBrouillons(b)) toast('Le téléphone n’a plus de place pour garder tes changements.');
   if (s === MIEN) planifierCarnet();
 }
+/* Le programme d'un groupe montre autant de séances que de jours choisis (`Seance.selon`). Sans rien faire, qui vient trois jours a les trois premières.
+   Le responsable peut écrire une version à part pour moins de jours (`courtes`) : elle garde des séances de la semaine complète, ou les siennes. */
+let joursVus = null;   // la version ouverte dans le programme ; null : la semaine complète
+const versionOuverte = d => !aMoi() && !vue.pour && joursVus && joursVus < d.seances.length ? joursVus : null;   // un carnet n'en a pas
+const aPart = (d, n) => !!(d.courtes && d.courtes[n]);
+const seancesVues = d => { const n = versionOuverte(d); return !n ? d.seances : aPart(d, n) ? Seance.version(d, n) : d.seances.slice(0, n); };
+const partagee = (d, id) => d.seances.some(s => s.id === id) && Object.values(d.courtes || {}).some(l => l.includes(id));
+function choixVersion(d) { const n = d.seances.length, v = versionOuverte(d); if (n < 3) return '';
+  const l = [...new Set([n, 3, 2, ...Object.keys(d.courtes || {}).map(Number)])].filter(k => k <= n && k > 1).sort((a, b) => b - a);
+  return H`<div class="versions"><p class="doux">Pour ceux qui viennent</p><div class="filtres" role="group" aria-label="Nombre de jours par semaine">${l.map(k => H`<button data-a="versionJours" data-v="${k === n ? '' : k}" class="${k === (v || n) ? 'y' : ''}" aria-pressed="${String(k === (v || n))}">${k} jours${k === n && n < 7 ? ' ou plus' : ''}</button>`)}</div></div>
+    ${!v ? '' : aPart(d, v) ? H`<p class="doux">${seancesVues(d).some(s => partagee(d, s.id)) ? 'Une version à part. Si tu changes une séance marquée «\u00a0Semaine complète\u00a0», elle change aussi là-bas.' : 'Une version à part, avec ses propres séances.'}</p>` : H`<p class="doux">Ils font les ${v} premières séances de la semaine complète.</p>`}`; }
+actions.versionJours = v => { joursVus = +v || null; rendre(); };
+actions.versionAPart = () => { modifier(d => { d.courtes = { ...d.courtes, [joursVus]: d.seances.slice(0, joursVus).map(s => s.id) }; }); rendre(); };
+actions.versionRetirer = () => { modifier(d => { delete d.courtes[joursVus]; if (!Object.keys(d.courtes).length) delete d.courtes; }); rendre(); };
 const modifier = f => { const d = copie(plan().data), jetees = f(d) || []; noter(d, Array.isArray(jetees) ? jetees : []); };
 ecrans.programme = () => {
   const s = semaineVue(), suivante = s !== lundi(), p = plan();
@@ -198,8 +212,9 @@ ecrans.programme = () => {
     <div class="onglets"><button data-a="semaine" data-v="0" class="${suivante ? '' : 'y'}">Cette semaine</button><button data-a="semaine" data-v="1" class="${suivante ? 'y' : ''}">La prochaine</button></div>
     <p class="doux">Semaine du ${dateFr(s)}${p && p.data ? (p.modifie ? ', changements pas encore envoyés' : p.publie ? ', publiée' : p.suite ? ', la même que la semaine passée' : ', pas encore publiée') : ''}</p>
     ${!p ? H`<p class="vide">Chargement…</p>` : p.vide ? H`<div class="carte col"><h2>Rien de prêt pour l’instant</h2><p class="doux">Sans nouveau programme, le groupe refait la semaine en cours.</p><button class="btn b" data-a="reprendreSemaine">Partir de cette semaine</button><button class="btn s" data-a="semaineVide">Partir d’une page vide</button></div>`
-      : H`${p.data.seances.map((x, i) => H`<button class="affiche" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${x.exos.length ? titreDe(x) : 'À remplir'}</b>${infos(x)}</span><span class="puce s">${ico('crayon')}Modifier</span></span></button>`)}
-      ${p.data.seances.length < 7 ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}
+      : H`${choixVersion(p.data)}${seancesVues(p.data).map((x, i) => H`<button class="affiche" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x)}<span class="num">${i + 1}</span></span><span class="ligne"><span>${versionOuverte(p.data) && aPart(p.data, joursVus) && partagee(p.data, x.id) ? H`<small>Semaine complète</small>` : ''}<b>${x.exos.length ? titreDe(x) : 'À remplir'}</b>${infos(x)}</span><span class="puce s">${ico('crayon')}Modifier</span></span></button>`)}
+      ${versionOuverte(p.data) ? aPart(p.data, joursVus) ? H`${seancesVues(p.data).length < joursVus ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}<button class="btn v" data-a="versionRetirer">Reprendre les ${joursVus} premières séances</button>` : H`<button class="btn s" data-a="versionAPart">${ico('crayon')}Préparer une version à part</button>`
+        : p.data.seances.length < 7 ? H`<button class="btn s" data-a="ajouterSeance">${ico('plus')}Ajouter une séance</button>` : ''}
       <label class="champ" style="margin-top:8px"><span>Ton mot pour le groupe</span><textarea id="motCoach" rows="3" maxlength="300" placeholder="Ce qu’on travaille cette semaine">${p.data.mot || ''}</textarea></label>${blocVoix(p.data.voix, 'mot')}
       <div style="flex:1"></div>${p.modifie || !p.publie && !p.suite ? H`<button class="btn b" data-a="publier">${p.publie ? 'Envoyer les changements' : 'Publier pour le groupe'}</button>` : ''}${p.modifie && !p.publie ? H`<button class="btn s" data-a="garderProgramme">Garder sans publier</button>` : ''}${p.modifie ? H`<button class="btn v" data-a="annulerBrouillon">Annuler mes changements</button>` : ''}`}</main>`);
 };
@@ -209,21 +224,21 @@ apres.programme = async () => {
   if (r.err) { const v = $('.vide'); if (v && vue.nom === 'programme') v.textContent = erreurs[r.err] || erreurs.reseau; return; }
   recu[s] = r; if (vue.nom === 'programme' && !feuille && !/TEXTAREA/.test((document.activeElement || {}).tagName)) rendre();
 };
-actions.semaine = v => { arreterSon(); semaineEditee = +v ? plusJours(lundi(), 7) : lundi(); rendre(); };
+actions.semaine = v => { arreterSon(); joursVus = null; semaineEditee = +v ? plusJours(lundi(), 7) : lundi(); rendre(); };
 actions.reprendreSemaine = () => { const d = copie((E.programme || { data: EXOS.depart(E.equipe.objectif) }).data); d.mot = ''; delete d.voix; noter(d); rendre(); };
 actions.semaineVide = () => { noter({ mot: '', seances: [neuveSeance()] }); rendre(); };
 const neuveSeance = () => ({ id: 's' + Math.random().toString(36).slice(2, 10), titre: '', exos: [] });
-actions.ajouterSeance = () => { const s = neuveSeance(); modifier(d => { d.seances.push(s); }); aller('editer', { id: s.id }); };
+actions.ajouterSeance = () => { const s = neuveSeance(); modifier(d => { const n = versionOuverte(d); if (n && aPart(d, n)) d.courtes[n].push(s); else d.seances.push(s); }); aller('editer', { id: s.id }); };
 actions.annulerBrouillon = () => question('Annuler tes changements ?', 'Le programme redevient comme avant.', 'Annuler mes changements', 'annulerOui');
 actions.annulerOui = () => { const b = brouillons(); delete b[semaineVue()]; garderBrouillons(b); fermer(); };
 function incomplet(d) {   // dit ce qui manque, et ouvre la séance concernée
-  const vide = d.seances.find(x => !x.exos.length);
+  const vide = toutesLes(d).find(x => !x.exos.length);
   if (!d.seances.length) toast('Ajoute au moins une séance.');
   else if (vide) { aller('editer', { id: vide.id }); toast('Cette séance n’a aucun exercice.'); }
   return !d.seances.length || !!vide;
 }
 async function envoyerProgramme(publier) {
-  const p = plan(), s = semaineVue(); if (incomplet(p.data)) return; p.data = { ...p.data, seances: p.data.seances.map(titrer) };
+  const p = plan(), s = semaineVue(); if (incomplet(p.data)) return; p.data = { ...p.data, seances: p.data.seances.map(titrer), ...(p.data.courtes ? { courtes: Object.fromEntries(Object.entries(p.data.courtes).map(([n, l]) => [n, l.map(s => typeof s === 'string' ? s : titrer(s))])) } : {}) };
   const jetees = (brouillons()[s] || {}).jetees || [], r = await Api.appel('programmer', { semaine: s, data: p.data, publier });
   if (probleme(r)) return;
   const b = brouillons(); delete b[s]; garderBrouillons(b); recu[s] = { semaine: s, data: p.data, publie: publier || p.publie }; poser(r); rendre();
@@ -236,19 +251,26 @@ actions.publier = () => envoyerProgramme(true);
 actions.garderProgramme = () => envoyerProgramme(false);
 
 /* ---------- une séance : celle du programme, d'un carnet, ou d'un membre qu'on corrige */
-const seanceEditee = d => d.seances.find(s => s.id === vue.id);
+const seanceEditee = d => toutesLes(d).find(s => s.id === vue.id);
 ecrans.editer = () => {
   const p = plan(), s = p && p.data && seanceEditee(p.data); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’existe plus.</p></main>`;
-  return H`<main class="page">${teteRetour('Modifier la séance')}${vue.pour || !aMoi() ? '' : ligneGarde()}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.auto ? '' : s.titre}" placeholder="${s.exos.length ? EXOS.titre(s.exos) : 'Jambes et dos'}" autocomplete="off"></label>
+  return H`<main class="page">${teteRetour('Modifier la séance', s.exos.length ? boutonCopier(s) : '')}${vue.pour || !aMoi() ? '' : ligneGarde()}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.auto ? '' : s.titre}" placeholder="${s.exos.length ? EXOS.titre(s.exos) : 'Jambes et dos'}" autocomplete="off"></label>
     ${s.exos.length ? H`<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes. Touche un exercice pour le régler.</p>` : H`<p class="vide">Cette séance est vide.</p>`}
     <div>${s.exos.map((e, i) => H`<div class="ex"><button data-a="reglerExo" data-v="${i}" style="display:flex;gap:13px;align-items:center;flex:1"><span class="mini">${geste(e.k)}</span><span style="flex:1"><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.voix ? ', ta voix' : ''}${e.video ? ', ta vidéo' : ''}</small></span></button><button class="outil" data-a="monterExo" data-v="${i}" aria-label="${'Monter ' + e.nom}" ${i ? '' : brut('disabled')}>${ico('haut')}</button></div>`)}</div>
     ${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo">${ico('plus')}Ajouter des exercices</button>` : ''}<div style="flex:1"></div>
-    <button class="btn" data-a="retour">C’est bon</button>${p.data.seances.length > 1 ? H`<button class="btn v d" data-a="supprimerSeance">Supprimer la séance</button>` : ''}</main>`;
+    <button class="btn" data-a="retour">C’est bon</button>${seancesVues(p.data).length > 1 ? H`<button class="btn v d" data-a="supprimerSeance">Supprimer la séance</button>` : ''}</main>`;
 };
 actions.editer = v => aller('editer', { id: v, ...garderVue() });
 actions.monterExo = v => { modifier(d => { const x = seanceEditee(d).exos, i = +v; [x[i - 1], x[i]] = [x[i], x[i - 1]]; }); rendre(); };
-actions.supprimerSeance = () => question('Supprimer la séance ?', 'Ses exercices et tes réglages seront effacés.', 'Supprimer', 'supprimerSeanceOui');
-actions.supprimerSeanceOui = () => { const id = vue.id; let v = []; modifier(d => { v = d.seances.find(s => s.id === id).exos.map(e => e.video).filter(Boolean); d.seances = d.seances.filter(s => s.id !== id); return v; }); feuille = null; retour(); };
+actions.supprimerSeance = () => { const d = plan().data, n = versionOuverte(d); return n && aPart(d, n) && partagee(d, vue.id) ? question('Retirer la séance ?', `Ceux qui viennent ${n} jours ne la verront plus. Elle reste dans la semaine complète.`, 'Retirer', 'supprimerSeanceOui') : question('Supprimer la séance ?', 'Ses exercices et tes réglages seront effacés.', 'Supprimer', 'supprimerSeanceOui'); };
+actions.supprimerSeanceOui = () => { const id = vue.id; modifier(d => retirerSeance(d, id)); feuille = null; retour(); };
+function retirerSeance(d, id) {   // rend les vidéos qui ne servent plus
+  const n = versionOuverte(d), s = toutesLes(d).find(x => x.id === id), videos = () => s.exos.map(e => e.video).filter(Boolean);
+  if (n && aPart(d, n)) { const la = d.courtes[n].includes(id); d.courtes[n] = d.courtes[n].filter(x => x !== id && x.id !== id); return la ? [] : videos(); }
+  d.seances = d.seances.filter(x => x.id !== id); let garde = false;   // les versions plus courtes qui s'en servent en gardent une copie
+  for (const [k, l] of Object.entries(d.courtes || {})) d.courtes[k] = l.map(x => x === id ? (garde = true, copie(s)) : x);
+  return garde ? [] : videos();
+}
 
 /* ---------- régler un exercice */
 const exoRegle = d => seanceEditee(d).exos[feuille.i];

@@ -1396,3 +1396,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .maPhoto{position:relative;cursor:pointer}.maPhoto .av{width:92px;height:92px;font-size:36px}.maPhoto .rond{position:absolute;right:-5px;bottom:-3px;width:36px;height:36px;display:grid;place-items:center;border:3px solid var(--s);border-radius:50%;background:var(--b);color:var(--bt)}.maPhoto .rond svg.i{width:18px;height:18px}
 .moiTete.mentor .maPhoto{margin-bottom:11px}.moiTete.mentor .maPhoto .rond{right:-19px;bottom:9px}.moiTete h2{margin-top:9px}.moiTete h2 button{display:inline-flex;align-items:center;gap:8px;font-weight:inherit;letter-spacing:inherit}.moiTete h2 svg.i{width:19px;height:19px;color:var(--m)}.moiTete p{margin-top:-5px}.moiTete .lien{color:var(--b2);font-size:15px;font-weight:600}
 @media(max-width:350px){.objectifs .tuile b{font-size:14.5px;padding:0 4px}.teteBut h2{font-size:25px}.bloc .btn.l{padding-inline:12px;gap:10px}}
+/* un appui long sur une séance propose de la copier (HMG, 31/12/2026) : l'iPhone ne doit pas ouvrir son menu d'image ni sélectionner le texte */
+.affiche,.vignette,.grande,.lue{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.astuce{text-align:center;font-size:14px}
+.versions p{margin:0 0 8px}

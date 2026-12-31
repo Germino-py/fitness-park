@@ -42,12 +42,19 @@ const Seance = (() => {
   const minutes = s => Math.max(5, Math.round(s.exos.reduce((n, e) => n + duree(e), 0) / 300) * 5);
   // une série de plus ou de moins, selon l'expérience, sur les exercices choisis par « lesquels » ; l'échauffement et les exercices courts ne bougent pas
   const regler = (seances, lesquels, plus) => seances.map(s => ({ ...s, exos: s.exos.map(e => lesquels(e) && e.series >= 3 ? { ...e, series: Math.max(2, Math.min(5, e.series + plus)) } : e) }));
+  /* Autant de séances que de jours choisis (demande de HMG du 31/12/2026). Un programme peut avoir une version à part pour moins de jours, dans « courtes » :
+     { 3: [séance, 'm2', 'm3'] }, où un nom seul désigne une séance de la semaine complète. Sans version pour ce nombre, on prend les premières. */
+  const version = (d, n) => { const l = d.courtes && d.courtes[n]; return Array.isArray(l) ? l.map(x => typeof x === 'string' ? d.seances.find(s => s.id === x) : x).filter(s => s && Array.isArray(s.exos)) : []; };
+  const selon = (d, jours) => { const n = d.seances.length; if (!(jours < n)) return d;
+    for (let k = jours; k < n; k++) { const l = version(d, k).filter(s => s.exos.length); if (l.length) return { ...d, seances: l.slice(0, jours) }; }
+    return { ...d, seances: d.seances.slice(0, jours) }; };
+  const LONGUE = 50;   // à partir de là, une séance ne prend pas de série en plus
   /* Plus de jours que de séances : on les refait dans l'ordre. Chacune a son propre nom (m1, puis m1b), parce que la base n'en garde qu'une par nom et par semaine.
-     « court » donne la version de la séance à refaire : après trois séances pour tout le corps, les suivantes ont moins de séries. */
+     « court » donne la version de la séance à refaire : une fois toutes les séances faites, les suivantes ont moins de séries. */
   const semaine = (seances, jours, court = s => s) => { const n = seances.length;
     return n ? [...seances, ...Array.from({ length: Math.max(0, Math.min(7, jours) - n) }, (_, i) => ({ ...court(seances[i % n], i % n), id: seances[i % n].id + 'bcdefg'[Math.floor(i / n)], encore: i % n + 1 }))] : []; };
   // passer à moins de jours sans tout refaire : on garde des jours espacés
   const garderJours = (jours, max) => jours.length <= max ? jours : Array.from({ length: max }, (_, i) => jours[Math.floor(i * jours.length / max)]);
-  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, minutesFaites, pas, minutes, charge, regler, semaine, garderJours };
+  return { creer, exo, suivant, serieFaite, chrono, reste, finRepos, arreterChrono, plusDeRepos, sauter, reculer, remplacer, bilan, minutesFaites, pas, minutes, charge, regler, version, selon, LONGUE, semaine, garderJours };
 })();
 if (typeof module !== 'undefined') module.exports = Seance;
