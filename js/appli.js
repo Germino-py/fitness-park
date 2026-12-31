@@ -111,13 +111,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'avance']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -282,7 +282,7 @@ function rendre() {
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'passage', 'pret', 'repeter', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
   const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge();
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge(); suivreVisite();
 }
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
@@ -456,7 +456,7 @@ actions.rejoindreGroupe = async id => {
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
   if (['inconnu', 'servie', 'ferme'].includes(r.err)) { feuille = null; return relireGroupes(); }
-  if (probleme(r)) return; entrer(r); reglerSemaine(); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
+  if (probleme(r)) return; entrer(r); reglerSemaine(); Api.garder('visite', 1); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {

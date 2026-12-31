@@ -1438,3 +1438,19 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .semaines{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;height:104px;border-bottom:1px solid var(--l)}.semaines>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}.semaines b{font-size:13px;font-weight:600;color:var(--m);font-variant-numeric:tabular-nums}.semaines .y b{color:var(--t)}
 .semaines i{width:100%;height:calc(var(--h)*78px);border-radius:6px 6px 0 0;background:linear-gradient(#ff7a1a99,#ff7a1a2e);transform-origin:bottom;animation:pousse .5s calc(var(--x)*35ms) cubic-bezier(.2,.8,.3,1) backwards}.semaines .y i{background:linear-gradient(#ffb870,var(--b))}@keyframes pousse{from{transform:scaleY(0)}}
 .muscle .axe{margin-top:-8px}.muscle .serie-choix{margin:0 -16px;padding-inline:16px;scroll-padding:16px}@media(prefers-reduced-motion:reduce){.muscle,.semaines i,.touche-moi{animation:none}}
+
+/* la visite de la première arrivée (js/visite.js) : l'appli s'assombrit, sauf ce dont on parle et le bouton à toucher */
+.visite{position:fixed;inset:0;z-index:40}
+.visite>svg{position:absolute;inset:0;width:100%;height:100%}.visite>svg path{fill:#050302;fill-opacity:.74}
+.visite>.cible{position:absolute;width:54px;height:54px;border-radius:50%}
+.visite>.cible:before{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b);animation:appelle 1.5s ease-out infinite}
+.visite>.cible:after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b)}
+@keyframes appelle{from{transform:none;opacity:.9}to{transform:scale(1.55);opacity:0}}
+.visite>section{position:absolute;scroll-margin-top:var(--haut);outline:0;padding:12px 18px 16px;border-radius:26px;background:var(--s);border:1px solid var(--l);box-shadow:0 14px 40px #0000004d;display:flex;flex-direction:column;gap:10px}
+.visite h2{font-size:22px}.visite #motVisite p{margin-top:5px;color:var(--m);font-size:16px}
+.pasVisite{display:flex;align-items:center;justify-content:space-between;min-height:30px}.pasVisite>span{display:flex;gap:5px}
+.pasVisite i{width:20px;height:4px;border-radius:4px;background:var(--champ)}.pasVisite i.y{background:var(--b)}
+.pasVisite button{margin:-7px -8px -7px 0;padding:0 8px;color:var(--m);font-size:15px;font-weight:600;text-align:right}
+.visite .aToucher{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--b2)}.visite .aToucher .i{width:21px;height:21px}
+@media(prefers-reduced-motion:reduce){.visite>.cible:before{animation:none;opacity:0}}
+@media(max-height:600px){.visite>section{padding:9px 16px 11px;gap:7px}.visite h2{font-size:20px}.visite #motVisite p{font-size:15px;margin-top:3px}}
