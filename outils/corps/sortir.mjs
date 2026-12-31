@@ -4,7 +4,8 @@ const D = '/chemin/talktofit-3d-exercises/data/', [, , clip = 'dumbbell-lateral-
 const ab = f => { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 const cat = JSON.parse(fs.readFileSync(D + 'catalog.json'))
 const GROUPES = [['Quads', 'Hamstrings', 'Adductors', 'Calves'], ['Glutes', 'Abductors'], ['Upper Back', 'Lats', 'Lower Back', 'Traps'], ['Chest'], ['Front Delts', 'Side Delts', 'Rear Delts'], ['Biceps'], ['Triceps'], ['Core', 'Obliques'],
-  ['Quads'], ['Hamstrings'], ['Adductors'], ['Calves'], ['Forearms']]   // le premier groupe, toutes les jambes, reste pour l'ancienne version de l'appli
+  ['Quads'], ['Hamstrings'], ['Adductors'], ['Calves'], ['Forearms'],
+  ['Lats'], ['Upper Back'], ['Traps'], ['Lower Back']]   // le premier groupe, toutes les jambes, et le troisième, tout le dos, restent pour l'ancienne version de l'appli
 const pas = (a, x0, x1) => { const t = Math.max(0, Math.min(1, (a - x0) / (x1 - x0))); return t * t * (3 - 2 * t) }
 for (const s of ['male', 'female']) {
   const rig = new Asset(JSON.parse(fs.readFileSync(`${D}rigs/body-grip-${s}.json`)), ab(`${D}rigs/body-grip-${s}.bin`)), H = s === 'female' ? 1.71 : 1.82

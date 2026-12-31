@@ -46,11 +46,15 @@ test('la recherche trouve un exercice par son petit nom, son muscle ou son maté
   // même jour : le bas du corps est séparé, et les avant-bras ont leurs exercices. « Jambes » et « avant bras » trouvent toujours
   assert.ok(!EXOS.MUSCLES.includes('Jambes')); for (const [m, k] of [['Quadriceps', 'squat'], ['Ischios', 'ischios'], ['Mollets', 'mollets'], ['Adducteurs', 'adducteurs'], ['Avant-bras', 'curlinverse']]) assert.ok(EXOS.par[k].parts.includes(m) && ks('', m).includes(k), m);
   for (const k of ['squat', 'ischios', 'mollets', 'adducteurs']) assert.ok(ks('jambes').includes(k), k); for (const q of ['avant-bras', 'avant bras', 'poignets']) assert.ok(ks(q).length >= 10, q); assert.ok(ks('', 'Avant-bras').length >= 14);
+  // le dos aussi : chaque partie a ses exercices, et le tirage large ne compte pas comme le tirage serré
+  assert.ok(!EXOS.MUSCLES.includes('Dos')); for (const m of ['Dorsaux', 'Haut du dos', 'Trapèzes', 'Lombaires']) { assert.ok(ks('', m).filter(k => EXOS.par[k].parts[0] === m).length >= 3, m); assert.ok(ks('dos').includes(ks('', m)[0]), m); }
+  assert.deepEqual([...EXOS.par.tiragelarge.parts], ['Dorsaux', 'Haut du dos']); assert.deepEqual([...EXOS.par.tirageserre.parts], ['Dorsaux', 'Biceps']);
+  assert.equal(EXOS.titre([{ k: 'tirage' }, { k: 'rowing' }, { k: 'curl' }]), 'Dos et biceps'); assert.equal(EXOS.titre([{ k: 'squat' }, { k: 'ischios' }]), 'Jambes');
   assert.deepEqual([...ks('triceps corde')].sort(), ['cordenuque', 'cordeunbras', 'tricepscorde']); for (const m of ['Biceps', 'Triceps', 'Abdos']) { assert.ok(ks('', m).length >= 10, m); assert.equal(EXOS.par[ks(m)[0]].parts[0], m); }
   assert.ok(ks('ventre').includes('crunch') && ks('bras').includes('curl') && ks('bras').includes('triceps')); assert.equal(EXOS.titre([{ k: 'curl' }, { k: 'triceps' }]), 'Biceps et triceps');
   assert.equal(EXOS.ajout('corde', 'gras').reps, 30); assert.equal(EXOS.ajout('rameur', 'gras').reps, 300);
 });
-const JOURS = [1, 2, 3, 4], semaines = but => JOURS.map(j => S.selon(EXOS.depart(but), j).seances), series = (l, zone) => l.flatMap(x => x.exos).reduce((n, e) => n + (EXOS.par[e.k].parts.some(m => zone === 'Jambes' ? ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets'].includes(m) : m === zone) ? e.series : 0), 0);
+const JOURS = [1, 2, 3, 4], semaines = but => JOURS.map(j => S.selon(EXOS.depart(but), j).seances), series = (l, zone) => l.flatMap(x => x.exos).reduce((n, e) => n + (EXOS.par[e.k].parts.some(m => zone === 'Jambes' ? ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets'].includes(m) : zone === 'Dos' ? ['Dorsaux', 'Haut du dos'].includes(m) : m === zone) ? e.series : 0), 0);
 test('une semaine par objectif, pour un à quatre jours, sans numéro de séance en commun', () => {
   const ids = new Map();
   for (const but of ['muscle', 'gras', 'force']) {

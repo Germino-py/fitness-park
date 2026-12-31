@@ -3,23 +3,23 @@
    et les muscles travaillés s'allument en orange. Dessiné par le téléphone avec WebGL, sans bibliothèque : le corps vient de Talktofit 3D (licence MIT,
    img/gestes/LICENCE-Talktofit-3D.txt), allégé par outils/corps/. Sans WebGL, la page montre une image fixe, et la liste des muscles dit la même chose. */
 const Corps = (() => {
-  const GROUPES = ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos'];   // le bas du corps séparé et les avant-bras : demande de HMG du 31/12/2026
-  const RANG = [9, 10, 11, 12, 1, 2, 3, 4, 5, 8, 13, 6], TOUR = 20;   // leur place dans les fichiers .bin : 0 est toute la jambe (l'ancienne version de l'appli le lit encore), 7 dit ce qui est un bras, et ceux ajoutés après sont à la fin. TOUR : les nombres de chaque point
-  const VUE = { Ischios: Math.PI + .3, Mollets: Math.PI + .45, Fessiers: Math.PI - .3, Dos: Math.PI, Triceps: 2.45, Biceps: .55, Épaules: .55, 'Avant-bras': .75, Quadriceps: .4 }, DEUX = ['Épaules', 'Biceps', 'Triceps', 'Avant-bras'], AIR = { Adducteurs: 1.25, Fessiers: 1.3, Pectoraux: 1.2, Abdos: 1.2 };   // de quel côté on tourne le corps pour montrer un muscle
-  const adresse = m => `img/corps/corps-${m}.bin?v=3`;
+  const GROUPES = ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets', 'Fessiers', 'Lombaires', 'Dorsaux', 'Haut du dos', 'Trapèzes', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos'];   // le bas du corps et le dos séparés, et les avant-bras : demandes de HMG du 31/12/2026
+  const RANG = [9, 10, 11, 12, 1, 17, 14, 15, 16, 3, 4, 5, 8, 13, 6], TOUR = 24;   // leur place dans les fichiers .bin : 0 est toute la jambe et 2 tout le dos (l'ancienne version de l'appli les lit encore), 7 dit ce qui est un bras, et ceux ajoutés après sont à la fin. TOUR : les nombres de chaque point
+  const VUE = { Ischios: Math.PI + .3, Mollets: Math.PI + .45, Fessiers: Math.PI - .3, Dorsaux: Math.PI + .5, 'Haut du dos': Math.PI, Trapèzes: Math.PI - .25, Lombaires: Math.PI + .2, Triceps: 2.45, Biceps: .55, Épaules: .55, 'Avant-bras': .75, Quadriceps: .4 }, DEUX = ['Épaules', 'Biceps', 'Triceps', 'Avant-bras'], AIR = { Adducteurs: 1.25, Fessiers: 1.3, Pectoraux: 1.2, Abdos: 1.2 };   // de quel côté on tourne le corps pour montrer un muscle
+  const adresse = m => `img/corps/corps-${m}.bin?v=4`;
   const gardes = {};
   async function lire(m) {   // les deux corps sont compressés : 160 Ko chacun
     const r = await fetch(adresse(m)); if (!r.ok) throw new Error('corps ' + r.status);
     const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), d = new DataView(b), n = d.getUint16(4, true), t = d.getUint16(6, true);
     let o = 8; const part = (T, l) => { const a = new T(b.slice(o, o + l * T.BYTES_PER_ELEMENT)); o += l * T.BYTES_PER_ELEMENT; return a; };
-    const p = part(Int16Array, 3 * n), nor = part(Int8Array, 3 * n), creux = part(Uint8Array, n), w = part(Uint8Array, 8 * n), i = part(Uint16Array, 3 * t), suite = part(Uint8Array, 6 * n), v = new Float32Array(TOUR * n);
+    const p = part(Int16Array, 3 * n), nor = part(Int8Array, 3 * n), creux = part(Uint8Array, n), w = part(Uint8Array, 8 * n), i = part(Uint16Array, 3 * t), suite = part(Uint8Array, 10 * n), v = new Float32Array(TOUR * n);
     for (let k = 0; k < n; k++) { const o = TOUR * k; for (let c = 0; c < 3; c++) { v[o + c] = p[c * n + k] / 30000; v[o + 3 + c] = nor[c * n + k] / 127; } v[o + 6] = creux[k] / 255; v[o + 7] = w[7 * n + k] / 255; RANG.forEach((r, g) => { v[o + 8 + g] = (r < 8 ? w[r * n + k] : suite[(r - 8) * n + k]) / 255; }); }
     return { v, i };
   }
   const charger = m => gardes[m] ??= lire(m).catch(e => { delete gardes[m]; throw e; });
 
-  const VS = `attribute vec3 p,n;attribute vec2 c;attribute vec4 a;attribute vec4 b;attribute vec4 d;uniform mat4 vp;uniform float tour;uniform vec4 fa,fb,fd,sa,sb,sd;varying vec3 vn,vp3;varying float vc,vf,vs,vb;varying vec3 vq;
-void main(){vq=p;vb=c.y;float s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);vec3 q=r*p;vn=r*n;vp3=q;vc=c.x;vf=dot(a,fa)+dot(b,fb)+dot(d,fd);vs=dot(a,sa)+dot(b,sb)+dot(d,sd);gl_Position=vp*vec4(q,1.);}`;
+  const VS = `attribute vec3 p,n;attribute vec2 c;attribute vec4 a;attribute vec4 b;attribute vec4 d;attribute vec4 g;uniform mat4 vp;uniform float tour;uniform vec4 fa,fb,fd,fg,sa,sb,sd,sg;varying vec3 vn,vp3;varying float vc,vf,vs,vb;varying vec3 vq;
+void main(){vq=p;vb=c.y;float s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);vec3 q=r*p;vn=r*n;vp3=q;vc=c.x;vf=dot(a,fa)+dot(b,fb)+dot(d,fd)+dot(g,fg);vs=dot(a,sa)+dot(b,sb)+dot(d,sd)+dot(g,sg);gl_Position=vp*vec4(q,1.);}`;
   const FS = `precision highp float;varying vec3 vn,vp3;varying float vc,vf,vs,vb;varying vec3 vq;uniform vec3 oeil;uniform float femme;uniform float temps,lever,choisi,pres,eclat;uniform vec3 foyer;
 float bande(float x,float a,float b){return smoothstep(a-.0022,a+.0022,x)*(1.-smoothstep(b-.0022,b+.0022,x));}
 void main(){vec3 n=normalize(vn),e=normalize(oeil-vp3);if(dot(n,e)<0.)n=normalize(n-1.02*dot(n,e)*e);float face=max(dot(n,e),0.),bord=pow(1.-face,2.6);
@@ -72,7 +72,7 @@ vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragC
     return { oeil, vp: fois([f / rapport, 0, 0, 0, 0, f, 0, 0, 0, 0, (a + b) / (a - b), -1, 0, 0, 2 * a * b / (a - b), 0], [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -point(x, oeil), -point(y, oeil), -point(z, oeil), 1]) };
   }
 
-  /* Monte le corps dans ce canvas. « forces » : douze nombres de 0 à 1, dans l'ordre de GROUPES. Rend de quoi changer les muscles, en montrer un seul, et tout arrêter.
+  /* Monte le corps dans ce canvas. « forces » : quinze nombres de 0 à 1, dans l'ordre de GROUPES. Rend de quoi changer les muscles, en montrer un seul, et tout arrêter.
      Le canvas parti de la page, le dessin s'arrête tout seul. */
   async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null, touche = null } = {}) {
     if (typeof DecompressionStream === 'undefined') return null;
@@ -109,9 +109,9 @@ vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragC
       gl.useProgram(sol.p); gl.bindBuffer(gl.ARRAY_BUFFER, bs); let k = sol.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 2, gl.FLOAT, false, 0, 0);
       gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(corps.p); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); const ouverts = [];
-      for (const [n, c, d] of [['p', 3, 0], ['n', 3, 3], ['c', 2, 6], ['a', 4, 8], ['b', 4, 12], ['d', 4, 16]]) { k = corps.a(n); if (k < 0) continue; gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, c, gl.FLOAT, false, 4 * TOUR, 4 * d); ouverts.push(k); }
+      for (const [n, c, d] of [['p', 3, 0], ['n', 3, 3], ['c', 2, 6], ['a', 4, 8], ['b', 4, 12], ['d', 4, 16], ['g', 4, 20]]) { k = corps.a(n); if (k < 0) continue; gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, c, gl.FLOAT, false, 4 * TOUR, 4 * d); ouverts.push(k); }
       gl.uniformMatrix4fv(corps.u.vp, false, vp); gl.uniform3fv(corps.u.oeil, oeil); gl.uniform1f(corps.u.tour, balance()); gl.uniform1f(corps.u.pres, foyer.pres); gl.uniform3fv(corps.u.foyer, cible.c); gl.uniform1f(corps.u.eclat, immobile ? 9 : Math.max(0, t - touchee)); gl.uniform1f(corps.u.temps, t); gl.uniform1f(corps.u.lever, lever); gl.uniform1f(corps.u.choisi, montre); gl.uniform1f(corps.u.femme, modele === 'f' ? 1 : 0);
-      gl.uniform4fv(corps.u.fa, vu.slice(0, 4)); gl.uniform4fv(corps.u.fb, vu.slice(4, 8)); gl.uniform4fv(corps.u.fd, vu.slice(8)); gl.uniform4fv(corps.u.sa, choix.slice(0, 4)); gl.uniform4fv(corps.u.sb, choix.slice(4, 8)); gl.uniform4fv(corps.u.sd, choix.slice(8));
+      gl.uniform4fv(corps.u.fa, vu.slice(0, 4)); gl.uniform4fv(corps.u.fb, vu.slice(4, 8)); gl.uniform4fv(corps.u.fd, vu.slice(8, 12)); gl.uniform4fv(corps.u.fg, [...vu.slice(12), 0]); gl.uniform4fv(corps.u.sa, choix.slice(0, 4)); gl.uniform4fv(corps.u.sb, choix.slice(4, 8)); gl.uniform4fv(corps.u.sd, choix.slice(8, 12)); gl.uniform4fv(corps.u.sg, [...choix.slice(12), 0]);
       gl.drawElements(gl.TRIANGLES, i.length, gl.UNSIGNED_SHORT, 0); for (const o of ouverts) gl.disableVertexAttribArray(o);
       if (!immobile) { gl.enable(gl.BLEND); gl.depthMask(false); gl.useProgram(pou.p); gl.bindBuffer(gl.ARRAY_BUFFER, bp); k = pou.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(pou.u.vp, false, vp); gl.uniform1f(pou.u.temps, t); gl.uniform1f(pou.u.taille, h * .011); gl.drawArrays(gl.POINTS, 0, NP); gl.disableVertexAttribArray(k); gl.depthMask(true); }
     }
