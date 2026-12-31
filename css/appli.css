@@ -1417,3 +1417,8 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 /* ---------- les parrainages, vus par le responsable */
 .amis{display:flex;gap:5px;flex:none}.amis i{width:11px;height:11px;border-radius:50%;background:var(--k3);box-shadow:inset 0 0 0 1px var(--champ)}.amis .la{background:var(--b);box-shadow:none}
 .parrains .ex{gap:13px;padding:11px 0;min-height:70px}.parrains .ex>div{flex:1}.parrains .ex b,.parrains .ex small{display:block}.parrains .pret{color:var(--b2);font-weight:650}
+/* Séances : qui on suit, une rangée de visages comme sur un réseau (demande de HMG du 31/12/2026) */
+.visages{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:none;margin:0 calc(-1*var(--bord));padding:5px calc(var(--bord) - 4px) 2px}.visages::-webkit-scrollbar{display:none}
+.visages button{flex:none;width:76px;display:grid;justify-items:center;gap:7px;min-width:0}.visages button>span{position:relative;display:block}.visages .av{width:60px;height:60px;font-size:24px;box-shadow:0 0 0 2px var(--fond),0 0 0 3px var(--l)}.visages .av.tous{background:var(--k2)}.visages .y .av{box-shadow:0 0 0 2.5px var(--fond),0 0 0 5px var(--b)}
+.visages b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:550;color:var(--m)}.visages .y b{color:var(--t);font-weight:700}.visages .rond{position:absolute;right:-5px;bottom:-4px;width:24px;height:24px}
+.affiche.petite small.par{display:flex;align-items:center;gap:7px}.par .av{width:24px;height:24px;font-size:12px}

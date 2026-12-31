@@ -534,11 +534,14 @@ ok('le carnet d’un assistant arrive tout seul chez le responsable, qui choisit
   assert.deepEqual(etat(lea).programmes, []); assert.equal(h('programme_assistant', lea.jeton, { membre: k }).err, 'inconnu'); assert.equal(h('suivre', lea.jeton, { membre: k }).err, 'inconnu');
   for (const x of [karim, lea]) { assert.equal(h('carnets', x.jeton).err, 'interdit'); assert.equal(propose({ version: 2 }, x.jeton).err, 'interdit'); }
   assert.equal(propose({ version: 2 }, autre.jeton).err, 'inconnu', 'le responsable d’un autre groupe n’y peut rien'); assert.deepEqual(h('carnets', autre.jeton).carnets, []);
+  sql(`update hmg.membres set photo = 'data:image/webp;base64,AA', photo_v = 1 where id = '${k}'`); assert.equal(h('photos', tom.jeton)[k], undefined, 'pas avant d’être proposé');
   assert.equal(propose({ version: 1 }).err, 'change', 'on ne propose que la version qu’on a lue'); assert.equal(propose({ version: 2 }).err, undefined);
-  // proposé : le même objectif le voit, l'autre non, et le chat le dit une fois
+  // proposé : tout le monde le voit, et le chat de chaque groupe le dit une fois
   const vu = etat(lea).programmes[0]; assert.deepEqual([vu.nom, vu.titre, vu.n, vu.suivis, vu.exos], ['Karim', 'Muscle, deux', 1, 0, ['squat', 'tirage']]); assert.deepEqual(etat(karim).programmes, [], 'le sien n’est pas dans sa liste');
-  assert.deepEqual(etat(tom).programmes, []); assert.equal(h('suivre', tom.jeton, { membre: k }).err, 'inconnu'); assert.equal(h('programme_assistant', tom.jeton, { membre: k }).err, 'inconnu');
-  const annonces = e => sql(`select string_agg(texte, '|') from hmg.messages where equipe = '${e.id}' and titre = 'programme'`); assert.equal(annonces(muscle), 'Karim : Muscle, deux'); assert.equal(annonces(force), '');
+  const lui = etat(tom).programmes[0]; assert.deepEqual([lui.nom, lui.objectif], ['Karim', 'muscle'], 'un autre objectif le voit aussi'); assert.equal(h('suivre', tom.jeton, { membre: k }).programme.de.nom, 'Karim'); assert.equal(h('programme_assistant', tom.jeton, { membre: k }).nom, 'Karim'); assert.equal(h('suivre', tom.jeton).programme.de, undefined);
+  assert.equal(h('suivre', autre.jeton, { membre: k }).err, 'inconnu'); assert.equal(h('programme_assistant', autre.jeton, { membre: k }).err, 'inconnu', 'jamais ceux d’un autre responsable');
+  assert.equal(h('photos', tom.jeton)[k].p, 1, 'la photo d’un mentor proposé se voit dans tous les groupes'); assert.equal(h('photos', autre.jeton)[k], undefined);
+  const annonces = e => sql(`select string_agg(texte, '|') from hmg.messages where equipe = '${e.id}' and titre = 'programme'`); assert.equal(annonces(muscle), 'Karim : Muscle, deux'); assert.equal(annonces(force), 'Karim : Muscle, deux');
   assert.equal(h('programme_assistant', lea.jeton, { membre: k }).data.seances[0].id, 'sk1'); assert.equal(etat(lea).programme.data.seances.length, 2, 'rien ne change sans son geste');
   const suit = h('suivre', lea.jeton, { membre: k }); assert.equal(suit.programme.de.nom, 'Karim'); assert.equal(suit.programme.data.titre, 'Muscle, deux'); assert.equal(suit.prochain, null); assert.equal(etat(karim).carnet.suivis, 1); assert.equal(h('suivre', t, { membre: k }).err, 'inconnu', 'le responsable ne suit que son propre carnet');
   // il change encore : les débutants gardent la version lue par le responsable, jusqu'à ce qu'il propose la nouvelle

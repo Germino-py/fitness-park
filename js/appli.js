@@ -106,7 +106,7 @@ const probleme = r => { if (r && r.err) { toast(erreurs[r.err] || 'Ça n’a pas
 
 function poser(etat) { if (!etat || etat.err || !etat.moi) return; E = etat; Api.garder('etat', E); chercherPhotos(); }
 async function chercherPhotos() {
-  if (!E.membres.some(m => m.p && (!photos[m.id] || photos[m.id].p !== m.p))) return;
+  if (![...E.membres, ...(E.programmes || []).map(p => ({ id: p.m, p: p.p }))].some(m => m.p && (!photos[m.id] || photos[m.id].p !== m.p))) return;   // ceux du groupe, et les mentors qu'on peut suivre
   const r = await Api.appel('photos'); if (r.err) return;
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
@@ -541,23 +541,40 @@ ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
 ecrans.seances = () => { const p = programme(), de = suivi(), pr = semaineAutre(), f = p.seances.filter(s => estFaite(s.id)).length, la = cours ? null : (aFaire() || {}).id;
-  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>
+  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>${quiSuivre()}
     ${E.moi.coach ? H`<button class="carte" data-a="programmeGroupe">${ico('calendrier')}<div><b>Le programme du groupe</b><small>Changer les séances ou ton mot.</small></div>${ico('fleche')}</button>${de ? '' : H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>Mes séances</b><small>${E.carnet ? 'En pause. Tu suis celles du groupe.' : 'Ton programme à toi, séparé de celui du groupe.'}</small></div>${ico('fleche')}</button>`}` : ''}
     ${p.seances.length && !pr && !aideur() ? H`<button class="carte pale" data-a="pourquoi">${ico('change')}<div><b>Mêmes exercices chaque semaine</b><small>C’est comme ça qu’on progresse.</small></div>${ico('fleche')}</button>` : ''}
-    ${!de ? '' : de.id === E.moi.id ? H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>${nomCarnet()}</b><small>${de.par ? 'Validé par ' + de.par : 'Tu suis tes propres séances'}</small></div>${ico('fleche')}</button>`
-      : H`<div class="carte">${av(de)}<div><b>${p.titre || 'Les séances ' + enNom(de)}</b><small>${p.titre ? 'Les séances ' + enNom(de) : 'Mentor HMG'}</small></div><button class="puce s" data-a="suivre">Arrêter</button></div>`}
+    ${de && de.id === E.moi.id ? H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>${nomCarnet()}</b><small>${de.par ? 'Validé par ' + de.par : 'Tu suis tes propres séances'}</small></div>${ico('fleche')}</button>`
+      : ''}
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
     ${p.seances.map((s, i) => s.id === la ? H`<button class="affiche" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s)}<span class="num">${i + 1}</span></span><span class="ligne"><span><b>${s.titre}</b>${infos(s)}</span><span class="rb plein">${ico('fleche')}</span></span></button>`
       : H`<button class="affiche petite" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}${s.encore ? `, comme la ${s.encore}` : ''}</small><b>${s.titre}</b>${infos(s)}</span>${estFaite(s.id) ? H`<span class="rond y" role="img" aria-label="Séance faite"></span>` : ico('fleche')}</span></button>`)}
-    ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}${programmesAssistants()}
+    ${p.seances.length ? '' : H`<p class="vide">Le programme arrive.</p>`}${motDuCoach()}${autresProgrammes()}
     ${p.seances.length ? H`<p class="doux petit astuce">Appuie longtemps sur une séance pour la copier.</p>` : ''}
     ${pr ? H`<h2 class="sous">La semaine prochaine</h2>${pourMesJours(pr.data).seances.map(s => H`<div class="carte"><span class="mini">${mouvements(s).length ? geste(mouvements(s)[0]) : ico('haltere')}</span><div><b>${s.titre}</b>${infos(s)}</div></div>`)}` : ''}</main>`); };
-/* Les carnets de Mentors HMG que le responsable propose, pour le même objectif, et le sien. Sans rien faire, on suit le programme du groupe. */
+/* Suivre un mentor (demande de HMG du 31/12/2026 : « comme un réseau où on suit la séance de qui on veut, ou sinon séance générale »).
+   En haut de Séances, une rangée de visages : la séance générale, puis tous les mentors que le responsable propose, quel que soit leur objectif. Sans rien faire, on suit la générale. */
 const enNom = m => de(m.nom);
-function programmesAssistants() {
-  const ici = suivi(), l = (E.programmes || []).filter(p => !ici || p.m !== ici.id);
-  return H`${l.length ? H`<h2 class="sous">Avec un Mentor HMG</h2>${l.map(p => H`<button class="affiche petite" data-a="programmeDe" data-v="${p.m}"><span class="scenette">${rangee({ exos: p.exos.map(k => ({ k })) }, 1)}</span><span class="ligne"><span><small>Par ${p.nom}</small><b>${p.titre || 'Ses séances'}</b><span class="infos"><span>${ico('calendrier')}${pluriel(p.n, 'séance')}</span>${p.suivis ? H`<span>${ico('ami')}${p.suivis}</span>` : ''}</span></span>${ico('fleche')}</span></button>`)}` : ''}
-    ${E.moi.coach || ici && ici.id === E.moi.id ? '' : H`<button class="btn s" data-a="carnet">${ico('crayon')}${nomCarnet()}</button>`}`;
+const mentorSuivi = p => ({ id: p.m, nom: p.nom, t: p.t, p: p.p, a: true });
+const aSuivre = () => { const ici = suivi(); return (E.programmes || []).slice().sort((a, b) => (ici ? (b.m === ici.id) - (a.m === ici.id) : 0)); };   // celui qu'on suit d'abord, puis l'ordre de la base
+const visage = (y, geste, qui, nom, dit) => H`<button data-a="${geste[0]}" data-v="${geste[1] || ''}" class="${y ? 'y' : ''}" aria-label="${dit + (y ? ', tu suis ces séances' : '')}"><span>${qui}${y ? rond(true) : ''}</span><b>${nom}</b></button>`;
+function quiSuivre() {
+  const l = aSuivre(), ici = suivi(); if (E.moi.coach || !l.length) return '';
+  return H`<div class="tetiere"><h2 class="sous">Tu suis</h2><button data-a="mentors">Tous les mentors</button></div>
+    <div class="visages">${visage(!ici, ici ? ['suivre'] : ['mentors'], H`<span class="av tous">${ico('gens')}</span>`, 'Générale', 'La séance générale')}${ici && ici.id === E.moi.id ? visage(true, ['carnet'], av(membre(E.moi.id)), 'Toi', nomCarnet()) : ''}${l.map(p => visage(!!ici && ici.id === p.m, ['programmeDe', p.m], av(mentorSuivi(p)), p.nom, 'Les séances ' + de(p.nom)))}</div>`;
+}
+const carteMentor = p => { const y = !!suivi() && suivi().id === p.m; return H`<button class="affiche petite" data-a="programmeDe" data-v="${p.m}"><span class="scenette">${rangee({ exos: p.exos.map(k => ({ k })) }, 1)}</span><span class="ligne"><span><small class="par">${av(mentorSuivi(p))}${p.nom}</small><b>${p.titre || 'Ses séances'}</b><span class="infos">${p.objectif ? H`<span>${ico('cible')}${BUTS[p.objectif]}</span>` : ''}<span>${ico('calendrier')}${pluriel(p.n, 'séance')}</span>${p.suivis ? H`<span>${ico('ami')}${p.suivis}</span>` : ''}</span></span>${y ? rond(true) : ico('fleche')}</span></button>`; };
+actions.mentors = () => aller('mentors');
+ecrans.mentors = () => { const ici = suivi(), l = aSuivre();
+  return H`<main class="page">${teteRetour('Quelles séances suivre ?')}<div class="choix"><button class="${'rang' + (ici ? '' : ' y')}" data-a="${ici ? 'suivre' : 'versSeances'}" aria-pressed="${String(!ici)}">${vignetteBut(E.equipe)}<span><b>La séance générale</b><small>Celle du groupe ${E.equipe.nom}</small></span></button></div>
+    <h2 class="sous">Les séances d’un mentor</h2>${l.length ? l.map(carteMentor) : H`<p class="doux">Aucun mentor ne propose ses séances pour l’instant.</p>`}</main>`; };
+actions.versSeances = () => aller('seances', {}, true);
+// en bas de Séances : ses propres séances, et de quoi attendre tant qu'aucun mentor ne propose les siennes
+function autresProgrammes() {
+  const ici = suivi(), l = E.programmes || [];
+  if (E.moi.coach) return l.length ? H`<h2 class="sous">Les mentors que les membres peuvent suivre</h2>${l.map(carteMentor)}` : '';
+  return H`${l.length || E.moi.assistant ? '' : H`<div class="carte pale">${ico('gens')}<div><b>Bientôt, les séances des mentors</b><small>Tu pourras suivre celles de la personne de ton choix.</small></div></div>`}
+    ${ici && ici.id === E.moi.id ? '' : H`<button class="btn s" data-a="carnet">${ico('crayon')}${nomCarnet()}</button>`}`;
 }
 let programmeLu = null;   // celui qu'on regarde avant de le suivre
 actions.programmeDe = v => { programmeLu = null; aller('programmeDe', { id: v }); };
@@ -565,13 +582,13 @@ apres.programmeDe = async () => { if (programmeLu && programmeLu.m === vue.id) r
 // ce que contient un programme, à lire séance par séance : pour un membre, et pour le responsable avant de valider
 const seancesLues = (d, modifiable) => d.seances.map((s, i) => H`<section class="lue" data-s="${s.id}"><div class="tetiere"><h2 class="sous">${d.seances.length > 1 ? `${i + 1}. ` : ''}${s.titre}</h2>${modifiable ? H`<button data-a="editer" data-v="${s.id}">Modifier</button>` : ''}</div>${infos(s)}<div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.conseil ? H`. ${e.conseil}` : ''}</small></div></button>`)}</div></section>`);
 ecrans.programmeDe = () => { const p = programmeLu && programmeLu.m === vue.id && programmeLu, ici = suivi(); if (!p) return H`<main class="page">${teteRetour('Programme')}<p class="vide">Chargement…</p></main>`;
-  const qui = { id: p.m, nom: p.nom, t: p.t, a: true }, y = ici && ici.id === p.m;
-  return H`<main class="page">${teteRetour(p.data.titre || 'Les séances ' + de(p.nom))}<div class="carte mot">${av(qui)}<div><b>${p.nom} ${badge(qui)}</b>${p.data.mot ? H`<small>${p.data.mot}</small>` : ''}</div></div>${seancesLues(p.data)}
-    <div style="flex:1"></div>${E.moi.coach ? '' : y ? H`<button class="btn s" data-a="suivre">Revenir au programme du groupe</button>` : H`<p class="doux" style="text-align:center">Ces séances remplacent celles du groupe. Tu restes dans le groupe et tu peux revenir quand tu veux.</p><button class="btn" data-a="suivre" data-v="${p.m}">Suivre ce programme</button>`}</main>`; };
+  const l = (E.programmes || []).find(x => x.m === p.m) || {}, qui = mentorSuivi({ ...l, ...p }), y = ici && ici.id === p.m;
+  return H`<main class="page">${teteRetour(p.data.titre || 'Les séances ' + de(p.nom))}<div class="carte mot">${av(qui)}<div><b>${p.nom} ${badge(qui)}</b>${p.data.mot ? H`<small>${p.data.mot}</small>` : ''}</div></div><p class="infos">${l.objectif ? H`<span>${ico('cible')}${BUTS[l.objectif]}</span>` : ''}<span>${ico('calendrier')}${pluriel(p.data.seances.length, 'séance')} par semaine</span>${l.suivis ? H`<span>${ico('ami')}${l.suivis > 1 ? l.suivis + ' personnes suivent' : '1 personne suit'}</span>` : ''}</p>${seancesLues(p.data)}
+    <div style="flex:1"></div>${E.moi.coach ? '' : y ? H`<button class="btn s" data-a="suivre">Revenir à la séance générale</button>` : H`<p class="doux" style="text-align:center">Elles remplacent la séance générale, et tu peux revenir quand tu veux. Un mentor a au moins 4 ans de salle, pas un diplôme de coach.</p><button class="btn" data-a="suivre" data-v="${p.m}">Suivre ${p.nom}</button>`}</main>`; };
 actions.suivre = async v => {
   if (cours) return toast('Finis d’abord ta séance en cours.');
   const r = await Api.appel('suivre', v ? { membre: v } : {}); if (probleme(r)) return;
-  relecture++; poser(r); aller('seances', {}, true); toast(!suivi() ? 'Te revoilà sur le programme du groupe.' : v === E.moi.id ? 'Tu suis tes propres séances.' : `Tu suis les séances ${enNom(suivi())}.`);
+  relecture++; poser(r); aller('seances', {}, true); toast(!suivi() ? 'Te revoilà sur la séance générale.' : v === E.moi.id ? 'Tu suis tes propres séances.' : `Tu suis les séances ${enNom(suivi())}.`);
 };
 actions.seance = v => aller('seance', { id: v });
 apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
@@ -1048,13 +1065,13 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>${f.coach ? 'Responsable et Mentor HMG' : 'Mentor HMG bénévole'}. Chaque corps avance à son rythme.</small></h2>
+      ${av(mentorSuivi(f), 'grand')}<h2>${f.auteur}<small>${f.coach ? 'Responsable et Mentor HMG' : 'Mentor HMG bénévole'}. Chaque corps avance à son rythme.</small></h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
 
-    ${vitrine(mentorDe(f))}
-    ${boutonMerci(mentorDe(f))}
+    ${vitrine(mentorSuivi(f))}
+    ${boutonMerci(mentorSuivi(f))}
 
     ${l.length < 2
       ? H`<p class="doux">Pas encore de photos à montrer.</p>`

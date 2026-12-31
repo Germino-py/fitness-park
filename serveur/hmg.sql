@@ -409,14 +409,14 @@ $$ select left(concat_ws(' ', v->>'titre', v->>'mot', (select string_agg(s->>'ti
 -- la ligne qui garde son carnet : la sienne. Le responsable en a une par groupe, et un seul carnet pour toutes (demande de HMG du 31/12/2026)
 create or replace function hmg.carnet_a(m hmg.membres) returns uuid language sql stable set search_path to '' as
 $$ select coalesce((select k.membre from hmg.carnets k where m.coach and k.membre in (select hmg.lignes(m.id)) limit 1), m.id) $$;
--- le carnet qu'un membre suit : le sien (validé, s'il n'est pas assistant), ou celui d'un assistant que le responsable propose pour son objectif ; sinon rien
+-- le carnet qu'un membre suit : le sien (validé, s'il n'est pas assistant), ou celui de n'importe quel mentor que le responsable propose, quel que soit son objectif (demande de HMG du 31/12/2026) ; sinon rien
 -- le responsable ne suit que le sien, quel que soit le groupe ouvert
 create or replace function hmg.suivi(m hmg.membres) returns jsonb language sql stable set search_path to '' as
 $$ select jsonb_build_object('semaine', hmg.lundi(hmg.aujourdhui()), 'data', case when m.coach or z.id = m.id and m.assistant then k.data when z.id <> m.id then k.propose else k.valide end,
       'de', jsonb_build_object('id', case when m.coach then m.id else z.id end, 'nom', z.nom, 't', z.teinte, 'par', case when z.id = m.id and not (m.assistant or m.coach) then (select nom from hmg.membres where id = k.valide_par) end))
     from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe join hmg.equipes e on e.id = m.equipe
     where y.groupe = e.groupe and case when m.coach then z.id = hmg.carnet_a(m) and z.suit = z.id else z.id = m.suit
-      and (z.id = m.id and (m.assistant or k.valide is not null) or z.id <> m.id and z.assistant and k.propose is not null and k.objectif = e.objectif) end $$;
+      and (z.id = m.id and (m.assistant or k.valide is not null) or z.id <> m.id and z.assistant and k.propose is not null) end $$;
 -- où en est son propre carnet, sans son contenu
 create or replace function hmg.carnet(m hmg.membres) returns jsonb language sql stable set search_path to '' as
 $$ select jsonb_build_object('version', k.version, 'n', jsonb_array_length(k.data->'seances'), 'suit', case when m.coach then (select z.suit is not distinct from z.id from hmg.membres z where z.id = k.membre) else m.suit is not distinct from m.id end,
@@ -537,11 +537,11 @@ begin
     'perso', case when m.coach then suivi end,
     'prochain', case when suivi is null or m.coach then (select jsonb_build_object('semaine', semaine, 'data', data) from hmg.programmes
       where equipe = m.equipe and publie is not null and semaine = lun + 7) end,
-    -- les carnets d'assistants proposés pour cet objectif : de quoi les présenter, sans leur contenu
-    'programmes', coalesce((select jsonb_agg(jsonb_build_object('m', z.id, 'nom', z.nom, 't', z.teinte, 'titre', k.propose->>'titre', 'n', jsonb_array_length(k.propose->'seances'),
-        'exos', jsonb_path_query_array(k.propose, '$.seances[0].exos[*].k'), 'suivis', (select count(*) from hmg.membres where suit = z.id and id <> z.id)) order by k.propose_le, z.id)
+    -- les carnets de mentors proposés, son objectif d'abord : de quoi les présenter, sans leur contenu
+    'programmes', coalesce((select jsonb_agg(jsonb_build_object('m', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'objectif', y.objectif, 'titre', k.propose->>'titre', 'n', jsonb_array_length(k.propose->'seances'),
+        'exos', jsonb_path_query_array(k.propose, '$.seances[0].exos[*].k'), 'suivis', (select count(*) from hmg.membres where suit = z.id and id <> z.id)) order by y.objectif <> e.objectif, k.propose_le, z.id)
       from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe
-      where y.groupe = e.groupe and z.assistant and z.id <> m.id and k.propose is not null and k.objectif = e.objectif), '[]'),
+      where y.groupe = e.groupe and z.assistant and z.id <> m.id and k.propose is not null), '[]'),
     'carnet', hmg.carnet(m),
     'faites', coalesce((select jsonb_agg(jsonb_build_object('m', q.membre, 's', q.seance, 'j', q.jour) order by q.fait) from (
       select s.membre, s.seance, s.jour, s.fait from hmg.seances s join hmg.membres x on x.id = s.membre where x.equipe = m.equipe and s.semaine = lun
@@ -748,7 +748,8 @@ begin
     return hmg.etat(m);
 
   elsif op = 'photos' then
-    return coalesce((select jsonb_object_agg(id, jsonb_build_object('p', photo_v, 'src', photo)) from hmg.membres where equipe = m.equipe and photo is not null), '{}');
+    return coalesce((select jsonb_object_agg(id, jsonb_build_object('p', photo_v, 'src', photo)) from hmg.membres z where photo is not null and (equipe = m.equipe
+      or assistant and equipe in (select id from hmg.equipes where groupe = gr) and exists (select 1 from hmg.carnets k where k.membre = z.id and k.propose is not null))), '{}');   -- et les mentors qu'on peut suivre
   elsif op = 'evolution' then
     -- Même lecture pour l’aperçu et pour les autres,
     -- y compris le responsable. Les deux photos, ou rien.
@@ -1059,11 +1060,10 @@ begin
       'messages', (select coalesce(jsonb_agg(jsonb_build_object('texte', texte, 'titre', titre, 'genre', genre, 'aide', prive is not null, 'exercice', exo, 'photo', (select src from hmg.images where message = messages.id), 'envoye', envoye) order by id), '[]') from hmg.messages where auteur = m.id));
 
   -- ---- les carnets
-  elsif op = 'programme_assistant' then   -- lire celui d'un assistant, proposé pour son objectif
+  elsif op = 'programme_assistant' then   -- lire celui d'un mentor, une fois proposé
     return coalesce((select jsonb_build_object('data', k.propose, 'm', z.id, 'nom', z.nom, 't', z.teinte)
       from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe
-      where z.id::text = a->>'membre' and z.assistant and k.propose is not null and y.groupe = gr
-        and (m.coach or k.objectif = (select objectif from hmg.equipes where id = m.equipe))), '{"err":"inconnu"}');
+      where z.id::text = a->>'membre' and z.assistant and k.propose is not null and y.groupe = gr), '{"err":"inconnu"}');
   elsif op = 'suivre' then   -- suivre un carnet, ou revenir au programme du groupe
     if m.coach then   -- le sien, ou aucun
       u := hmg.carnet_a(m);
@@ -1074,7 +1074,7 @@ begin
     else
       select z.id into u from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe
         where z.id::text = a->>'membre' and y.groupe = gr and (z.id = m.id and (m.assistant or k.valide is not null)
-          or z.id <> m.id and z.assistant and k.propose is not null and k.objectif = (select objectif from hmg.equipes where id = m.equipe));
+          or z.id <> m.id and z.assistant and k.propose is not null);
       if not found then return '{"err":"inconnu"}'; end if;
       update hmg.membres set suit = u where id = m.id returning * into m;
     end if;
@@ -1391,12 +1391,12 @@ begin
       'essais', (select count(*) from hmg.membres z join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.essai is not null));
   elsif op = 'carnets' then   -- ceux des assistants, tels qu'ils sont aujourd'hui : les nouveaux et les changés d'abord
     v := coalesce((select jsonb_agg(jsonb_build_object('m', z.id, 'nom', z.nom, 't', z.teinte, 'objectif', y.objectif, 'data', k.data, 'version', k.version, 'q', k.maj, 'neuf', k.version > k.vu,
-        'propose', k.propose is not null, 'pareil', k.propose_version is not distinct from k.version and k.objectif is not distinct from y.objectif,
+        'propose', k.propose is not null, 'pareil', k.propose_version is not distinct from k.version,
         'suivis', (select count(*) from hmg.membres where suit = z.id and id <> z.id)) order by k.version > k.vu desc, k.maj desc)
       from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe where y.groupe = gr and z.assistant), '[]');
     update hmg.carnets k set vu = (z->>'version')::int from jsonb_array_elements(v) z where k.membre = (z->>'m')::uuid and k.vu < (z->>'version')::int;
     return jsonb_build_object('carnets', v);
-  elsif op = 'carnet_proposer' then   -- le montrer aux membres du même objectif, dans la version lue ; ou ne plus le montrer
+  elsif op = 'carnet_proposer' then   -- le montrer à tous les membres, dans la version lue ; ou ne plus le montrer
     select z.* into x from hmg.carnets k join hmg.membres z on z.id = k.membre join hmg.equipes y on y.id = z.equipe
       where z.id::text = a->>'membre' and y.groupe = gr and z.assistant for update of k;
     if not found then return '{"err":"inconnu"}'; end if;
@@ -1409,9 +1409,9 @@ begin
     select propose is null, data->>'titre' into bon, txt from hmg.carnets where membre = x.id and version::text = a->>'version';
     if not found then return '{"err":"change"}'; end if;
     update hmg.carnets set propose = data, propose_version = version, propose_le = coalesce(propose_le, now()), objectif = c where membre = x.id;
-    if bon then   -- la première fois, les groupes du même objectif l'apprennent dans leur chat
+    if bon then   -- la première fois, tous les groupes l'apprennent dans leur chat
       insert into hmg.messages (equipe, auteur, genre, titre, texte)
-        select y.id, z.id, 'arrivee', 'programme', x.nom || case when txt = '' then '' else ' : ' || txt end from hmg.equipes y join hmg.membres z on z.equipe = y.id and z.coach where y.groupe = gr and y.objectif = c;
+        select y.id, z.id, 'arrivee', 'programme', x.nom || case when txt = '' then '' else ' : ' || txt end from hmg.equipes y join hmg.membres z on z.equipe = y.id and z.coach where y.groupe = gr;
     end if;
     return hmg.etat(m);
   elsif op = 'preuve_voir' then
