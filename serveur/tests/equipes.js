@@ -878,4 +878,24 @@ ok('choisir son mentor : lui et le responsable lisent la question, les autres me
   demande('Encore pour Sana', { pour: id(sana) }); h('assistant_retirer', chef.jeton, { membre: id(sana) }); assert.equal(fil(sana).err, 'interdit'); assert.equal(demande('x', { pour: id(sana) }).err, 'mentor'); h('retirer', chef.jeton, { membre: id(sana) });
   assert.ok(!textes(marc).includes('Encore pour Sana')); assert.equal(textes(chef).at(-1), 'Encore pour Sana'); assert.equal(h('fil', lou.jeton, { fil: id(nour) }).err, 'interdit');
 });
+ok('le parrainage compte seulement les amis qui s’entraînent, et le responsable seul le voit', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('parrain'), 1, now() + interval '1 day')"); const chef = h('creer', null, { seize: true, cle: 'parrain', nom: 'Chef', equipes: [groupe('P')] });
+  const entre = (qui, nom) => h('rejoindre', null, { seize: true, invite: lien(qui), nom }), id = x => x.etat.moi.id, voir = () => h('parrainages', chef.jeton).parrains, plein = [{ k: 'squat', nom: 'Squat', s: 3, r: 10 }];
+  let no = 0; const seance = (x, data = plein, j = jour) => assert.equal(h('seance', x.jeton, { jour: j, seance: 'p' + ++no, titre: 'Jambes', data }).err, undefined);
+  const vieillir = (x, j) => sql(`update hmg.seances set fait = fait - interval '${j} days' where membre = ${lit(id(x))}`), six = x => { for (let i = 0; i < 6; i++) { if (i) vieillir(x, 3); seance(x); } };
+  const lea = entre(chef, 'Léa'); assert.deepEqual(voir(), [], 'venir par le responsable ne compte pour personne'); const amis = ['Ana', 'Bilal', 'Chloé', 'David', 'Eva'].map(x => entre(lea, x)); assert.deepEqual([voir()[0].nom, voir()[0].n, voir()[0].amis.length], ['Léa', 0, 5], 'entrer ne suffit pas');
+  // la triche : tout le même jour, avec de fausses dates, ou des séances vides
+  for (let i = 0; i < 8; i++) seance(amis[0], plein, sql(`select date '${jour}' - ${i}`)); assert.deepEqual([voir()[0].n, voir()[0].amis[0].jours], [0, 1]);
+  for (let i = 0; i < 7; i++) { if (i) vieillir(amis[1], 4); seance(amis[1], []); } assert.equal(voir()[0].amis.find(x => x.nom === 'Bilal').jours, 0);
+  // six jours de suite ne suffisent pas : il faut trois semaines
+  for (let i = 0; i < 6; i++) { if (i) vieillir(amis[2], 1); seance(amis[2]); } assert.deepEqual([voir()[0].n, voir()[0].amis.find(x => x.nom === 'Chloé').jours], [0, 6]);
+  const don = (x, donne = true, y = chef) => h('cadeau', y.jeton, { membre: id(x), donne });
+  for (const x of amis.slice(0, 4)) six(x); assert.deepEqual([voir()[0].n, voir()[0].amis[0].ok, h('etat', chef.jeton).bureau.cadeaux], [4, true, 0]); assert.equal(don(lea).err, 'invalide', 'pas avant cinq');
+  six(amis[4]); assert.deepEqual([voir()[0].n, h('etat', chef.jeton).bureau.cadeaux], [5, 1]);
+  // personne d'autre ne le voit, et les membres n'en savent rien
+  for (const x of [lea, amis[0]]) { assert.equal(h('parrainages', x.jeton).err, 'interdit'); assert.equal(don(lea, true, x).err, 'interdit'); assert.ok(!/cadeau/.test(JSON.stringify(h('etat', x.jeton)))); } assert.equal(h('parrainages', 'x').err, 'compte'); assert.equal(h('parrainages', autre.jeton).parrains.length, 0); assert.equal(don(lea, true, autre).err, 'invalide');
+  assert.ok(don(lea).parrains[0].cadeau); assert.equal(don(lea).err, 'invalide', 'un seul cadeau'); assert.ok(h('donnees', lea.jeton).cadeau); assert.ok(!('cadeau' in h('donnees', amis[0].jeton))); assert.equal(h('etat', chef.jeton).bureau.cadeaux, 0); assert.equal(don(lea, false).parrains[0].cadeau, null); assert.equal(don(lea, 'oui').err, 'invalide'); assert.equal(don(amis[0]).err, 'invalide');
+  // un compte supprimé ne compte plus ; un profil d'essai ne parraine pas
+  h('partir', amis[4].jeton); assert.deepEqual([voir()[0].n, voir()[0].amis.length], [4, 4]); const essai = h('mode', chef.jeton, { quoi: 'membre' }); six(entre(essai, 'Zoé')); assert.equal(voir().length, 1);
+});
 console.log(`Serveur : ${n} vérifications passent.`);
