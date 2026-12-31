@@ -70,7 +70,7 @@ vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragC
 
   /* Monte le corps dans ce canvas. « forces » : huit nombres de 0 à 1, dans l'ordre de GROUPES. Rend de quoi changer les muscles, en montrer un seul, et tout arrêter.
      Le canvas parti de la page, le dessin s'arrête tout seul. */
-  async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null } = {}) {
+  async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null, touche = null } = {}) {
     if (typeof DecompressionStream === 'undefined') return null;
     const gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) return null;
     const { v, i } = await charger(modele); if (!cv.isConnected) return null;
@@ -103,7 +103,21 @@ vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragC
       dessiner(t); if (!immobile || bouge || vers != null || tenu || Math.abs(elan) > .02) suite(); else dernier = 0;
     }
     const suite = () => { if (!image && visible && !fini) image = requestAnimationFrame(pas); };
-    let x0 = 0, t0 = 0; const bas = e => { tenu = true; vers = null; elan = 0; x0 = e.clientX; t0 = e.timeStamp; }, glisse = e => { if (!tenu) return; const d = (e.clientX - x0) * .011, dt = Math.max(8, e.timeStamp - t0) / 1000; tour += d; elan = .6 * elan + .4 * Math.max(-9, Math.min(9, d / dt)); x0 = e.clientX; t0 = e.timeStamp; suite(); }, haut = () => { tenu = false; suite(); };
+    /* Le muscle sous le doigt (demande de HMG du 31/12/2026) : on pose le corps à plat comme à l'écran, et on garde le triangle le plus proche de l'œil.
+       Un doigt est large : si le point touché n'est sur aucun muscle, on regarde juste autour. Rend le nom du muscle, ou rien. */
+    function sous(cx, cy) {
+      const r = cv.getBoundingClientRect(), { vp } = camera(r.width / r.height), s = Math.sin(tour), k = Math.cos(tour), n = v.length / 16, X = new Float32Array(n), Y = new Float32Array(n), Z = new Float32Array(n);
+      for (let j = 0; j < n; j++) { const a = v[16 * j], y = v[16 * j + 1], b = v[16 * j + 2], x = k * a + s * b, z = k * b - s * a, w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; X[j] = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w + 1) / 2 * r.width; Y[j] = (1 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w) / 2 * r.height; Z[j] = w; }
+      const au = (x, y) => { let pres = Infinity, poids = null;
+        for (let q = 0; q < i.length; q += 3) { const a = i[q], b = i[q + 1], c = i[q + 2]; if (Math.max(Y[a], Y[b], Y[c]) < y || Math.min(Y[a], Y[b], Y[c]) > y || Math.max(X[a], X[b], X[c]) < x || Math.min(X[a], X[b], X[c]) > x) continue;
+          const d = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); if (!d) continue; const e = ((x - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (y - Y[a])) / d, f = ((X[b] - X[a]) * (y - Y[a]) - (x - X[a]) * (Y[b] - Y[a])) / d; if (e < 0 || f < 0 || e + f > 1) continue;
+          const z = Z[a] + e * (Z[b] - Z[a]) + f * (Z[c] - Z[a]); if (z < pres) { pres = z; poids = GROUPES.map((_, g) => (1 - e - f) * v[16 * a + 8 + g] + e * v[16 * b + 8 + g] + f * v[16 * c + 8 + g]); } }
+        return poids; };
+      const x = cx - r.left, y = cy - r.top;
+      for (const rayon of [0, 9, 18]) { const somme = GROUPES.map(() => 0); for (let q = 0; q < (rayon ? 8 : 1); q++) { const l = au(x + rayon * Math.cos(q * Math.PI / 4), y + rayon * Math.sin(q * Math.PI / 4)); if (l) l.forEach((w, g) => { somme[g] += w; }); } const fort = Math.max(...somme); if (fort > .3) return GROUPES[somme.indexOf(fort)]; }
+      return '';
+    }
+    let x0 = 0, t0 = 0, pose = null; const bas = e => { pose = { x: e.clientX, y: e.clientY, t: e.timeStamp }; tenu = true; vers = null; elan = 0; x0 = e.clientX; t0 = e.timeStamp; }, glisse = e => { if (!tenu) return; if (pose && Math.hypot(e.clientX - pose.x, e.clientY - pose.y) > 8) pose = null; const d = (e.clientX - x0) * .011, dt = Math.max(8, e.timeStamp - t0) / 1000; tour += d; elan = .6 * elan + .4 * Math.max(-9, Math.min(9, d / dt)); x0 = e.clientX; t0 = e.timeStamp; suite(); }, haut = e => { const p = tenu && e.type === 'pointerup' && pose && e.timeStamp - pose.t < 500 ? pose : null; tenu = false; pose = null; if (p) { elan = 0; if (touche) touche(sous(p.x, p.y)); } suite(); };
     cv.addEventListener('pointerdown', bas); addEventListener('pointermove', glisse, { passive: true }); addEventListener('pointerup', haut); addEventListener('pointercancel', haut); document.addEventListener('visibilitychange', reprendre);
     function reprendre() { dernier = 0; suite(); }
     const oeilleton = new IntersectionObserver(l => { visible = l.at(-1).isIntersecting; if (!cv.isConnected) arreter(); else if (visible) reprendre(); }); oeilleton.observe(cv);
@@ -111,9 +125,10 @@ vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragC
     let fini = false; cv.addEventListener('webglcontextlost', () => { if (fini) return; arreter(); if (perdu) perdu(); });   // un iPhone reprend parfois la 3D à une appli restée derrière : on la refait
     function arreter() { if (fini) return; fini = true; cv.vivante = false; cancelAnimationFrame(image); image = 0; visible = false; oeilleton.disconnect(); taille.disconnect(); removeEventListener('pointermove', glisse); removeEventListener('pointerup', haut); removeEventListener('pointercancel', haut); document.removeEventListener('visibilitychange', reprendre); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     if (immobile) vu = but.slice(); suite();
-    return { arreter, age: () => debut ? (performance.now() - debut) / 1000 : 0,
+    return { arreter, sous, age: () => debut ? (performance.now() - debut) / 1000 : 0,
       allumer(f) { but = GROUPES.map((_, g) => f[g] || 0); suite(); },
-      montrer(g) { seul = GROUPES.indexOf(g); montre = seul >= 0 ? 1 : 0; if (seul >= 0) { const veut = VUE[g] ?? .25; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; elan = 0; } suite(); } };
+      montrer(g, tourner = true) { seul = GROUPES.indexOf(g); montre = seul >= 0 ? 1 : 0; if (seul >= 0 && tourner) {   // touché du doigt, le muscle est déjà devant : le corps ne tourne pas
+        const veut = VUE[g] ?? .25; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; elan = 0; } suite(); } };
   }
   return { GROUPES, charger, monter };
 })();
