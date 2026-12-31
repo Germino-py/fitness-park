@@ -12,7 +12,7 @@ ecrans.suivi = () => {
     relancer = suivi.filter(s => !membre(s.id).a && joursSans(s) >= 5),   // un Mentor HMG n'est pas un membre à relancer
     z = E.bureau || {},
     aVoir = (z.evolutions || 0) + (z.carnets || 0) + (z.candidatures || 0)
-      + (z.alertes || 0) + (z.pannes || 0);
+      + (z.alertes || 0) + (z.pannes || 0) + (z.cadeaux || 0);
   return cadre(H`<main class="page"><div class="tete"><h1>Bonjour ${E.moi.nom}</h1>${boutonProfil()}</div>
     <button class="${'carte' + (aVoir ? ' rep' : '')}" data-a="bureau">
       ${ico('insigne')}
@@ -22,6 +22,7 @@ ecrans.suivi = () => {
           z.carnets && pluriel(z.carnets, 'carnet'),
           z.evolutions && pluriel(z.evolutions, 'photo'),
           z.candidatures && pluriel(z.candidatures, 'candidature'),
+          z.cadeaux && pluriel(z.cadeaux, 'cadeau à donner', 'cadeaux à donner'),
           z.alertes && pluriel(z.alertes, 'alerte'),
           z.pannes && pluriel(z.pannes, 'panne')
         ].filter(Boolean).join(', ')
@@ -126,6 +127,7 @@ ecrans.bureau = () => {
       </div>
       ${ico('fleche')}
     </button>
+    <button class="${'carte' + (E.bureau?.cadeaux ? ' rep' : '')}" data-a="parrainages">${ico('gens')}<div><b>Parrainages</b><small>${E.bureau?.cadeaux ? pluriel(E.bureau.cadeaux, 'cadeau à donner', 'cadeaux à donner') : 'Qui fait venir ses amis'}</small></div>${ico('fleche')}</button>
     <h2 class="sous">Comportements à surveiller</h2>${b.alertes.length ? b.alertes.map(a => H`<div class="carte col danger"><div style="display:flex;gap:13px;align-items:center"><span class="${'grav g' + a.gravite}">${ico('alerte')}</span><div style="flex:1"><b>${a.motif}</b><small>${a.nom || 'Compte supprimé'}, ${depuis(a.q)}. ${SOURCES[a.source]}${a.par ? ' par ' + a.par : a.source === 'membre' ? ' par un membre' : ''}</small></div></div>${a.extrait ? H`<p class="cite">${a.extrait}</p>` : ''}
       <div class="duo">${a.fil ? H`<button class="btn s" data-a="prive" data-v="${a.fil}">Voir l’échange</button>` : a.m ? H`<button class="btn s" data-a="prive" data-v="${a.m}">Lui écrire</button>` : ''}<button class="btn s" data-a="classer" data-v="${a.id}">Rien de grave</button></div><div class="duo">${a.message ? H`<button class="btn v d" data-a="retirerMessage" data-v="${a.message}" data-w="${a.id}">Retirer le message</button>` : ''}${a.m ? H`<button class="btn v d" data-a="gerer" data-v="${a.m}">Silence ou exclusion</button>` : ''}</div></div>`) : H`<p class="doux">Rien de suspect.</p>`}
     <h2 class="sous">Candidatures</h2>${k.length ? k.map(c => H`<div class="carte col"><div style="display:flex;gap:13px;align-items:center">${av({ t: c.t, nom: c.nom })}<div style="flex:1"><b>${c.nom}, ${c.annees} ans de salle</b><small>${[c.salle, c.equipe].filter(Boolean).join(', ')}</small></div></div><p>${c.parcours}</p>

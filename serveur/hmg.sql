@@ -456,6 +456,39 @@ begin
 end $$;
 create or replace trigger numero_un after insert on hmg.membres for each row when (new.coach) execute function hmg.numero_un();
 insert into hmg.fondateurs (groupe, numero, membre) select distinct on (y.groupe) y.groupe, 1, z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach order by y.groupe, y.cree, y.id on conflict do nothing;
+-- --------------------------------------------------------------------------------------- le parrainage (demande de HMG du 31/12/2026)
+-- Cinq amis qui s'entraînent vraiment, et le responsable offre un cadeau. Il le voit seul : rien n'est annoncé tant que l'appli est gratuite.
+-- Un ami compte quand il a fait une séance six jours différents, sur trois semaines. C'est le jour où la séance arrive ici qui compte, pas celui que le téléphone écrit, et une séance sans exercice ne compte pas.
+-- Rien n'est gardé en plus : tout se recalcule. Un compte supprimé ne compte plus. Les profils d'essai et les entrées par le responsable non plus.
+alter table hmg.membres add column if not exists cadeau timestamptz;   -- le jour où le responsable a donné le cadeau : un seul par personne
+create or replace function hmg.amis(gr uuid) returns table (parrain uuid, ami uuid, jours int, semaines int, dernier date, compte boolean) language sql stable set search_path to '' as $$
+  select x.id, z.id, d.jours, d.semaines, d.dernier, d.jours >= 6 and d.semaines >= 3
+    from hmg.membres z join hmg.membres x on x.id = z.parrain join hmg.equipes y on y.id = x.equipe
+      cross join lateral (select count(distinct k.jour)::int jours, count(distinct hmg.lundi(k.jour))::int semaines, max(k.jour) dernier
+        from (select (fait at time zone 'Europe/Paris')::date jour from hmg.seances where membre = z.id and jsonb_path_exists(data, '$[*].s ? (@ > 0)')) k) d
+    where y.groupe = gr and not x.coach and x.essai is null and not z.coach and z.essai is null $$;
+-- le parrain, l'ami et le cadeau : le responsable seul
+create or replace function hmg.parrainer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare m hmg.membres; gr uuid;
+begin
+  a := coalesce(a, '{}'); if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 1000 then return '{"err":"invalide"}'; end if;
+  select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
+  if not found then return hmg.agir(op, t, a); end if;   -- il dit pourquoi
+  if not m.coach then return '{"err":"interdit"}'; end if;
+  select groupe into gr from hmg.equipes where id = m.equipe;
+  if op = 'cadeau' then   -- donné, ou noté par erreur
+    if jsonb_typeof(a->'donne') is distinct from 'boolean' then return '{"err":"invalide"}'; end if;
+    update hmg.membres z set cadeau = case when (a->>'donne')::boolean then now() end from hmg.equipes y
+      where y.id = z.equipe and y.groupe = gr and z.id::text = a->>'membre' and not z.coach and z.essai is null
+        and (not (a->>'donne')::boolean or z.cadeau is null and (select count(*) from hmg.amis(gr) k where k.parrain = z.id and k.compte) >= 5);
+    if not found then return '{"err":"invalide"}'; end if;
+  end if;
+  return jsonb_build_object('parrains', coalesce((select jsonb_agg(q.l order by q.cadeau is not null, q.n desc, q.tous desc, q.nom) from (
+    select z.nom, z.cadeau, count(*) filter (where k.compte) n, count(*) tous, jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'a', z.assistant, 'equipe', z.equipe, 'cadeau', z.cadeau, 'n', count(*) filter (where k.compte),
+      'amis', jsonb_agg(jsonb_build_object('id', f.id, 'nom', f.nom, 't', f.teinte, 'p', f.photo_v, 'equipe', f.equipe, 'q', f.arrive, 'jours', k.jours, 'semaines', k.semaines, 'j', k.dernier, 'ok', k.compte) order by k.compte desc, k.jours desc, f.arrive)) l
+      from hmg.amis(gr) k join hmg.membres z on z.id = k.parrain join hmg.membres f on f.id = k.ami group by z.id) q), '[]'));
+end $$;
+
 -- --------------------------------------------------------------------------------------- l'état complet
 create or replace function hmg.etat(m hmg.membres) returns jsonb language plpgsql stable set search_path to '' as $$
 declare
@@ -562,7 +595,8 @@ begin
         'alertes', (select count(*) from hmg.signalements where groupe = e.groupe and classe is null),
         'pannes', (select count(*) from hmg.pannes where dernier > now() - interval '1 day'),
         'membres', (select count(*) from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and not x.coach and x.essai is null),
-        'nouveaux', (select count(*) from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and not x.coach and x.essai is null and x.arrive > now() - interval '7 days')),
+        'nouveaux', (select count(*) from hmg.membres x join hmg.equipes y on y.id = x.equipe where y.groupe = e.groupe and not x.coach and x.essai is null and x.arrive > now() - interval '7 days'),
+        'cadeaux', (select count(*) from (select k.parrain from hmg.amis(e.groupe) k join hmg.membres z on z.id = k.parrain and z.cadeau is null where k.compte group by k.parrain having count(*) >= 5) q)),
       -- un coup d'œil sur chaque équipe : qui est venu cette semaine, et les messages pas encore lus
       'autres', (select jsonb_object_agg(s.id, jsonb_build_object(
           'venus', (select count(distinct x.id) from hmg.membres x join hmg.seances z on z.membre = x.id where x.equipe = s.id and not x.coach and z.semaine = lun),
@@ -1623,7 +1657,7 @@ begin
       update hmg.envois_evolution set membre = m.id where membre <> m.id and membre in (select hmg.lignes(m.id));
     end if;
   end if;
-  if op = 'donnees' then return hmg.agir(op, t, a) || jsonb_build_object('mesures', mes); end if;
+  if op = 'donnees' then return hmg.agir(op, t, a) || jsonb_build_object('mesures', mes) || case when m.cadeau is null then '{}' else jsonb_build_object('cadeau', m.cadeau) end; end if;
   if op <> 'evolution_ajouter' then return hmg.agir(op, t, a); end if;
 
   -- Deux téléphones ne peuvent pas remplir la même place en même temps.
@@ -1653,7 +1687,8 @@ end $$;
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
 language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a)
   when op in ('fil', 'ecrire', 'image', 'bravo', 'signaler', 'aide_ouvrir') then hmg.aide(op, t, a)
-  when op in ('evolution', 'mes_evolutions', 'evolution_ajouter', 'evolution_enlever', 'donnees', 'partir', 'progres', 'mesure', 'mesures_effacer') then hmg.parcours(op, t, a) else hmg.agir(op, t, a) end $$;
+  when op in ('evolution', 'mes_evolutions', 'evolution_ajouter', 'evolution_enlever', 'donnees', 'partir', 'progres', 'mesure', 'mesures_effacer') then hmg.parcours(op, t, a)
+  when op in ('parrainages', 'cadeau') then hmg.parrainer(op, t, a) else hmg.agir(op, t, a) end $$;
 
 -- ------------------------------------------------------------------------------- l'IA qui lit les messages
 -- À chaque nouveau message, la base réveille la fonction « ia » (serveur/ia), qui prend les messages pas encore lus et rend des alertes et des propositions.
@@ -1837,7 +1872,7 @@ revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
-grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.parcours(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
+grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.parcours(text, text, jsonb), hmg.parrainer(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
 select cron.schedule('hmg_menage', '23 3 * * *', $$
