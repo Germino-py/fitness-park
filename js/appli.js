@@ -154,7 +154,8 @@ function rendreSiCalme() { const a = document.activeElement; if (feuille || ['jo
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
 function faites() { const l = E.lundi === lundi() ? E.faites.slice() : []; for (const s of file()) if (lundiDe(s.jour) === lundi() && !l.some(x => x.m === E.moi.id && x.s === s.seance)) l.push({ m: E.moi.id, s: s.seance, j: s.jour }); return l; }
-const programmeEcrit = () => { const p = E.prochain && E.prochain.semaine <= lundi() ? E.prochain : E.programme; return p ? p.data : { seances: [] }; };
+const programmeGroupe = () => { const p = E.prochain && E.prochain.semaine <= lundi() ? E.prochain : E.programme; return p ? p.data : { seances: [] }; };
+const programmeEcrit = () => E.perso ? E.perso.data : programmeGroupe();   // « perso » : le carnet du responsable. Il ne touche jamais au programme du groupe, que lui seul modifie
 /* Depuis quand on va à la salle, et ce que ça change (demande de HMG du 28/12/2026). Tout le groupe fait les mêmes exercices, seul le nombre de séries bouge :
    1 à 3 pour qui commence, la moitié pour qui revient d'un arrêt, 3 à 4 pour qui s'entraîne depuis longtemps (ACSM 2009, Stronger by Science).
    Elle donne aussi le nombre de jours au choix : 3 pour qui commence, 5 pour qui y va de temps en temps, 7 pour qui y va chaque semaine (même jour, HMG).
@@ -185,8 +186,9 @@ function programme() {
   return { ...d, seances: Seance.semaine(reglees, j, suivi() ? undefined : (s, i) => Seance.regler([l[i]], () => true, -1)[0]) };   // du quatrième au septième jour, la même séance en plus court
 }
 // les mêmes séances reviennent tant que personne ne change le programme : on le dit, sauf si la semaine d'après est vraiment différente
-const semaineAutre = () => { const n = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null; return n && JSON.stringify(n.data.seances) !== JSON.stringify(programmeEcrit().seances) ? n : null; };
-const suivi = () => E.programme && E.programme.de;   // on suit un carnet à la place du programme du groupe : celui d'un mentor, ou le sien
+const groupeAutre = () => { const n = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null; return n && JSON.stringify(n.data.seances) !== JSON.stringify(programmeGroupe().seances) ? n : null; };
+const semaineAutre = () => E.perso ? null : groupeAutre();
+const suivi = () => (E.perso || E.programme || {}).de;   // on suit un carnet à la place du programme du groupe : celui d'un mentor, ou le sien
 const miennes = () => faites().filter(x => x.m === E.moi.id);
 const estFaite = id => miennes().some(x => x.s === id);
 const aFaire = () => programme().seances.find(s => !estFaite(s.id));
@@ -535,7 +537,7 @@ ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
 ecrans.seances = () => { const p = programme(), de = suivi(), pr = semaineAutre(), f = p.seances.filter(s => estFaite(s.id)).length, la = cours ? null : (aFaire() || {}).id;
   return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>
-    ${E.moi.coach ? H`<button class="carte" data-a="programmeGroupe">${ico('calendrier')}<div><b>Le programme du groupe</b><small>Changer les séances ou ton mot.</small></div>${ico('fleche')}</button>` : ''}
+    ${E.moi.coach ? H`<button class="carte" data-a="programmeGroupe">${ico('calendrier')}<div><b>Le programme du groupe</b><small>Changer les séances ou ton mot.</small></div>${ico('fleche')}</button>${de ? '' : H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>Mes séances</b><small>${E.carnet ? 'En pause. Tu suis celles du groupe.' : 'Ton programme à toi, séparé de celui du groupe.'}</small></div>${ico('fleche')}</button>`}` : ''}
     ${p.seances.length && !pr && !aideur() ? H`<button class="carte pale" data-a="pourquoi">${ico('change')}<div><b>Mêmes exercices chaque semaine</b><small>C’est comme ça qu’on progresse.</small></div>${ico('fleche')}</button>` : ''}
     ${!de ? '' : de.id === E.moi.id ? H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>${nomCarnet()}</b><small>${de.par ? 'Validé par ' + de.par : 'Tu suis tes propres séances'}</small></div>${ico('fleche')}</button>`
       : H`<div class="carte">${av(de)}<div><b>${p.titre || 'Les séances ' + enNom(de)}</b><small>${p.titre ? 'Les séances ' + enNom(de) : 'Mentor HMG'}</small></div><button class="puce s" data-a="suivre">Arrêter</button></div>`}
@@ -1331,7 +1333,7 @@ feuilles.profil = () => { const o = E.equipe.objectif, j = mesJours();
     <h2><button data-a="monNom" aria-label="${E.moi.nom + ', changer mon prénom'}">${E.moi.nom}${ico('crayon')}</button></h2><p class="doux">${E.moi.coach ? 'Responsable et Mentor HMG' : 'Groupe ' + E.equipe.nom}</p>
     ${photos[E.moi.id] && membre(E.moi.id).p ? H`<button class="lien" data-a="sansPhoto">Retirer ma photo</button>` : ''}</div>
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}
-  ${E.moi.coach ? '' : H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('changer', 'cible', 'Mon objectif', lesDeux(but(E.equipe).toLowerCase(), aussi(o) && BUTS[aussi(o)]))}${ligneProfil('mesJours', 'calendrier', 'Mes jours', j.length > 6 ? 'tous les jours' : j.length ? j.map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir')}${ligneProfil('monNiveau', 'haltere', aideur() ? 'Mes séries' : 'Mon niveau', aideur() ? niveau() === NIVEAUX.an ? 'une de plus' : 'celles du groupe' : niveau() ? niveau().titre.toLowerCase() : 'à choisir')}${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>`}
+  ${E.moi.coach ? H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>` : H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('changer', 'cible', 'Mon objectif', lesDeux(but(E.equipe).toLowerCase(), aussi(o) && BUTS[aussi(o)]))}${ligneProfil('mesJours', 'calendrier', 'Mes jours', j.length > 6 ? 'tous les jours' : j.length ? j.map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir')}${ligneProfil('monNiveau', 'haltere', aideur() ? 'Mes séries' : 'Mon niveau', aideur() ? niveau() === NIVEAUX.an ? 'une de plus' : 'celles du groupe' : niveau() ? niveau().titre.toLowerCase() : 'à choisir')}${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>`}
   ${E.moi.assistant || E.moi.coach || E.moi.evolutions || comptes().responsable ? H`<div class="bloc">${E.moi.assistant || E.moi.coach || E.moi.evolutions ? ligneProfil('mesEvolutions', 'image', 'Mon évolution') : ''}${boutonMode()}</div>` : ''}${blocCandidature()}
   <h3>Réglages</h3><div class="bloc">${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre', 'lune')}${reglage2('discret', 'Séance sans son', Api.lire('discret'), 'muet')}${reglageAvis()}</div>
   ${E.moi.essai ? '' : H`<h3>Mon code de secours</h3><div class="bloc">${codeLisible() ? H`<div class="code">${codeLisible()}</div>${ligneProfil('copierCode', 'partage', 'Copier le code')}` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}${ligneProfil('codeNeuf', 'change', 'Créer un nouveau code')}${E.moi.coach ? ligneProfil('choisirCourt', 'cadenas', Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres') : ''}</div>`}

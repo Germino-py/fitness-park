@@ -1,17 +1,18 @@
 'use strict';
-/* Le carnet : les séances qu'une personne construit elle-même, trois au plus. Il s'enregistre tout seul.
+/* Le carnet : les séances qu'une personne construit elle-même, sept au plus, une par jour (demande de HMG du 31/12/2026). Il s'enregistre tout seul.
    Celui d'un Mentor HMG arrive chez le responsable, qui choisit de le proposer aux membres.
    Un membre demande l'avis du mentor de son choix, et suit ses séances une fois validées.
+   Le responsable a le sien aussi, le même dans tous ses groupes : personne d'autre ne le voit, et le programme du groupe ne change pas.
    L'écran qui modifie une séance est celui du programme (js/coach.js) : « vue.pour » dit quand un mentor corrige celle d'un membre. */
-const SEANCES_MAX = 3;
+const SEANCES_MAX = 7;
 const titreDe = s => !s.titre || s.auto ? EXOS.titre(s.exos) : s.titre;   // sans titre, la séance prend le nom de ses muscles
 const titrer = s => !s.titre || s.auto ? { ...s, titre: EXOS.titre(s.exos), auto: true } : s;
 const auPropre = d => ({ titre: (d.titre || '').trim(), mot: (d.mot || '').trim(), seances: d.seances.filter(s => s.exos.length).map(titrer) });
 
 /* ---------- l'enregistrement : une seconde après le dernier changement, et plus tard s'il n'y a pas de réseau */
 let minuterie = 0, envoiCarnet = null, horsLigne = false;
-const brouillonCarnet = () => E && !E.moi.coach ? brouillons()[MIEN] : null;
-const jeterBrouillon = cle => { const b = brouillons(); delete b[cle]; garderBrouillons(b); };
+const brouillonCarnet = () => E ? brouillons(MIEN)[MIEN] : null;
+const jeterBrouillon = cle => { const b = brouillons(cle); delete b[cle]; garderBrouillons(b, cle); };
 // un mentor vient de corriger la séance : un vieux changement resté sur ce téléphone ne doit pas l'effacer
 const perime = b => { const c = E.carnet; return !!(b && b.base && c && c.etat === 'valide' && !c.change && c.version !== b.base); };
 function planifierCarnet() { clearTimeout(minuterie); minuterie = setTimeout(enregistrerCarnet, 1200); direCarnet(); }
@@ -28,10 +29,10 @@ async function enregistrerCarnet() {   // vrai quand la base a tout ce qui peut 
   if (!E || E.moi.id !== moi) return false;
   horsLigne = r.err === 'reseau';
   if (r.err) { direCarnet(); if (!horsLigne && ['carnet', 'editer'].includes(vue.nom)) probleme(r); return false; }
-  const l = brouillons(), encore = l[MIEN];
-  if (encore) { if (!vide && JSON.stringify(encore.data) === JSON.stringify(b.data)) delete l[MIEN]; else encore.base = r.carnet.version; garderBrouillons(l); }
+  const l = brouillons(MIEN), encore = l[MIEN];
+  if (encore) { if (!vide && JSON.stringify(encore.data) === JSON.stringify(b.data)) delete l[MIEN]; else encore.base = r.carnet.version; garderBrouillons(l, MIEN); }
   recu[MIEN] = { data, version: r.carnet.version }; relecture++; E.carnet = r.carnet;
-  if (r.suivi) { E.programme = r.suivi; E.prochain = null; }
+  if (E.moi.coach) E.perso = r.suivi; else if (r.suivi) { E.programme = r.suivi; E.prochain = null; }
   Api.garder('etat', E); direCarnet(); return true;
 }
 function etatEnregistre() {
@@ -43,8 +44,9 @@ const ligneGarde = () => H`<p class="garde" id="garde" role="status">${etatEnreg
 function direCarnet() { const z = $('#garde'); if (z) z.innerHTML = dedans(etatEnregistre()); }
 
 /* ---------- l'écran du carnet */
-const nomCarnet = () => E.moi.assistant ? 'Mon carnet' : !E.carnet ? 'Construire ma séance' : E.carnet.n > 1 ? 'Mes séances' : 'Ma séance';
-function etatCarnet() { const c = E.carnet; if (E.moi.assistant) return !c ? 'à commencer' : c.propose ? 'proposé aux membres' : 'enregistré';
+const nomCarnet = () => E.moi.coach ? 'Mes séances' : E.moi.assistant ? 'Mon carnet' : !E.carnet ? 'Construire ma séance' : E.carnet.n > 1 ? 'Mes séances' : 'Ma séance';
+function etatCarnet() { const c = E.carnet; if (E.moi.coach) return !c ? 'à créer' : c.suit ? c.n + ' par semaine' : 'en pause';
+  if (E.moi.assistant) return !c ? 'à commencer' : c.propose ? 'proposé aux membres' : 'enregistré';
   return !c ? '' : c.etat === 'attente' ? c.pour ? 'en relecture' : 'à renvoyer' : c.etat === 'conseil' ? 'conseil reçu' : c.valide && !c.change ? 'validée' : 'à faire valider'; }
 actions.carnet = () => { if (E.reponse && E.reponse.carnet) { E.reponse = null; Api.appel('fil', { fil: E.moi.id }); } aller('carnet'); };   // la réponse est lue ici, pas besoin d'ouvrir la discussion
 apres.carnet = async () => {
@@ -55,10 +57,13 @@ apres.carnet = async () => {
 };
 function debutCarnet() { const a = E.moi.assistant;
   return H`<main class="page">${teteRetour(nomCarnet())}<div class="affiche"><span class="scenette">${rangee({ exos: imagesDe(E.equipe) })}</span></div>
-    ${a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, une à trois par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
+    ${E.moi.coach ? H`<h2>Ton programme à toi</h2><p class="doux">Jusqu’à sept séances par semaine, avec tes exercices, tes répétitions et tes repos. Personne d’autre ne les voit, et le groupe garde son programme.</p>`
+      : a ? H`<h2>Tes séances peuvent en inspirer d’autres</h2><p class="doux">Note celles que tu fais vraiment, jusqu’à sept par semaine. Le responsable les reçoit toutes seules, et peut les proposer à ceux qui ont le même objectif que toi.</p>`
       : H`<h2>Tu choisis, un Mentor HMG relit</h2><ol class="etapes">${['Choisis tes exercices.', 'Envoie ta séance au mentor de ton choix.', 'Il la valide, te conseille ou la modifie. Une fois validée, tu la suis toute la semaine.'].map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol>`}
     <div style="flex:1"></div><button class="btn" data-a="seanceVide">Choisir mes exercices</button><button class="btn s" data-a="seanceNeuve">Partir d’une séance toute prête</button></main>`; }
 function carteAvis(c) {
+  if (E.moi.coach) return !c ? '' : c.suit ? H`<div class="carte">${rond(true)}<div><b>Tu les suis chaque semaine</b><small>Personne d’autre ne les voit. Le groupe garde son programme.</small></div></div>`
+    : H`<div class="carte">${ico('calendrier')}<div><b>Tu suis le programme du groupe</b><small>Tes séances restent gardées ici.</small></div><button class="puce" data-a="suivre" data-v="${E.moi.id}">Suivre</button></div>`;
   if (E.moi.assistant) return c && c.propose ? H`<div class="carte">${rond(true)}<div><b>Proposé aux membres</b><small>${c.suivis ? c.suivis + (c.suivis > 1 ? ' personnes le suivent.' : ' personne le suit.') : 'Personne ne le suit encore.'}</small></div></div>` : '';
   if (!c) return '';
   if (c.etat === 'attente') return c.pour ? H`<div class="carte">${av(c.pour)}<div><b>${c.pour.nom} relit ta séance</b><small>Sa réponse s’affichera ici.</small></div><button class="puce s" data-a="annulerAvis">Annuler</button></div>`
@@ -73,7 +78,7 @@ const placesNoms = { muscle: 'Muscle en douceur', gras: 'Bouger sans se presser'
 ecrans.carnet = () => { const p = plan(), c = E.carnet, a = E.moi.assistant;
   if (!p) return H`<main class="page">${teteRetour(nomCarnet())}<p class="vide">Chargement…</p></main>`;
   if (p.vide || !c && !p.data.seances.some(s => s.exos.length)) return debutCarnet();
-  const d = p.data, attend = c && c.etat === 'attente' && c.pour, aDemander = !a && !attend && !(c && c.valide && !c.change && c.etat !== 'attente');
+  const d = p.data, attend = c && c.etat === 'attente' && c.pour, aDemander = !a && !E.moi.coach && !attend && !(c && c.valide && !c.change && c.etat !== 'attente');
   return H`<main class="page">${teteRetour(nomCarnet())}${ligneGarde()}${carteAvis(c)}
     ${d.seances.map((x, i) => H`<button class="affiche petite" data-a="editer" data-v="${x.id}"><span class="scenette">${rangee(x, 1)}</span><span class="ligne"><span><small>Séance ${i + 1}</small><b>${x.exos.length ? titreDe(x) : 'À remplir'}</b>${infos(x)}</span>${ico('crayon')}</span></button>`)}
     ${d.seances.length < SEANCES_MAX ? H`<button class="btn s" data-a="seanceNeuve">${ico('plus')}Ajouter une séance</button>` : ''}
@@ -92,7 +97,7 @@ actions.effacerCarnetOui = async () => {
 /* une nouvelle séance : vide, ou copiée d'une séance toute prête */
 function ouvrirNeuve(s) {
   const p = plan(), d = p && p.data ? copie(p.data) : { titre: '', mot: '', seances: [] };
-  d.seances = [...d.seances.filter(x => x.exos.length), s]; noter(d); aller('editer', { id: s.id }); if (!s.exos.length) actions.choisirExo();
+  d.seances = [...d.seances.filter(x => x.exos.length), s]; noter(d); aller('editer', { id: s.id, ...garderVue() }); if (!s.exos.length) actions.choisirExo();
 }
 actions.seanceVide = () => ouvrirNeuve(neuveSeance());
 actions.seanceNeuve = () => ouvrir({ nom: 'seanceNeuve', vide: vue.nom === 'carnet' && !!$('[data-a=editer]') });
@@ -103,7 +108,7 @@ actions.copierSeance = v => { const s = copie(toutesPretes()[v]); for (const e o
 
 /* ---------- choisir des exercices : une recherche, deux rangées de filtres, et on en prend plusieurs d'un coup */
 let recherche = null;   // {q, muscle, avec, pris: [{k, nom}]}
-actions.choisirExo = () => { recherche = { q: '', muscle: '', avec: '', pris: [] }; aller('choisirExos', { id: vue.id, ...(vue.pour ? { pour: vue.pour } : {}) }); };
+actions.choisirExo = () => { recherche = { q: '', muscle: '', avec: '', pris: [] }; aller('choisirExos', { id: vue.id, ...garderVue() }); };
 const filtres = (cle, l, dit) => H`<div class="filtres" role="group" aria-label="${dit}">${l.map(t => H`<button data-a="filtrer" data-v="${cle}" data-w="${t}" class="${recherche[cle] === t ? 'y' : ''}" aria-pressed="${String(recherche[cle] === t)}">${t}</button>`)}</div>`;
 const enPhrase = l => l.map((x, i) => i ? x.toLowerCase() : x).join(', ');
 const ligneExo = (e, deja) => { const y = recherche.pris.some(p => p.k === e.k), connu = EXOS.par[e.k];
@@ -158,7 +163,7 @@ actions.relire = v => { delete recu[cleRelu(v)]; aller('relire', { pour: v }); }
 apres.relire = async () => {
   const m = vue.pour, c = cleRelu(m); if (recu[c]) return; const r = await Api.appel('carnet_lire', { membre: m });
   if (vue.nom !== 'relire' || vue.pour !== m) return; if (r.err) { retour(); toast(r.err === 'inconnu' ? 'Cette séance n’existe plus.' : erreurs[r.err] || erreurs.reseau); return; }
-  recu[c] = r; const b = brouillons()[c]; if (b && (b.base !== r.version || !r.moi)) { jeterBrouillon(c); if (r.moi) toast('La séance a changé. Tes corrections sont à refaire.'); } rendre();
+  recu[c] = r; const b = brouillons(c)[c]; if (b && (b.base !== r.version || !r.moi)) { jeterBrouillon(c); if (r.moi) toast('La séance a changé. Tes corrections sont à refaire.'); } rendre();
 };
 ecrans.relire = () => { const r = recu[semaineVue()], p = r && plan(); if (!r) return H`<main class="page">${teteRetour('Séance à relire')}<p class="vide">Chargement…</p></main>`;
   return H`<main class="page">${teteRetour('La séance ' + de(r.nom))}<div class="carte mot">${av(r)}<div><b>Objectif ${(BUTS[r.objectif] || '').toLowerCase()}</b><small>${r.mot || r.equipe}</small></div></div>
