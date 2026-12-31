@@ -5,7 +5,7 @@
 const toutesLes = d => [...d.seances, ...Object.keys(d.courtes || {}).flatMap(n => Seance.version(d, n))];
 // les séances que l'écran montre
 const seancesIci = () => { const p = vue.nom === 'programmeDe' ? programmeLu && programmeLu.data : vue.nom === 'carnetDe' ? carnetLu() && carnetLu().data
-  : ['programme', 'carnet', 'editer', 'relire'].includes(vue.nom) ? plan() && plan().data : programme(); return p ? toutesLes(p) : []; };
+  : ['programme', 'carnet', 'editer', 'relire'].includes(vue.nom) ? plan() && plan().data : vue.nom === 'seance' && seanceNommee(vue.id) ? { seances: [seanceNommee(vue.id)] } : programme(); return p ? toutesLes(p) : []; };
 // celle sous le doigt : une carte, un titre de programme lu, ou la grande carte de l'accueil
 const seanceTouchee = c => { const g = c.closest('.grande'), z = c.closest('[data-a=seance],[data-a=editer],.lue') || g && g.querySelector('[data-a=seance]'); if (!z) return null;
   const id = z.dataset.v || z.dataset.s, s = seancesIci().find(x => x.id === id && x.exos.length); return s ? () => copierCelle(s) : null; };
