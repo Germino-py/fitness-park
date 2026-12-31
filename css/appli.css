@@ -1438,6 +1438,15 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .semaines{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;height:104px;border-bottom:1px solid var(--l)}.semaines>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}.semaines b{font-size:13px;font-weight:600;color:var(--m);font-variant-numeric:tabular-nums}.semaines .y b{color:var(--t)}
 .semaines i{width:100%;height:calc(var(--h)*78px);border-radius:6px 6px 0 0;background:linear-gradient(#ff7a1a99,#ff7a1a2e);transform-origin:bottom;animation:pousse .5s calc(var(--x)*35ms) cubic-bezier(.2,.8,.3,1) backwards}.semaines .y i{background:linear-gradient(#ffb870,var(--b))}@keyframes pousse{from{transform:scaleY(0)}}
 .muscle .axe{margin-top:-8px}.muscle .serie-choix{margin:0 -16px;padding-inline:16px;scroll-padding:16px}@media(prefers-reduced-motion:reduce){.muscle,.semaines i,.touche-moi{animation:none}}
+/* la vidéo de Progrès : tout l'écran, sur le même noir que l'image, donc on ne voit pas de cadre */
+.feuille[data-nom=filmProgres]{height:100%;max-height:100%;overflow:hidden;gap:10px;padding:calc(var(--net) + 6px) 0 calc(var(--bas) + 14px);border-radius:0;background:#0d0b09;color:#fffaf5;-webkit-backdrop-filter:none;backdrop-filter:none;animation:film .3s ease-out}.feuille[data-nom=filmProgres]:before{content:none}@keyframes film{from{opacity:0}}
+.film-titre{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.film-ecran{position:relative;flex:1 1 0!important;min-height:0;display:grid;place-items:center}@supports(width:1cqh){.film-ecran{container-type:size}}
+/* les bords se fondent : le noir d'une vidéo n'est jamais tout à fait celui de la page */
+.film-ecran video{width:100%;height:100%;min-height:0;object-fit:contain;-webkit-mask:linear-gradient(#0000,#000 4%,#000 96%,#0000);mask:linear-gradient(#0000,#000 4%,#000 96%,#0000)}@supports(width:1cqh){.film-ecran video{width:min(100cqw,75cqh);height:auto;aspect-ratio:3/4;-webkit-mask:linear-gradient(#0000,#000 4%,#000 96%,#0000),linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(#0000,#000 4%,#000 96%,#0000) intersect,linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000)}}
+.film-lire{position:absolute;bottom:14%;left:calc(50% - 42px);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--b);color:#1f0d00}.film-lire[hidden]{display:none}.film-lire svg{width:34px;height:34px;fill:currentColor;translate:3px 0}
+.film-bas{display:grid;gap:14px;padding:0 var(--bord)}.film-bas .btn.s{background:#fff3e81c;color:#fffaf5}
+.film-avance{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--b),#ffb870) 0/calc(var(--f,0)*100%) 100% no-repeat,#fff3e81c;transition:background-size .3s linear}
 
 /* la visite de la première arrivée (js/visite.js) : l'appli s'assombrit, sauf ce dont on parle et le bouton à toucher */
 .visite{position:fixed;inset:0;z-index:40}
@@ -1446,7 +1455,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .visite>.cible:before{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b);animation:appelle 1.5s ease-out infinite}
 .visite>.cible:after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b)}
 @keyframes appelle{from{transform:none;opacity:.9}to{transform:scale(1.55);opacity:0}}
-.visite>section{position:absolute;scroll-margin-top:var(--haut);outline:0;padding:12px 18px 16px;border-radius:26px;background:var(--s);border:1px solid var(--l);box-shadow:0 14px 40px #0000004d;display:flex;flex-direction:column;gap:10px}
+.visite>section{position:absolute;scroll-margin-top:var(--net);outline:0;padding:12px 18px 16px;border-radius:26px;background:var(--s);border:1px solid var(--l);box-shadow:0 14px 40px #0000004d;display:flex;flex-direction:column;gap:10px}
 .visite h2{font-size:22px}.visite #motVisite p{margin-top:5px;color:var(--m);font-size:16px}
 .pasVisite{display:flex;align-items:center;justify-content:space-between;min-height:30px}.pasVisite>span{display:flex;gap:5px}
 .pasVisite i{width:20px;height:4px;border-radius:4px;background:var(--champ)}.pasVisite i.y{background:var(--b)}

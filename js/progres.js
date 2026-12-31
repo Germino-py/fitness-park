@@ -39,7 +39,8 @@ ecrans.progres = () => {
     <div class="bascule labo-choix" role="group" aria-label="Courbe">${Object.entries(COURBES).map(([v, t]) => H`<button data-a="courbe" data-v="${v}" class="${labo.courbe === v ? 'y' : ''}" aria-pressed="${labo.courbe === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <section class="courbe" data-sorte="${labo.courbe}">${panneau()}</section>
     ${progres.length ? H`<h2 class="sous">Tes séances <small>${progres.length > 40 ? `40 sur ${progres.length}` : progres.length}</small></h2>
-    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${cleSeance(s)}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}</main>`);
+    <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${cleSeance(s)}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
+    <button class="btn v" data-a="revoirFilm">Revoir la vidéo</button></main>`);
 };
 // le corps d'une femme ou d'un homme : le même choix que pour les exercices
 const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
@@ -170,7 +171,8 @@ async function monterCorps() {
   cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher();
 }
 apres.progres = async () => {
-  if (progres !== null) { monterCorps(); suivreDoigt(); }
+  if (filmAttendu()) ouvrirFilm(true);   // la première fois, la vidéo d'abord (js/film.js) ; le corps se monte quand elle se ferme
+  if (progres !== null && !filmOuvert()) { monterCorps(); suivreDoigt(); }
   const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
   const avant = JSON.stringify([progres, mesures]); progres = r.seances; rangerMesures(r.mesures); const neuf = avant !== JSON.stringify([progres, mesures]); if (neuf && vue.nom === 'progres' && !feuille) rendre();
 };
