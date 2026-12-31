@@ -152,6 +152,26 @@ actions.retirerAssistantOui = membre => suiteBureau('assistant_retirer', { membr
 actions.copierPannes = () => copier(bureau.sante.pannes.map(p => `${p.quoi} (${p.n} fois, ${p.q})`).join('\n'), 'Copié. Colle-le dans ta discussion avec Claude.');
 actions.viderPannes = () => suiteBureau('pannes_vider', {}, 'Liste vidée.');
 
+/* ---------- le lien public (demande de HMG du 31/12/2026) : une seule adresse pour une bio, une story ou une vidéo. Tout le monde peut entrer avec tant qu'il est ouvert.
+   L'adresse ne change jamais : fermé, elle dit de revenir plus tard. Les liens des membres et des mentors restent pour une seule personne. */
+const lienPublic = () => Api.local ? location.origin + '/rejoindre/' : 'https://hmgfitness.fr/rejoindre';
+async function reglerPublic(quoi) {
+  if (!feuille || feuille.nom !== 'lienPublic') ouvrir({ nom: 'lienPublic' }); const f = feuille, r = await Api.appel('inviter', { public: quoi }); if (feuille !== f) return;
+  if (r.err) { fermer(); return probleme(r); } f.etat = r; dessinerFeuille(); if (quoi !== 'lire') toast(r.ouvert ? 'C’est ouvert. Tu peux partager ton lien.' : 'C’est fermé. Plus personne n’entre avec ce lien.');
+}
+actions.lienPublic = () => reglerPublic('lire');
+actions.ouvrirPublic = () => reglerPublic('ouvrir');
+actions.fermerPublic = () => reglerPublic('fermer');
+actions.copierPublic = () => copier(lienPublic(), 'Lien copié. Tu peux le coller dans ta bio.');
+actions.envoyerPublic = async () => { try { await navigator.share({ text: `Viens t’entraîner avec nous sur HMG Fitness : un programme, un groupe et des gens qui répondent à tes questions. ${lienPublic()}` }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
+feuilles.lienPublic = f => { const r = f.etat, n = r && r.entres;
+  return H`<h2>Ton lien public</h2><p class="doux">Pour ta bio, une story ou une vidéo. Tout le monde peut entrer avec, et l’adresse ne change jamais.</p>
+  <div class="code petit">${lienPublic().replace('https://', '')}</div>
+  ${!r ? H`<p class="doux" aria-live="polite">Une seconde…</p>` : r.ouvert ? H`<div class="carte" role="status">${ico('coche')}<div><b>Les inscriptions sont ouvertes</b><small>${n ? pluriel(n, 'personne est entrée', 'personnes sont entrées') + ' par ce lien.' : 'Personne n’est encore entré par ce lien.'}</small></div></div>
+    <button class="btn" data-a="copierPublic">Copier le lien</button>${navigator.share ? H`<button class="btn s" data-a="envoyerPublic">${ico('partage')}Envoyer</button>` : ''}<button class="btn v d" data-a="fermerPublic">Fermer les inscriptions</button>`
+    : H`<div class="carte" role="status">${ico('cadenas')}<div><b>Les inscriptions sont fermées</b><small>${n ? pluriel(n, 'personne est entrée', 'personnes sont entrées') + ' par ce lien. ' : ''}Qui ouvre ce lien voit qu’il faut revenir plus tard.</small></div></div>
+    <button class="btn" data-a="ouvrirPublic">Ouvrir les inscriptions</button><button class="btn s" data-a="copierPublic">Copier le lien</button>`}<button class="btn v" data-a="fermer">Retour</button>`; };
+
 /* ---------- plusieurs groupes, un par objectif */
 const coupOeil = id => (E.autres || {})[id] || { venus: 0, nonlus: 0 };
 const ailleurs = () => autres().reduce((n, e) => n + coupOeil(e.id).nonlus, 0);   // messages pas lus dans les autres groupes
