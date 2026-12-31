@@ -25,3 +25,10 @@ test('chaque script et chaque style de la page porte l’empreinte de son conten
   assert.ok(liens.length > 5);
   for (const [, fichier, v] of liens) assert.equal(v, crypto.createHash('sha1').update(fs.readFileSync(path.join(racine, fichier))).digest('hex').slice(0, 8), fichier + ' : lance python3 outils/versions.py');
 });
+
+// l'objectif du groupe est écrit tel quel sur le chat et les feuilles : une carte nommée .muscle avait caché « Écrire au groupe »
+test('aucun style ne vise un objectif tout seul', () => {
+  const css = fs.readdirSync(path.join(racine, 'css')).filter(f => f.endsWith('.css')).map(f => fs.readFileSync(path.join(racine, 'css', f), 'utf8')).join('\n');
+  const seuls = [...css.matchAll(/(?:^|[\s,{}>+~])(\.(?:muscle|gras|force))(?=[\s,{:>+~])/gm)].map(x => x[1]);
+  assert.deepEqual(seuls, []);
+});
