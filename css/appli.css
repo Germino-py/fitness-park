@@ -451,7 +451,21 @@ textarea::placeholder,input::placeholder{opacity:1}
 .choix3+.champ{margin-top:6px}
 .choix3+.champ textarea{border-color:var(--m);border-radius:18px}
 [data-a=envoyerSeance]{min-height:58px;border-radius:17px}
-.story{display:block;width:auto;height:min(46vh,440px);aspect-ratio:9/16;margin:0 auto;border-radius:18px;background:#0d0b09}
+img.story{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-select:none;user-select:none}
+/* l'image à partager : la vraie, puis les styles en petit. Le damier veut dire « transparent », comme chez Strava */
+div.story{position:relative;height:min(46vh,440px);aspect-ratio:9/16;margin:0 auto;border-radius:18px;overflow:hidden;background:#0d0b09}
+div.story canvas{position:absolute;inset:0;width:100%;height:100%}
+.story.bouge{touch-action:none;cursor:grab}.story.bouge img{pointer-events:none}
+.story.seul,.styles .seul{--d1:#4a443e;--d2:#5b544d;background:repeating-conic-gradient(var(--d1) 0 25%,var(--d2) 0 50%) 0 0/22px 22px}
+div.story.seul{height:auto;width:100%;max-width:440px;aspect-ratio:1080/640}
+.styles{display:grid;grid-auto-flow:column;grid-auto-columns:auto;justify-content:space-between;gap:4px}
+.styles:not(:has(button:nth-child(3))){justify-content:center;gap:18px}
+.styles button{display:grid;justify-items:center;gap:6px;min-width:0;font-size:12.5px;font-weight:600;color:var(--m);text-align:center;white-space:nowrap}@media(max-width:374px){.styles button{font-size:11px}}
+.styles span{display:grid;align-items:center;width:52px;height:92px;border-radius:11px;overflow:hidden;box-shadow:0 0 0 1px var(--l)}
+.styles img{display:block;width:100%}.styles .seul{background-size:12px 12px}
+:is(.story,.styles) .fonce,.story.fonce{--d1:#d8d0c6;--d2:#ece5dc}
+.styles .y{color:var(--t)}.styles .y span{box-shadow:0 0 0 2px var(--s),0 0 0 4.5px var(--b)}
+.reglages{display:flex;gap:8px}.reglages .puce{flex:1 1 auto;padding-inline:10px}
 
 /* 08 — Profil */
 .identite h2{line-height:1.15;overflow-wrap:anywhere}
