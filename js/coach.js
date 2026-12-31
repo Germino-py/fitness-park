@@ -36,7 +36,7 @@ ecrans.suivi = () => {
       : H`<div class="grande repos2"><h2>Ton groupe est prêt</h2><p>Il ne manque que les membres. Envoie ton lien, ils choisissent leur groupe en arrivant.</p><button class="btn" data-a="inviter">Inviter des gens</button></div>`}
     ${relancer.length ? H`<h2 class="sous">À relancer</h2>${relancer.map(s => H`<div class="carte">${av(membre(s.id))}<div><b>${membre(s.id).nom}</b><small>${s.derniere ? joursSans(s) + ' jours sans séance' : 'Pas encore commencé'}</small></div><button class="puce" data-a="prive" data-v="${s.id}">Écrire</button></div>`)}` : ''}
     ${eleves.length ? H`<h2 class="sous">Tout le groupe</h2><div>${eleves.map(m => { const s = suivi.find(x => x.id === m.id) || {}, n = f.filter(x => x.m === m.id).length; return H`<button class="ex" data-a="prive" data-v="${m.id}">${av(m)}<div><b>${m.nom}</b><small>${n ? pluriel(n, 'séance') + ' cette semaine' : 'Pas encore venu cette semaine'}${s.ressenti ? ', la dernière était ' + ['facile', 'bien', 'dure'][s.ressenti - 1] : ''}</small></div>${rond(n > 0)}</button>`; })}</div><button class="btn s" data-a="inviter">${ico('partage')}Inviter quelqu’un</button>` : ''}
-    <div class="carte">${ico('calendrier')}<div><b>${semaineAutre() ? 'De nouvelles séances lundi' : 'La semaine prochaine, mêmes séances'}</b><small>${semaineAutre() ? 'Le groupe les voit déjà.' : 'Tu n’as rien à faire.'}</small></div><button class="puce s" data-a="semaineProchaine">Changer</button></div></main>`);
+    <div class="carte">${ico('calendrier')}<div><b>${groupeAutre() ? 'De nouvelles séances lundi' : 'La semaine prochaine, mêmes séances'}</b><small>${groupeAutre() ? 'Le groupe les voit déjà.' : 'Tu n’as rien à faire.'}</small></div><button class="puce s" data-a="semaineProchaine">Changer</button></div></main>`);
 };
 actions.semaineProchaine = () => { semaineEditee = plusJours(lundi(), 7); aller('programme'); };
 actions.programmeGroupe = () => { semaineEditee = null; aller('programme'); };
@@ -168,11 +168,15 @@ actions.creerEquipe = async () => {
 
 /* ---------- le programme */
 let semaineEditee = null, recu = {};   // recu[semaine] = ce que la base connaît : {data, publie} ou {vide}
-const MIEN = 'mien', tiroir = () => E.moi.coach ? E.equipe.id : E.moi.id;   // un carnet est le même chaque semaine
-const brouillons = () => Api.lire('brouillon', {})[tiroir()] || {};
-const garderBrouillons = b => Api.garder('brouillon', { ...Api.lire('brouillon', {}), [tiroir()]: b });
+const MIEN = 'mien';   // un carnet est le même chaque semaine
+/* Le responsable a deux choses à modifier avec les mêmes écrans : le programme du groupe, et son carnet à lui (vue.mien). Elles ne se mélangent jamais, ni à l'écran ni dans les brouillons. */
+const aMoi = () => !E.moi.coach || vue.nom === 'carnet' || !!vue.mien;
+const garderVue = () => vue.pour ? { pour: vue.pour } : E.moi.coach && aMoi() ? { mien: 1 } : {};   // à passer à l'écran suivant
+const tiroir = s => !E.moi.coach ? E.moi.id : s === MIEN ? 'responsable' : E.equipe.id;
+const brouillons = (s = semaineVue()) => Api.lire('brouillon', {})[tiroir(s)] || {};
+const garderBrouillons = (b, s = semaineVue()) => Api.garder('brouillon', { ...Api.lire('brouillon', {}), [tiroir(s)]: b });
 const copie = x => JSON.parse(JSON.stringify(x));
-const semaineVue = () => vue.pour ? cleRelu(vue.pour) : !E.moi.coach ? MIEN : semaineEditee && semaineEditee >= lundi() ? semaineEditee : lundi();
+const semaineVue = () => vue.pour ? cleRelu(vue.pour) : aMoi() ? MIEN : semaineEditee && semaineEditee >= lundi() ? semaineEditee : lundi();
 function plan() {   // ce qu'on voit à l'écran pour la semaine choisie
   const s = semaineVue(), b = brouillons()[s], r = recu[s];
   if (b) return { ...b, semaine: s, modifie: true, publie: !!(r ? r.publie : b.publie) };
@@ -235,13 +239,13 @@ actions.garderProgramme = () => envoyerProgramme(false);
 const seanceEditee = d => d.seances.find(s => s.id === vue.id);
 ecrans.editer = () => {
   const p = plan(), s = p && p.data && seanceEditee(p.data); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’existe plus.</p></main>`;
-  return H`<main class="page">${teteRetour('Modifier la séance')}${vue.pour || E.moi.coach ? '' : ligneGarde()}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.auto ? '' : s.titre}" placeholder="${s.exos.length ? EXOS.titre(s.exos) : 'Jambes et dos'}" autocomplete="off"></label>
+  return H`<main class="page">${teteRetour('Modifier la séance')}${vue.pour || !aMoi() ? '' : ligneGarde()}<label class="champ"><span>Titre</span><input type="text" id="titreSeance" maxlength="60" value="${s.auto ? '' : s.titre}" placeholder="${s.exos.length ? EXOS.titre(s.exos) : 'Jambes et dos'}" autocomplete="off"></label>
     ${s.exos.length ? H`<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes. Touche un exercice pour le régler.</p>` : H`<p class="vide">Cette séance est vide.</p>`}
     <div>${s.exos.map((e, i) => H`<div class="ex"><button data-a="reglerExo" data-v="${i}" style="display:flex;gap:13px;align-items:center;flex:1"><span class="mini">${geste(e.k)}</span><span style="flex:1"><b>${e.nom}</b><small>${quoiFaire(e)}, repos ${temps(e.repos)}${e.voix ? ', ta voix' : ''}${e.video ? ', ta vidéo' : ''}</small></span></button><button class="outil" data-a="monterExo" data-v="${i}" aria-label="${'Monter ' + e.nom}" ${i ? '' : brut('disabled')}>${ico('haut')}</button></div>`)}</div>
     ${s.exos.length < 15 ? H`<button class="btn s" data-a="choisirExo">${ico('plus')}Ajouter des exercices</button>` : ''}<div style="flex:1"></div>
     <button class="btn" data-a="retour">C’est bon</button>${p.data.seances.length > 1 ? H`<button class="btn v d" data-a="supprimerSeance">Supprimer la séance</button>` : ''}</main>`;
 };
-actions.editer = v => aller('editer', { id: v, ...(vue.pour ? { pour: vue.pour } : {}) });
+actions.editer = v => aller('editer', { id: v, ...garderVue() });
 actions.monterExo = v => { modifier(d => { const x = seanceEditee(d).exos, i = +v; [x[i - 1], x[i]] = [x[i], x[i - 1]]; }); rendre(); };
 actions.supprimerSeance = () => question('Supprimer la séance ?', 'Ses exercices et tes réglages seront effacés.', 'Supprimer', 'supprimerSeanceOui');
 actions.supprimerSeanceOui = () => { const id = vue.id; let v = []; modifier(d => { v = d.seances.find(s => s.id === id).exos.map(e => e.video).filter(Boolean); d.seances = d.seances.filter(s => s.id !== id); return v; }); feuille = null; retour(); };
@@ -252,8 +256,8 @@ const reglage = (q, titre, val) => H`<div class="pas"><button data-a="regler" da
 feuilles.regler = () => { const e = exoRegle(plan().data), connu = !!EXOS.par[e.k];
   return H`<h2>${e.nom}</h2>${reglage('series', 'séries', e.series)}${reglage('reps', e.temps ? 'durée' : 'répétitions', e.temps ? temps(e.reps) : e.reps)}${reglage('repos', 'repos', temps(e.repos))}
     ${connu ? '' : H`<div class="onglets"><button data-a="enTemps" data-v="0" class="${e.temps ? '' : 'y'}">En répétitions</button><button data-a="enTemps" data-v="1" class="${e.temps ? 'y' : ''}">En temps</button></div>`}
-    <label class="champ"><span>${E.moi.coach || E.moi.assistant ? 'Ta consigne' : 'Une note pour toi'}</span><textarea id="conseil" rows="2" maxlength="140" placeholder="Descends doucement, dos droit">${e.conseil || ''}</textarea></label>
-    ${!E.moi.coach || vue.pour ? '' : H`<div><p style="font-weight:600;margin-bottom:8px">Ta voix</p>${blocVoix(e.voix, 'exo')}</div>
+    <label class="champ"><span>${E.moi.coach && !aMoi() || E.moi.assistant ? 'Ta consigne' : 'Une note pour toi'}</span><textarea id="conseil" rows="2" maxlength="140" placeholder="Descends doucement, dos droit">${e.conseil || ''}</textarea></label>
+    ${aMoi() || vue.pour ? '' : H`<div><p style="font-weight:600;margin-bottom:8px">Ta voix</p>${blocVoix(e.voix, 'exo')}</div>
     <div><p style="font-weight:600;margin-bottom:8px">Ta vidéo</p>${e.video ? H`<video src="${Api.videoUrl(e.video)}" muted loop playsinline controls style="width:100%;max-height:300px;border-radius:20px;background:#000;display:block"></video><button class="btn v" data-a="retirerVideo">Retirer la vidéo</button>` : H`<label class="btn s">${ico('camera')}<span id="avance">Filmer ou choisir</span><input type="file" id="video" accept="video/mp4,video/quicktime,video/webm" hidden></label><p class="doux" style="font-size:14px;margin-top:8px">10 à 20 secondes, 40 Mo au plus. Toute personne qui a l’adresse de la vidéo peut la voir.</p>`}</div>`}
     <button class="btn" data-a="fermer">C’est bon</button><button class="btn v d" data-a="retirerExo">Retirer l’exercice</button>`; };
 actions.reglerExo = v => ouvrir({ nom: 'regler', i: +v });
