@@ -30,7 +30,7 @@ ecrans.progres = () => {
   const tete = H`<div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>`;
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
-    <section class="corps3d" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${autreCorps()}</section>
+    <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}${autreCorps()}</section>
     <div class="bascule labo-choix" role="group" aria-label="Période">${Object.entries(PERIODES).map(([v, t]) => H`<button data-a="periode" data-v="${v}" class="${labo.periode === v ? 'y' : ''}" aria-pressed="${labo.periode === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <div id="fiche-muscle">${ficheMuscle()}</div>
     <div class="parmuscle">${muscles()}</div>
@@ -43,7 +43,7 @@ ecrans.progres = () => {
 };
 // le corps d'une femme ou d'un homme : le même choix que pour les exercices
 const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
-actions.autreCorps = () => { Api.garder('modele', modele('squat') === 'f' ? 'h' : 'f'); $('.autre-corps').outerHTML = autreCorps().s; if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; monterCorps(); montrerCourbe(); };
+actions.autreCorps = () => { Api.garder('modele', modele('squat') === 'f' ? 'h' : 'f'); $('.autre-corps').outerHTML = autreCorps().s; if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; approcher(); monterCorps(); montrerCourbe(); };
 function lectures() {
   const l = dansPeriode(), n = l.length, series = l.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), prevues = labo.periode === 'semaine' ? programme(lundi()).seances.length : 0, kg = souleve(l), [v, u] = lourd(kg), suite = semainesDeSuite();
   return H`<div class="lecture hg"><b>${n}${prevues >= n && prevues ? H`<i>/${prevues}</i>` : ''}</b><small>${n > 1 || prevues > 1 ? 'séances' : 'séance'}</small></div>
@@ -65,6 +65,9 @@ actions.choisirSerie = v => { if (labo.courbe === 'corps') labo.mesure = v; else
 /* ---------- un muscle à la fois (demande de HMG du 31/12/2026) : on touche le corps, ou son nom dans la liste, et ses chiffres s'ouvrent sous le corps, pour la période choisie.
    Que des séances faites : ni objectif, ni « pas assez », ni conseil. */
 const invite = () => labo.muscle || Api.lire('muscleVu') ? '' : H`<p class="touche-moi">Touche un muscle</p>`;
+// l'œil est sur un muscle : les chiffres du corps entier s'effacent, son nom s'affiche, et un bouton ramène au corps entier
+const deTout = () => H`<b class="nom-muscle" aria-hidden="true">${labo.muscle}</b><button class="de-tout" data-a="muscle" data-v="${labo.muscle}">${ico('retour')}Tout le corps</button>`;
+function approcher() { const y = $('.corps3d'), pres = !!(labo.muscle && labo.corps); if (!y) return; y.classList.toggle('pres', pres); if (pres) { $('.nom-muscle').textContent = labo.muscle; $('.de-tout').dataset.v = labo.muscle; } }
 const ilYA = d => { const n = Math.round(jourNb(aujourdhui()) - jourNb(d)); return n < 1 ? 'aujourd’hui' : n === 1 ? 'hier' : n < 7 ? `il y a ${n} jours` : 'le ' + dateFr(d); };
 const quiTouche = (e, g) => { const x = EXOS.par[e.k], i = x && x.parts[0] !== 'Cardio' ? x.parts.indexOf(g) : -1; return i < 0 ? 0 : (+e.s || 0) * (i ? .5 : 1); };
 function chiffresDe(g, seances) {
@@ -85,7 +88,7 @@ function ficheMuscle() {
 function choisirMuscle(g, tourner) {
   const neuf = g && g !== labo.muscle; labo.muscle = g; if (g) { Api.garder('muscleVu', 1); const p = $('.touche-moi'); if (p) p.remove(); }
   for (const b of document.querySelectorAll('.parmuscle button')) { const y = b.dataset.v === g; b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); }
-  $('#fiche-muscle').innerHTML = dedans(ficheMuscle()); if (labo.corps) labo.corps.montrer(g, tourner);
+  $('#fiche-muscle').innerHTML = dedans(ficheMuscle()); if (labo.corps) labo.corps.montrer(g, !tourner); approcher();
   if (neuf && tourner) $('.page').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // choisi dans la liste : on remonte voir le corps
 }
 
@@ -164,7 +167,7 @@ async function monterCorps() {
   const cv = document.createElement('canvas'), m = modele('squat'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
   let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (g !== labo.muscle || g) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
   if (!cv.isConnected) return; if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; return; }
-  cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle);
+  cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher();
 }
 apres.progres = async () => {
   if (progres !== null) { monterCorps(); suivreDoigt(); }
