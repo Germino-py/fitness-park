@@ -104,20 +104,20 @@ function toast(t) { const s = $('.feuille .souci'); if (s) { s.textContent = typ
 const auHasard = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
 const probleme = r => { if (r && r.err) { toast(erreurs[r.err] || 'Ça n’a pas marché. Réessaie.'); return true; } return false; };
 
-function poser(etat) { if (!etat || etat.err || !etat.moi) return; E = etat; Api.garder('etat', E); chercherPhotos(); }
+function poser(etat) { if (!etat || etat.err || !etat.moi) return; E = etat; Api.garder('etat', E); noterAvance(); chercherPhotos(); }
 async function chercherPhotos() {
   if (![...E.membres, ...(E.programmes || []).map(p => ({ id: p.m, p: p.p }))].some(m => m.p && (!photos[m.id] || photos[m.id].p !== m.p))) return;   // ceux du groupe, et les mentors qu'on peut suivre
   const r = await Api.appel('photos'); if (r.err) return;
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'avance']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -155,8 +155,8 @@ function rendreSiCalme() { const a = document.activeElement; if (feuille || ['jo
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
 function faites() { const l = E.lundi === lundi() ? E.faites.slice() : []; for (const s of file()) if (lundiDe(s.jour) === lundi() && !l.some(x => x.m === E.moi.id && x.s === s.seance)) l.push({ m: E.moi.id, s: s.seance, j: s.jour }); return l; }
-const programmeGroupe = () => { const p = E.prochain && E.prochain.semaine <= lundi() ? E.prochain : E.programme; return p ? p.data : { seances: [] }; };
-const programmeEcrit = () => E.perso ? E.perso.data : programmeGroupe();   // « perso » : le carnet du responsable. Il ne touche jamais au programme du groupe, que lui seul modifie
+const programmeGroupe = (lu = lundi()) => { const p = E.prochain && E.prochain.semaine <= lu ? E.prochain : E.programme; return p ? p.data : { seances: [] }; };
+const programmeEcrit = lu => E.perso ? E.perso.data : programmeGroupe(lu);   // « perso » : le carnet du responsable. Il ne touche jamais au programme du groupe, que lui seul modifie
 /* Depuis quand on va à la salle, et ce que ça change (demande de HMG du 28/12/2026). Tout le groupe fait les mêmes exercices, seul le nombre de séries bouge :
    1 à 3 pour qui commence, la moitié pour qui revient d'un arrêt, 3 à 4 pour qui s'entraîne depuis longtemps (ACSM 2009, Stronger by Science).
    Elle donne aussi le nombre de jours au choix : 3 pour qui commence, 5 pour qui y va de temps en temps, 7 pour qui y va chaque semaine (même jour, HMG).
@@ -185,17 +185,37 @@ const sansConseils = d => ({ ...d, mot: '', voix: null, seances: d.seances.map(s
 const pourMesJours = d => E.moi.coach || suivi() ? d : Seance.selon(d, mesJours().length || 3);
 // au début, deux séries partout ; ensuite, la série de plus va aux exercices avec poids, si la séance n'est pas déjà longue
 const aMonNiveau = (l, n) => l.flatMap(s => n > 0 && Seance.minutes(s) >= Seance.LONGUE ? [{ ...s, entiere: true }] : Seance.regler([s], n < 0 ? () => true : aPoids, n));
-function programme() {
-  const jours = pourMesJours(programmeEcrit()), d = aideur() && !suivi() ? sansConseils(jours) : jours, n = seriesEnPlus(), plus = monPlus(), j = E.moi.coach ? 0 : mesJours().length; if (!n && !plus && j <= d.seances.length) return d;
+function semainePleine(lu) {   // toutes les séances d'une semaine, sans regarder les jours déjà passés
+  const jours = pourMesJours(programmeEcrit(lu)), d = aideur() && !suivi() ? sansConseils(jours) : jours, n = seriesEnPlus(), plus = monPlus(), j = E.moi.coach ? 0 : mesJours().length; if (!n && !plus && j <= d.seances.length) return d;
   const l = plus ? EXOS.completer(d.seances, plus) : d.seances, reglees = n ? aMonNiveau(l, n) : l;
   return { ...d, seances: Seance.semaine(reglees, j, suivi() ? undefined : (s, i) => Seance.regler([l[i]], () => true, -1)[0]) };   // plus de jours que de séances : on refait les premières, en plus court
 }
+/* La semaine qu'on voit (demande de HMG du 31/12/2026). Elle ne montre que les séances des jours choisis qui restent, le jour d'arrivée compris (`quota`, noté à l'entrée,
+   quand on change ses jours ou le programme qu'on suit). La suivante s'affiche dès que tout est fait, sinon le dimanche à 20 h, sauf si dimanche est un de ses jours et que la séance attend encore.
+   Une séance de la semaine d'après, faite en avance, porte son nom suivi de SUIV : la base la range à son vrai jour, et « avance » la fait compter le lundi venu. */
+const SUIV = 'suiv', enPlusTot = id => id.endsWith(SUIV), semaineApres = () => plusJours(lundi(), 7);
+const avanceDe = lu => (Api.lire('avance') || {})[lu] || [];
+function noterAvance() { const l = miennes().filter(x => enPlusTot(x.s)).map(x => x.s.slice(0, -SUIV.length)), a = Api.lire('avance') || {}, v = semaineApres();
+  if (E.lundi !== lundi() || !l.length && !a[v]) return; Api.garder('avance', Object.fromEntries([...Object.entries(a).filter(([k]) => k >= lundi() && k !== v), [v, l]])); }
+const faitesIci = () => [...new Set([...miennes().map(x => x.s).filter(s => !enPlusTot(s)), ...avanceDe(lundi())])];
+const iciJour = () => (jourDe(aujourdhui()).getDay() + 6) % 7, venuCeJour = () => miennes().some(x => x.j === aujourdhui());
+function reglerSemaine() { if (!E || !jeton() || E.moi.coach) return; const n = Seance.quota(mesJours(), iciJour(), faitesIci().length, venuCeJour()); Api.garder('quota', n == null ? null : { lundi: lundi(), n }); }
+const quotaIci = () => { const q = Api.lire('quota'); return q && q.lundi === lundi() && !E.moi.coach ? q.n : null; };
+function programme(lu = semaineMontree()) {
+  const p = semainePleine(lu); if (lu > lundi()) return { ...p, seances: p.seances.map(s => ({ ...s, id: s.id + SUIV })) };
+  const n = quotaIci(); return n == null ? p : { ...p, seances: Seance.garder(p.seances, faitesIci(), n) };
+}
+const semaineFinie = () => semainePleine(lundi()).seances.length > 0 && programme(lundi()).seances.every(s => estFaite(s.id));
+const dimancheSoir = () => iciJour() === 6 && new Date().getHours() >= Seance.SOIR && !(mesJours().includes(6) && !venuCeJour());
+const semaineMontree = () => semaineFinie() || dimancheSoir() ? semaineApres() : lundi(), enAvance = () => semaineMontree() > lundi();
+// une page ouverte sur une séance reste lisible quand la semaine change
+const seanceNommee = id => [programme(), programme(lundi()), programme(semaineApres())].flatMap(p => p.seances).find(s => s.id === id);
 // les mêmes séances reviennent tant que personne ne change le programme : on le dit, sauf si la semaine d'après est vraiment différente
 const autreSemaine = lire => { const n = E.prochain && E.prochain.semaine > lundi() ? E.prochain : null; return n && JSON.stringify(lire(n.data)) !== JSON.stringify(lire(programmeGroupe())) ? n : null; };
 const groupeAutre = () => autreSemaine(d => [d.seances, d.courtes || {}]), semaineAutre = () => E.perso ? null : autreSemaine(d => pourMesJours(d).seances);
 const suivi = () => (E.perso || E.programme || {}).de;   // on suit un carnet à la place du programme du groupe : celui d'un mentor, ou le sien
 const miennes = () => faites().filter(x => x.m === E.moi.id);
-const estFaite = id => miennes().some(x => x.s === id);
+const estFaite = id => miennes().some(x => x.s === id) || avanceDe(lundi()).includes(id);
 const aFaire = () => programme().seances.find(s => !estFaite(s.id));
 const nonLus = () => { const n = E.nonlus || {}; return { chat: n.equipe || 0, aide: aideur() ? (E.aide || []).filter(q => q.attend).length + (E.moi.assistant ? n.aide || 0 : 0) : n.aide || 0 }; };
 
@@ -330,7 +350,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
 const GROUPES = { muscle: ['curl', 'rowing', 'couche'], gras: ['epaules', 'pompe', 'thrust'], force: ['squat', 'roumain', 'tirage'] }, imagesDe = e => (GROUPES[e.objectif] || GROUPES.muscle).map(k => ({ k }));
 const mesJours = () => Api.lire('jours') || [];
 // moins de jours au choix qu'avant : on garde des jours espacés. Rend vrai s'il a fallu en retirer
-function garderNiveau(v) { Api.garder('niveau', v); const l = mesJours(), g = Seance.garderJours(l, joursMax()); if (g.length < l.length) Api.garder('jours', g); return g.length < l.length; }
+function garderNiveau(v) { Api.garder('niveau', v); const l = mesJours(), g = Seance.garderJours(l, joursMax()); if (g.length < l.length) { Api.garder('jours', g); reglerSemaine(); } return g.length < l.length; }
 const carteChoix = (v, y, x, titre, petit) => H`<button type="button" role="radio" data-a="repondre" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}">${x ? montre(x, v === y) : ''}<span class="dit"><b>${titre}</b>${petit ? H`<small>${petit}</small>` : ''}</span><span class="rond" aria-hidden="true"></span></button>`;
 // le mouvement de la réponse choisie se lance : l'image fixe reste dessous le temps que l'image animée arrive
 const montre = (x, bouge) => { const [k, m] = x.split('-'); return H`<span class="montre" data-x="${x}" style="${`background-image:url(${EXOS.image(k, m, 'mini')})`}">${bouge && !fige ? H`<img src="${EXOS.image(k, m)}" alt="">` : ''}</span>`; };
@@ -372,7 +392,7 @@ const semaineType = () => { const l = mesJours(), k = l.length, n = (E && jeton(
   return k ? H`<ol class="${k > 4 ? 'serre' : ''}">${l.map((d, i) => H`<li><b>${JOURS[d]}</b><span>${`Séance ${i + 1}${i < n ? '' : `, comme la ${i % n + 1}`}`}</span></li>`)}</ol><p class="doux">${k > 6 && !mentorIci() ? 'Prends un jour de repos dès que tu en as besoin. C’est là que le corps récupère.' : k > n ? `À partir de la séance ${n + 1}, tu refais les mêmes${niveau() && niveau().plus < 0 ? '' : ', en plus court'}.` : mentorIci() ? '' : suivis ? 'Si tu peux, garde un jour de repos entre deux séances.' : k > 1 ? 'Un jour de repos entre deux séances aide ton corps à récupérer.' : 'Une séance par semaine, c’est déjà bien.'}</p>` : H`<p class="doux">Touche les jours où tu peux y aller. Tu pourras les changer dans ton profil.</p>`; };
 actions.jour = (v, b) => {
   const l = mesJours(), d = +v, y = !l.includes(d); if (y && l.length >= joursMax()) return toast(joursMax() === 3 ? 'Trois jours au plus pour commencer. Retire un jour pour en choisir un autre.' : 'Cinq jours au plus pour l’instant. Retire un jour pour en choisir un autre.');
-  Api.garder('jours', y ? [...l, d].sort((x, z) => x - z) : l.filter(x => x !== d)); b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); $('.semaineType').innerHTML = semaineType().s;
+  Api.garder('jours', y ? [...l, d].sort((x, z) => x - z) : l.filter(x => x !== d)); reglerSemaine(); b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); $('.semaineType').innerHTML = semaineType().s;
   const s = $('.pied [data-a=suite]'); if (s) s.disabled = !mesJours().length;
 };
 // l'invitation est gardée avant la réponse, et le code reste dans l'adresse : une page rechargée ou une adresse recopiée ne la perd plus
@@ -432,7 +452,7 @@ actions.rejoindreGroupe = async id => {
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
   if (['inconnu', 'servie', 'ferme'].includes(r.err)) { feuille = null; return relireGroupes(); }
-  if (probleme(r)) return; entrer(r); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
+  if (probleme(r)) return; entrer(r); reglerSemaine(); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
@@ -486,15 +506,16 @@ actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.
 
 /* ---------- accueil du membre */
 function semaine() {
-  const l = lundi(), a = aujourdhui(), j = new Set(miennes().map(x => x.j)), m = mesJours();
+  const l = lundi(), a = aujourdhui(), j = new Set(miennes().map(x => x.j)), m = enAvance() ? [] : mesJours();
   return H`<div class="sem" role="group" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i), fait = j.has(d), prevu = !fait && d >= a && m.includes(i); return H`<span class="${(fait ? 'd ' : prevu ? 'p ' : '') + (d === a ? 'n' : '')}" role="img" aria-label="${dateFr(d, { weekday: 'long', day: 'numeric' }) + (fait ? ', séance faite' : prevu ? ', jour de séance' : '')}" ${d === a ? brut('aria-current="date"') : ''}>${c}<i>${fait ? ico('coche') : jourDe(d).getDate()}</i></span>`; })}</div>`;
 }
 // le prochain jour choisi ; un jour passé sans séance n'est jamais montré du doigt
-const prochainJour = () => { const a = aujourdhui(), l = mesJours(), ici = (jourDe(a).getDay() + 6) % 7, n = [0, 1, 2, 3, 4, 5, 6].find(x => l.includes((ici + x) % 7) && !(x === 0 && miennes().some(y => y.j === a))); return n == null ? '' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : JOURS[(ici + n) % 7].toLowerCase(); };
+const prochainJour = () => { if (enAvance()) { const d = mesJours()[programme().seances.filter(s => estFaite(s.id)).length]; return d == null ? '' : d === 0 && iciJour() === 6 ? 'demain' : JOURS[d].toLowerCase(); }
+  const a = aujourdhui(), l = mesJours(), ici = (jourDe(a).getDay() + 6) % 7, n = [0, 1, 2, 3, 4, 5, 6].find(x => l.includes((ici + x) % 7) && !(x === 0 && miennes().some(y => y.j === a))); return n == null ? '' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : JOURS[(ici + n) % 7].toLowerCase(); };
 const boutonProfil = () => H`<button data-a="profil" aria-label="Mon profil">${av(membre(E.moi.id))}</button>`;
 function carteSeance() {
-  const p = programme(), s = cours ? p.seances.find(x => x.id === cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
-  if (!s) return H`<section class="grande repos2">${n ? rangee(p.seances[0], 3) : ''}<h2>${n ? 'Ta semaine est faite' : 'Le programme arrive'}</h2><p>${n && aideur() ? semaineAutre() ? 'Bravo. De nouvelles séances arrivent lundi.' : 'Bravo. Tes séances reviennent lundi.' : n ? semaineAutre() ? 'Bravo. Repose-toi, de nouvelles séances arrivent lundi.' : 'Bravo, repose-toi. Lundi, tu refais les mêmes exercices. Si c’était facile, monte un peu le poids.' : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</section>`;
+  const p = programme(), s = cours ? seanceNommee(cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
+  if (!s) return H`<section class="grande repos2">${n ? rangee(p.seances[0], 3) : ''}<h2>${n ? 'Une semaine d’avance' : 'Le programme arrive'}</h2><p>${n ? `Bravo${aideur() ? '' : ', repose-toi'}. La suite arrive lundi.` : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</section>`;
   const i = p.seances.findIndex(x => x.id === s.id), k = mouvements(s)[0];
   return H`<section class="grande">${k ? H`<div class="podium">${mouvement(k)}</div>` : ''}<div class="dit"><p>${cours ? 'En cours' : i < 0 ? 'Ta séance' : `Séance ${i + 1} sur ${n}${prochainJour() ? ', ' + prochainJour() : ''}`}</p><h2>${s.titre}</h2>${infos(s)}</div>
     ${cours ? H`<button class="btn" data-a="reprendre">Reprendre${ico('fleche')}</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer${ico('fleche')}</button>`}</section>`;
@@ -502,7 +523,7 @@ function carteSeance() {
 // les autres séances de la semaine, en images
 function autresSeances() {
   const p = programme(), la = cours ? cours.sid : (aFaire() || {}).id, l = p.seances.filter(s => s.id !== la); if (!l.length) return '';
-  return H`<div class="tetiere"><h2 class="sous">Cette semaine</h2><button data-a="onglet" data-v="seances">Tout voir</button></div><div class="defile">${l.map(s => H`<button class="vignette" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 2)}<span class="num">${p.seances.indexOf(s) + 1}</span>${estFaite(s.id) ? rond(true) : ''}</span><b>${s.titre}</b>${infos(s)}</button>`)}</div>`;
+  return H`<div class="tetiere"><h2 class="sous">${enAvance() ? `Semaine du ${dateFr(semaineMontree())}` : 'Cette semaine'}</h2><button data-a="onglet" data-v="seances">Tout voir</button></div><div class="defile">${l.map(s => H`<button class="vignette" data-a="seance" data-v="${s.id}"><span class="scenette">${rangee(s, 2)}<span class="num">${p.seances.indexOf(s) + 1}</span>${estFaite(s.id) ? rond(true) : ''}</span><b>${s.titre}</b>${infos(s)}</button>`)}</div>`;
 }
 function dejaFaite(id) {
   const l = [...new Set(faites().filter(x => x.s === id && x.m !== E.moi.id).map(x => x.m))].map(membre).filter(Boolean);
@@ -510,13 +531,19 @@ function dejaFaite(id) {
 }
 // ce que ChatGPT nous a conseillé : rassurer à la première séance, ne jamais culpabiliser après
 const debut = () => !Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere');
+// la semaine d'après est déjà là : on dit pourquoi, et quand elle commence. Une semaine pas finie n'est jamais montrée du doigt
+function motSemaine() {
+  if (cours || !enAvance() || !aFaire()) return ''; const n = faitesIci().length, j = prochainJour(), suite = j ? `La suite commence ${j}.` : 'La suite commence lundi.';
+  return semaineFinie() && n ? H`<div class="carte pale">${rond(true)}<div><b>Semaine finie, bravo</b><small>${pluriel(n, 'séance faite', 'séances faites')}. ${aideur() ? suite : 'Repose-toi. ' + suite}</small></div></div>`
+    : debut() && niveau() && !aideur() ? '' : H`<div class="carte pale"><div><b>Ta nouvelle semaine est prête</b><small>${j ? `Première séance ${j}.` : 'Elle commence lundi.'}</small></div></div>`;
+}
 function motDouceur() {
   if (aideur() || cours) return '';
   if (!niveau()) return suivi() ? '' : H`<button class="carte pale" data-a="monNiveau"><div><b>Depuis quand tu vas à la salle ?</b><small>Réponds une fois, et tes séances s’adaptent.</small></div>${ico('fleche')}</button>`;   // entré avant cette question
-  if (debut()) return H`<div class="carte pale"><div><b>Ta première séance ici</b><small>${niveau().conseil}</small></div></div>`;
+  if (debut()) return H`<div class="carte pale"><div><b>${enAvance() && prochainJour() ? `Ta première séance : ${prochainJour()}` : 'Ta première séance ici'}</b><small>${niveau().conseil}</small></div></div>`;
   if (enRodage() && !suivi() && Api.lire('rodage') >= RODAGE) return H`<div class="carte pale col"><b>${Api.lire('rodage')} séances faites, bravo</b><small>On ajoute une série par exercice ?</small><span class="deuxPuces"><button class="puce" data-a="finRodage" data-v="1">Oui, j’ajoute</button><button class="puce s" data-a="finRodage">Pas encore</button></span></div>`;
   const ici = (jourDe(aujourdhui()).getDay() + 6) % 7;   // pas de rappel tant qu'il reste un de ses jours cette semaine
-  if (Api.lire('premiere') && !miennes().length && ici >= 3 && !mesJours().some(j => j >= ici) && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
+  if (!enAvance() && Api.lire('premiere') && !miennes().length && ici >= 3 && !mesJours().some(j => j >= ici) && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
 }
 function carteReponse() {   // un mentor a répondu
@@ -534,16 +561,16 @@ function motDuCoach() {
   return H`<div class="carte mot">${av(c)}<div><b>Le mot ${de(c.nom)}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
-  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motDouceur()}${carteSeance()}
+  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motSemaine()}${motDouceur()}${carteSeance()}
     ${carteEvolution()}
-    ${s && !cours && !debut() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
+    ${s && !cours && !debut() && !enAvance() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
 /* ---------- les séances de la semaine */
 const rond = y => H`<span class="${'rond ' + (y ? 'y' : '')}" ${y ? brut('role="img" aria-label="Faite"') : ''}></span>`;
-ecrans.seances = () => { const p = programme(), de = suivi(), pr = semaineAutre(), f = p.seances.filter(s => estFaite(s.id)).length, la = cours ? null : (aFaire() || {}).id;
-  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(lundi())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>${quiSuivre()}
+ecrans.seances = () => { const p = programme(), de = suivi(), pr = enAvance() ? null : semaineAutre(), f = p.seances.filter(s => estFaite(s.id)).length, la = cours ? null : (aFaire() || {}).id;
+  return cadre(H`<main class="page"><div class="tete"><h1>Séances</h1>${boutonProfil()}</div><p class="doux">Semaine du ${dateFr(semaineMontree())}${p.seances.length ? H`, ${f} sur ${p.seances.length}` : ''}</p>${motSemaine()}${!enAvance() && p.seances.length < semainePleine().seances.length ? H`<p class="doux">Selon les jours qu’il te reste. Lundi, ta semaine complète.</p>` : ''}${quiSuivre()}
     ${E.moi.coach ? H`<button class="carte" data-a="programmeGroupe">${ico('calendrier')}<div><b>Le programme du groupe</b><small>Changer les séances ou ton mot.</small></div>${ico('fleche')}</button>${de ? '' : H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>Mes séances</b><small>${E.carnet ? 'En pause. Tu suis celles du groupe.' : 'Ton programme à toi, séparé de celui du groupe.'}</small></div>${ico('fleche')}</button>`}` : ''}
-    ${p.seances.length && !pr && !aideur() ? H`<button class="carte pale" data-a="pourquoi">${ico('change')}<div><b>Mêmes exercices chaque semaine</b><small>C’est comme ça qu’on progresse.</small></div>${ico('fleche')}</button>` : ''}
+    ${p.seances.length && !semaineAutre() && !aideur() ? H`<button class="carte pale" data-a="pourquoi">${ico('change')}<div><b>Mêmes exercices chaque semaine</b><small>C’est comme ça qu’on progresse.</small></div>${ico('fleche')}</button>` : ''}
     ${de && de.id === E.moi.id ? H`<button class="carte" data-a="carnet">${ico('crayon')}<div><b>${nomCarnet()}</b><small>${de.par ? 'Validé par ' + de.par : 'Tu suis tes propres séances'}</small></div>${ico('fleche')}</button>`
       : ''}
     ${cours ? H`<button class="carte" data-a="reprendre"><div><b>${cours.titre}</b><small>Séance commencée</small></div><span class="puce b">Reprendre</span></button>` : ''}
@@ -588,11 +615,11 @@ ecrans.programmeDe = () => { const p = programmeLu && programmeLu.m === vue.id &
 actions.suivre = async v => {
   if (cours) return toast('Finis d’abord ta séance en cours.');
   const r = await Api.appel('suivre', v ? { membre: v } : {}); if (probleme(r)) return;
-  relecture++; poser(r); aller('seances', {}, true); toast(!suivi() ? 'Te revoilà sur la séance générale.' : v === E.moi.id ? 'Tu suis tes propres séances.' : `Tu suis les séances ${enNom(suivi())}.`);
+  relecture++; poser(r); reglerSemaine(); aller('seances', {}, true); toast(!suivi() ? 'Te revoilà sur la séance générale.' : v === E.moi.id ? 'Tu suis tes propres séances.' : `Tu suis les séances ${enNom(suivi())}.`);
 };
 actions.seance = v => aller('seance', { id: v });
-apres.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (s) prechargerGestes(s.exos); };
-ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
+apres.seance = () => { const s = seanceNommee(vue.id); if (s) prechargerGestes(s.exos); };
+ecrans.seance = () => { const s = seanceNommee(vue.id); if (!s) return H`<main class="page">${teteRetour('Séance')}<p class="vide">Cette séance n’est plus au programme.</p></main>`;
   return H`<main class="page">${teteRetour(s.titre, boutonCopier(s))}<p class="doux">${pluriel(s.exos.length, 'exercice')}, environ ${Seance.minutes(s)} minutes</p>
     ${monPlus() ? H`<p class="doux">${CIBLES[monPlus()][0]} en plus : ${EN_PLUS[monPlus()].toLowerCase()}</p>` : ''}${seriesEnPlus() && !s.entiere && !aideur() ? H`<button class="carte pale" data-a="monNiveau">${ico(seriesEnPlus() > 0 ? 'plus' : 'moins')}<div><b>${niveau().carte[0]}</b><small>${niveau().carte[1]}</small></div>${ico('fleche')}</button>` : ''}
     <div>${s.exos.map(e => H`<button class="ex" data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${quoiFaire(e)}${e.conseil ? H`. ${e.conseil}` : ''}</small>${(E.charges || {})[e.k] ? H`<small class="avant">${kilo(E.charges[e.k])} la dernière fois</small>` : ''}</div></button>`)}</div>
@@ -600,7 +627,7 @@ ecrans.seance = () => { const s = programme().seances.find(x => x.id === vue.id)
 const choixModele = k => H`<div class="bascule" role="group" aria-label="Modèle montré">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button data-a="modele" data-v="${v}" class="${modele(k) === v ? 'y' : ''}" aria-pressed="${modele(k) === v ? 'true' : 'false'}">${t}</button>`)}</div>`;
 feuilles.fiche = f => { const e = EXOS.par[f.k];
   if (!e) return H`<h2>${f.titre}</h2><p class="doux">Cet exercice a été ajouté à la main, il n’a pas encore d’image. Pose ta question dans Aide si tu as un doute.</p><button class="btn s" data-a="fermer">Fermer</button>`;
-  const s = vue.nom === 'joue' && cours ? cours : vue.nom === 'seance' ? programme().seances.find(x => x.id === vue.id) : null, x = s && s.exos.find(y => y.k === e.k);
+  const s = vue.nom === 'joue' && cours ? cours : vue.nom === 'seance' ? seanceNommee(vue.id) : null, x = s && s.exos.find(y => y.k === e.k);
   return H`<div class="studio large">${mouvement(e.k)}${choixModele(e.k)}<button class="rb" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div><div><h2>${e.nom}</h2>${x ? H`<p class="infos"><span>${ico('change')}${quoiFaire(x)}</span><span>${ico('horloge')}repos ${temps(x.repos)}</span></p>` : H`<p class="infos"><span>${ico('haltere')}${e.mat}</span></p>`}<p class="muscles">En orange, ce que tu travailles : ${e.muscles}.</p></div>
     <ol class="etapes">${e.etapes.map((t, i) => H`<li><span>${i + 1}</span><span>${t}</span></li>`)}</ol><div class="evite"><b>À éviter</b><p>${e.piege}</p></div>
     <p class="doux">Matériel : ${e.mat.toLowerCase()}.</p>${e.alt.length ? H`<div><p class="sous" style="margin:0 0 10px">À faire à la place</p><div class="tuiles">${e.alt.map(k => H`<button data-a="fiche" data-v="${k}"><span class="mini">${geste(k)}</span><b>${EXOS.par[k].nom}</b></button>`)}</div></div>` : ''}<button class="btn s" data-a="fermer">Fermer</button>`; };
@@ -613,7 +640,7 @@ let son = null, ctx = null;
 function reveillerSon() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); if (!son) { son = new Audio(); son.preload = 'auto'; } } catch { /* pas de son sur cet appareil */ } }
 function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx || Api.lire('discret')) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
 const lancer = async id => {
-  const s = programme().seances.find(x => x.id === id); if (!s) return;
+  const s = seanceNommee(id); if (!s) return;
   reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); prechargerGestes(cours.exos); direConsigne();
 };
 actions.commencer = v => { const faite = cours && cours.exos.some(e => e.faites); return cours && cours.sid === v && (faite || cours.jour === aujourdhui()) ? actions.reprendre() : faite ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v); };
@@ -731,7 +758,7 @@ actions.envoyerSeance = () => {
   if (!cours) return; garderMot();
   const s = { ...seanceDe(cours), ressenti: cours.ressenti || 2, mot: enSilence(E.moi.silence) ? '' : (cours.mot || '').trim() };
   const fin = { jour: s.jour, seance: s.seance, image: chiffresStory(s, Seance.minutesFaites(cours)), n: s.data.reduce((a, e) => a + e.s, 0), total: cours.exos.reduce((a, e) => a + Number(e.series), 0), titre: s.titre, exos: s.data.length };
-  if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.');
+  if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.'); noterAvance();
   if (enRodage()) Api.garder('rodage', (Api.lire('rodage') || 0) + 1); Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
   cours = null; garderCours(); const envoi = envoyerFile(); aller('envoyee', fin, true);
   envoi.then(refus => { if (refus && vue.nom === 'envoyee') aller(chezMoi(), {}, true); });   // sans l'attendre : la story s'ouvre pendant que ça part
@@ -972,7 +999,7 @@ feuilles.changerVoir = f => { const e = E.equipes.find(x => x.id === f.id) || E.
   return H`${teteBut(e, e.nom, aQuoi(e))}<p class="doux">Tu quittes le groupe ${E.equipe.nom} et tu suis les séances de ${e.nom}. Tes progrès et tes questions te suivent, et tu peux revenir quand tu veux.</p>
     <button class="btn" data-a="changerOui" data-v="${e.id}">Passer dans ce groupe</button><button class="btn v" data-a="changer">Retour</button>`; };
 // le deuxième objectif devient le premier : l'ancien prend sa place
-actions.changerOui = async v => { const avant = E.equipe.objectif; if (await autreEquipe('changer', { equipe: v })) { if (Api.lire('aussi') === E.equipe.objectif) Api.garder('aussi', avant); aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
+actions.changerOui = async v => { const avant = E.equipe.objectif; if (await autreEquipe('changer', { equipe: v })) { if (Api.lire('aussi') === E.equipe.objectif) Api.garder('aussi', avant); reglerSemaine(); aller('accueil', {}, true); toast(`Te voilà dans « ${E.equipe.nom} ».`); } };
 
 let progres = null;   // les séances déjà faites ; l'écran est dans js/progres.js
 
@@ -1378,9 +1405,9 @@ actions.mode = async v => {
   if (cours) return toast('Finis d’abord ta séance en cours.');
   await envoyerFile(); if (file().length) return toast(erreurs.reseau);   // une séance gardée part d'abord avec son compte
   const l = comptes(), moi = { ...Object.fromEntries(DU_COMPTE.map(k => [k, Api.lire(k)])), etat: E };
-  let vers = l[v]; if (!vers) { const chef = E.moi.coach ? moi : l.responsable; vers = await Api.appel('mode', { quoi: v }, 15000, chef.jeton); if (probleme(vers)) return; }
+  let vers = l[v]; const neuf = !vers; if (neuf) { const chef = E.moi.coach ? moi : l.responsable; vers = await Api.appel('mode', { quoi: v }, 15000, chef.jeton); if (probleme(vers)) return; }
   l[role()] = moi; delete l[v]; if (!Api.garder('comptes', l)) return toast('Ce téléphone n’a plus de place. Rien n’a changé.');
-  vider(); ouvrirCompte(vers); toast(v === 'responsable' ? 'Te revoilà responsable.' : v === 'assistant' ? 'Tu es Mentor HMG.' : 'Tu es un membre du groupe.');
+  vider(); ouvrirCompte(vers); if (neuf) { reglerSemaine(); rendre(); } toast(v === 'responsable' ? 'Te revoilà responsable.' : v === 'assistant' ? 'Tu es Mentor HMG.' : 'Tu es un membre du groupe.');
 };
 /* ---------- devenir Mentor HMG : le responsable lit et décide */
 const blocCandidature = () => {
@@ -1471,7 +1498,11 @@ setInterval(() => { if (document.hidden || !E) return; if (lireFil() && !feuille
 let vueReponse = null;
 function montrerReponse() { const q = E && E.reponse; if (!q || q.id === vueReponse) return; vueReponse = q.id; Api.garder('attente', null); if (vue.nom === 'joue' && !feuille && cours && cours.phase !== 'fin') { if (navigator.vibrate) navigator.vibrate(120); rendre(); } }
 setInterval(() => { if (!document.hidden) rafraichir().then(montrerReponse); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { rafraichir(); veiller(); if (E && lireFil()) chargerFil(); } });
+// l'appli reste ouverte le dimanche à 20 h, ou à minuit sans réseau : la semaine change toute seule
+let momentVu = ''; const moment = () => E && jeton() ? semaineMontree() + aujourdhui() : '';
+function voirSemaine() { const m = moment(); if (m === momentVu) return; const avant = momentVu; momentVu = m; if (avant && m) rendreSiCalme(); }
+setInterval(() => { if (!document.hidden) voirSemaine(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { voirSemaine(); rafraichir(); veiller(); if (E && lireFil()) chargerFil(); } });
 addEventListener('online', rafraichir);
 
 async function demarrer() {
