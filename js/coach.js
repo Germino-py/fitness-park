@@ -165,7 +165,7 @@ actions.lienPublic = () => reglerPublic('lire');
 actions.ouvrirPublic = () => reglerPublic('ouvrir');
 actions.fermerPublic = () => reglerPublic('fermer');
 actions.copierPublic = () => copier(lienPublic(), 'Lien copié. Tu peux le coller dans ta bio.');
-actions.envoyerPublic = async () => { try { await navigator.share({ text: `Viens t’entraîner avec nous sur HMG Fitness : un programme, un groupe et des gens qui répondent à tes questions. ${lienPublic()}` }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
+actions.envoyerPublic = async () => { try { await navigator.share({ text: `Rejoins-nous dans HMG Community. Un jour t’as la flemme, on te motive. Un jour t’es à fond, tu motives les autres. ${lienPublic()}` }); } catch (e) { if (e.name !== 'AbortError') toast('Copie plutôt le lien.'); } };
 feuilles.lienPublic = f => { const r = f.etat, n = r && r.entres;
   return H`<h2>Ton lien public</h2><p class="doux">Pour ta bio, une story ou une vidéo. Tout le monde peut entrer avec, et l’adresse ne change jamais.</p>
   <div class="code petit">${lienPublic().replace('https://', '')}</div>
