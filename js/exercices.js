@@ -38,17 +38,17 @@ const EXOS = (() => {
     chien: 'le bas du dos et les fessiers', velo: 'les cuisses et les fessiers', marche: 'les jambes et les fessiers',
   };
   // pour chercher un exercice : les muscles (le premier est le principal), le matériel, et les autres mots qu'on tape pour le trouver
-  const MUSCLES = ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos', 'Cardio'], MATERIEL = ['Machine', 'Haltères', 'Barre', 'Poids du corps'];
+  const MUSCLES = ['Quadriceps', 'Ischios', 'Adducteurs', 'Mollets', 'Fessiers', 'Lombaires', 'Dorsaux', 'Haut du dos', 'Trapèzes', 'Pectoraux', 'Épaules', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos', 'Cardio'], MATERIEL = ['Machine', 'Haltères', 'Barre', 'Poids du corps'];
   const tri = {
     squat: ['Quadriceps Fessiers', 'Haltères', 'goblet quadriceps quadri'], presse: ['Quadriceps Fessiers', 'Machine', 'leg press quadriceps quadri'], fente: ['Quadriceps Fessiers', 'Haltères, Poids du corps', 'lunge quadriceps quadri'],
-    roumain: ['Fessiers Ischios', 'Haltères', 'sdt rdl deadlift ischios ischio jambiers'], extension: ['Quadriceps', 'Machine', 'leg extension quadriceps quadri'], pont: ['Fessiers', 'Poids du corps', 'glute bridge relevé de bassin'],
+    roumain: ['Fessiers Ischios Lombaires', 'Haltères', 'sdt rdl deadlift ischios ischio jambiers'], extension: ['Quadriceps', 'Machine', 'leg extension quadriceps quadri'], pont: ['Fessiers', 'Poids du corps', 'glute bridge relevé de bassin'],
     ischios: ['Ischios', 'Machine', 'ischio jambiers couché flexion'], thrust: ['Fessiers', 'Barre', 'poussée de hanches'],
-    tirage: ['Dos Biceps', 'Machine', 'lat pulldown poulie haute dorsaux'], rowing: ['Dos Biceps', 'Machine', 'rameur poulie basse dorsaux tirage assis'],
+    tirage: ['Dorsaux Biceps Haut du dos', 'Machine', 'lat pulldown poulie haute dorsaux'], rowing: ['Haut du dos Dorsaux Biceps', 'Machine', 'rameur poulie basse dorsaux tirage assis'],
     developpe: ['Pectoraux Triceps', 'Machine', 'chest press pecs pectoraux'], couche: ['Pectoraux Triceps', 'Barre', 'dc bench press pecs pectoraux'], incline: ['Pectoraux Épaules', 'Haltères', 'dc di haut des pecs pectoraux'],
     ecarte: ['Pectoraux', 'Machine', 'butterfly pec deck pecs pectoraux'], pompe: ['Pectoraux Triceps', 'Poids du corps', 'push up pecs pectoraux'],
     epaules: ['Épaules Triceps', 'Haltères', 'militaire shoulder press deltoïdes'], laterales: ['Épaules', 'Haltères', 'lateral raise deltoïdes'],
     curl: ['Biceps', 'Haltères', ''], triceps: ['Triceps', 'Machine', 'barre poulie pushdown'],
-    gainage: ['Abdos', 'Poids du corps', 'planche'], chien: ['Abdos Dos', 'Poids du corps', 'bird dog lombaires bas du dos'],
+    gainage: ['Abdos', 'Poids du corps', 'planche'], chien: ['Abdos Lombaires', 'Poids du corps', 'bird dog lombaires bas du dos'],
     velo: ['Cardio', 'Machine', 'échauffement bike'], marche: ['Cardio', 'Machine', 'échauffement tapis de course'],
   };
   // le numéro ?v= change quand les images changent, ici et dans sw.js : sinon un téléphone garde les anciennes
@@ -59,7 +59,7 @@ const EXOS = (() => {
   const plus = typeof EXOS_PLUS !== 'undefined' ? EXOS_PLUS : require('./exercices-plus.js'), options = {};
   for (const [k, v] of Object.entries(plus)) { liste[k] = [...v.slice(0, 6), (v[11] || '').includes('t')]; muscles[k] = v[6]; tri[k] = v.slice(7, 10); hauteur[k] = v[10]; options[k] = v[11] || ''; }
   const par = {};
-  for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], parts: tri[k][0].split(' '), avec: tri[k][1].split(', '), poids: k in options ? !options[k].includes('s') : !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k), ...((options[k] || '').includes('c') ? { court: true } : {}) };
+  for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], parts: tri[k][0].split(/ (?=[A-ZÉ])/), avec: tri[k][1].split(', '), poids: k in options ? !options[k].includes('s') : !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k), ...((options[k] || '').includes('c') ? { court: true } : {}) };
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
   /* Une semaine par objectif, que le responsable modifie comme il veut : quatre séances, pour deux, trois ou quatre jours (demande de HMG du 31/12/2026).
@@ -108,7 +108,7 @@ const EXOS = (() => {
   const depart = but => { const [mot, seances, courtes] = departs[but] || departs.muscle; return { mot, seances: seances(), ...(courtes ? { courtes: courtes() } : {}) }; };
   /* La recherche : chaque mot tapé doit se retrouver dans le nom, les muscles, le matériel ou les autres noms de l'exercice, sans tenir compte des accents. */
   const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ');
-  const AUSSI = { Quadriceps: 'cuisses jambes', Ischios: 'ischio jambiers cuisses jambes', Adducteurs: 'cuisses jambes', Mollets: 'jambes', 'Avant-bras': 'bras poignets', Fessiers: 'fesses', Biceps: 'bras', Triceps: 'bras', Abdos: 'ventre abdominaux', Pectoraux: 'pecs poitrine', Cardio: 'échauffement' };   // comment on appelle aussi ces muscles
+  const AUSSI = { Quadriceps: 'cuisses jambes', Ischios: 'ischio jambiers cuisses jambes', Adducteurs: 'cuisses jambes', Mollets: 'jambes', 'Avant-bras': 'bras poignets', Dorsaux: 'dos grand dorsal', 'Haut du dos': 'rhomboïdes milieu du dos', Trapèzes: 'dos', Lombaires: 'bas du dos', Fessiers: 'fesses', Biceps: 'bras', Triceps: 'bras', Abdos: 'ventre abdominaux', Pectoraux: 'pecs poitrine', Cardio: 'échauffement' };   // comment on appelle aussi ces muscles
   const index = Object.fromEntries(Object.values(par).map(e => [e.k, ' ' + simple([e.nom, e.zone, e.mat, e.muscles, e.parts.join(' '), e.avec.join(' '), tri[e.k][2], ...e.parts.map(m => AUSSI[m] || '')].join(' '))]));
   // en premier, ceux dont c'est le nom ou le muscle principal : « triceps » montre l'extension à la corde avant le développé couché
   const premiers = Object.fromEntries(Object.values(par).map(e => [e.k, ' ' + simple([e.nom, e.parts[0], AUSSI[e.parts[0]] || ''].join(' '))])), loin = (e, mots) => mots.every(m => premiers[e.k].includes(' ' + m)) ? 0 : 1;
@@ -119,7 +119,9 @@ const EXOS = (() => {
   const REGLAGES = { muscle: [3, 10, 75], gras: [3, 12, 60], force: [3, 8, 120] };
   const ajout = (k, but) => { const e = par[k], [series, reps, repos] = REGLAGES[but] || REGLAGES.muscle; return e.parts[0] === 'Cardio' && !e.court ? x(k, 1, 300, 30) : e.temps ? x(k, 3, 30, 45) : e.parts[0] === 'Abdos' ? x(k, 3, 10, 45) : x(k, series, reps, repos); };
   // le titre d'une séance qui n'en a pas : ses deux muscles principaux
-  const titre = exos => { const n = {}; for (const e of exos) if (par[e.k] && par[e.k].parts[0] !== 'Cardio') n[par[e.k].parts[0]] = (n[par[e.k].parts[0]] || 0) + 1;
+  // il parle comme en salle : « Dos et biceps », « Jambes », pas la partie exacte
+  const FAMILLE = { Quadriceps: 'Jambes', Ischios: 'Jambes', Adducteurs: 'Jambes', Mollets: 'Jambes', Dorsaux: 'Dos', 'Haut du dos': 'Dos', Trapèzes: 'Dos', Lombaires: 'Dos' };
+  const titre = exos => { const n = {}; for (const e of exos) if (par[e.k] && par[e.k].parts[0] !== 'Cardio') { const m = FAMILLE[par[e.k].parts[0]] || par[e.k].parts[0]; n[m] = (n[m] || 0) + 1; }
     const l = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 2); return l.length ? l[0] + (l[1] ? ' et ' + l[1].toLowerCase() : '') : exos.some(e => par[e.k]) ? 'Cardio' : 'Ma séance'; };
   return { par, liste: Object.values(par), image, neuf: x, depart, completer, chercher, ajout, titre, MUSCLES, MATERIEL };
 })();
