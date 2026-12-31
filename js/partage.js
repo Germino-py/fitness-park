@@ -13,9 +13,9 @@ let story = null;   // { d, photo, legere, geste, style, nb, fonce, place, url, 
 
 // la semaine vient de tout ce que le téléphone connaît. Le temps, lui, n'est pas dans la base : une séance partagée plus tard montre ses exercices à la place
 function chiffresStory({ titre, jour, seance, data: l }, min) {
-  const lu = lundiDe(jour), ici = lu === lundi(), n = l.reduce((a, e) => a + (+e.s || 0), 0), total = programme().seances.length;
+  const lu = lundiDe(jour), ici = lu === lundi(), n = l.reduce((a, e) => a + (+e.s || 0), 0), total = programme(lundi()).seances.length;
   const faites = [{ s: seance, j: jour }, ...(E.lundi === lu ? E.faites.filter(x => x.m === E.moi.id) : []), ...[...file(), ...progres || []].filter(x => lundiDe(x.jour) === lu).map(x => ({ s: x.seance, j: x.jour }))];
-  const nb = new Set(faites.map(x => x.s)).size, jours = new Set(faites.map(x => x.j));
+  const nb = new Set([...faites.map(x => x.s), ...(ici ? avanceDe(lu) : [])]).size, jours = new Set(faites.map(x => x.j));
   return { titre, k: mouvements({ exos: l })[0] || (l[0] || {}).k, jours: [0, 1, 2, 3, 4, 5, 6].map(i => jours.has(plusJours(lu, i))),
     chiffres: [min ? [min, min > 1 ? 'minutes' : 'minute'] : [l.length, l.length > 1 ? 'exercices' : 'exercice'], [n, n > 1 ? 'séries' : 'série'], [ici && nb <= total ? nb + '/' + total : nb, ici ? 'cette semaine' : 'dans la semaine']] };
 }
@@ -116,7 +116,7 @@ async function choisirStory(id) {
   if (vue.nom === 'joue') { if (!cours) return; garderMot(); return chiffresStory(seanceDe(cours), Seance.minutesFaites(cours)); }
   if (vue.nom === 'envoyee') return vue.image;
   if (feuille && feuille.nom === 'detail') return chiffresStory(feuille.s);
-  const celle = l => l.find(x => x.seance === id && !x.g && lundiDe(x.jour) === lundi()); let s = celle(file());
+  const celle = l => l.find(x => x.seance === id && !x.g && lundiDe(x.jour) === lundi()) || l.find(x => x.seance === id + SUIV && !x.g && lundiDe(x.jour) === plusJours(lundi(), -7)); let s = celle(file());
   if (!s) { const r = await Api.appel('progres'); if (probleme(r)) return; progres = r.seances; s = celle(progres); }
   return s && chiffresStory(s);
 }

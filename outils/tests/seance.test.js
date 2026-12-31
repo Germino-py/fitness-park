@@ -115,3 +115,11 @@ test('les minutes de l’image « Séance finie » : le vrai temps, ou rien', ()
   assert.equal(S.minutesFaites({ debut: 0, finie: 10000 }), null); assert.equal(S.minutesFaites({ debut: 0, finie: 5 * 3600000 }), null, 'laissée ouverte');
   assert.equal(S.minutesFaites({ debut: 0 }), null, 'séance commencée avant cette version');
 });
+
+test('la semaine suit les jours qui restent', () => {
+  assert.equal(S.quota([0, 2, 4], 2), 2, 'arrivé mercredi : mercredi et vendredi'); assert.equal(S.quota([0, 2, 4], 0), null); assert.equal(S.quota([2, 4], 2), null, 'aucun jour passé : semaine entière');
+  assert.equal(S.quota([0, 2, 4], 5), 0, 'plus de jour : la semaine suivante'); assert.equal(S.quota([0, 2, 4], 2, 1, true), 2, 'déjà venu ce jour'); assert.equal(S.quota([1, 3], 2, 1), 2);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(d => S.quota([], d)), [null, 3, 3, 2, 2, 1, 1]);
+  const l = ['a', 'b', 'c'].map(id => ({ id })), ids = (f, n) => S.garder(l, f, n).map(s => s.id).join('');
+  assert.equal(ids([], 2), 'ab'); assert.equal(ids(['c'], 2), 'ac'); assert.equal(ids(['x'], 2), 'a'); assert.equal(ids([], 0), ''); assert.equal(ids(['a', 'b'], 1), 'ab');
+});

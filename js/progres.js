@@ -44,7 +44,7 @@ ecrans.progres = () => {
 const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
 actions.autreCorps = () => { Api.garder('modele', modele('squat') === 'f' ? 'h' : 'f'); $('.autre-corps').outerHTML = autreCorps().s; if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; monterCorps(); montrerCourbe(); };
 function lectures() {
-  const l = dansPeriode(), n = l.length, series = l.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), prevues = labo.periode === 'semaine' ? programme().seances.length : 0, kg = souleve(l), [v, u] = lourd(kg), suite = semainesDeSuite();
+  const l = dansPeriode(), n = l.length, series = l.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), prevues = labo.periode === 'semaine' ? programme(lundi()).seances.length : 0, kg = souleve(l), [v, u] = lourd(kg), suite = semainesDeSuite();
   return H`<div class="lecture hg"><b>${n}${prevues >= n && prevues ? H`<i>/${prevues}</i>` : ''}</b><small>${n > 1 || prevues > 1 ? 'séances' : 'séance'}</small></div>
     <div class="lecture hd"><b>${series}</b><small>${series > 1 ? 'séries' : 'série'}</small></div>
     ${kg ? H`<div class="lecture bg"><b>${v}<i>${u}</i></b><small>soulevés</small></div>` : ''}${suite > 1 ? H`<div class="lecture bd"><b>${suite}</b><small>semaines de\u00a0suite</small></div>` : ''}`;
