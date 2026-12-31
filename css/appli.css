@@ -663,7 +663,8 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .porte h1{font-size:clamp(30px,min(11.5vw,7.2dvh),50px);line-height:.98}
 .porte .bas p{color:var(--m);font-size:clamp(15px,2.5dvh,17px);margin-bottom:clamp(2px,1.2dvh,10px)}.porte .bas .petit{margin:2px 0 0;font-size:15px}
 .porte .btn{min-height:clamp(48px,8.4dvh,56px)}
-@media(max-height:600px){.porte .bas .petit{display:none}}
+@media(max-height:600px){.porte .bas .petit:not(.utile){display:none}}
+.porte .nomEntier{white-space:nowrap}.porte .entraide{color:#eee3d7}.porte .long{display:block;font-size:.8em;line-height:1.02;overflow-wrap:anywhere}
 .porte .btn.s{background:#fff3e81c}.porte .btn.s::after{display:none}
 .page.porte,.arrivee{--calme:radial-gradient(58% 11% at 50% 90%,#fff3e82e,#fff3e80a 62%,#fff3e800),radial-gradient(90% 74% at 50% 40%,#1c1815,#0d0b09)}
 .libre{display:grid;place-items:center;flex:1}.libre svg.i{width:120px;height:120px;padding:34px;border-radius:50%;background:var(--ve);color:var(--b)}
