@@ -1451,3 +1451,19 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .iciGuide.glisse{width:46px;height:46px;animation:glisseGuide 2.4s cubic-bezier(.5,0,.3,1) infinite}.iciGuide.glisse:after{background:#fffaf566}.iciGuide.glisse:before{content:none}@keyframes glisseGuide{0%{transform:translateX(-92px);opacity:0}16%{opacity:1}72%{opacity:1}100%{transform:translateX(92px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.iciGuide:before,.iciGuide.glisse,.aFaire.fait .i path{animation:none}.iciGuide:before{opacity:0}}
 @media(max-height:600px){.guide>section{padding:9px 16px 11px;gap:6px;bottom:calc(var(--bas) + 8px)}.guide h2{font-size:20px}#motGuide p{font-size:15px;margin-top:2px}}
+
+/* la visite de la première arrivée (js/visite.js) : l'appli s'assombrit, sauf ce dont on parle et le bouton à toucher */
+.visite{position:fixed;inset:0;z-index:40}
+.visite>svg{position:absolute;inset:0;width:100%;height:100%}.visite>svg path{fill:#050302;fill-opacity:.74}
+.visite>.cible{position:absolute;width:54px;height:54px;border-radius:50%}
+.visite>.cible:before{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b);animation:appelle 1.5s ease-out infinite}
+.visite>.cible:after{content:"";position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--b)}
+@keyframes appelle{from{transform:none;opacity:.9}to{transform:scale(1.55);opacity:0}}
+.visite>section{position:absolute;scroll-margin-top:var(--net);outline:0;padding:12px 18px 16px;border-radius:26px;background:var(--s);border:1px solid var(--l);box-shadow:0 14px 40px #0000004d;display:flex;flex-direction:column;gap:10px}
+.visite h2{font-size:22px}.visite #motVisite p{margin-top:5px;color:var(--m);font-size:16px}
+.pasVisite{display:flex;align-items:center;justify-content:space-between;min-height:30px}.pasVisite>span{display:flex;gap:5px}
+.pasVisite i{width:20px;height:4px;border-radius:4px;background:var(--champ)}.pasVisite i.y{background:var(--b)}
+.pasVisite button{margin:-7px -8px -7px 0;padding:0 8px;color:var(--m);font-size:15px;font-weight:600;text-align:right}
+.visite .aToucher{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--b2)}.visite .aToucher .i{width:21px;height:21px}
+@media(prefers-reduced-motion:reduce){.visite>.cible:before{animation:none;opacity:0}}
+@media(max-height:600px){.visite>section{padding:9px 16px 11px;gap:7px}.visite h2{font-size:20px}.visite #motVisite p{font-size:15px;margin-top:3px}}
