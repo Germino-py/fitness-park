@@ -62,24 +62,38 @@ const EXOS = (() => {
   for (const [k, v] of Object.entries(liste)) par[k] = { k, h: hauteur[k], nom: v[0], zone: v[1], mat: v[2], etapes: v[3], piege: v[4], alt: v[5], muscles: muscles[k], temps: !!v[6], parts: tri[k][0].split(' '), avec: tri[k][1].split(', '), poids: k in options ? !options[k].includes('s') : !['pont', 'gainage', 'chien', 'pompe', 'velo', 'marche'].includes(k), ...((options[k] || '').includes('c') ? { court: true } : {}) };
 
   const x = (k, series, reps, repos) => ({ k, nom: par[k].nom, series, reps, repos, ...(par[k].temps ? { temps: true } : {}) });
-  /* Une semaine de départ par objectif : trois séances qui font travailler tout le corps, que le responsable modifie comme il veut.
-     Chaque grand muscle revient au moins deux fois. 8 à 12 répétitions, sans aller à l'épuisement (ACSM 2009 et 2026) : chacun met ses poids, débutant ou non.
-     Muscle : le plus de séries. Force : gros exercices, séries de 8, deux minutes de repos. Gras : séries de 12, repos courts, dix minutes de cardio à la fin.
-     Les numéros diffèrent, pour qu'une séance faite dans un groupe ne coche rien dans un autre. */
-  const velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30), fin = k => ({ ...x(k, 1, 600, 0), conseil: 'Va à un rythme où tu peux parler.' });
+  /* Une semaine par objectif, que le responsable modifie comme il veut : quatre séances, pour deux, trois ou quatre jours (demande de HMG du 31/12/2026).
+     On montre autant de séances que de jours choisis (`Seance.selon`). Muscle vient des séances de HMG, par groupes de muscles : pour deux ou trois jours, prendre
+     les premières laisserait les jambes ou les épaules de côté, donc `courtes` a sa version à part. Un nom seul y désigne une séance de la semaine complète.
+     Perte de gras et Force font travailler tout le corps à chaque fois : les deux premières séances suffisent déjà à une semaine complète.
+     Repères : chaque muscle deux fois par semaine quand c'est possible, une dizaine de séries par semaine pour le muscle, 80 % du maximum pour la force (ACSM 2026) ;
+     découpage ou tout le corps, même résultat à nombre de séries égal (méta-analyse de 2024) ; musculation et cardio ensemble pour perdre du gras (méta-analyse de 2025).
+     Les numéros diffèrent d'un groupe à l'autre, et d'une version à l'autre quand la séance change : sinon, l'une cocherait l'autre. */
+  const dit = (conseil, e) => ({ ...e, conseil }), velo = () => x('velo', 1, 300, 30), marche = () => x('marche', 1, 300, 30), fin = (k, s = 600) => dit('Va à un rythme où tu peux parler.', x(k, 1, s, 0));
+  // les gestes à la barre : ce qu'il faut savoir la première fois, et par quoi commencer si c'est trop dur
+  const RESERVE = 'Choisis un poids où il te reste 2 répétitions.', couche = (s, r, z) => dit('Commence par la barre seule, puis monte. Garde 2 répétitions en réserve et fais-toi assurer.', x('couche', s, r, z));
+  const squat = (s, r, z) => dit('Première fois ? Apprends avec la barre seule, ou change pour le squat guidé. Garde 2 répétitions en réserve.', x('squatbarre', s, r, z));
+  const traction = (s, r, z) => dit('Trop dur pour l’instant ? Change pour les tractions assistées ou le tirage vertical.', x('traction', s, r, z));
+  const roumain = (s, r, z) => dit('Commence léger et garde le dos plat. Arrête la descente dès qu’il s’arrondit.', x('roumainbarre', s, r, z)), rowing = (s, r, z) => dit('Le dos fatigue ? Change pour le rowing haltère.', x('rowingbarre', s, r, z));
   const departs = {
-    muscle: ['Chacun met ses poids, l’important est un geste propre. Quand tu finis tes séries sans forcer, monte un peu.', () => [
-      { id: 'm1', titre: 'Cuisses, pectoraux et dos', exos: [velo(), x('squat', 3, 10, 90), x('couche', 3, 10, 90), x('rowing', 3, 10, 75), x('laterales', 3, 12, 60), x('gainage', 3, 20, 45)] },
-      { id: 'm2', titre: 'Fessiers, dos et biceps', exos: [marche(), x('thrust', 3, 10, 75), x('tirage', 3, 10, 75), x('incline', 3, 10, 90), x('ischios', 3, 12, 60), x('curl', 2, 12, 60)] },
-      { id: 'm3', titre: 'Jambes, épaules et dos', exos: [velo(), x('presse', 3, 10, 90), x('epaules', 3, 10, 75), x('tirage', 3, 10, 75), x('ecarte', 3, 12, 60), x('triceps', 2, 12, 60)] }]],
-    gras: ['On bouge tout le corps, puis 10 minutes de cardio tranquille. Marcher les autres jours aide aussi.', () => [
-      { id: 'g1', titre: 'Jambes et dos, puis marche', exos: [velo(), x('presse', 3, 12, 60), x('tirage', 3, 12, 60), x('pont', 2, 12, 45), x('gainage', 2, 20, 45), fin('marche')] },
-      { id: 'g2', titre: 'Fessiers et pectoraux, puis vélo', exos: [marche(), x('thrust', 3, 12, 60), x('developpe', 3, 12, 60), x('rowing', 2, 12, 60), x('chien', 2, 8, 45), fin('velo')] },
-      { id: 'g3', titre: 'Tout le corps, puis marche', exos: [velo(), x('squat', 3, 10, 60), x('rowing', 3, 12, 60), x('epaules', 2, 12, 60), x('pompe', 2, 10, 60), fin('marche')] }]],
-    force: ['Peu de répétitions et de longs repos. Monte le poids seulement quand ton geste est propre.', () => [
-      { id: 'f1', titre: 'Squat et développé couché', exos: [velo(), x('squat', 3, 8, 120), x('couche', 3, 8, 120), x('rowing', 3, 8, 120), x('gainage', 3, 20, 45)] },
-      { id: 'f2', titre: 'Soulevé de terre et tirage', exos: [marche(), x('roumain', 3, 8, 120), x('tirage', 3, 8, 120), x('epaules', 3, 8, 120), x('chien', 3, 8, 45)] },
-      { id: 'f3', titre: 'Presse et développé incliné', exos: [velo(), x('presse', 3, 8, 120), x('incline', 3, 8, 120), x('rowing', 3, 8, 120), x('gainage', 3, 20, 45)] }]],
+    muscle: ['Garde toujours 2 répétitions en réserve et un geste propre. Quand toutes tes séries passent, monte un peu le poids la semaine d’après.', () => [
+      { id: 'm1', titre: 'Pectoraux et triceps', exos: [velo(), couche(4, 6, 180), x('incline', 3, 8, 120), x('poulies', 3, 12, 90), x('cordenuque', 3, 12, 90), x('tricepscorde', 3, 12, 75), x('laterales', 3, 15, 60)] },
+      { id: 'm2', titre: 'Dos et biceps', exos: [marche(), traction(4, 8, 150), rowing(3, 8, 150), x('tirageserre', 3, 10, 120), x('pullover', 3, 12, 90), x('curlbarre', 3, 10, 90), x('marteau', 3, 12, 60)] },
+      { id: 'm3', titre: 'Jambes et abdos', exos: [velo(), squat(4, 6, 180), roumain(3, 8, 150), x('presse', 3, 10, 120), x('ischios', 3, 12, 90), x('extension', 3, 12, 90), x('mollets', 3, 12, 60), x('crunchmachine', 3, 12, 60)] },
+      { id: 'm4', titre: 'Épaules et haut du corps', exos: [marche(), dit(RESERVE, x('epaules', 4, 8, 150)), x('tirage', 3, 10, 120), x('inclinebarre', 3, 8, 150), x('lateralepoulie', 4, 15, 60), x('oiseaumachine', 3, 15, 60), x('pupitre', 2, 12, 60), x('triceps', 2, 12, 60)] }], () => ({
+      3: [{ id: 'm13', titre: 'Pectoraux, épaules et triceps', exos: [velo(), couche(4, 6, 180), x('incline', 3, 8, 120), x('epaules', 3, 8, 120), x('poulies', 3, 12, 90), x('laterales', 3, 15, 60), x('cordenuque', 3, 12, 75)] }, 'm2', 'm3'],
+      2: [{ id: 'm12', titre: 'Cuisses, pectoraux et dos', exos: [velo(), squat(3, 8, 150), couche(4, 6, 180), rowing(3, 8, 150), x('laterales', 3, 15, 60), x('tricepscorde', 3, 12, 75), x('crunchmachine', 3, 12, 60)] },
+        { id: 'm22', titre: 'Fessiers, dos et épaules', exos: [marche(), roumain(3, 8, 150), traction(4, 8, 150), x('incline', 3, 8, 120), x('presse', 3, 10, 120), x('epaules', 3, 8, 120), x('curlbarre', 3, 10, 75)] }] })],
+    gras: ['On bouge tout le corps, puis 15 minutes de cardio tranquille. Marcher les autres jours aide aussi.', () => [
+      { id: 'g1', titre: 'Jambes, dos et pectoraux, puis marche', exos: [velo(), x('presse', 3, 12, 60), x('tirage', 3, 12, 60), x('developpe', 3, 12, 60), x('pont', 2, 15, 45), x('gainage', 2, 30, 45), fin('marche', 900)] },
+      { id: 'g2', titre: 'Fessiers, dos et épaules, puis vélo', exos: [marche(), x('thrust', 3, 12, 60), x('rowing', 3, 12, 60), x('epaulesmachine', 3, 12, 60), x('ischios', 2, 12, 60), x('deadbug', 2, 10, 45), fin('velo', 900)] },
+      { id: 'g3', titre: 'Tout le corps, puis marche', exos: [velo(), x('squat', 3, 12, 60), x('pompe', 3, 10, 60), x('rowinghaltere', 3, 12, 60), x('fente', 2, 12, 60), x('crunch', 2, 15, 45), fin('marche', 900)] },
+      { id: 'g4', titre: 'Tout le corps, puis elliptique', exos: [marche(), x('roumain', 3, 12, 60), x('tirageserre', 3, 12, 60), x('ecarte', 3, 12, 60), x('montee', 2, 12, 60), x('planchecote', 2, 20, 45), fin('elliptique', 900)] }]],
+    force: ['Peu de répétitions, des poids lourds pour toi et de longs repos. Ajoute 2,5 kg quand toutes tes séries passent proprement.', () => [
+      { id: 'f1', titre: 'Squat et développé couché', exos: [velo(), squat(4, 5, 180), couche(4, 5, 180), rowing(3, 8, 120), x('gainage', 3, 30, 45)] },
+      { id: 'f2', titre: 'Soulevé de terre et développé militaire', exos: [marche(), dit('Première fois ? Apprends le geste très léger, dos plat. Arrête la série dès que le dos s’arrondit.', x('terre', 3, 5, 180)), dit(RESERVE, x('militaire', 4, 6, 150)), traction(3, 6, 150), x('deadbug', 3, 10, 45)] },
+      { id: 'f3', titre: 'Presse et développé incliné', exos: [velo(), dit(RESERVE, x('presse', 4, 6, 150)), dit(RESERVE, x('inclinebarre', 4, 6, 150)), x('rowing', 3, 8, 120), x('ischios', 3, 8, 90), x('crunchmachine', 3, 12, 60)] },
+      { id: 'f4', titre: 'Roumain et développé couché serré', exos: [marche(), roumain(4, 6, 150), dit(RESERVE, x('coucheserre', 4, 6, 150)), x('tirage', 3, 8, 120), x('fente', 3, 8, 90), x('planchecote', 2, 30, 45)] }]],
   };
   /* Un deuxième objectif ajoute un petit plus à chaque séance du groupe, sans changer le reste (demande de HMG du 28/12/2026). Un objectif principal et d'autres en soutien, comme chez Tonal.
      Gras : dix minutes de cardio à la fin. Force : le premier exercice avec poids en séries de 8, deux minutes de repos. Muscle : un exercice de plus : épaules, biceps ou triceps. */
@@ -91,7 +105,7 @@ const EXOS = (() => {
     if (aussi === 'muscle') { const k = ['laterales', 'curl', 'triceps'].map((_, n, l) => l[(i + n) % 3]).find(k => !exos.some(e => e.k === k)); if (k) exos.splice(long ? -1 : exos.length, 0, x(k, 2, 12, 60)); }
     return { ...s, exos };
   });
-  const depart = but => { const [mot, seances] = departs[but] || departs.muscle; return { mot, seances: seances() }; };
+  const depart = but => { const [mot, seances, courtes] = departs[but] || departs.muscle; return { mot, seances: seances(), ...(courtes ? { courtes: courtes() } : {}) }; };
   /* La recherche : chaque mot tapé doit se retrouver dans le nom, les muscles, le matériel ou les autres noms de l'exercice, sans tenir compte des accents. */
   const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ');
   const AUSSI = { Jambes: 'cuisses', Fessiers: 'fesses', Biceps: 'bras', Triceps: 'bras', Abdos: 'ventre abdominaux', Pectoraux: 'pecs poitrine', Cardio: 'échauffement' };   // comment on appelle aussi ces muscles

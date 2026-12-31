@@ -47,33 +47,52 @@ test('la recherche trouve un exercice par son petit nom, son muscle ou son maté
   assert.ok(ks('ventre').includes('crunch') && ks('bras').includes('curl') && ks('bras').includes('triceps')); assert.equal(EXOS.titre([{ k: 'curl' }, { k: 'triceps' }]), 'Biceps et triceps');
   assert.equal(EXOS.ajout('corde', 'gras').reps, 30); assert.equal(EXOS.ajout('rameur', 'gras').reps, 300);
 });
-test('une semaine de départ par objectif, sans numéro de séance en commun', () => {
-  const ids = [], zones = { jambes: ['squat', 'presse', 'fente', 'extension', 'roumain', 'ischios', 'thrust', 'pont'], dos: ['tirage', 'rowing'], pousser: ['couche', 'incline', 'developpe', 'ecarte', 'pompe', 'epaules', 'laterales'], ventre: ['gainage', 'chien'] };
+const JOURS = [1, 2, 3, 4], semaines = but => JOURS.map(j => S.selon(EXOS.depart(but), j).seances), series = (l, zone) => l.flatMap(x => x.exos).reduce((n, e) => n + (EXOS.par[e.k].parts.includes(zone) ? e.series : 0), 0);
+test('une semaine par objectif, pour un à quatre jours, sans numéro de séance en commun', () => {
+  const ids = new Map();
   for (const but of ['muscle', 'gras', 'force']) {
-    const d = EXOS.depart(but); assert.equal(d.seances.length, 3); assert.ok(d.mot);
-    // une série de moins pour qui commence ou reprend, une de plus après un an : seulement les exercices avec poids, et la séance reste entre 20 et 50 minutes
-    const poids = e => EXOS.par[e.k].poids;
-    for (const n of [-1, 1]) S.regler(d.seances, poids, n).forEach((x, i) => { const m = S.minutes(x), avant = S.minutes(d.seances[i]); assert.ok(m >= 20 && m <= 50 && (n > 0 ? m >= avant : m <= avant), `${x.titre} ${avant} ${m}`);
-      x.exos.forEach((e, j) => { const a = d.seances[i].exos[j]; assert.equal(e.series, a.series + (poids(e) && a.series >= 3 ? n : 0)); assert.equal(e.k, a.k); }); });
+    const d = EXOS.depart(but); assert.equal(d.seances.length, 4); assert.ok(d.mot && d.mot.length <= 300);
+    // une séance par jour choisi, et chacune tient dans l'heure
+    semaines(but).forEach((l, i) => { assert.equal(l.length, i + 1, but); assert.equal(new Set(l.map(x => x.id)).size, l.length); });
+    const toutes = [...new Set(semaines(but).flat())], poids = e => EXOS.par[e.k].poids;
+    for (const x of toutes) { assert.ok(!ids.has(x.id) || ids.get(x.id) === x.titre, x.id); ids.set(x.id, x.titre); assert.match(x.id, /^[a-z0-9]{1,15}$/); assert.ok(x.titre.length <= 60);
+      assert.ok(S.minutes(x) >= 40 && S.minutes(x) <= 65, x.titre + ' ' + S.minutes(x)); assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length); assert.equal(EXOS.par[x.exos[0].k].parts[0], 'Cardio', 'on s’échauffe d’abord');
+      for (const e of x.exos) { assert.ok(EXOS.par[e.k], e.k); assert.ok(!e.conseil || e.conseil.length <= 140, e.k); }
+      // une série de moins pour qui commence ou reprend : la séance raccourcit, les exercices restent
+      const [y] = S.regler([x], () => true, -1); assert.ok(S.minutes(y) <= 50 && S.minutes(y) < S.minutes(x), x.titre); y.exos.forEach((e, j) => { assert.equal(e.k, x.exos[j].k); assert.ok(e.series >= Math.min(2, x.exos[j].series)); });
+      // une de plus après un an, seulement si la séance n'est pas déjà longue
+      if (S.minutes(x) < S.LONGUE) assert.ok(S.minutes(S.regler([x], poids, 1)[0]) <= 60, x.titre); }
+    // dès deux jours, les jambes, le dos et les muscles qui poussent sont tous là
+    for (const l of semaines(but).slice(1)) for (const z of ['Jambes', 'Fessiers', 'Dos', 'Pectoraux', 'Épaules', 'Triceps', 'Biceps', 'Abdos']) assert.ok(series(l, z) >= 3, `${but} ${l.length} jours ${z}`);
     // un deuxième objectif ajoute son petit plus, une seule fois, et le reste de la séance ne bouge pas
-    for (const plus of ['muscle', 'gras', 'force'].filter(p => p !== but)) EXOS.completer(d.seances, plus).forEach((x, i) => { const a = d.seances[i]; assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length, x.titre); assert.ok(S.minutes(S.regler([x], poids, 1)[0]) <= 60, `${but} ${plus} ${x.titre}`);
-      const long = l => l.at(-1).reps === 600 && EXOS.par[l.at(-1).k].parts[0] === 'Cardio';
+    for (const plus of ['muscle', 'gras', 'force'].filter(p => p !== but)) EXOS.completer(d.seances, plus).forEach((x, i) => { const a = d.seances[i], long = l => l.at(-1).reps >= 600 && EXOS.par[l.at(-1).k].parts[0] === 'Cardio'; assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length, x.titre);
       if (plus === 'gras') { assert.ok(long(x.exos)); assert.deepEqual(x.exos.slice(0, a.exos.length), a.exos); }
       if (plus === 'muscle') { assert.equal(x.exos.length, a.exos.length + 1); assert.equal(long(x.exos), long(a.exos)); assert.deepEqual(x.exos.filter(e => a.exos.some(y => y.k === e.k)), a.exos); }
-      if (plus === 'force') { const n = x.exos.findIndex((e, j) => e.reps !== a.exos[j].reps || e.repos !== a.exos[j].repos); assert.equal(x.exos[n].reps, 8); assert.equal(x.exos[n].repos, 120); assert.equal(x.exos.length, a.exos.length); } });
+      if (plus === 'force') { assert.equal(x.exos.length, a.exos.length); const n = x.exos.findIndex(e => EXOS.par[e.k].poids && !e.temps); assert.ok(x.exos[n].reps <= 8 && x.exos[n].repos >= 120); } });
     assert.deepEqual(S.regler([{ exos: [{ k: 'squat', series: 5 }, { k: 'curl', series: 2 }] }], poids, 1)[0].exos.map(e => e.series), [5, 2]);
-    for (const x of d.seances) { ids.push(x.id); assert.ok(S.minutes(x) >= 25 && S.minutes(x) <= 45, x.titre + ' ' + S.minutes(x)); for (const e of x.exos) assert.ok(EXOS.par[e.k], e.k); assert.equal(new Set(x.exos.map(e => e.k)).size, x.exos.length); }
-    // tout le corps : les jambes, le dos et les muscles qui poussent reviennent au moins deux jours sur trois
-    const jours = z => d.seances.filter(x => x.exos.some(e => zones[z].includes(e.k))).length;
-    for (const z of ['jambes', 'dos', 'pousser']) assert.ok(jours(z) >= 2, but + ' ' + z); assert.ok(jours('ventre') >= 1, but);
   }
-  assert.equal(new Set(ids).size, 9); assert.equal(EXOS.depart().seances[0].id, 'm1');
+  assert.equal(EXOS.depart().seances[0].id, 'm1');
 });
 test('chaque programme de départ suit son objectif', () => {
-  const muscu = but => EXOS.depart(but).seances.flatMap(x => x.exos).filter(e => !['velo', 'marche', 'gainage', 'chien'].includes(e.k)), series = but => muscu(but).reduce((n, e) => n + e.series, 0);
-  for (const but of ['muscle', 'gras', 'force']) for (const e of muscu(but)) assert.ok(e.reps >= 8 && e.reps <= 12, `${but} ${e.k}`);
-  assert.ok(muscu('force').every(e => e.reps === 8 && e.repos >= 120)); assert.ok(muscu('gras').every(e => e.repos <= 60)); assert.ok(series('muscle') > series('gras') && series('muscle') > series('force'));
-  for (const x of EXOS.depart('gras').seances) { const e = x.exos.at(-1); assert.ok(['marche', 'velo'].includes(e.k) && e.temps && e.reps === 600, x.titre); }
+  const muscu = but => semaines(but).flat().flatMap(x => x.exos).filter(e => EXOS.par[e.k].poids && EXOS.par[e.k].parts[0] !== 'Cardio');
+  // muscle : une dizaine de séries par semaine pour les grands muscles, dès trois jours
+  for (const l of semaines('muscle').slice(2)) for (const z of ['Pectoraux', 'Dos', 'Jambes']) assert.ok(series(l, z) >= 10, `${l.length} jours ${z}`);
+  // force : le premier exercice est lourd, avec au moins deux minutes et demie de repos
+  for (const x of EXOS.depart('force').seances) { const e = x.exos[1]; assert.ok(e.reps <= 6 && e.repos >= 150 && EXOS.par[e.k].poids, x.titre); }
+  assert.ok(muscu('gras').every(e => e.reps >= 10 && e.repos <= 60));
+  for (const x of EXOS.depart('gras').seances) { const e = x.exos.at(-1); assert.ok(EXOS.par[e.k].parts[0] === 'Cardio' && e.temps && e.reps === 900, x.titre); }
+});
+test('autant de séances que de jours choisis', () => {
+  const x = id => ({ id, titre: id, exos: [{ k: 'squat', series: 3, reps: 10, repos: 60 }] }), vide = id => ({ id, titre: '', exos: [] }), ids = (d, j) => S.selon(d, j).seances.map(s => s.id).join(' ');
+  const d = { mot: 'ok', seances: ['a', 'b', 'c', 'd'].map(x) };
+  assert.equal(S.selon(d, 4), d); assert.equal(S.selon(d, 7), d); assert.equal(S.selon(d), d); assert.equal(ids(d, 3), 'a b c'); assert.equal(ids(d, 1), 'a'); assert.equal(S.selon(d, 2).mot, 'ok');
+  // une version à part : ses séances, et celles de la semaine complète citées par leur nom
+  const e = { ...d, courtes: { 3: [x('z'), 'b', 'c'], 2: [x('y1'), x('y2')] } };
+  assert.equal(ids(e, 3), 'z b c'); assert.equal(ids(e, 2), 'y1 y2'); assert.equal(ids(e, 1), 'y1'); assert.equal(ids(e, 4), 'a b c d'); assert.equal(S.selon(e, 3).seances[1], d.seances[1]);
+  // rien ne casse si elle cite une séance supprimée, si elle est vide ou mal faite
+  assert.equal(ids({ ...d, courtes: { 2: ['parti', 'b'] } }, 2), 'b'); assert.equal(ids({ ...d, courtes: { 2: [vide('v')] } }, 2), 'a b'); assert.equal(ids({ ...d, courtes: { 2: 'non' } }, 2), 'a b'); assert.equal(ids({ ...d, courtes: { 2: [null, 4, {}] } }, 2), 'a b');
+  // sans version pour deux jours, on part de celle pour trois
+  assert.equal(ids({ ...d, courtes: { 3: [x('z'), 'b', 'c'] } }, 2), 'z b');
 });
 
 test('plus de jours que de séances : on les refait dans l’ordre, chacune avec son nom', () => {

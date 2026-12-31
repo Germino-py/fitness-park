@@ -159,6 +159,8 @@ ok('le programme : brouillon invisible, publication annoncée une fois', () => {
   h('programmer', mino.jeton, { semaine: suivant, data: prog('Suite'), publier: true }); assert.equal(h('etat', ines.jeton).prochain.data.seances[0].titre, 'Suite');
   h('programmer', mino.jeton, { semaine: suivant, data: prog('Suite 2'), publier: false }); assert.equal(h('etat', ines.jeton).prochain.data.seances[0].titre, 'Suite 2');
   assert.equal(h('fil', ines.jeton).messages.filter(m => m.g === 'programme').length, 1);
+  // une version à part pour moins de jours reste dans le programme, telle quelle
+  const courtes = { 2: [prog('À part').seances[0]] }; h('programmer', mino.jeton, { semaine: suivant, data: { ...prog('Suite 2'), courtes }, publier: true }); assert.deepEqual(h('etat', ines.jeton).prochain.data.courtes, courtes);
   assert.equal(h('programmer', mino.jeton, { semaine: plus(lundi, 1), data: prog() }).err, 'date');
   assert.equal(h('programmer', mino.jeton, { semaine: plus(lundi, -7), data: prog() }).err, 'date');
   for (const d of [null, {}, { seances: [] }, { seances: [{ id: 's1', titre: 'x', exos: [] }] }, { seances: [{ id: 's1', titre: 'x', exos: [{ nom: 'x', series: '3', reps: 1, repos: 1 }] }] },
