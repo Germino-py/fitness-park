@@ -60,12 +60,12 @@ const bilan = (() => {
     }
     if (photo?.cle === d.cle) { place.replaceChildren(photo.cv); return; }
     photo = null;
-    if (reduit.matches || !navigator.onLine || typeof Corps === 'undefined') return;
+    if (!navigator.onLine || typeof Corps === 'undefined') return;
     const cv = document.createElement('canvas'), debut = performance.now();
     const fin = d.fin, fort = Math.max(1, ...Object.values(d.muscles));
     const forces = Corps.GROUPES.map(g => d.muscles[g] ? .3 + .34 * d.muscles[g] / fort : 0);
     let corps, raf, delai, fini = false, dernier = -1, largeur = 320, hauteur = 420;
-    const ok = () => !fini && el.isConnected && !feuille && !reduit.matches && navigator.onLine;
+    const ok = () => !fini && el.isConnected && !feuille && navigator.onLine;
     function dessiner(a) {
       if (!corps.photographier(largeur, hauteur, { angle: a })) throw Error('3D');
     }
@@ -74,7 +74,7 @@ const bilan = (() => {
       fini = true;
       cancelAnimationFrame(raf); clearTimeout(delai);
       removeEventListener('offline', panne); removeEventListener('pagehide', panne);
-      reduit.removeEventListener('change', panne);
+      reduit.removeEventListener('change', calmer);
       bouton.hidden = true; bouton.onclick = null;
       score.textContent = d.n;
       for (const item of [...minis, ...noms]) { item.removeAttribute('data-bilan'); item.style.removeProperty('opacity'); item.style.removeProperty('transform'); }
@@ -91,11 +91,13 @@ const bilan = (() => {
       finally { place.classList.remove('bilanEnCours'); cv.remove(); corps?.arreter(); actif = null; }
     }
     function panne() { terminer(false); }
+    // Animations réduites : pas de mouvement, mais les muscles de la séance restent allumés.
+    function calmer() { if (corps) terminer(); }
     actif = { el, panne };
     addEventListener('offline', panne); addEventListener('pagehide', panne);
-    reduit.addEventListener('change', panne);
+    reduit.addEventListener('change', calmer);
     delai = setTimeout(() => terminer(), 2400);
-    bouton.hidden = !d.neuf; bouton.onclick = () => terminer();
+    bouton.hidden = !d.neuf || reduit.matches; bouton.onclick = () => terminer();
     function jouer(t) {
       if (!ok()) return panne();
       const p = Math.max(0, Math.min(1, (t - depart) / duree));
@@ -142,7 +144,7 @@ const bilan = (() => {
       largeur = Math.round(cv.clientWidth * ratio) || 320;
       hauteur = Math.round(cv.clientHeight * ratio) || 420;
       depart = performance.now(); duree = Math.min(2050, 2350 - (depart - debut));
-      if (!d.neuf || duree < 650) return terminer();
+      if (!d.neuf || reduit.matches || duree < 650) return terminer();
       cv.style.visibility = '';
       place.classList.add('bilanEnCours');
       jouer(depart);
