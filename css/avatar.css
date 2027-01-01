@@ -1,0 +1,119 @@
+/* Studio 3D. Le modèle garde le même canvas entre les réglages. */
+.moncorps .pas-corps{height:44px;flex-direction:column;justify-content:center;gap:6px;color:var(--t);font-size:15px;font-weight:550}
+.moncorps .pas-corps span{display:flex;align-items:center;justify-content:center;gap:4px}
+.moncorps .pas-corps svg{height:16px;width:16px;color:var(--b2)}
+.moncorps .pas-corps[hidden],.moncorps .avatarSuite[hidden],.moncorps .avatarTitre[hidden]{display:none}
+.moncorps .avatarTitre{font-size:clamp(20px,5.5vw,25px);line-height:1.1;letter-spacing:-.035em;font-weight:600}
+.moncorps .avatarSuite{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;color:var(--b2);font-weight:550;font-size:16px}
+.avatarSuite svg.i{width:18px;height:18px}
+.moncorps .avatarSuite:disabled{opacity:1;color:var(--m);font-weight:400;font-size:14px}
+.moncorps[data-etape=reglage]{background:radial-gradient(ellipse 75% 52% at 50% 36%,#36261c,#17110d 60%,#0d0b09)}
+.moncorps[data-etape=reglage] .scene-corps,.moncorps[data-etape=mesure] .scene-corps{margin-top:-14px}
+.moncorps[data-etape=reglage] .scene-corps:after{height:9%;background:linear-gradient(transparent,#0d0b09a6)}
+.moncorps[data-etape=reglage] .panneau{gap:clamp(8px,1.6dvh,14px)}
+.avatarCadre,.avatarAngles,.avatarZoom,.avatarActions,.avatarMenu,.avatarLigne{display:flex;align-items:center}
+.avatarCadre{justify-content:center;gap:10px;font-size:15px;min-height:44px}
+.avatarAngles,.avatarZoom{background:#1b1815df;box-shadow:inset 0 0 0 1px #ffecd51f;border-radius:28px;min-height:44px}
+.avatarAngles{padding:3px}
+.avatarAngles button,.avatarZoom{font-weight:500;justify-content:center;text-align:center;padding:0 clamp(10px,4vw,16px);color:var(--m)}
+.avatarAngles button{height:38px;border-radius:24px}
+.avatarAngles [aria-pressed=true]{background:#ffffff17;color:var(--t)}
+.avatarZoom{gap:6px;color:var(--t);min-width:100px}
+.avatarZoom .i{height:18px;width:18px;color:var(--b2)}
+.avatarVerre{border-radius:26px;padding:6px;background:linear-gradient(145deg,#fff3e818,#fff3e80c 46%,#ff881208);box-shadow:inset 0 1px #fff3e829,inset 0 0 0 1px #fff3e811}
+.avatarMenu{gap:1px;padding:3px;border-radius:23px;background:#070605ae}
+.avatarMenu button{border-radius:22px;min-height:40px;flex:1;letter-spacing:-.014em;text-align:center;font-weight:560;font-size:clamp(14px,4vw,17px);color:var(--m)}
+.avatarMenu button:nth-child(3){flex:1.22}
+.avatarMenu [aria-pressed=true]{background:var(--b);color:var(--bt)}
+.avatarOptions{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:4px;margin:2px 6px;min-height:128px}
+.avatarLigne{justify-content:center;gap:4px;min-height:44px;font-size:clamp(14px,4vw,17px);font-weight:550}
+.avatarLigne button{flex:1;min-height:44px;text-align:center;position:relative;color:var(--m)}
+.avatarLigne [aria-pressed=true]{color:var(--t)}
+.avatarLigne [aria-pressed=true]:after{content:"";position:absolute;inset:auto 36% 3px;height:2px;background:var(--b);border-radius:5px}
+.avatarOptions .teintes button{flex:1 1 0;min-width:0}
+.avatarOptions .teintes i{height:clamp(27px,8.5vw,34px);width:clamp(27px,8.5vw,34px)}
+.avatarOptions .teintes .y i{box-shadow:0 0 0 3px #201c19,0 0 0 5px var(--b)}
+.avatarOptions .glissiere{height:44px;margin-inline:8px;display:grid;align-items:center}
+.avatarOptions .bouts{display:flex;align-items:center;justify-content:space-between;margin:0 9px}
+.avatarOptions .bouts button{text-align:center;color:var(--t);padding:4px 12px;min-height:34px}
+.avatarOptions .bouts span{flex:1}
+.avatarOptions .bouts span:last-child{text-align:right}
+.avatarOptions :disabled{opacity:.68}
+.avatarActions{gap:10px}
+.avatarActions .btn{flex:1 1 0;min-height:clamp(48px,7dvh,58px);padding-inline:6px;white-space:nowrap;font-size:clamp(15px,4.35vw,18px)}
+.avatarActions .btn.s{flex:.67 1 0}
+.avatarActions [aria-pressed=true]{color:var(--b2);box-shadow:inset 0 0 0 1px var(--b)}
+.avatarListe{width:min(94vw,440px);padding:14px;border:1px solid #fff3e826;border-radius:26px;background:#171410;color:var(--t);box-shadow:0 8px 42px #0006;max-height:93dvh;margin:auto}
+.avatarListe::backdrop{background:#030201a6;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.avatarListe>div:first-child{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.avatarListe h2{font-size:23px;letter-spacing:-.03em}
+.avatarListe p{font-size:14px;text-align:center;color:var(--m);margin:14px 0 0;text-wrap:balance}
+.avatarGrille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.avatarGrille button{border-radius:14px;background:var(--k2);padding:10px 3px;display:grid;justify-items:center;align-content:center;min-height:64px;gap:3px}
+.avatarGrille .y{box-shadow:inset 0 0 0 1px var(--b)}
+.avatarGrille small{color:var(--m);font-size:clamp(13px,3.8vw,15px);text-align:center;line-height:1.1}
+.avatarGrille b{font-size:clamp(14px,4vw,17px);font-weight:570}
+@media(max-height:620px){
+ .page.moncorps{padding-top:calc(var(--net) + 4px);padding-bottom:max(8px,var(--bas))}
+ .moncorps .haut-corps .rb{height:44px;width:44px;min-width:44px}
+ .moncorps .scene-corps{min-height:80px}
+ .moncorps .panneau{gap:7px}
+ .moncorps .panneau .doux,.moncorps .case{font-size:14px;line-height:1.32}
+ .moncorps .panneau .btn{min-height:46px}
+ .moncorps .panneau h1{font-size:22px}
+ .avatarOptions{min-height:112px;gap:0}
+ .avatarLigne,.avatarLigne button{min-height:40px}
+ .avatarOptions .glissiere{height:40px}
+ .avatarLigne [aria-pressed=true]:after{bottom:1px}
+ .avatarOptions .nom-teinte{line-height:1.1;font-size:14px}
+ .avatarGrille button{min-height:58px}
+}
+@media(max-width:355px){
+ .avatarAngles button,.avatarZoom{padding:0 9px}
+ .avatarZoom{min-width:82px}
+ .avatarLigne button{letter-spacing:-.03em}
+ .avatarOptions{margin-inline:2px}
+ .avatarActions{gap:6px}
+ .avatarCadre{gap:6px}
+ .avatarListe{padding:10px}
+ .avatarGrille{gap:4px}
+}
+/* Le projecteur de droite et le contre-jour suivent la lumière du modèle. */
+[data-lampe=studio]{--flanc:255,122,26;--retour:255,192,132}
+[data-lampe=ambre]{--flanc:255,86,8;--retour:255,175,69}
+[data-lampe=polaire]{--flanc:54,167,255;--retour:255,113,46}
+[data-lampe=nuit]{--flanc:157,79,255;--retour:31,195,255}
+.moncorps[data-etape=reglage][data-lampe]{background:
+ radial-gradient(ellipse 52% 47% at 98% 20%,rgba(var(--flanc),.23),transparent 90%),
+ radial-gradient(ellipse 36% 38% at 10% 27%,rgba(var(--retour),.13),transparent 95%),
+ radial-gradient(ellipse 68% 32% at 50% 40%,#30282578,transparent),#0c0a09}
+.moncorps[data-lampe=studio] .scene-corps:before,.moncorps[data-lampe] .scene-corps:before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 53%,rgba(var(--flanc),.055) 63%,transparent 75%),linear-gradient(65deg,transparent 25%,rgba(var(--retour),.045) 39%,transparent 48%);mask-image:linear-gradient(transparent,#000 22%,#000 85%,transparent);pointer-events:none}
+.avatarVerre{border-radius:24px;padding:5px}
+.avatarOptions{gap:2px;min-height:136px}
+.avatarOptions .avatarLigne{min-height:41px}
+.avatarOptions .avatarLigne button{min-height:41px;font-size:clamp(13px,3.8vw,16px)}
+.avatarOptions .avatarLigne+.avatarLigne{background:#0706057a;border-radius:14px;padding:2px;min-height:38px;gap:2px}
+.avatarOptions .avatarLigne+.avatarLigne button{font-size:clamp(13px,3.6vw,15px);border-radius:12px;min-height:36px}
+.avatarOptions .avatarLigne+.avatarLigne [aria-pressed=true]{background:#ffffff18;color:#fff4ea}
+.avatarOptions .avatarLigne+.avatarLigne [aria-pressed=true]:after{display:none}
+.avatarOptions[data-q=cheveux] .avatarLigne+.avatarLigne{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-height:unset}
+.avatarOptions[data-q=cheveux] .avatarLigne+.avatarLigne button{min-height:34px}
+.avatarOptions .teintes{margin:0;min-height:44px}
+.avatarOptions .teintes i{height:clamp(25px,7.8vw,32px);width:clamp(25px,7.8vw,32px)}
+.avatarOptions .avatarInfo{font-size:15px;text-align:center;color:var(--m);padding-block:6px}
+.avatarObjets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding-block:4px}
+.avatarObjets button{display:grid;align-content:center;justify-items:center;gap:5px;min-height:77px;box-shadow:inset 0 0 0 1px #fff2;border-radius:16px;background:#161311;color:var(--m);font-size:clamp(12px,3.4vw,14px);font-weight:530;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+.avatarObjets svg{stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;width:52px;height:34px}
+.avatarObjets [aria-pressed=true]{color:var(--t);background:#ff781214;box-shadow:inset 0 0 0 1.6px var(--b)}
+.avatarOptions[data-q=lumiere] .avatarObjets button{min-height:116px;gap:10px}
+.avatarSpots{position:relative;width:90%;height:64px;border-radius:12px;background:radial-gradient(ellipse 50% 60% at 50% 97%,rgba(var(--flanc),.58),transparent),linear-gradient(110deg,#090707,rgba(var(--retour),.72) 12%,#100e0b 42%,#110f0d 57%,rgba(var(--flanc),.86) 88%,#0b0907)}
+.avatarSpots:after{content:"";position:absolute;inset:16% 26%;border-radius:45% 45% 40% 40% / 39% 39% 58% 58%;background:radial-gradient(ellipse at 30% 20%,#443c34,#0c0a09 62%);box-shadow:inset 2px 0 3px rgba(var(--retour),.95),inset -3px 0 4px rgba(var(--flanc),.95)}
+@media(max-height:620px){
+ .moncorps[data-etape=reglage] .panneau{gap:6px}
+ .avatarOptions{min-height:120px}
+ .avatarOptions .avatarLigne,.avatarOptions .avatarLigne button{min-height:35px}
+ .avatarOptions[data-q=cheveux] .avatarLigne+.avatarLigne button{min-height:29px}
+ .avatarOptions .teintes{min-height:40px}
+ .avatarOptions[data-q=lumiere] .avatarObjets button{min-height:102px}
+ .avatarObjets button{min-height:70px}
+}

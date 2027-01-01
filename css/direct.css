@@ -1,0 +1,93 @@
+/* Le mouvement conserve ses proportions. Le plateau et les lumières s'adaptent
+   à la place disponible, les consignes restent lisibles à toute largeur. */
+.joue.directJeu,.directApercu{--halo:rgba(var(--flanc),.22);--lueur:rgba(var(--retour),.12);background:
+ radial-gradient(ellipse 75% 55% at 92% 18%,var(--halo),transparent),
+ radial-gradient(ellipse 60% 48% at 5% 29%,var(--lueur),transparent),#0e0b0a;
+ color:#fff9f3;isolation:isolate}
+.directJeu .scene{min-height:calc(var(--net) + 230px);flex:1 0 calc(var(--net) + 230px);overflow:hidden}
+.directJeu .scene>.mouv,.directJeu .scene>video{flex:1 0 148px;width:calc(100% - 12px);margin:3px auto 8px;z-index:1}
+.directJeu .scene>.mouv,.directApercu>.mouv{mix-blend-mode:screen}
+.directJeu .scene>.mouv .lec,.directApercu>.mouv .lec{left:10px;right:auto;bottom:7px;pointer-events:none}
+.directRideau,.directApercu:before{content:"";position:absolute;inset:auto 0 0;height:65%;pointer-events:none;background:radial-gradient(ellipse 45% 28% at 50% 86%,rgba(var(--flanc),.46),transparent),radial-gradient(ellipse 85% 55% at 50% 90%,var(--halo),transparent)}
+.directRideau:after,.directRideau:before{content:"";position:absolute;left:13%;width:74%;height:15%;bottom:4%;border:1px solid rgba(var(--flanc),.46);border-radius:50%;box-shadow:0 0 18px var(--halo);mask-image:linear-gradient(transparent,#000)}
+.directRideau:before{left:6%;width:88%;height:22%;bottom:.5%;opacity:.48}
+.directJeu .barre{padding:calc(var(--net) + 12px) var(--bord) 0}
+.directJeu .barre .rb{min-height:44px;height:44px}
+.directJeu .barre .texte{font-size:14px;padding-inline:12px}
+.directJeu .seg,.directJeu .seg i{height:4px}
+.directJeu .seg i.ici2{background:#ffead8}
+.directJeu .barre .etape{font-weight:550;letter-spacing:-.02em}
+.directLoupe{display:grid;place-items:center;position:absolute;bottom:15px;right:var(--bord);border-radius:50%;width:44px;height:44px;background:#1a1715b8;border:1px solid #fff3;z-index:2}
+.directLoupe svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.directJeu .bas2{background:var(--sv);padding:16px var(--bord) calc(12px + var(--bas));gap:10px;border-radius:28px 28px 0 0;box-shadow:inset 0 1px #fff3}
+.directTitre,.directConseil{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.directTitre>div{flex:1;min-width:0}
+.directTitre .rb{background:var(--k2);color:var(--t);width:44px;height:44px;flex-shrink:0}
+.directZone{display:flex;gap:7px;align-items:center;font-size:14px;letter-spacing:.015em;font-weight:600;color:var(--m);line-height:1.1}
+.directLogo{display:block;flex:none;fill:#ff7a1a;width:19px;height:17px}
+.directJeu .bas2 h1{font-size:clamp(23px,6.6vw,32px);font-weight:600;letter-spacing:-.04em;margin:3px 0 0;line-height:1.08;text-wrap:balance}
+.directMesures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;padding:9px 0 10px;background:var(--k2);border-radius:20px;overflow:hidden}
+.directMesures>div{display:grid;justify-items:center;align-content:center;line-height:1.1;gap:3px}
+.directMesures>div+div:not(.directJauge){border-left:1px solid var(--l)}
+.directMesures b{font-variant-numeric:tabular-nums;letter-spacing:-.035em;font-weight:600;font-size:clamp(21px,6.5vw,29px)}
+.directMesures>div:first-child b{color:var(--b2)}
+.directMesures span{font-size:.76em;color:var(--m)}
+.directMesures small{color:var(--m);font-size:clamp(13px,3.8vw,15px)}
+.directJeu .pas{border-radius:21px;padding:3px}
+.directJeu .pas button{min-height:44px;display:grid;place-content:center;text-align:center;line-height:1.14}
+.directJeu .pas button:not(:nth-child(2)){width:44px;height:44px;justify-self:center}
+.directJeu .pas b{font-size:18px;font-weight:600}
+.directJeu .pas small{font-size:13px;margin:2px 0 0}
+.directConseil [data-a=fiche]{min-height:44px;font-size:15px;line-height:1.28;flex:1;text-align:left}
+.directConseil b{display:flex;align-items:center;font-weight:600;gap:2px}
+.directConseil b .i{height:17px;width:17px;color:var(--b2)}
+.directConseil small{display:block;color:var(--m);font-size:14px;margin-top:3px}
+.directConseil strong{font-weight:550;color:var(--t)}
+.directJeu .bas2>.btn{min-height:52px;border-radius:99px}
+.directJeu .scene .libre{display:grid;place-items:center;flex:1}
+.directJeu .scene .libre .i{width:82px;height:82px;color:#ff974b}
+.directGrand .pas,.directGrand .directConseil{display:none}
+.directGrand .bas2{padding-top:12px}
+.directGrand .directMesures{padding-block:4px}
+.directGrand .directMesures>div:not(.directJauge){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px}
+.directGrand .directMesures b{font-size:19px}
+.directGrand .directMesures small{font-size:12px}
+.directJeu.directRepos .scene{min-height:146px;flex-basis:146px}
+.directRepos .directTemps{flex:none;padding:6px var(--bord)}
+.directTemps>div:first-child{display:flex;align-items:baseline;justify-content:space-between;font-size:22px}
+.directTemps strong{font-weight:550}
+.directTemps b{font-size:clamp(54px,9vh,84px);font-weight:580;letter-spacing:-.055em;font-variant-numeric:tabular-nums;line-height:1.2}
+.directJauge{height:5px;border-radius:6px;background:#ffffff20;overflow:hidden}
+.directMesures .directJauge{position:absolute;bottom:0;left:0;right:0;display:block;height:4px}
+.directJauge i{display:block;background:var(--b);height:100%;border-radius:inherit}
+.directRepos .duo{display:grid;grid-template-columns:1fr 1.65fr;gap:8px}
+.directRepos .bas2{gap:7px}
+.directRepos .bas2 .doux{font-size:16px}
+.directRepos .duo .btn{min-height:50px}
+.directApercu{height:clamp(188px,32dvh,306px);position:relative;overflow:hidden;border-radius:26px;flex:none}
+.directApercu .mouv{width:100%;height:calc(100% - 48px);margin-top:5px}
+.directApercu .rb{position:absolute;top:calc(50% - 38px);height:44px;width:44px;background:#1b1512ad;color:white}
+.directApercu [data-v="-1"]{left:8px}
+.directApercu [data-v="1"]{right:8px}
+.directNumero{position:absolute;top:14px;left:15px;gap:7px;display:flex;align-items:center;font-size:14px;font-weight:550;pointer-events:none}
+.directNom{position:absolute;bottom:0;display:flex;width:100%;align-items:center;justify-content:center;gap:4px;min-height:44px;font-weight:560;font-size:16px;padding:5px 14px;text-align:center;background:linear-gradient(transparent,#0b0908ea);color:#fff}
+.directNom .i{width:16px;height:16px;color:#ff9038}
+@media(max-height:700px){
+ .directJeu .bas2{gap:7px;padding-top:12px;padding-bottom:calc(var(--bas) + 8px)}
+ .directJeu .barre{padding-top:calc(var(--net) + 8px)}
+ .directJeu .barre>div+div{margin-top:5px}
+ .directJeu .bas2 h1{font-size:23px}
+ .directMesures{padding-block:7px}
+ .directJeu .bas2>.btn{min-height:48px}
+ .directJeu .scene{min-height:calc(var(--net) + 196px);flex-basis:calc(var(--net) + 196px)}
+ .directJeu .scene>.mouv,.directJeu .scene>video{min-height:118px;flex-basis:118px}
+}
+@media(max-height:565px){
+ .directJeu .scene{min-height:calc(var(--net) + 162px);flex-basis:calc(var(--net) + 162px)}
+ .directJeu .scene>.mouv,.directJeu .scene>video{min-height:90px;flex-basis:90px}
+ .directJeu .directTemps b{font-size:48px}
+ .directJeu .directTemps{padding-block:2px}
+ .directJeu .bas2{gap:5px;padding-top:9px}
+ .directJeu .directConseil small{margin-top:1px;font-size:13px}
+}
+@media(max-width:355px){.directJeu .barre .texte{font-size:13px;padding-inline:9px}.directJeu .barre .etape{font-size:13px}}
