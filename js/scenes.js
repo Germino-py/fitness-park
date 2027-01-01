@@ -46,17 +46,27 @@ function cartesCible() {
 // Les deux modèles sont directement sélectionnables, du mannequin jusqu'au libellé.
 function studioModeles(y) {
   const k = { gras: 'fente', force: 'squat' }[Api.lire('cible')] || 'curl';
-  return H`<div class="studioModeles" role="radiogroup" aria-label="Modèle des exercices">${[['h', 'Homme'], ['f', 'Femme']].map(([m, nom]) =>
+  return H`<div class="studioModeles" data-un="${y || ''}" role="radiogroup" aria-label="Modèle des exercices">${[['h', 'Homme'], ['f', 'Femme']].map(([m, nom]) =>
     H`<button type="button" role="radio" data-a="repondre" data-v="${m}" class="${m === y ? 'y' : ''}" aria-checked="${String(m === y)}">
-      <span class="studioScene"><i class="studioSol"></i>${studioGeste(k, m, m === y)}</span><b>${nom}${ico('coche')}</b>
+      <span class="studioScene"><i class="studioRai"></i><i class="studioSol"></i><i class="studioOnde"></i><i class="studioOnde"></i>${studioGeste(k, m, m === y)}</span><b>${nom}${ico('coche')}</b>
     </button>`)}</div>`;
 }
 function studioChoisirModele(v) {
+  if ($('.studioModeles').dataset.un === v) return;
+  $('.studioModeles').dataset.un = v;
   for (const m of document.querySelectorAll('.studioModeles button')) {
     const a = m.querySelector('.studioActeur'), anime = a.children[1];
     if (m.dataset.v !== v) anime?.remove();
-    else if (!anime && !fige) a.outerHTML = studioGeste(a.dataset.k, v).s;
+    else { if (!anime && !fige) a.outerHTML = studioGeste(a.dataset.k, v).s; studioAvancer(m); }
   }
+}
+// La personne choisie vient au centre (demande de HMG du 01/01/2027, « je veux l'effet fort ») : la feuille de style
+// donne les places ; ici, elle arrive un peu trop près, se pose, et le sol répond sous ses pieds.
+function studioAvancer(b) {
+  const acteur = b.querySelector('.studioActeur'); if (fige || !acteur.animate) return;
+  acteur.animate([{ transform: 'scale(.8)', filter: 'brightness(.5)', easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: 'translateY(2%) scale(1.07)', filter: 'brightness(1.3)', offset: .56, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 780 });
+  b.querySelector('.studioRai').animate([{ opacity: 0, transform: 'translateX(-50%) scaleX(.3)' }, { opacity: .85, transform: 'translateX(-50%) scaleX(1.15)', offset: .5 }, { opacity: .22, transform: 'translateX(-50%)' }], { duration: 900, easing: 'ease-out' });
+  b.querySelectorAll('.studioOnde').forEach((o, i) => o.animate([{ opacity: 1, transform: 'translate(-50%,50%) scale(.3)' }, { opacity: 0, transform: 'translate(-50%,50%) scale(1.6)' }], { duration: 800, delay: 400 + i * 160, easing: 'cubic-bezier(.15,.7,.3,1)' }));
 }
 
 // Quatre points sur une seule ligne. La légende décrit la règle appliquée au programme.
