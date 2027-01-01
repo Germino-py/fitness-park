@@ -14,12 +14,14 @@ const MOTS = {
   relire: de => [`${de} te demande ton avis`, 'Sa séance attend ta réponse.', 'aide'],
   alerte: () => ['Une alerte à lire', 'Elle est dans ton espace responsable.', 'bureau'],
   candidature: de => ['Une candidature à lire', `${de} veut devenir Mentor HMG.`, 'bureau'],
+  arrivee: (de, n) => [n > 1 ? `${de} et ${n === 2 ? 'une autre personne' : n - 1 + ' autres personnes'} ont rejoint HMG` : `${de} a rejoint HMG`, n > 1 ? 'Touche pour voir les nouveaux membres.' : 'Touche pour voir sa fiche dans tes membres.', 'membres'],
   essai: () => ['C’est prêt', 'On te préviendra ici.', 'accueil'],
 };
 // « web_push: 8030 » : un iPhone récent affiche la notification lui-même ; les autres téléphones passent par sw.js, qui lit la même chose
-export function notification({ genre, de }) {
-  const [title, body, ouvre] = (MOTS[genre] || MOTS.essai)(de || 'Quelqu’un');
-  return { web_push: 8030, notification: { title, body, lang: 'fr', tag: genre, navigate: SITE + '?ouvre=' + ouvre } };
+// une arrivée ne remplace pas la précédente sur l'écran : chacune garde sa place
+export function notification({ id, genre, de, nombre }) {
+  const [title, body, ouvre] = (MOTS[genre] || MOTS.essai)(de || 'Quelqu’un', nombre || 1);
+  return { web_push: 8030, notification: { title, body, lang: 'fr', tag: genre === 'arrivee' ? genre + '-' + id : genre, navigate: SITE + '?ouvre=' + ouvre } };
 }
 
 export async function nouvellesCles() {

@@ -65,9 +65,17 @@ alter table hmg.appareils add column if not exists passe bytea, add column if no
 create unique index if not exists appareils_passe on hmg.appareils (passe) where passe is not null;
 create table if not exists hmg.avis (
   id bigint generated always as identity primary key, membre uuid not null references hmg.membres on delete cascade,
-  genre text not null check (genre in ('reponse', 'carnet', 'question', 'relire', 'alerte', 'candidature', 'essai')), de text,
+  genre text not null check (genre in ('reponse', 'carnet', 'question', 'relire', 'alerte', 'candidature', 'essai', 'arrivee')), de text,
   cree timestamptz not null default now(), quand timestamptz not null default now(),
   pris timestamptz, essais smallint not null default 0, envoye timestamptz);
+-- « arrivee » : un nouveau membre, pour le responsable. « nombre » : combien de personnes dans la même notification
+alter table hmg.avis add column if not exists nombre int not null default 1;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'hmg.avis'::regclass and conname = 'avis_genre_check' and pg_get_constraintdef(oid) like '%arrivee%') then
+    alter table hmg.avis drop constraint if exists avis_genre_check,
+      add constraint avis_genre_check check (genre in ('reponse', 'carnet', 'question', 'relire', 'alerte', 'candidature', 'essai', 'arrivee'));
+  end if;
+end $$;
 create index if not exists avis_membre on hmg.avis (membre, genre);
 create index if not exists avis_attente on hmg.avis (quand) where envoye is null;
 create table if not exists hmg.programmes (
@@ -1821,6 +1829,23 @@ exception when others then raise warning 'hmg.bureau_avis : %', sqlerrm; return 
 end $$;
 create or replace trigger alerte_avis after insert or update of gravite on hmg.signalements for each row execute function hmg.bureau_avis();
 create or replace trigger candidature_avis after insert or update of etat on hmg.candidatures for each row execute function hmg.bureau_avis();
+-- un nouveau membre, pour le responsable seul : une fois par personne, jamais pour un changement de groupe ni un profil d'essai. Personne n'est oublié :
+-- ceux qui arrivent moins de cinq minutes après la dernière annonce, ou la nuit, sont comptés ensemble dans la suivante. Une panne ici n'empêche jamais d'entrer
+create or replace function hmg.arrivee_avis() returns trigger language plpgsql security definer set search_path to '' as $$
+declare c uuid;
+begin
+  for c in select z.id from hmg.membres z join hmg.equipes y on y.id = z.equipe where z.coach and y.groupe = (select groupe from hmg.equipes where id = new.equipe)
+    and exists (select 1 from hmg.appareils p where p.membre = z.id and p.avis is not null) loop
+    update hmg.avis set nombre = nombre + 1, de = new.nom where membre = c and genre = 'arrivee' and envoye is null and pris is null and quand > now() - interval '1 day';
+    if not found then
+      insert into hmg.avis (membre, genre, de, quand) values (c, 'arrivee', new.nom,
+        hmg.au_calme(greatest(now(), (select max(pris) + interval '5 minutes' from hmg.avis where membre = c and genre = 'arrivee'))));
+    end if;
+  end loop;
+  perform hmg.envoyer_avis(); return null;
+exception when others then raise warning 'hmg.arrivee_avis : %', sqlerrm; return null;
+end $$;
+create or replace trigger arrivee_avis after insert on hmg.membres for each row when (not new.coach and new.essai is null) execute function hmg.arrivee_avis();
 -- La porte de la fonction « avis », comme celle de l'IA. Les deux clés du site naissent dans la fonction et restent ici.
 create or replace function public.hmg_avis(op text, mot text, a jsonb default '{}') returns jsonb language plpgsql security definer set search_path to '' as $$
 declare ids bigint[];
@@ -1838,7 +1863,7 @@ begin
     select array_agg(id) into ids from (select id from hmg.avis where envoye is null and essais < 3 and quand <= now() and quand > now() - interval '1 day' and (pris is null or pris < now() - interval '2 minutes') order by id limit 60 for update skip locked) q;
     update hmg.avis set pris = now(), essais = essais + 1 where id = any(ids);
     return jsonb_build_object('cles', (select jsonb_object_agg(replace(cle, 'avis_', ''), valeur) from hmg.reglages where cle in ('avis_privee', 'avis_publique')),
-      'avis', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'genre', v.genre, 'de', v.de,
+      'avis', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'genre', v.genre, 'de', v.de, 'nombre', v.nombre,
           'tels', coalesce((select jsonb_agg(p.avis || jsonb_build_object('t', encode(p.empreinte, 'hex'))) from hmg.appareils p where p.membre = v.membre and p.avis is not null), '[]')) order by v.id)
         from hmg.avis v where v.id = any(ids)), '[]'));
   elsif op = 'rendre' then
