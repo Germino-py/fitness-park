@@ -21,6 +21,21 @@ function placerButs() {
     if (bouge && !vif) a.insertAdjacentHTML('beforeend', H`<img src="${EXOS.image(k, m)}" alt="">`.s); else if (!bouge && vif) vif.remove(); }
 }
 
+/* ---------- le mannequin choisi suit la personne de page en page : il quitte sa carte, rejoint la question suivante et change de geste avec la réponse */
+const POSES = { debut: 'laterales', reprise: 'fente', mois: 'epaules', an: 'squat' };
+const compagnon = k => { const m = Api.lire('modele') || 'h'; return H`<span class="compagnon" aria-hidden="true" data-k="${k}"><img src="${EXOS.image(k, m, 'mini')}" alt="">${fige ? '' : H`<img src="${EXOS.image(k, m)}" alt="">`}</span>`; };
+function changerPose(k) { const c = $('.compagnon'); if (!c || c.dataset.k === k) return; c.outerHTML = compagnon(k).s; const n = $('.compagnon'); if (!fige && n.animate) n.animate([{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,1.3,.4,1)' }); }
+let placeAvant = null;   // où il était sur la page d'avant
+const leMannequin = () => $('.compagnon') || $('.plateau.prenom .acteur') || $('.plateau.plan .mouv') || $('.cartes.deux .y .montre');
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.arrivee [data-a=suite],.arrivee [data-a=retour]'), m = b && leMannequin(), r = m && m.getBoundingClientRect(); placeAvant = r && r.height > 30 ? { r, t: Date.now() } : b ? null : placeAvant; }, true);
+function suivreCompagnon() {
+  const m = leMannequin(), p = placeAvant; placeAvant = null; if (!m || !p || Date.now() - p.t > 900 || fige || !m.animate || m.matches('.montre')) return;
+  const r = m.getBoundingClientRect(); if (r.height < 30) return;
+  const acteur = m.matches('.acteur'), fin = acteur ? 'translateX(-50%)' : 'none', dx = p.r.left + p.r.width / 2 - r.left - r.width / 2, dy = p.r.bottom - r.bottom;
+  m.style.transformOrigin = '50% 100%';
+  m.animate([{ transform: `translate(${dx}px,${dy}px) ${acteur ? fin : ''} scale(${p.r.height / r.height})` }, { transform: `translate(0,0) ${acteur ? fin : ''} scale(1)` }], { duration: 560, easing: 'cubic-bezier(.3,.9,.25,1)' });
+}
+
 /* ---------- le prénom : il s'écrit en grand derrière le mannequin choisi, pendant qu'on le tape */
 const sceneNom = nom => { const k = { gras: 'fente', force: 'squat' }[Api.lire('cible')] || 'curl', m = Api.lire('modele') || 'h';
   return H`<div class="plateau prenom" aria-hidden="true" data-but="${Api.lire('cible') || 'muscle'}"><i class="sol"></i><b style="${`--n:${Math.max(4, [...(nom || '')].length)}`}">${nom || ''}</b><span class="acteur un" style="--h:112;--x:0"><img src="${EXOS.image(k, m, 'mini')}" alt="">${fige ? '' : H`<img src="${EXOS.image(k, m)}" alt="">`}</span></div>`; };
@@ -39,7 +54,7 @@ function montrerGeste(n) { const l = gestesDuPlan(), s = $('.plateau.plan .enSce
 let tourGeste = 0;
 const rythmerGestes = () => { clearInterval(tourGeste); tourGeste = setInterval(() => { if (!$('.plateau.plan')) return clearInterval(tourGeste); if (!document.hidden && !fige) montrerGeste(gesteMontre + 1); }, 4200); };
 actions.montrerGeste = v => { montrerGeste(+v); rythmerGestes(); };
-apres.pret = () => { const qui = JSON.stringify(nouveau()); rythmerGestes(); if (planVu === qui || fige) return; planVu = qui; gesteMontre = 0;
+apres.pret = () => { const qui = JSON.stringify(nouveau()); rythmerGestes(); placeAvant = null; if (planVu === qui || fige) return; planVu = qui; gesteMontre = 0;
   const p = $('.page.pret'); p.classList.add('construit'); const finir = () => p.classList.remove('construit'); setTimeout(finir, 2600); p.addEventListener('pointerdown', finir, { once: true }); };   // un toucher suffit pour tout voir
 
 /* ---------- entrer dans l'appli : la lumière orange du sol grandit, et l'accueil est derrière */

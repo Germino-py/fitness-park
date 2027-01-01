@@ -1541,11 +1541,11 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .acteur.attend{--e:.74;--o:.5}.acteur.deux{--e:.62;--o:.85}.acteur.loin{--e:.5;--o:.2}
 .buts+.cartes{flex:0 1 auto}.buts+.cartes.lignes3{grid-auto-rows:minmax(min-content,clamp(54px,10.4dvh,80px))}
 .plateau.prenom{max-height:min(31dvh,250px)}.plateau.prenom b{position:absolute;inset:0 12px 14cqh;display:grid;place-items:center;white-space:nowrap;font-size:min(64cqh,calc(150cqw/var(--n)));font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--feu);opacity:.5}
-@media(max-height:600px){.pret .plan~.recap small{display:none}}.plan~.recap li{padding:clamp(7px,1.5dvh,13px) 0}
+@media(max-height:600px){.pret .plan~.recap small,.pret .plan~.recap li:nth-child(3){display:none}}.plan~.recap li{padding:clamp(7px,1.5dvh,13px) 0}
 .plateau.plan{container-name:plan;flex:1 1 0;min-height:72px;max-height:none}.plan .enScene{position:absolute;inset:0 22px 78px;mix-blend-mode:screen}.plan .enScene p{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font-size:17px;font-weight:600;color:var(--t);text-shadow:0 1px 8px #000}.plan .mouv{height:calc(100% - 22px)}
 .plan .film{position:absolute;left:22px;right:22px;bottom:6px;display:flex;justify-content:center;gap:8px}.film button{position:relative;flex:0 1 62px;height:58px;border-radius:16px;background:#fff3e80f;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3e81a;transition:box-shadow .2s,opacity .2s;opacity:.62}.film button.y{opacity:1;box-shadow:inset 0 0 0 2px var(--feu)}
 .film img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;mix-blend-mode:screen}
-@container (max-height:86px){.plateau>.acteur,.plateau>.sol,.plateau>b{display:none}}@container plan (max-height:190px){.plan .film{display:none}.plan .enScene{bottom:4px}}@container plan (max-height:110px){.plan .enScene p{display:none}.plan .mouv{height:100%}}
+@container (max-height:58px){.plateau>.acteur,.plateau>.sol,.plateau>b{display:none}}@container plan (max-height:190px){.plan .film{display:none}.plan .enScene{bottom:4px}}@container plan (max-height:110px){.plan .enScene p{display:none}.plan .mouv{height:100%}}
 .construit .plan .sol{animation:allumer .6s cubic-bezier(.2,.8,.3,1) backwards}.construit .film button{animation:monter .45s calc(.35s + var(--i)*.13s) cubic-bezier(.2,1.2,.4,1) backwards}.construit .enScene{animation:sortir .7s 1.05s ease-out backwards}.construit .recap li{animation:monter .4s calc(1.45s + var(--i,0)*.14s) cubic-bezier(.2,.9,.3,1) backwards}.construit .recap li:nth-child(2){--i:1}.construit .recap li:nth-child(3){--i:2}
 @keyframes allumer{from{opacity:0;transform:translateX(-50%) scaleX(.1)}}@keyframes monter{from{opacity:0;transform:translateY(22px)}}@keyframes sortir{from{opacity:0;filter:brightness(0);transform:scale(.94)}}
 .aube{position:fixed;inset:0;z-index:60;pointer-events:none;background:radial-gradient(circle at 50% 56%,#ffd9b3,#ff9a4a 34%,#ff7a1a 78%)}
@@ -1573,3 +1573,6 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .bilanPasser:not([hidden]) { position:absolute; inset:0; width:100%; height:100%; background:transparent; border:none; touch-action:pan-y; border-radius:inherit }
 .bilanPasser:focus-visible { outline:2px solid var(--b); outline-offset:-4px }
 @media(max-height:650px) { .partie .bilanScene { max-width:280px } }
+/* le mannequin qui accompagne : à droite de la question, sans prendre de place au reste */
+.titre.avec{position:relative;padding-right:84px}.compagnon{position:absolute;right:-8px;bottom:-6px;width:92px;height:clamp(96px,17dvh,136px);background:var(--k);mix-blend-mode:screen;pointer-events:none}.compagnon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.compagnon img+img{background:#000}
+.arrivee.entre>.titre.avec{animation:none}

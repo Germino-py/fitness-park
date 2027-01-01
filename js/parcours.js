@@ -21,7 +21,7 @@ const PRIVES = ['autreCorps', 'choisirSerie', 'courbe', 'detail', 'effacerMesure
 const QUESTION_PARCOURS = false;
 
 /* ---------- 1. sans prénom : un nombre par étape */
-const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'Depuis quand tu vas à la salle ?', jours: 'Quels jours te vont le mieux ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Les mêmes exercices, chaque semaine', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
+const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'Depuis quand tu vas à la salle ?', jours: 'Quels jours te vont le mieux ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Entre dans l’appli', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
 const ETAPES_SEANCE = { accueil: 'Arrive dans l’appli', seanceVue: 'Ouvre une séance', commence: 'La commence', serie: 'Fait une série', finie: 'La finit', finie2: 'Finit une 2ᵉ séance', finie3: 'Finit une 3ᵉ séance' };
 const enVol = new Set();
 // ni le responsable qui essaie son lien, ni un robot, ni un navigateur qui demande à ne pas être suivi
@@ -42,7 +42,7 @@ function seancesFinies() { const l = Api.lire('finies') || [], j = aujourdhui();
 function retours() { if (!Api.lire('venu')) Api.garder('venu', aujourdhui()); const n = ilYa(Api.lire('venu')); return n >= 7 ? ['revient', 'semaine'] : n >= 1 ? ['revient'] : []; }
 // dans l'appli : pas le compte, seulement l'étape
 const etapeDedans = () => [...({ accueil: ['accueil'], seance: ['accueil', 'seanceVue'], joue: ['accueil', 'seanceVue', 'commence'], envoyee: seancesFinies() })[vue.nom] || [], ...retours()];
-const etapeIci = ecran => ecran === 'porte' ? ['arrive'] : ecran === 'rejoindre' ? questions[vue.etape] && porte.info ? [vue.etape] : porte.info ? ['arrive', 'invite'] : porte.souci ? ['arrive', 'souci'] : ['arrive'] : ecran === 'choisirGroupe' ? ['groupes'] : ['pret', 'repeter'].includes(ecran) ? [ecran] : [];
+const etapeIci = ecran => ecran === 'porte' ? ['arrive'] : ecran === 'rejoindre' ? questions[vue.etape] && porte.info ? [vue.etape] : porte.info ? ['arrive', 'invite'] : porte.souci ? ['arrive', 'souci'] : ['arrive'] : ecran === 'choisirGroupe' ? ['repeter', 'groupes'] : ecran === 'pret' ? ['pret'] : [];   // « repeter » était une page à part jusqu'au 01/01/2027 : le nom reste dans la base, et compte ceux qui entrent dans l'appli
 /* Les branches : d'une page à l'autre, les boutons touchés, le temps passé. Toujours des « +1 » mélangés à ceux des autres : rien ne relie deux nombres à la même personne.
    Ils attendent dix secondes et partent ensemble, sans jeton. */
 let sac = {}, envoiSac = 0, ici = { nom: 'ouvre', depuis: 0, feuille: '', cache: 0 };
