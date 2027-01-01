@@ -93,16 +93,17 @@ actions.passerMesure = () => { const a = atelier; if (a.corps) a.corps.former(me
 
 /* La règle sous le doigt : on la fait glisser, le chiffre suit, et le corps change pendant ce temps. On peut aussi écrire le chiffre. */
 const limites = q => { const [, , a, b] = MESURES[q]; return [a, b]; };
-function proposer() { const q = quoiIci(), c = $('#valeurCorps'); if (!q || !c || atelier.touche) return; const v = depart(q); atelier.choix = v; c.value = nombre(v); poserRegle(v); }
+function proposer() { const q = quoiIci(), c = $('#valeurCorps'); if (!q || !c || atelier.touche) return; const v = depart(q); atelier.choix = v; c.value = nombre(v); ajusterChamp(); poserRegle(v); }
 function poserRegle(v) { const q = quoiIci(), f = $('.graduee-fil'), pas = ETAPES[atelier.etape][3], [a, b] = limites(q), d = $('.graduee-dos'); if (!f) return; d.style.width = (b - a) / pas * COTE + 'px'; d.style.setProperty('--gros', (pas === 1 ? 10 : 2) * COTE + 'px'); f.dataset.pose = String(Math.round((v - a) / pas * COTE)); f.scrollLeft = +f.dataset.pose; }
+const ajusterChamp = () => { const c = $('#valeurCorps'), t = c.value || '000'; c.style.width = t.replace(/[.,]/, '').length * .9 + (/[.,]/.test(t) ? .5 : .15) + 'ch'; };   // le champ a la largeur de son chiffre : « 107,5 » tient en entier
 let attendForme = 0, finForme = 0;
 // pendant le geste, trois pas de calcul suffisent ; dès qu'il s'arrête, on finit le calcul
 function essayer(v) { const a = atelier, q = quoiIci(); a.choix = v; a.touche = true; clearTimeout(finForme); finForme = setTimeout(() => { if (atelier === a && a.corps && quoiIci() === q) a.corps.former({ ...mesuresAtelier(), [q]: a.choix }); }, 130); if (attendForme) return; attendForme = requestAnimationFrame(() => { attendForme = 0; if (atelier && atelier.corps && quoiIci() === q) atelier.corps.former({ ...mesuresAtelier(), [q]: atelier.choix }, false, 3); }); }
 function ecouterRegle() {
   const f = $('.graduee-fil'), c = $('#valeurCorps'), q = quoiIci(), pas = ETAPES[atelier.etape][3], [a, b] = limites(q);
-  f.onscroll = () => { if (Math.abs(f.scrollLeft - f.dataset.pose) < 2) return; f.dataset.pose = '-99'; const v = Math.max(a, Math.min(b, a + Math.round(f.scrollLeft / COTE) * pas)); if (v === atelier.choix) return; c.value = nombre(v); essayer(v); };
+  f.onscroll = () => { if (Math.abs(f.scrollLeft - f.dataset.pose) < 2) return; f.dataset.pose = '-99'; const v = Math.max(a, Math.min(b, a + Math.round(f.scrollLeft / COTE) * pas)); if (v === atelier.choix) return; c.value = nombre(v); ajusterChamp(); essayer(v); };
   c.onfocus = () => c.select(); c.onkeydown = e => { if (e.key === 'Enter') { c.blur(); actions.validerMesure(); } };
-  c.oninput = () => { const v = lireChiffre(c.value, q); atelier.touche = true; if (v != null) { poserRegle(v); essayer(v); } };
+  c.oninput = () => { ajusterChamp(); const v = lireChiffre(c.value, q); atelier.touche = true; if (v != null) { poserRegle(v); essayer(v); } };
 }
 const lireChiffre = (t, q) => { const v = parseFloat(t.trim().replace(',', '.')), [a, b] = limites(q); return /^\d{1,3}([.,]\d?)?$/.test(t.trim()) && v >= a && v <= b ? v : null; };
 actions.validerMesure = async () => {
