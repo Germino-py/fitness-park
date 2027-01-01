@@ -14,7 +14,7 @@ const secondes = s => s < 60 ? s + '\u00a0s' : Math.floor(s / 60) + '\u00a0min' 
 
 /* ---------- 1. du comptage au plan de l'arbre, sans rien dessiner */
 function planArbre(d, de) {
-  const avant = arrivees; arrivees = d; const { n, l, s, pire, souci } = marches(de), tous = totaux(); arrivees = avant;
+  const avant = arrivees; arrivees = d; const { n, l, s, pire, egaux, souci } = marches(de), tous = totaux(); arrivees = avant;
   const etages = [...l, ...s].map((e, i) => ({ ...e, i, dedans: i >= l.length, cote: i % 2 ? 1 : -1 })), ia = l.length, grefe = Math.max(0, s[0].n - l.at(-1).n); etages[ia - 1].perdus = Math.max(0, l.at(-1).n - s[0].n); etages.at(-1).perdus = etages.at(-1).n;
   // les pages : combien de fois on y entre, toutes origines mêlées
   const pages = Object.keys(ECRANS_SUIVIS).filter(k => !ARBRE.noeud[k]).map(k => ({ k: 'p_' + k, page: k, t: ECRANS_SUIVIS[k], n: Object.keys(tous).reduce((a, c) => c.startsWith('v_') && c.endsWith('_' + k) ? a + tous[c] : a, 0), sorties: tous['x_' + k] || 0 }))
@@ -41,8 +41,10 @@ function planArbre(d, de) {
   const large = Math.max(...compte, 1), ecartFils = borne(58 / large, 1.45, 8);
   // où mettre chaque membre : la base dit combien de séances, et son parcours dit l'écran, seulement s'il l'a allumé
   const visages = {}; for (const m of gens) { const ou = m.oui && m.ou && m.ou[0] === 'e' && m.ou[1], k = m.n > 2 ? 'finie3' : m.n > 1 ? 'finie2' : m.n ? 'finie' : ou ? ARBRE.noeud[ou] || 'p_' + ou : 'accueil'; (visages[k] = visages[k] || []).push(m); }
-  return { n, tous, etages, pages, racines, fils, unite, ecartFils, large, visages, gens, pire, souci, reprises: rep, ia, haut: etages.at(-1).y + 150, bas: -190, vide: !l[0].n && !s[0].n };
+  return { n, tous, etages, pages, racines, fils, unite, ecartFils, large, visages, gens, pire, egaux, souci, reprises: rep, ia, haut: etages.at(-1).y + 150, cime: cime(etages, pages), bas: -190, vide: !l[0].n && !s[0].n };
 }
+// jusqu'où l'arbre a poussé : avec peu de monde, on cadre ce qui existe, pas le vide au-dessus
+const cime = (etages, pages) => { const e = etages.filter(x => x.n).at(-1); return !e ? etages.at(-1).y + 150 : Math.min(etages.at(-1).y + 150, Math.max(e.y + (e.i === etages.length - 1 ? 150 : 74), ...pages.filter(q => q.n).map(q => q.y + 40))); };
 const decalage = (p, f, y) => { const e = p.etages; let i = f.debut; while (i < f.fin && e[i + 1].y <= y) i++; const a = f.rang[i]; if (i >= f.fin || y <= e[i].y) return a * p.ecartFils; const d = e[i + 1].y - e[i].y; return (a + (f.rang[i + 1] - a) * lisse(borne((y - e[i].y) / Math.min(d, 74), 0, 1))) * p.ecartFils; };
 // le chemin d'un fil, point par point : racine, tronc, puis sa branche
 function cheminFil(p, f, al) {
@@ -55,9 +57,9 @@ function cheminFil(p, f, al) {
 }
 
 /* ---------- 2. le dessin */
-function monterArbre(scene, p, suite) {
+function monterArbre(scene, p, suite, vueAvant) {
   const cv = scene.querySelector('canvas'), cx = cv.getContext('2d'), couche = scene.querySelector('.noeuds'), al = hasardArbre(7), noeuds = new Map(), calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let L = 1, Hh = 1, cam = { x: 0, y: 0, z: .3 }, but = null, elan = null, pousse = calme ? 1e9 : 0, image = 0, avant = 0, fini = false, sale = true, route = null, touches = new Map(), pince = null, bouge = false, choisi = null, pied = 190;
+  let L = 1, Hh = 1, cam = { x: 0, y: 0, z: .3 }, but = null, elan = null, pousse = calme ? 1e9 : 0, image = 0, avant = 0, fini = false, sale = true, route = null, touches = new Map(), pince = null, bouge = false, choisi = null, pied = 190, plein = true;   // plein : on voit l'arbre entier, et il se recadre tout seul si l'écran ou le cadre du bas change
   // tout ce qui ne bouge pas est préparé une fois
   const C = { seve: ['#ff8a2e', '#ffb04d', '#f26a12', '#ffc873'], sec: ['#7d6656', '#8f7764', '#6b5648'], or: ['#ffc65c', '#ffb020', '#ffd98a'], feuille: ['#ff9d57', '#ffc65c', '#ff7a1a'] };
   const ligne = l => { const q = new Path2D(); l.forEach(([x, y], i) => i ? q.lineTo(x, -y) : q.moveTo(x, -y)); return q; };
@@ -122,9 +124,9 @@ function monterArbre(scene, p, suite) {
 
   /* ---------- la caméra. De loin, l'arbre s'élargit : à la vraie échelle, ce serait un fil */
   const large2 = () => cam.z * (1 + 1.9 * (1 - lisse(borne(cam.z / (lire2() * .8), 0, 1))));
-  const lire2 = () => borne(L / 420, .74, 1.15), tout = () => Math.min((Hh - pied - 26) / (p.haut - p.bas), L / 430), cadrer = () => ({ x: 0, z: tout(), y: (p.haut + p.bas) / 2 - pied / 2 / tout() });
-  const vers = (x, y, z = Math.max(cam.z, lire2()), vite) => { elan = null; but = { x, y: y - (pied / 2 - 6) / z, z }; if (calme || vite) { cam = but; but = null; } sale = true; lancer(); };
-  const limites = () => { cam.z = borne(cam.z, tout() * .85, 2.6); cam.x = borne(cam.x, -230, 230); cam.y = borne(cam.y, p.bas - pied / cam.z, p.haut + 60); };
+  const lire2 = () => borne(L / 420, .74, 1.15), tout = () => Math.max(.05, Math.min((Hh - pied - 26) / (p.cime - p.bas), L / 430)), cadrer = () => ({ x: 0, z: tout(), y: (p.cime + p.bas) / 2 - pied / 2 / tout() });
+  const vers = (x, y, z = Math.max(cam.z, lire2()), vite) => { elan = null; plein = false; but = { x, y: y - (pied / 2 - 6) / z, z }; if (calme || vite) { cam = but; but = null; } sale = true; lancer(); };
+  const limites = () => { cam.z = borne(cam.z, tout(), 2.6); const u = borne(cam.z / tout() - 1, 0, 1), vu = (Hh - pied) / cam.z, jeu = vu * .5 * u, c = cam.y + pied / 2 / cam.z, a = p.bas + vu / 2 - jeu, b = p.haut - vu / 2 + jeu, m = (p.cime + p.bas) / 2; cam.x = borne(cam.x, -230 * u, 230 * u); cam.y = (cam.z <= tout() * 1.02 || a > b ? m : borne(c, a, b)) - pied / 2 / cam.z; };   // de loin, l'arbre reste au milieu : on ne peut plus le pousser hors de l'écran
   function poserNoeuds() {
     const loin = cam.z < lire2() * .62, zx = large2(); scene.classList.toggle('loin', loin); const ty = pousse >= 1e9 ? 1e9 : p.bas + (p.haut - p.bas) * lisse(borne(pousse / 1900, 0, 1));
     for (const [el, q] of noeuds) { const x = q.px ? q.px > 0 ? L - q.px : -q.px : L / 2 + (q.x - cam.x) * zx + (q.dx || 0), y = Hh / 2 - (q.y - cam.y) * cam.z, v = y > -90 && y < Hh + 60 && q.y <= ty && (!loin || q.loin) && (loin || !q.seulLoin); el.style.visibility = v ? 'visible' : 'hidden'; if (v) el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }
@@ -139,11 +141,11 @@ function monterArbre(scene, p, suite) {
     if (!document.hidden && (!calme || but || elan || route && (route.marche || performance.now() - route.choc < 700))) lancer();
   }
   function lancer() { if (!image && !fini) { image = requestAnimationFrame(tour); } }
-  const taille = new ResizeObserver(() => { const r = scene.getBoundingClientRect(), premier = L === 1, dpr = Math.min(2, devicePixelRatio || 1); L = r.width; Hh = r.height; cv.width = L * dpr; cv.height = Hh * dpr; if (premier) cam = cadrer(); sale = true; avant = 0; lancer(); }); taille.observe(scene);
+  const taille = new ResizeObserver(() => { const r = scene.getBoundingClientRect(), premier = L === 1, dpr = Math.min(2, devicePixelRatio || 1); L = r.width; Hh = r.height; cv.width = L * dpr; cv.height = Hh * dpr; if (premier && vueAvant) { cam = vueAvant; plein = false; } else if (plein) { cam = cadrer(); but = null; } sale = true; avant = 0; lancer(); }); taille.observe(scene);
 
   /* ---------- les doigts, la souris, le clavier */
   const centre = () => { const l = [...touches.values()]; return { x: (l[0].x + l.at(-1).x) / 2, y: (l[0].y + l.at(-1).y) / 2, d: Math.hypot(l[0].x - l.at(-1).x, l[0].y - l.at(-1).y) }; };
-  const zoomer = (f, x, y) => { const r = scene.getBoundingClientRect(), dx = x - r.left - L / 2, dy = y - r.top - Hh / 2, z = cam.z; cam.z = borne(z * f, tout() * .85, 2.6); cam.x += dx / z - dx / cam.z; cam.y -= dy / z - dy / cam.z; limites(); sale = true; lancer(); };
+  const zoomer = (f, x, y) => { const r = scene.getBoundingClientRect(), dx = x - r.left - L / 2, dy = y - r.top - Hh / 2, z = cam.z; plein = false; cam.z = borne(z * f, tout(), 2.6); cam.x += dx / z - dx / cam.z; cam.y -= dy / z - dy / cam.z; limites(); sale = true; lancer(); };
   scene.onpointerdown = e => { if (e.button) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); pince = centre(); if (touches.size === 1) bouge = false; but = elan = null; lancer(); };
   scene.onpointermove = e => { if (!touches.has(e.pointerId)) return; const a = pince; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); const c = centre(); if (!bouge && touches.size === 1 && Math.hypot(c.x - a.x, c.y - a.y) < 6) return;
     if (!bouge) { bouge = true; suite.geste && suite.geste(); } try { scene.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ }
@@ -156,7 +158,7 @@ function monterArbre(scene, p, suite) {
   function arreter() { if (fini) return; fini = true; cancelAnimationFrame(image); taille.disconnect(); document.removeEventListener('visibilitychange', reprise); }
 
   return {
-    p, arreter, noeud(el, q) { noeuds.set(el, q); sale = true; lancer(); }, pied(h) { pied = h; }, entier() { elan = null; but = cadrer(); if (calme) { cam = but; but = null; } sale = true; lancer(); }, zoom(f) { const r = scene.getBoundingClientRect(); zoomer(f, r.left + L / 2, r.top + (Hh - pied) / 2); },
+    p, arreter, noeud(el, q) { noeuds.set(el, q); sale = true; lancer(); }, pied(h) { if (h === pied) return; pied = h; if (plein && L > 1) { but = cadrer(); if (calme) { cam = but; but = null; } sale = true; lancer(); } }, get vue() { return plein ? null : but || cam; }, entier() { elan = null; plein = true; but = cadrer(); if (calme) { cam = but; but = null; } sale = true; lancer(); }, zoom(f) { const r = scene.getBoundingClientRect(); zoomer(f, r.left + L / 2, r.top + (Hh - pied) / 2); },
     aller(k) { const q = trouver(k); if (q) vers(0, q.y, Math.max(lire2(), Math.min(cam.z, 1.5))); }, choisir(k) { choisi = k; for (const [el, q] of noeuds) el.classList.toggle('y', q.k === choisi); },
     get loin() { return cam.z < lire2() * .62; }, finir() { pousse = 1e9; sale = true; lancer(); },
     // un trajet : on part d'un nœud, puis « versRoute » allonge la lumière jusqu'au suivant
@@ -172,7 +174,7 @@ actions.arbreDe = v => { arbreDe = v; rendre(); };
 ecrans.arrivees = () => { const liste = arbreVue === 'liste'; return H`<main class="${'page arrivees labo' + (liste ? '' : ' foret')}">${teteRetour('Les nouveaux', H`<button class="rb" data-a="arbreVue" aria-label="${liste ? 'Voir l’arbre' : 'Voir la liste'}">${ico(liste ? 'eclair' : 'trois')}</button>`)}
   <div class="filtres" role="group" aria-label="Filtres">${[1, 7, 30, 0].map(k => H`<button data-a="periodeArr" data-v="${k}" class="${joursVusArr === k ? 'y' : ''}" aria-pressed="${String(joursVusArr === k)}">${PERIODES_ARR[k]}</button>`)}${liste ? '' : [['public', 'Ton lien'], ['ami', 'Invitations']].map(([k, t]) => H`<button data-a="arbreDe" data-v="${arbreDe === k ? '' : k}" class="${'source' + (arbreDe === k ? ' y' : '')}" aria-pressed="${String(arbreDe === k)}">${t}</button>`)}</div>
   ${liste ? arrivees ? corpsArrivees() : H`<p class="vide">Chargement…</p>` : H`<div class="sceneArbre"><canvas aria-hidden="true"></canvas><div class="noeuds"></div><div class="outilsArbre"><button class="rb" data-a="arbrePlus" aria-label="Agrandir">${ico('plus')}</button><button class="rb" data-a="arbreMoins" aria-label="Réduire">${ico('moins')}</button></div><section class="plaque" aria-live="polite"><p class="doux">L’arbre pousse…</p></section></div>`}</main>`; };
-apres.arrivees = () => { if (arrivees) poserArbre(); lireArrivees(); clearInterval(veilleArbre); veilleArbre = setInterval(() => { if (vue.nom !== 'arrivees') return clearInterval(veilleArbre); if (!document.hidden && !feuille) lireArrivees(); }, 20000); };
+apres.arrivees = () => { const lien = $('.foret .source.y'); if (lien) lien.parentNode.scrollLeft = lien.offsetLeft; if (arrivees) poserArbre(); lireArrivees(); clearInterval(veilleArbre); veilleArbre = setInterval(() => { if (vue.nom !== 'arrivees') return clearInterval(veilleArbre); if (!document.hidden && !feuille) lireArrivees(); }, 20000); };
 async function lireArrivees() {
   const r = await Api.appel('parcours_voir'); if (vue.nom !== 'arrivees') return;
   if (r.err || !r.sommes) { const v = $('.arrivees .vide, .plaque .doux'); if (!arrivees && v) v.textContent = erreurs[r.err] || erreurs.reseau; return; }
@@ -181,8 +183,8 @@ async function lireArrivees() {
 }
 const donneesArbre = () => arbreExemple || arrivees;
 function poserArbre(surPlace) {
-  const s = $('.sceneArbre'); if (!s) return; if (arbre) { arbre.arreter(); if (surPlace) { const c = $('.sceneArbre canvas'); c.replaceWith(c.cloneNode()); } } $('.noeuds').innerHTML = '';
-  const p = planArbre(donneesArbre(), arbreDe), a = arbre = monterArbre(s, p, { pousse: () => s.classList.add('pousse'), geste: () => arreterSuite() }); a.ou = null; s.classList.remove('suit'); if (surPlace) a.finir();
+  const s = $('.sceneArbre'); if (!s) return; const avant = arbre && arbre.vue, ou = surPlace && arbre && arbre.ou; if (arbre) { arbre.arreter(); if (surPlace) { const c = $('.sceneArbre canvas'); c.replaceWith(c.cloneNode()); } } $('.noeuds').innerHTML = '';
+  const p = planArbre(donneesArbre(), arbreDe), a = arbre = monterArbre(s, p, { pousse: () => s.classList.add('pousse'), geste: () => arreterSuite() }, surPlace && avant); a.ou = null; s.classList.remove('suit'); if (surPlace) a.finir();
   const ajoute = (html, q) => { const d = document.createElement('div'); d.innerHTML = html.s; const el = d.firstElementChild; $('.noeuds').append(el); a.noeud(el, q); };
   const tetes = k => { const l = p.visages[k] || []; return l.length ? H`<span class="tetes">${l.slice(0, 4).map(m => H`<button data-a="arbreMembre" data-v="${m.id}" aria-label="${m.nom}">${av(m)}</button>`)}${l.length > 4 ? H`<button data-a="arbreNoeud" data-v="${k}" class="enPlus" aria-label="Voir les autres">+${l.length - 4}</button>` : ''}</span>` : ''; };
   for (const e of p.etages) {
@@ -193,11 +195,11 @@ function poserArbre(surPlace) {
   for (const q of p.pages) ajoute(H`<div class="${'noeud page2 ' + (q.n ? '' : 'rien')}"><button data-a="arbreNoeud" data-v="${q.k}" aria-label="${`${q.t} : ${pluriel(q.n, q.corps3 ? 'personne' : 'visite')}`}"><b>${({ seances: 'Séances', programmeDe: 'Séances d’un mentor', carnetDe: 'Carnet d’un mentor', carnet: 'Ses séances', mentors: 'Qui suivre', choisirExos: 'Ses exercices', choisirAssistant: 'Choisir un mentor', candidater: 'Devenir mentor', mesEvolutions: 'Ses photos', ecran: 'Sur ton écran', modes: 'Changer de mode' })[q.page] || q.t}</b><i>${q.n}</i></button>${tetes(q.k)}</div>`, { k: q.k, x: q.cote * 138, y: q.y - 20 });
   if (!p.vide) for (const r of p.racines) ajoute(H`<div class="${'noeud racine ' + (r.n ? '' : 'rien')}"><button data-a="arbreNoeud" data-v="${r.k}"><b>${r.t}</b><i>${r.n}</i></button></div>`, { k: r.k, x: r.x, y: r.y - 46 });
   // de loin, trois repères seulement : des noms minuscules ne servent à personne
-  const E0 = p.etages, zones = [['Les questions', E0[2].k, E0[5].y], ['L’appli', 'accueil', (E0[p.ia].y + E0[p.ia + 1].y) / 2], ['Les séances', 'finie', E0[p.ia + 4].y]]; if (!p.vide) for (const [t, k, y] of zones) { const e = E0.find(x => x.k === k); ajoute(H`<button class="zone" data-a="arbreVers" data-v="${k}"><b>${e.n}</b><small>${t}</small></button>`, { k: 'z', px: -18, y, loin: true, seulLoin: true }); }
+  const E0 = p.etages, zones = [['Les questions', E0[2].k, E0[5].y], ['L’appli', 'accueil', (E0[p.ia].y + E0[p.ia + 1].y) / 2], ['Les séances', 'finie', E0[p.ia + 4].y]]; if (!p.vide) for (const [t, k, y] of zones) if (y < p.cime) { const e = E0.find(x => x.k === k); ajoute(H`<button class="zone" data-a="arbreVers" data-v="${k}"><b>${e.n}</b><small>${t}</small></button>`, { k: 'z', px: -18, y, loin: true, seulLoin: true }); }
   if (p.pire) { const e = E0.find(x => x.k === p.pire.k); ajoute(H`<button class="alerteArbre" data-a="arbreVers" data-v="${e.k}"><b>−${e.perdus}</b><small>${courts[e.k]}</small></button>`, { k: 'z', px: 130, y: e.y + 42, loin: true, seulLoin: true }); }
-  plaqueArbre();
+  plaqueArbre(); if (ou && ordreArbre().includes(ou)) actions.arbreNoeud(ou);   // du nouveau arrive : on reste là où on regardait
 }
-const plaque = h => { const z = $('.plaque'); if (!z) return; z.innerHTML = h.s; if (arbre) arbre.pied(z.offsetHeight + 12); };
+const plaque = h => { const z = $('.plaque'); if (!z) return; z.innerHTML = h.s; if (arbre) arbre.pied($('.sceneArbre').getBoundingClientRect().bottom - z.getBoundingClientRect().top + 14); };
 const arreterSuite = () => { if (arbre && arbre.lecture) { arbre.lecture.joue = false; clearTimeout(arbre.lecture.attente); const b = $('.plaque [data-a=arbreJouer]'); if (b) b.innerHTML = 'Reprendre'; } };
 function quitterSuite() { if (arbre && arbre.lecture) { clearTimeout(arbre.lecture.attente); arbre.lecture = null; arbre.finRoute(); } if (arbre) arbre.occupe = false; }
 
@@ -205,7 +207,7 @@ function quitterSuite() { if (arbre && arbre.lecture) { clearTimeout(arbre.lectu
 function plaqueArbre() {
   const p = arbre.p, x = p.pire, dedans = x && x.k in ETAPES_SEANCE; arbre.ou = null; arbre.choisir(null);
   plaque(p.vide ? H`<h2>Ton arbre attend sa première personne</h2><p class="doux">Chaque personne qui ouvre ton lien fait pousser un fil. Là où elle s’arrête, une feuille sèche.</p><div class="duo"><button class="btn s" data-a="lienPublic">Mon lien</button><button class="btn" data-a="arbreEssai">Voir un exemple</button></div>`
-    : H`${arbreExemple ? H`<p class="marqueEx"><b>Exemple inventé</b><button class="lien" data-a="arbreEssai">Revenir au vrai</button></p>` : ''}<h2>${x ? dedans ? `Beaucoup en restent à «\u00a0${courts[x.k]}\u00a0»` : `C’est à «\u00a0${courts[x.k]}\u00a0» que tu en perds le plus` : 'Personne ne s’est arrêté en route'}</h2><p class="doux">${x ? dedans ? `${x.perdus} sur ${x.n} ${x.perdus > 1 ? 'en sont' : 'en est'} là pour l’instant.` : `${x.perdus} sur ${x.n} ${x.perdus > 1 ? 'ne sont pas allés' : 'n’est pas allé'} plus loin.` : 'Tous ceux qui ont ouvert le lien sont montés.'} ${p.unite > 1 ? `Un fil = ${p.unite} personnes.` : 'Un fil = une personne.'}</p><div class="duo">${x ? H`<button class="btn s" data-a="arbreVers" data-v="${x.k}">Voir où</button>` : ''}<button class="btn" data-a="arbreGrimper">Suivre l’arbre</button></div>${!arbreExemple && p.etages[0].n < 5 ? H`<button class="lien" data-a="arbreEssai">Voir un exemple d’arbre rempli</button>` : ''}`);
+    : H`${arbreExemple ? H`<p class="marqueEx"><b>Exemple inventé</b><button class="lien" data-a="arbreEssai">Revenir au vrai</button></p>` : ''}<h2>${x ? dedans ? `Beaucoup en restent à «\u00a0${courts[x.k]}\u00a0»` : `C’est à «\u00a0${courts[x.k]}\u00a0» que tu en perds le plus` : p.egaux.length === 2 ? `On s’arrête autant à «\u00a0${courts[p.egaux[0].k]}\u00a0» qu’à «\u00a0${courts[p.egaux[1].k]}\u00a0»` : p.egaux.length ? 'Aucune étape ne ressort pour l’instant' : 'Personne ne s’est arrêté en route'}</h2><p class="doux">${x ? dedans ? `${x.perdus} sur ${x.n} ${x.perdus > 1 ? 'en sont' : 'en est'} là pour l’instant.` : `${x.perdus} sur ${x.n} ${x.perdus > 1 ? 'ne sont pas allés' : 'n’est pas allé'} plus loin.` : p.egaux.length ? `${pluriel(p.egaux[0].perdus, 'arrêt')} à chacune${p.egaux.length > 2 ? ` de ces ${p.egaux.length} étapes` : ''}.${p.egaux[0].perdus < 5 ? ' C’est trop peu pour savoir laquelle gêne.' : ''}` : 'Tous ceux qui ont ouvert le lien sont montés.'} ${p.unite > 1 ? `Un fil = ${p.unite} personnes.` : 'Un fil = une personne.'}</p><div class="duo">${x ? H`<button class="btn s" data-a="arbreVers" data-v="${x.k}">Voir où</button>` : ''}<button class="btn" data-a="arbreGrimper">Suivre l’arbre</button></div>${!arbreExemple && p.etages[0].n < 5 ? H`<button class="lien" data-a="arbreEssai">Voir un exemple d’arbre rempli</button>` : ''}`);
 }
 actions.arbreEssai = () => { arbreExemple = arbreExemple ? null : exempleArbre(); joursVusArr = 0; arbreDe = ''; rendre(); };
 actions.arbrePlus = () => { arreterSuite(); arbre && arbre.zoom(1.9); };

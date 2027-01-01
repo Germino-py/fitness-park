@@ -134,12 +134,14 @@ actions.periodeArr = v => { joursVusArr = +v; rendre(); };
 // les totaux de la période, pour tout le monde ou pour ceux d'un seul lien (« public », « ami »)
 function totaux(de = '') { const n = {}, c = { 1: 1, 7: 2, 30: 3, 0: 4 }[joursVusArr]; for (const l of arrivees.sommes) if (!de) n[l[0]] = l[c]; else if (l[0].startsWith(`o_${de}_`)) n[l[0].slice(3 + de.length)] = l[c]; n.arrive = Math.max(0, (n.arrive || 0) - (n.deja || 0)); return n; }   // ceux qui rouvraient leur compte n'ont pas abandonné
 // les marches, du lien à la troisième séance, et celle où on perd le plus de monde
+// là où on perd le plus de monde. À égalité, on ne désigne personne : « egaux » les garde tous, et « pire » reste vide
+const leplus = (l, s, x) => { const egaux = x.perdus ? (l.includes(x) ? l : s.slice(0, 4)).filter(e => e.perdus === x.perdus) : []; return { egaux, pire: egaux.length === 1 ? x : null }; };
 function marches(de) {
   const n = totaux(de), suite = o => { const l = Object.entries(o).map(([k, t]) => ({ k, t, n: n[k] || 0 })); for (let i = l.length - 2; i >= 0; i--) l[i].n = Math.max(l[i].n, l[i + 1].n);   // quelqu'un commencé avant la période
     l.forEach((x, i) => { x.perdus = i < l.length - 1 ? x.n - l[i + 1].n : 0; }); return l; };
   const l = suite(ETAPES_ENTREE), s = suite(ETAPES_SEANCE), pire = [...l, ...s.slice(0, 4)].reduce((a, b) => b.perdus > a.perdus ? b : a);
   const sorties = Object.entries(n).filter(([k]) => k.startsWith('x_') && ECRANS_SUIVIS[k.slice(2)]).map(([k, c]) => [ECRANS_SUIVIS[k.slice(2)], c]).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  return { n, l, s, sorties, pire: pire.perdus ? pire : null, souci: n.souci || 0 };
+  return { n, l, s, sorties, ...leplus(l, s, pire), souci: n.souci || 0 };
 }
 // son corps en 3D : qui l'ouvre, le commence, jusqu'à quelle mesure on va, et qui le voit fini. On peut finir sans tout mesurer
 function pasDuCorps(n) {
@@ -151,9 +153,9 @@ const barre = (n, max, t, plus = '', pire = false) => H`<li class="${pire ? 'pir
 const parti = m => Date.now() - new Date(m.vu) > 1728e5;   // deux jours sans revenir
 const ditChemin = m => m.oui == null ? 'Parcours pas allumé dans son profil' : !m.oui ? 'Ne montre pas son parcours' : m.ou ? H`${parti(m) ? 'Parti sur' : 'Dernier écran :'} <b>${nomLieu(m.ou)}</b>` : 'Rien de noté pour l’instant';
 function corpsArrivees() {
-  const { n: tot, l, s, sorties, pire, souci } = marches(), corps3 = pasDuCorps(tot), gens = arrivees.membres.filter(m => depuisLe(m.q)), max = l[0].n, revenus = gens.filter(m => iso(new Date(m.vu)) > entreLe(m)).length;
+  const { n: tot, l, s, sorties, pire, egaux, souci } = marches(), corps3 = pasDuCorps(tot), gens = arrivees.membres.filter(m => depuisLe(m.q)), max = l[0].n, revenus = gens.filter(m => iso(new Date(m.vu)) > entreLe(m)).length;
   const lieux = {}; for (const m of gens) if (m.oui && m.ou && parti(m)) (lieux[nomLieu(m.ou)] = lieux[nomLieu(m.ou)] || []).push(m.nom);
-  return H`${max ? H`<div class="carte col"><b>${pire ? `C’est ici que tu perds le plus de monde` : 'Personne ne s’est arrêté en route'}</b><p>${pire ? H`« ${pire.t} » : ${pire.perdus} sur ${pire.n} ${pire.perdus > 1 ? 'se sont arrêtés' : 's’est arrêté'} là.` : 'Tous ceux qui ont ouvert le lien sont allés au bout.'}</p></div>` : ''}
+  return H`${max ? H`<div class="carte col"><b>${pire ? `C’est ici que tu perds le plus de monde` : egaux.length ? 'Aucune étape ne ressort' : 'Personne ne s’est arrêté en route'}</b><p>${pire ? H`« ${pire.t} » : ${pire.perdus} sur ${pire.n} ${pire.perdus > 1 ? 'se sont arrêtés' : 's’est arrêté'} là.` : egaux.length ? `${pluriel(egaux[0].perdus, 'arrêt')} à chacune de ces étapes : ${egaux.map(x => `«\u00a0${x.t}\u00a0»`).join(', ')}.` : 'Tous ceux qui ont ouvert le lien sont allés au bout.'}</p></div>` : ''}
     <h2 class="sous">Du lien jusqu’au groupe</h2>${max ? H`<ol class="marches">${l.map(x => barre(x.n, max, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === pire))}</ol><p class="doux petit">Compté sans prénom, une fois par téléphone. Passer d’Instagram à Safari compte deux fois.${souci ? ` Invitations qui n’ont pas marché : ${souci}.` : ''}</p>` : H`<p class="vide">Personne n’a encore ouvert d’invitation sur cette période.</p>`}
     ${s[0].n ? H`<h2 class="sous">Jusqu’à leur première séance</h2><ol class="marches">${s.map(x => barre(x.n, s[0].n, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === pire))}</ol>` : ''}
     ${sorties.length ? H`<h2 class="sous">L’écran ouvert quand ils sortent</h2><ol class="marches">${sorties.map(([t, c]) => barre(c, sorties[0][1], t))}</ol><p class="doux petit">Chaque sortie compte, même pour revenir après.</p>` : ''}
