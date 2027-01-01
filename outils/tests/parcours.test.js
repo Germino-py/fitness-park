@@ -33,3 +33,7 @@ test('le comptage part toujours sans jeton', () => {
   const envois = [...source.matchAll(/Api\.glisser\('etape', .*?\)/g)]; assert.equal(envois.length, 2);
   for (const l of source.split('\n').filter(x => x.includes("Api.glisser('etape'"))) assert.match(l, /\}, null\)/);
 });
+
+test('une paire de boutons (.duo) reste dans sa page : aucune règle ne la sort du cadre', () => {
+  for (const f of fs.readdirSync(path.join(__dirname, '../../css'))) for (const [, regle] of fs.readFileSync(path.join(__dirname, '../../css', f), 'utf8').matchAll(/(?:^|[},])\s*\.duo\s*\{([^}]*)\}/g)) assert.doesNotMatch(regle, /position|inset|blend/);
+});
