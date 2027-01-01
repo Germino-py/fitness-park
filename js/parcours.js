@@ -1,7 +1,7 @@
 'use strict';
 /* Où les nouveaux s'arrêtent (demande de HMG du 01/01/2027 : « voir quand mes potes ont quitté l'appli, comme ça on améliore en fonction »).
    Deux choses séparées, et toute la règle est là :
-   1. On compte les téléphones qui atteignent chaque étape, sans prénom, sans compte ni identifiant : un « +1 » par étape, une fois par téléphone. Et l'écran ouvert quand on sort de l'appli, un « +1 » aussi.
+   1. On compte les téléphones qui atteignent chaque étape, sans prénom, sans compte ni identifiant : un « +1 » par étape, une fois par téléphone. Les pages ouvertes, les boutons touchés, le temps passé et l'écran de sortie aussi, par des totaux.
    2. Avec un compte, et seulement après un oui, on note les écrans ouverts et les boutons touchés. La CNIL ne dispense d'accord que les comptages anonymes : avec un prénom, il faut demander.
    On ne note que des noms écrits ici. Jamais data-v, jamais un texte, une mesure ou une photo. Ce qui n'a pas de nom n'est pas noté.
    Si ça casse ou si la base ne répond pas, l'appli continue et personne ne voit rien. */
@@ -22,22 +22,39 @@ const QUESTION_PARCOURS = false;
 
 /* ---------- 1. sans prénom : un nombre par étape */
 const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'Depuis quand tu vas à la salle ?', jours: 'Quels jours te vont le mieux ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Les mêmes exercices, chaque semaine', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
-const ETAPES_SEANCE = { accueil: 'Arrive dans l’appli', seanceVue: 'Ouvre une séance', commence: 'La commence', serie: 'Fait une série', finie: 'La finit' };
+const ETAPES_SEANCE = { accueil: 'Arrive dans l’appli', seanceVue: 'Ouvre une séance', commence: 'La commence', serie: 'Fait une série', finie: 'La finit', finie2: 'Finit une 2ᵉ séance', finie3: 'Finit une 3ᵉ séance' };
 const enVol = new Set();
 // ni le responsable qui essaie son lien, ni un robot, ni un navigateur qui demande à ne pas être suivi
 const aCompter = () => !Api.lire('court') && !comptes().responsable && !navigator.globalPrivacyControl && (Api.local || !navigator.webdriver && !/bot|crawl|spider|preview|facebookexternalhit/i.test(navigator.userAgent));
+// arrivé par le lien public, ou par l'invitation de quelqu'un : gardé sur le téléphone, et envoyé avec chaque étape
+function origine() { const c = E && jeton() ? '' : porte.code || lien().e || Api.lire('invite'); if (c) Api.garder('origine', c === 'rejoindre' ? 'public' : 'ami'); return Api.lire('origine') || undefined; }
+const telephone = () => autreAppli() ? 'dansAppli' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'ordi';
 async function etape(...l) {
   try {
     const faits = Api.lire('etapes') || [], e = l.filter(x => !faits.includes(x) && !enVol.has(x)); if (!e.length || !aCompter()) return;
     for (const x of e) enVol.add(x);
-    const r = await Api.glisser('etape', { e }, null); for (const x of e) enVol.delete(x);   // pas parti : on réessaiera au prochain écran
+    const r = await Api.glisser('etape', { e, o: origine(), ...(e.includes('arrive') ? { c: { ['p_' + telephone()]: 1 } } : {}) }, null); for (const x of e) enVol.delete(x);   // pas parti : on réessaiera au prochain écran
     if (r && r.ok) Api.garder('etapes', [...new Set([...Api.lire('etapes') || [], ...e])]);
   } catch { /* l'appli passe d'abord */ }
 }
+// une séance finie compte une fois par jour : la 2e et la 3e veulent dire qu'on est revenu s'entraîner. « venu » et « finies » sont des dates, et restent sur le téléphone
+function seancesFinies() { const l = Api.lire('finies') || [], j = aujourdhui(); if (!l.includes(j) && l.length < 3) { l.push(j); Api.garder('finies', l); } return ['finie', 'finie2', 'finie3'].slice(0, l.length); }
+function retours() { if (!Api.lire('venu')) Api.garder('venu', aujourdhui()); const n = ilYa(Api.lire('venu')); return n >= 7 ? ['revient', 'semaine'] : n >= 1 ? ['revient'] : []; }
 // dans l'appli : pas le compte, seulement l'étape
-const etapeDedans = () => ({ accueil: ['accueil'], seance: ['accueil', 'seanceVue'], joue: ['accueil', 'seanceVue', 'commence'], envoyee: ['finie'] })[vue.nom] || [];
-const sortie = () => { if (concerne() && aCompter() && ECRANS_SUIVIS[vue.nom]) Api.glisser('etape', { e: ['x_' + vue.nom] }, null); };
+const etapeDedans = () => [...({ accueil: ['accueil'], seance: ['accueil', 'seanceVue'], joue: ['accueil', 'seanceVue', 'commence'], envoyee: seancesFinies() })[vue.nom] || [], ...retours()];
 const etapeIci = ecran => ecran === 'porte' ? ['arrive'] : ecran === 'rejoindre' ? questions[vue.etape] && porte.info ? [vue.etape] : porte.info ? ['arrive', 'invite'] : porte.souci ? ['arrive', 'souci'] : ['arrive'] : ecran === 'choisirGroupe' ? ['groupes'] : ['pret', 'repeter'].includes(ecran) ? [ecran] : [];
+/* Les branches : d'une page à l'autre, les boutons touchés, le temps passé. Toujours des « +1 » mélangés à ceux des autres : rien ne relie deux nombres à la même personne.
+   Ils attendent dix secondes et partent ensemble, sans jeton. */
+let sac = {}, envoiSac = 0, ici = { nom: 'ouvre', depuis: 0, feuille: '', cache: 0 };
+function compter(k, n = 1) { if (n < 1 || !aCompter()) return; sac[k] = Math.min(600, (sac[k] || 0) + n); if (!envoiSac) envoiSac = setTimeout(viderSac, 10000); }
+function viderSac() { clearTimeout(envoiSac); envoiSac = 0; const c = Object.entries(sac).slice(0, 80); sac = {}; if (c.length) Api.glisser('etape', { c: Object.fromEntries(c) }, null); }
+const finirLieu = () => { if (ici.depuis) compter(({ page: 't_', question: 's_' })[ici.sorte] + ici.nom, Math.min(600, Math.round((Date.now() - ici.depuis) / 1000))); ici.depuis = 0; };
+function compterLieu(sorte, nom) {
+  if (ici.sorte !== sorte || ici.nom !== nom) { finirLieu(); if (sorte === 'page') compter(`v_${ici.sorte === 'page' ? ici.nom : 'ouvre'}_${nom}`); ici = { sorte, nom, depuis: Date.now(), feuille: '', cache: 0 }; }
+  const f = sorte === 'page' && feuille && FEUILLES_SUIVIES[feuille.nom] ? feuille.nom : ''; if (f && f !== ici.feuille) compter(`f_${nom}_${f}`); ici.feuille = f;
+}
+const sortie = () => { finirLieu(); ici.cache = Date.now(); if (concerne() && ECRANS_SUIVIS[vue.nom]) compter('x_' + vue.nom); viderSac(); };
+const retourIci = () => { if (ici.cache && Date.now() - ici.cache > PAUSE_MAX) { ici = { nom: 'ouvre', depuis: 0, feuille: '', cache: 0 }; noterLieu(); } else if (ici.sorte) ici.depuis = Date.now(); ici.cache = 0; };
 
 /* ---------- 2. avec un compte et un oui : le chemin dans l'appli */
 const concerne = () => !!E && !!E.moi && !!jeton() && !E.moi.coach && !E.moi.essai;
@@ -62,14 +79,14 @@ async function envoyerPas() {
 // appelée à chaque écran et à chaque feuille dessinés
 function noterLieu(ecran) {
   try {
-    if (!E || !jeton()) { etape(...etapeIci(ecran)); return; }
-    if (concerne()) etape(...etapeDedans());
+    if (!E || !jeton()) { const l = etapeIci(ecran), q = l.at(-1); etape(...l); if (ETAPES_ENTREE[q]) compterLieu('question', q); return; }
+    if (concerne()) { etape(...etapeDedans()); if (ECRANS_SUIVIS[vue.nom]) compterLieu('page', vue.nom); }
     if (!suiviOk()) return;
     const v = visiteIci(), f = feuille && FEUILLES_SUIVIES[feuille.nom] ? ['f', feuille.nom] : feuille ? null : ECRANS_SUIVIS[vue.nom] ? ['e', vue.nom] : null;
     if (!f || v.lieu === f.join()) return; v.lieu = f.join(); noterPas(...f);
   } catch { /* l'appli passe d'abord */ }
 }
-const noterAppui = nom => { try { if (nom === 'serie' && concerne()) etape('serie'); if (APPUIS[nom] && suiviOk()) noterPas('a', nom); } catch { /* l'appli passe d'abord */ } };
+const noterAppui = nom => { try { if (concerne() && APPUIS[nom]) { if (nom === 'serie') etape('serie'); if (ECRANS_SUIVIS[vue.nom]) compter(`a_${vue.nom}_${nom}`); } if (APPUIS[nom] && suiviOk()) noterPas('a', nom); } catch { /* l'appli passe d'abord */ } };
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-a],[data-visite]'); if (!b) return;
   if (b.dataset.a) noterAppui(b.dataset.a); else if (b.dataset.visite === 'fin') noterAppui(arret < ARRETS.length - 1 ? 'visitePassee' : 'visiteFinie');
@@ -77,7 +94,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => { if (e.target.dataset.f === 'ecrire') noterAppui('ecrire'); }, true);
 document.addEventListener('visibilitychange', () => {
   try {
-    if (document.hidden) sortie();
+    if (document.hidden) sortie(); else retourIci();
     if (!suiviOk()) return;
     if (document.hidden) { if (visite && (visite.pas.at(-1) || [])[1] !== 'q') { visite.cache = Date.now(); noterPas('q', ''); } if (visite) envoyerPas(); return; }
     if (visite && visite.cache && Date.now() - visite.cache > PAUSE_MAX) { visite = null; noterLieu(); } else if (visite) noterPas('r', '');
@@ -107,22 +124,20 @@ actions.parcours = async () => {
 
 /* ---------- l'écran du responsable */
 let arrivees = null, joursVusArr = 0;   // 0 : depuis le début
-const PERIODES_ARR = { 7: '7 jours', 30: '30 jours', 0: 'Tout' };
+const PERIODES_ARR = { 1: 'Aujourd’hui', 7: '7 jours', 30: '30 jours', 0: 'Tout' };
 const depuisLe = q => !joursVusArr || ilYa(iso(new Date(q))) < joursVusArr;
 const nomLieu = ou => ou ? (ou[0] === 'f' ? FEUILLES_SUIVIES : ECRANS_SUIVIS)[ou[1]] || 'Un écran' : '';
 actions.arrivees = () => aller('arrivees');
 actions.periodeArr = v => { joursVusArr = +v; rendre(); };
-apres.arrivees = async () => { if (feuille) return; const r = await Api.appel('parcours_voir'); if (vue.nom !== 'arrivees') return;
-  if (r.err) { const v = $('.arrivees .vide'); if (!arrivees && v) v.textContent = erreurs[r.err] || erreurs.reseau; return; } const neuf = JSON.stringify(r) !== JSON.stringify(arrivees); arrivees = r; if (neuf && !feuille) rendre(); };
-// les marches, du lien au groupe, et celle où on perd le plus de monde
-function marches() {
-  const n = {}; for (const [j, e, k] of arrivees.etapes) if (!joursVusArr || ilYa(j) < joursVusArr) n[e] = (n[e] || 0) + k;
-  n.arrive = Math.max(0, (n.arrive || 0) - (n.deja || 0));   // ceux qui rouvraient leur compte n'ont pas abandonné
-  const suite = o => { const l = Object.entries(o).map(([k, t]) => ({ k, t, n: n[k] || 0 })); for (let i = l.length - 2; i >= 0; i--) l[i].n = Math.max(l[i].n, l[i + 1].n);   // quelqu'un commencé avant la période
+// les totaux de la période, pour tout le monde ou pour ceux d'un seul lien (« public », « ami »)
+function totaux(de = '') { const n = {}, c = { 1: 1, 7: 2, 30: 3, 0: 4 }[joursVusArr]; for (const l of arrivees.sommes) if (!de) n[l[0]] = l[c]; else if (l[0].startsWith(`o_${de}_`)) n[l[0].slice(3 + de.length)] = l[c]; n.arrive = Math.max(0, (n.arrive || 0) - (n.deja || 0)); return n; }   // ceux qui rouvraient leur compte n'ont pas abandonné
+// les marches, du lien à la troisième séance, et celle où on perd le plus de monde
+function marches(de) {
+  const n = totaux(de), suite = o => { const l = Object.entries(o).map(([k, t]) => ({ k, t, n: n[k] || 0 })); for (let i = l.length - 2; i >= 0; i--) l[i].n = Math.max(l[i].n, l[i + 1].n);   // quelqu'un commencé avant la période
     l.forEach((x, i) => { x.perdus = i < l.length - 1 ? x.n - l[i + 1].n : 0; }); return l; };
-  const l = suite(ETAPES_ENTREE), s = suite(ETAPES_SEANCE), pire = [...l, ...s].reduce((a, b) => b.perdus > a.perdus ? b : a);
+  const l = suite(ETAPES_ENTREE), s = suite(ETAPES_SEANCE), pire = [...l, ...s.slice(0, 4)].reduce((a, b) => b.perdus > a.perdus ? b : a);
   const sorties = Object.entries(n).filter(([k]) => k.startsWith('x_') && ECRANS_SUIVIS[k.slice(2)]).map(([k, c]) => [ECRANS_SUIVIS[k.slice(2)], c]).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  return { l, s, sorties, pire: pire.perdus ? pire : null, souci: n.souci || 0 };
+  return { n, l, s, sorties, pire: pire.perdus ? pire : null, souci: n.souci || 0 };
 }
 const barre = (n, max, t, plus = '', pire = false) => H`<li class="${pire ? 'pire' : ''}"><span><b>${t}</b><i>${n}</i></span><em style="${`width:${max ? Math.max(n ? 3 : 0, 100 * n / max) : 0}%`}"></em>${plus ? H`<small>${plus}</small>` : ''}</li>`;
 const parti = m => Date.now() - new Date(m.vu) > 1728e5;   // deux jours sans revenir
@@ -139,13 +154,11 @@ function corpsArrivees() {
     ${gens.length ? H`<h2 class="sous">Chacun</h2><div>${gens.map(m => H`<button class="ex" data-a="parcoursDe" data-v="${m.id}">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small>${ditChemin(m)}</small><small>${ditVisite(m).replace(/^./, c => c.toUpperCase())}, ${m.n ? pluriel(m.n, 'séance') : 'aucune séance'}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
     <p class="doux petit">Toi seul vois cette page. Toi et tes profils d’essai n’êtes pas comptés.</p>`;
 }
-ecrans.arrivees = () => H`<main class="page arrivees">${teteRetour('Les nouveaux')}<div class="filtres" role="group" aria-label="Période">${[7, 30, 0].map(k => H`<button data-a="periodeArr" data-v="${k}" class="${joursVusArr === k ? 'y' : ''}" aria-pressed="${String(joursVusArr === k)}">${PERIODES_ARR[k]}</button>`)}</div>${arrivees ? corpsArrivees() : H`<p class="vide">Chargement…</p>`}</main>`;
-
 actions.parcoursDe = async id => { const r = await Api.appel('parcours_voir', { membre: id }); if (probleme(r)) return; aller('parcoursDe', { id, visites: r.visites }); };
 // trois séries de suite font une ligne, « Série faite, 3 fois »
 function lignesVisite(v) {
   const l = []; for (const [s, sorte, nom] of v.pas) { const t = sorte === 'a' ? APPUIS[nom] : 'ef'.includes(sorte) ? nomLieu([sorte, nom]) : sorte === 'q' ? 'Sort de l’appli' : 'Revient'; if (!t) continue;
-    const d = l.at(-1); if (d && d.t === t) d.n++; else l.push({ t, sorte, n: 1, q: new Date(new Date(v.q).getTime() + s * 1000).toISOString() }); }
+    const d = l.at(-1); if (d && d.t === t) d.n++; else l.push({ t, sorte, nom, n: 1, q: new Date(new Date(v.q).getTime() + s * 1000).toISOString() }); }
   return l;
 }
 const duree = v => { const m = Math.round((new Date(v.f) - new Date(v.q)) / 6e4); return m < 1 ? 'moins d’une minute' : m + '\u00a0min'; };

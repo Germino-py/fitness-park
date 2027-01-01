@@ -923,7 +923,12 @@ ok('où les nouveaux s’arrêtent : des nombres sans personne, puis un parcours
   sql("insert into hmg.cles_coach values (hmg.empreinte('chemin'), 1, now() + interval '1 day')"); const chef = h('creer', null, { seize: true, cle: 'chemin', nom: 'Chef', equipes: [groupe('C')] });
   const entre = nom => h('rejoindre', null, { seize: true, invite: lien(chef), nom }), id = x => x.etat.moi.id, voir = () => h('parcours_voir', chef.jeton), lui = x => voir().membres.find(m => m.id === id(x));
   // avant le compte : +1 par étape connue, et rien qui dise qui
-  h('etape', null, { e: ['arrive', 'invite', 'arrive', 'pirate', "x'; drop"] }); h('etape', null, { e: ['arrive'] }); assert.deepEqual(voir().etapes.map(x => x.slice(1)).sort(), [['arrive', 2], ['invite', 1]]);
+  h('etape', null, { e: ['arrive', 'invite', 'arrive', 'pirate', "x'; drop"] }); h('etape', null, { e: ['arrive'] }); const sommes = () => Object.fromEntries(voir().sommes.map(x => [x[0], x.slice(1).join()])); assert.deepEqual(sommes(), { arrive: '2,2,2,2', invite: '1,1,1,1' });
+  // le reste : des totaux, avec des noms de la liste et des nombres bornés ; la sorte de lien ne s'ajoute qu'aux étapes
+  sql('delete from hmg.etapes'); h('etape', null, { e: ['cible'], o: 'public', c: { v_accueil_chat: 2, a_joue_serie: 3, f_accueil_profil: 1, t_chat: 99999, s_cible: 12, p_iphone: 1, x_chat: 1, v_accueil_pirate: 1, a_joue_message: 1, a_serie: 1, v_accueil_chat_x: 1, cible: 9, x_joue: '-4', t_joue: 'abc', t_aide: 1.5, '': 1 } });
+  assert.deepEqual(sommes(), { cible: '1,1,1,1', o_public_cible: '1,1,1,1', v_accueil_chat: '2,2,2,2', a_joue_serie: '3,3,3,3', f_accueil_profil: '1,1,1,1', t_chat: '600,600,600,600', s_cible: '12,12,12,12', p_iphone: '1,1,1,1', x_chat: '1,1,1,1' });
+  h('etape', null, { e: ['cible', 'x_chat'], o: 'Léa' }); assert.ok(!Object.keys(sommes()).some(k => /Léa|o_.*x_/.test(k))); for (const c of ['x', [1], 3]) assert.equal(h('etape', null, { c }).err, 'invalide');
+  sql("insert into hmg.etapes values (current_date - 3, 'cible', 5), (current_date - 20, 'cible', 7), (current_date - 90, 'cible', 11)"); assert.equal(sommes().cible, '2,7,14,25');
   assert.equal(h('etape', null, { e: 'arrive' }).err, 'invalide'); assert.equal(sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'hmg' and table_name = 'etapes'"), 'etape,jour,n');
   // avec un compte
   const ana = entre('Ana'), bob = entre('Bob'), cle = 'a'.repeat(16), pas = (x, n, l, plus = {}) => h('parcours_pas', x.jeton, { cle, n, t: 60, pas: l, ...plus });

@@ -1705,15 +1705,31 @@ create index if not exists visites_debut on hmg.visites (debut);
 alter table hmg.etapes enable row level security;
 alter table hmg.visites enable row level security;
 revoke all on hmg.etapes, hmg.visites from public, anon, authenticated;
+-- Les noms qu'on accepte de compter, et rien d'autre. Seuls, ou par morceaux : x_ on sort, t_ secondes passées, v_ d'une page à l'autre, a_ bouton touché, f_ feuille ouverte, s_ secondes sur une question, p_ sorte de téléphone.
+create or replace function hmg.nom_compte(k text) returns boolean language plpgsql immutable set search_path to '' as $$
+declare p text[] := string_to_array(k, '_'); l int := cardinality(p);
+  entree text[] := array['arrive', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint'];
+  dedans text[] := array['accueil', 'seanceVue', 'commence', 'serie', 'finie', 'finie2', 'finie3'];
+  ecrans text[] := array['accueil', 'seances', 'seance', 'joue', 'envoyee', 'chat', 'aide', 'progres', 'mentors', 'programmeDe', 'carnet', 'carnetDe', 'choisirExos', 'choisirAssistant', 'candidater', 'mesEvolutions', 'ecran', 'modes'];
+  feuilles text[] := array['profil', 'inviter', 'jours', 'niveau', 'changer', 'changerVoir', 'fiche', 'poids', 'options', 'quitter', 'remplacerCours', 'story', 'prevenir', 'badges', 'fonds', 'pourquoi', 'demander', 'reponse', 'evolution', 'photoAide', 'copier', 'seanceNeuve', 'equipe'];
+  appuis text[] := array['commencer', 'lancer', 'reprendre', 'serie', 'sauter', 'reculer', 'finRepos', 'plusRepos', 'pause', 'chrono', 'stopChrono', 'remplacerExo', 'quitterSeance', 'finirIci', 'abandonner', 'ressenti', 'envoyerSeance', 'partagerStory', 'copierStory', 'poidsOui', 'envoyerLien', 'copierLien', 'copierMsg', 'poserQuestion', 'lireReponse', 'rapide', 'bravoFerme', 'suivre', 'quitterEcran', 'installer', 'prevenirOui', 'prevenirPlus', 'envoyerCandidature', 'changerOui', 'toutMontrer', 'copierCode', 'theme', 'discret', 'fermerCompte', 'partir', 'revoirGuide', 'ecrire', 'visitePassee', 'visiteFinie'];
+begin
+  return coalesce(case when l = 1 then k = any(entree || dedans || array['souci', 'deja', 'revient', 'semaine'])
+    when l = 2 then case p[1] when 'x' then p[2] = any(ecrans) when 't' then p[2] = any(ecrans) when 's' then p[2] = any(entree) when 'p' then p[2] = any(array['iphone', 'android', 'ordi', 'dansAppli']) end
+    when l = 3 then case p[1] when 'v' then p[2] = any(ecrans || array['ouvre']) and p[3] = any(ecrans) when 'a' then p[2] = any(ecrans) and p[3] = any(appuis) when 'f' then p[2] = any(ecrans) and p[3] = any(feuilles) end end, false);
+end $$;
 create or replace function hmg.tracer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare m hmg.membres; v hmg.visites; gr uuid; n int; neufs jsonb; depart timestamptz;
 begin
   a := coalesce(a, '{}'); if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 12000 then return '{"err":"invalide"}'; end if;
   if op = 'etape' then   -- le jeton n'arrive pas ici, et ne serait pas lu : +1 pour chaque étape de la liste, rien d'autre
-    if jsonb_typeof(a->'e') is distinct from 'array' or not hmg.plafond('etapes', 5000) then return '{"err":"invalide"}'; end if;
-    insert into hmg.etapes as x select hmg.aujourdhui(), q.e, 1 from (select distinct e from jsonb_array_elements_text(a->'e') e) q
-      where q.e in ('arrive', 'souci', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint', 'deja', 'accueil', 'seanceVue', 'commence', 'serie', 'finie')
-        or q.e in ('x_accueil', 'x_seances', 'x_seance', 'x_joue', 'x_envoyee', 'x_chat', 'x_aide', 'x_progres', 'x_mentors', 'x_programmeDe', 'x_carnet', 'x_carnetDe', 'x_choisirExos', 'x_choisirAssistant', 'x_candidater', 'x_mesEvolutions', 'x_ecran', 'x_modes') on conflict (jour, etape) do update set n = x.n + 1;
+    -- e : les étapes atteintes, une fois par téléphone ; o : arrivé par le lien public ou par une invitation ; c : le reste, avec combien de fois, ou combien de secondes
+    if jsonb_typeof(coalesce(a->'e', '[]')) <> 'array' or jsonb_typeof(coalesce(a->'c', '{}')) <> 'object' or not hmg.plafond('etapes', 20000) then return '{"err":"invalide"}'; end if;
+    insert into hmg.etapes as x select hmg.aujourdhui(), q.k, sum(q.n) from (
+        select e k, 1 n from (select distinct e from jsonb_array_elements_text(coalesce(a->'e', '[]')) e) y where hmg.nom_compte(e)
+        union all select 'o_' || (a->>'o') || '_' || e, 1 from (select distinct e from jsonb_array_elements_text(coalesce(a->'e', '[]')) e) y where hmg.nom_compte(e) and e !~ '_' and a->>'o' in ('public', 'ami')
+        union all select z.key, least(z.value::int, 600) from (select * from jsonb_each_text(coalesce(a->'c', '{}')) where value ~ '^[1-9][0-9]{0,4}$' limit 80) z where z.key ~ '_' and hmg.nom_compte(z.key)) q
+      group by q.k order by q.k on conflict (jour, etape) do update set n = x.n + excluded.n;
     return '{"ok":true}';
   end if;
   select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
@@ -1730,7 +1746,8 @@ begin
       return jsonb_build_object('visites', coalesce((select jsonb_agg(jsonb_build_object('q', q.debut, 'f', q.fin, 'pas', q.pas) order by q.debut desc) from (select w.* from hmg.visites w join hmg.membres z on z.id = w.membre
         join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'membre' and y.groupe = gr and z.parcours order by w.debut desc limit 30) q), '[]'));
     end if;
-    return jsonb_build_object('etapes', coalesce((select jsonb_agg(jsonb_build_array(e.jour, e.etape, e.n)) from hmg.etapes e), '[]'),
+    return jsonb_build_object('sommes', coalesce((select jsonb_agg(jsonb_build_array(q.etape, q.j1, q.j7, q.j30, q.tout)) from (   -- par étape : aujourd'hui, 7 jours, 30 jours, tout
+        select e.etape, coalesce(sum(e.n) filter (where e.jour = hmg.aujourdhui()), 0) j1, coalesce(sum(e.n) filter (where e.jour > hmg.aujourdhui() - 7), 0) j7, coalesce(sum(e.n) filter (where e.jour > hmg.aujourdhui() - 30), 0) j30, sum(e.n) tout from hmg.etapes e group by e.etape) q), '[]'),
       'membres', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'a', z.assistant, 'equipe', z.equipe, 'q', z.arrive, 'vu', z.vu, 'oui', z.parcours,
           'n', (select count(*) from hmg.seances s where s.membre = z.id), 'v', d.v, 'fin', d.fin, 'ou', d.ou) order by z.arrive desc, z.id)
         from hmg.membres z join hmg.equipes y on y.id = z.equipe left join lateral (

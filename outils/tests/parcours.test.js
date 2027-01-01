@@ -20,8 +20,12 @@ test('seul le nom du bouton part, jamais sa valeur', () => {
   const suivi = source.slice(source.indexOf('/* ---------- 2.'), source.indexOf('/* ---------- la question'));
   assert.doesNotMatch(suivi, /dataset\.(v|w)\b|\.value\b|textContent|innerText/);
 });
-test('les étapes comptées sans compte sont celles que la base accepte', () => {
-  const sql = fs.readFileSync(path.join(js, '..', 'serveur', 'hmg.sql'), 'utf8'), permis = [...sql.match(/q\.e in \('arrive'[\s\S]*?on conflict/)[0].matchAll(/'(\w+)'/g)].map(x => x[1]), lis = nom => Object.keys(vm.runInNewContext('(' + source.match(new RegExp(`const ${nom} = (\\{.*?\\});`))[1] + ')', {}));
-  assert.deepEqual(permis.filter(x => !['souci', 'deja'].includes(x)), [...lis('ETAPES_ENTREE'), ...lis('ETAPES_SEANCE'), ...Object.keys(noms.ECRANS_SUIVIS).map(x => 'x_' + x)]);
+test('ce qu’on compte sans compte est exactement ce que la base accepte', () => {
+  const sql = fs.readFileSync(path.join(js, '..', 'serveur', 'hmg.sql'), 'utf8'), f = sql.match(/function hmg\.nom_compte[\s\S]*?end \$\$;/)[0], liste = nom => [...f.match(new RegExp(`${nom} text\\[\\] := array\\[(.*?)\\]`))[1].matchAll(/'(\w+)'/g)].map(x => x[1]), lis = nom => Object.keys(vm.runInNewContext('(' + source.match(new RegExp(`const ${nom} = (\\{.*?\\});`))[1] + ')', {}));
+  for (const [l, o] of [['entree', lis('ETAPES_ENTREE')], ['dedans', lis('ETAPES_SEANCE')], ['ecrans', Object.keys(noms.ECRANS_SUIVIS)], ['feuilles', Object.keys(noms.FEUILLES_SUIVIES)], ['appuis', Object.keys(noms.APPUIS)]]) assert.deepEqual(liste(l), o, l);
   assert.match(source, /const QUESTION_PARCOURS = (true|false);/);
+});
+test('le comptage part toujours sans jeton', () => {
+  const envois = [...source.matchAll(/Api\.glisser\('etape', .*?\)/g)]; assert.equal(envois.length, 2);
+  for (const l of source.split('\n').filter(x => x.includes("Api.glisser('etape'"))) assert.match(l, /\}, null\)/);
 });
