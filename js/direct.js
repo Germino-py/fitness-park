@@ -39,7 +39,7 @@ function directTitre(e) {
   const x=EXOS.par[e.k];
   return H`<div class="directTitre">
      <div><div class="directZone">${directLogo()}${x?.zone || 'Séance'}</div><h1>${e.nom}</h1></div>
-     <button class="rb" data-a="demander" aria-label="J’ai une question">${ico('aide')}</button>
+     <button class="rb directAide" data-a="demander" aria-label="J’ai une question">${ico('aide')}Question</button>
   </div>`;
 }
 function directRepere(e,chrono){

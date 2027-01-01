@@ -12,9 +12,9 @@ const avatarLampes = {
 // moitiés séparées par une diagonale transparente. Une texture par contexte.
 function avatarEmbleme(gl) {
   const toile=document.createElement('canvas');
-  toile.width=toile.height=256;
+  toile.width=toile.height=512;
   const c=toile.getContext('2d'),demi=new Path2D(moitie);
-  c.setTransform(256/810,0,0,256/690,-222*256/810,-282*256/690);
+  c.setTransform(512/810,0,0,512/690,-222*512/810,-282*512/690);
   c.fillStyle='#fff'; c.fill(demi);
   c.transform(-1,0,0,-1,1254,1254); c.fill(demi);
   const texture=gl.createTexture();
@@ -22,6 +22,9 @@ function avatarEmbleme(gl) {
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,toile);
   for(const cote of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,cote,gl.CLAMP_TO_EDGE);
   gl.generateMipmap(gl.TEXTURE_2D);
+  // De trois quarts, sans cette option, le bord du H se lit en marches d'escalier.
+  const net=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+  if(net)gl.texParameterf(gl.TEXTURE_2D,net.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(net.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   return texture;
 }
 const avatarMotif = `uniform sampler2D embleme;
@@ -30,9 +33,11 @@ float logoHMG(vec2 centre,float largeur){
   float encre=texture2D(embleme,uv).a;
   vec2 dedans=step(vec2(0.),uv)*step(uv,vec2(1.));
   return smoothstep(.27,.75,encre)*dedans.x*dedans.y;
-}`;
+}
+// Les couleurs de la marque (#ff7a1a et #1f0d00 une fois à l'écran) : orange sur un tissu sombre, brun sur l'orange et les teintes claires.
+vec3 encreHMG(vec3 fond){return mix(vec3(1.,.35,.04),vec3(.05,.015,.001),max(step(.62,fond.r),step(.45,fond.g)));}`;
 // Repérer les deux écussons sur le modèle de référence, puis récupérer leur
-// centre après chaque déformation. Le rapport 810/690 reste celui du logo.
+// centre après chaque déformation : au milieu du torse, et sur une cuisse. Le rapport 810/690 reste celui du logo.
 function avatarEcussons(m) {
   function proche(cx,cy){
     let d=Infinity, ancre=0;
@@ -44,8 +49,8 @@ function avatarEcussons(m) {
     }
     return ancre;
   }
-  const cuisse=proche(.059,.462),torse=proche(.039,.723);
-  return p=>[-Math.abs(p[cuisse]),p[cuisse+1],Math.abs(p[torse]),p[torse+1]];
+  const cuisse=proche(.057,.468),torse=proche(.0,.718);
+  return p=>[-Math.abs(p[cuisse]),p[cuisse+1],0,p[torse+1]];
 }
 function avatarAttaches(m) {
   const refs = [[],[],[]];
@@ -192,8 +197,8 @@ function avatarEquipement(gl,programme,forme) {
         float g=max(0.,dot(n,normalize(vec3(-.5,.76,.55))));
         float bord=pow(1.-clamp(n.z,0.,1.),2.);
         vec3 l=teinte*(.39+.65*g)+.11*pow(g,8.)+bord*(.08+.28*mix(reflet,contre,n.x*.5+.5));
-        float h=logoHMG(vec2(-sign(local.x)*(local.z+.001),local.y+.010),.016);
-        l=mix(l,vec3(1.,.51,.13),h*step(.066,abs(local.x)));
+        float h=logoHMG(vec2(-sign(local.x)*(local.z+.001),local.y+.010),.0185);
+        l=mix(l,pow(encreHMG(pow(teinte,vec3(1.42))),vec3(.7045)),h*step(.066,abs(local.x)));
         gl_FragColor=vec4(l,1.);}`);
     const [t,p,b]=repere(din),u=moteur.u;
     gl.useProgram(moteur.p);gl.uniformMatrix4fv(u.vp,false,vp);

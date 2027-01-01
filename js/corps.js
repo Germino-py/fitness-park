@@ -71,7 +71,7 @@ if(reel>.5){
     float hautBandeau=y-.12*vq.z;
     float bandeau=bande(hautBandeau,.939,.960)*corps;
     vec3 coton=mix(teinte*(.28+2.55*toile.r),toile,.45);
-    peau=mix(peau,mix(coton,vec3(.93,.88,.82),logoHMG(vec2(vq.x,hautBandeau-.9495),.016)*step(.018,vq.z)),bandeau);
+    peau=mix(peau,mix(coton,encreHMG(teinte),logoHMG(vec2(vq.x,hautBandeau-.9495),.021)*step(.018,vq.z)),bandeau);
   }
   float flanc=smoothstep(.066,.084,ax)*(1.-smoothstep(.007,.042,abs(vq.z+.016)));
   float galon=bande(y,.572,.592)+bande(y,basY+.003,basY+.010)+flanc*bande(y,.35,.579);
@@ -79,11 +79,11 @@ if(reel>.5){
   vec3 maillot=teinte*(.32+2.55*toile.r)*mix(1.,.52,flanc);
   float bordure=bande(y,.584,.592)+bande(y,col-.006,col)*step(ax,.048);
   maillot=mix(maillot,toile,clamp(bordure,0.,1.)*.65);
-  // L'écusson est centré sur le torse ou la cuisse, uniquement devant.
+  // Le H est au milieu du torse et sur une cuisse, uniquement devant, assez grand pour lire son séparateur (demande de HMG du 01/01/2027).
   vec2 h=tissuXY-mix(ecussons.xy,ecussons.zw,step(.60,y));
-  float marque=logoHMG(h,mix(.035,.037,step(.60,y)));
+  float marque=logoHMG(h,mix(.046,.080,step(.60,y)));
   toile=mix(shortSport,maillot,haut2);
-  vec3 encre=mix(vec3(.99,.97,.94),vec3(.012,.009,.006),step(.68,teinte.g)*haut2);
+  vec3 encre=encreHMG(mix(vec3(0.),teinte,haut2))*mix(.86,1.04,cle);
   toile=mix(toile,encre,marque*step(.002,vq.z));
 }
 float tenue=max(bas*max(corps,step(ax,.088)),haut2*corps);
