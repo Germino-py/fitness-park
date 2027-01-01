@@ -112,13 +112,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance', 'allure']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite', 'allure'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */

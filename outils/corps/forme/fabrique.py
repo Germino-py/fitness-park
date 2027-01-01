@@ -3,6 +3,8 @@
 import gzip,struct,json
 from tete import *
 from tt import CORPS
+# ce que les tours ne disent pas : longueur des jambes, et profondeur des épaules, du buste, de la taille et des fesses ; puis ce que la personne règle elle-même
+PROPORTIONS=['jambes','pepaules','pbuste','ptaille','pfesses'];ALLURE=['ventre','fesses','dos']
 TOURS=['epaules','poitrine','taille','hanches','bras','avantbras','cuisse','mollet','cou']
 def loc(s):
     d=lambda a:(T(a+'-incr')-T(a+'-decr'))/2
@@ -91,10 +93,60 @@ def queue(B,y0,h):
     dz=np.gradient(axe,axis=0);dz/=np.linalg.norm(dz,axis=1,keepdims=True);cx=np.tile([1.,0,0],(Az,1));cy=np.cross(dz,cx);th=np.linspace(0,2*np.pi,Bz,endpoint=False);hn=np.stack([np.cos(a)*cx+np.sin(a)*cy for a in th],1);q=np.vstack([(axe[:,None]+hn*ray[:,None,None]).reshape(-1,3),axe[:1],axe[-1:]])
     t=[[i*Bz+j,i*Bz+(j+1)%Bz,(i+1)*Bz+j] for i in range(Az-1) for j in range(Bz)]+[[i*Bz+(j+1)%Bz,(i+1)*Bz+(j+1)%Bz,(i+1)*Bz+j] for i in range(Az-1) for j in range(Bz)]+[[Az*Bz,(j+1)%Bz,j] for j in range(Bz)]+[[Az*Bz+1,(Az-1)*Bz+j,(Az-1)*Bz+(j+1)%Bz] for j in range(Bz)]
     return q,np.array(t)
+def ombre(P,t):
+    """la lumière du ciel qui arrive en chaque point : moins sous les bras, entre les jambes, dans un creux"""
+    f=np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]);c=P[t].mean(1);a=np.linalg.norm(f,axis=1)/2;m=f/np.maximum(2*a,1e-12)[:,None];n=normales(P,t);o=np.zeros(len(P))
+    for i in range(0,len(P),400):
+        d=c[None]-P[i:i+400,None];r2=(d**2).sum(2)+1e-7;d/=np.sqrt(r2)[...,None];o[i:i+400]=(a*np.clip((d*n[i:i+400,None]).sum(2),0,1)*np.clip(-(d*m[None]).sum(2),0,1)/(np.pi*r2+a)).sum(1)
+    return np.clip(1-o,0,1)
+CARRE=dict(h=[(.609,.060,.045)],f=[(.604,.055,.045),(.515,.045,.02)])
+def tranches(X,br):
+    x,y,z=X.T;ys=np.linspace(.40,.90,60);v=np.isin(np.arange(len(X)),T_)&(br<.3);li=lambda a:np.interp(y,ys,np.convolve(np.pad(a,3,'edge'),np.ones(7)/7,'valid'));q=[abs(y-yy)<.01 for yy in ys]
+    return li(np.array([(z[v&k].min()+z[v&k].max())/2 for k in q])),li(np.array([np.ptp(z[v&k])/2 for k in q])),li(np.array([abs(x[v&k]).max() for k in q]))
+def carre(X,br,ou):
+    zc,dz,dx=tranches(X,br);t=np.arctan2((X[:,2]-zc)/dz,X[:,0]/dx);k=sum(-s_*np.exp(-((X[:,1]-c)/l)**2)*np.cos(4*t) for c,l,s_ in ou)*(1-br);return np.stack([X[:,0]*k,0*k,(X[:,2]-zc)*k],1)
+PARTIR=dict(h=(0,1.8,.3,0,-1.2),f=(-.8,1.1,-.4,0,-.9))
+def jambes(y,br):
+    """jambes plus longues à taille égale : l'entrejambe monte d'un centième, le reste suit comme dans ANSUR II"""
+    from scipy.interpolate import PchipInterpolator
+    o=0*y;return np.stack([o,PchipInterpolator([0,.045,.28,.4815,.512,.603,.73,.82,1],[0,0,.0046,.010,.0079,.0059,.0037,.0008,0])(y)*(1-br)+.0012*br,o],1)
+# ce qu'aucun tour de l'appli ne dit, ramené aux moyennes d'ANSUR II : tête (largeur, longueur), pieds, chevilles, poignets, mains
+BOUTS=dict(h=dict(tete=(1.06,1.01),pied=1.02,cheville=.935,poignet=.935,main=.93),f=dict(tete=(1.055,1.125),pied=1.14,cheville=1.127,poignet=1.11,main=1.065))
+f_=lambda y,c,s:np.exp(-((y-c)/s)**2)
+def extremites(X,br,m,Jb,Jj_):
+    S=lambda a,b,t:(lambda u:u*u*(3-2*u))(np.clip((t-a)/(b-a),0,1));k=BOUTS[m];x,y,z=X.T;sg=np.sign(x);a=X*1;a[:,0]=abs(x);d=np.zeros_like(X)
+    v=np.isin(np.arange(len(X)),T_)&(y>.92)&(y<.97);zt=(z[v].min()+z[v].max())/2;w=S(.852,.90,y)*(1-br);d+=np.stack([a[:,0]*(k['tete'][0]-1)*w,0*y,(z-zt)*(k['tete'][1]-1)*w],1)
+    g,c=Jj_['knee'],Jj_['ankle'];t=np.clip((g[1]-y)/(g[1]-c[1]),0,1);ax=g+(c-g)*t[:,None];w=S(.17,.10,y)*S(.028,.05,y)*(1-br);d+=(a-ax)*[1,0,1]*((k['cheville']-1)*w)[:,None]
+    w=S(.075,.030,y)*(1-br);d+=(a-c)*[1,0,1]*((k['pied']-1)*w)[:,None]
+    e,p=Jb['elbow'],Jb['hand'];A=p-e;t=(a-e)@A/(A@A);r=a-e-t[:,None]*A;w=S(.55,.85,t)*(1-S(1.,1.12,t))*(br>.5);d+=r*((k['poignet']-1)*w)[:,None]
+    w=S(1.,1.12,t)*(br>.5);d+=(a-p)*((k['main']-1)*w)[:,None]
+    # debout, les pieds sous les hanches et non écartés ; et le haut des cuisses plus profond que large
+    from scipy.interpolate import PchipInterpolator
+    h=(.0105,.006) if m=='h' else (.0165,.011);d[:,0]-=PchipInterpolator([0,.04,.28,.445,.48,.53,1],[.036 if m=='h' else .033,.035 if m=='h' else .032,.0195 if m=='h' else .022,*h,0,0])(y)*(1-br)*S(0,.014,a[:,0])
+    w=f_(y,.440,.060)*(1-br)*S(0,.03,a[:,0]);cx=.5*(g[0]+.060);d+=np.stack([-(a[:,0]-cx)*.05*w,0*y,(z-c[2])*.0*w],1);v=np.isin(np.arange(len(X)),T_)&(br<.3)&(abs(y-.44)<.02);zm=(z[v].min()+z[v].max())/2;d[:,2]+=(z-zm)*.05*w
+    d[:,0]*=sg;return d
+def proportions(X,br,m,extra):
+    """les formes que les tours ne voient pas. Chacune s'élargit d'un côté et s'amincit de l'autre, ou se déplace : le mètre lit à peu près pareil"""
+    from scipy.interpolate import PchipInterpolator
+    x,y,z=X.T;zc,dz,_=tranches(X,br)
+    S=lambda a,b,t:(lambda u:u*u*(3-2*u))(np.clip((t-a)/(b-a),0,1));f=lambda c,s:np.exp(-((y-c)/s)**2);R=[]
+    epx=.108 if m=='h' else .097
+    o=np.zeros_like(y);P=lambda a,b,c:np.stack([a,b,c],1)
+    R.append(jambes(y,br))
+    # le haut du buste, moins épais d'avant en arrière ; puis le buste, la taille et le bassin, plus larges et moins épais
+    R.append(P(o,o,-(z-zc)*.10*f(.785,.040)))
+    w=S(.60,.70,y)*(1-S(.82,.90,y));R.append(P((np.clip(x,-epx,epx)*(1-br)+np.sign(x)*epx*br)*.06*w,o,-(z-zc)*.09*w*(1-br)))
+    w=f(.605,.062)*(1-br);R.append(P(x*.06*w,o,-(z-zc)*.10*w))
+    w=S(.38,.47,y)*(1-S(.53,.62,y))*(1-br);R.append(P(x*.05*w,o,-(z-zc)*.10*w))
+    # à régler soi-même, de profil : le ventre vers l'avant, les fesses, le creux du dos
+    av=S(-.1,.9,(z-zc)/np.maximum(dz,.02));R.append(P(o,o,.017*f(.588 if m=='h' else .575,.055)*av*(1-S(.055,.095,abs(x)))*(1-br)))
+    d=delta(poser(PM_+extra[0])-PP_,PP_,m);d=(G_@d+d)/2/H_;R.append(d)
+    R.append(P(o,o,PchipInterpolator([0,.28,.42,.515,.62,.74,.83,.90,1],[0,0,-.003,-.0085,.0085,-.0035,-.002,.001,.001])(y)*(1-br)-.003*br))
+    return R
 if __name__=='__main__':
   for s,m in(('male','h'),('female','f')):
     P0=poser(body(s,1,1));B=base(P0,m);u=np.unique(T_);Y0=B[u,1].min();H_=B[u,1].max()-Y0
-    import builtins;globals().update(Y0=Y0,H_=H_)
+    globals().update(Y0=Y0,H_=H_,PP_=P0,PM_=body(s,1,1))
     sole=u[B[u,1]<Y0+.25]
     L=loc(s);cibles=[body(s,a,b) for a in range(3) for b in range(3) if (a,b)!=(1,1)];D=[delta(poser(c)-P0,P0,m) for c in cibles]+[delta(poser(body(s,1,1)+L[k])-P0,P0,m) for k in TOURS]
     # sous la tenue le tissu lisse ; et le cou des corps lourds, très plissé dans le modèle
@@ -102,23 +154,46 @@ if __name__=='__main__':
     c01=lambda v,a,b:np.clip((v-a)/(b-a),0,1)
     tissu=c01(yn,.40,.43)*c01(yn,.56,.53)*(brasM<.2)*c01(abs(B[:,0])/H_,.075,.045);cou=c01(yn,.80,.83)*c01(yn,.90,.87)*(1-brasM)
     sein=c01(yn,.68,.70)*c01(yn,.78,.76)*(brasM<.2)*c01(B[:,2]/H_,.02,.04) if m=='f' else 0*yn
+    # une brassière de sport est lisse : le bout est refait, arrondi, à partir de ce qui l'entoure
+    from scipy.interpolate import RBFInterpolator
+    def arrondir(X):
+        if m=='h': return X
+        bout=B0[np.argmax(np.where((sein>.9)&(B0[:,0]>.03*H_)&np.isin(np.arange(len(B0)),u),B0[:,2],-9))];X=X.copy()
+        for c in(1,-1):
+            r=np.linalg.norm(B0-bout*[c,1,1],axis=1)/H_;r[brasM>.2]=9;r[np.setdiff1d(np.arange(len(r)),u)]=9;a,d=(r>.033)&(r<.062),r<.047;k=c01(r[d],.047,.034)[:,None];ax=np.array([c*.3,0,.95]);e=np.stack([B0@np.array([ax[2],0,-ax[0]]),B0[:,1]],1)/H_
+            X[d]=X[d]*(1-k)+RBFInterpolator(e[a],X[a],kernel='thin_plate_spline',smoothing=3e-5)(e[d])*k
+        return X
+    B0=B
     def adoucir(X,a,b,c):
-        X=lisser(X,tissu*.8,a);X=lisser(X,cou*.7,b);return lisser(X,sein*.7,c)
+        X=lisser(X,tissu*.8,a);X=lisser(X,cou*.7,b);return arrondir(lisser(X,sein*.7,c))
     def lisser(X,k,fois):
         for _ in range(fois): X=X+k[:,None]*(G_@X-X)
         return X
     B=adoucir(B,10,2,5);D=[adoucir(d,10,8,5) for d in D]
     D=[d-[0,d[sole,1].mean(),0] for d in D]
     W,yM=muscles(B,s,m)
-    zoff=-.035;Bn=(B-[0,Y0,0])/H_+[0,0,zoff];D=[d/H_ for d in D]
+    # les hauteurs d'un vrai corps (moyennes d'ANSUR II) : entrejambe, fesses, nombril, buste. Les bras suivent l'épaule
+    HAUT=dict(h=([0,.04,.29,.4808,.523,.6106,.726,.797,.86,1],[0,0,-.004,.003,-.013,-.001,.008,.004,0,0]),f=([0,.04,.28,.4621,.520,.6084,.729,.794,.85,1],[0,0,.002,.023,-.005,-.004,-.006,-.003,0,0]))[m]
+    from scipy.interpolate import PchipInterpolator
+    haut=PchipInterpolator(*HAUT);JJ={k:(joint(B,'joint-l-'+k)-[0,Y0,0])/H_ for k in('shoulder','elbow','hand')};yep=JJ['shoulder'][1];DV=np.zeros((NT,3));DV[:,1]=haut(yn)*(1-brasM)+haut(yep)*brasM
+    # et la longueur de ses bras : le modèle les a trop courts de trois centimètres
+    BR=dict(h=(1.13,1.02),f=(1.13,1.16))[m];b0=(B-[0,Y0,0])/H_;e1,e2=JJ['elbow']-JJ['shoulder'],JJ['hand']-JJ['elbow'];b1=b0*[1,1,1];b1[:,0]=abs(b1[:,0]);l1,l2=np.clip((b1-JJ['shoulder'])@e1/(e1@e1),0,1),np.clip((b1-JJ['elbow'])@e2/(e2@e2),0,1)*(b1[:,1]<JJ['elbow'][1]+.04)
+    al=((l1*(BR[0]-1))[:,None]*e1+(l2*(BR[1]-1))[:,None]*e2)*brasM[:,None];al[:,0]*=np.sign(b0[:,0]);DV+=al;JJ['hand']=JJ['hand']+e1*(BR[0]-1)+e2*(BR[1]-1);JJ['elbow']=JJ['elbow']+e1*(BR[0]-1)
+    # et une taille un peu carrée : chez de vraies personnes, elle est moins large et moins épaisse qu'un ovale du même tour
+    zoff=-.035;Bn=(B-[0,Y0,0])/H_+[0,0,zoff]+DV;ca=carre(Bn,brasM,CARRE[m]);DV+=ca;Bn+=ca
+    ex=extremites(Bn,brasM,m,{k:JJ[k]+[0,haut(yep),zoff] for k in JJ},{k:(joint(B,'joint-l-'+k)-[0,Y0,0])/H_+[0,0,zoff] for k in('knee','ankle')});DV+=ex;Bn+=ex
+    PR=proportions(Bn,brasM,m,[(T('buttocks/buttocks-volume-incr')-T('buttocks/buttocks-volume-decr'))/2])
+    # on part des proportions qu'ont le plus souvent les vraies personnes, pour que chaque réglage reste au milieu de sa course
+    DJ=sum(c*d for c,d in zip(PARTIR[m],PR));DV+=DJ;Bn+=DJ;D=[d/H_ for d in D]+PR
     # repos : ce que lit la couleur de la tenue et des cheveux (mêmes repères que l'autre corps)
     R=Bn.copy();R[:,1]=yM;hz=R[:,1]>.86;zz=Bn[hz&np.isin(np.arange(NT),T_)];k=np.isin(np.arange(NT),T_)&(Bn[:,1]>.90)&(Bn[:,1]<.94);za,zb=Bn[k,2].min(),Bn[k,2].max();R[:,2]=np.where(yM>.85,(Bn[:,2]-za)/(zb-za)*(.049+.07)-.07,Bn[:,2])
     u=np.unique(T_);X=Bn;t=T_
     # les tours
     brT=np.r_[SK[:,[noms.index(n) for c in'LR' for n in enfants('clavicle.'+c) if n in noms]].sum(1),np.zeros(NT-NV)]
     f=lambda y:(y+8.25)/17.3
-    Jj={k:(joint(B,'joint-l-'+k)-[0,Y0,0])/H_+[0,0,zoff] for k in('shoulder','elbow','hand')};A1=Jj['elbow']-Jj['shoulder'];A2=Jj['hand']-Jj['elbow'];un=lambda v:v/np.linalg.norm(v)
-    hY=dict(h=dict(taille=.595,hanches=.525,poitrine=.733,epaules=.775,cuisse=.448,mollet=.215),f=dict(taille=.60,hanches=.515,poitrine=.728,epaules=.778,cuisse=.435,mollet=.212))[m]
+    Jj={k:JJ[k]+[0,haut(yep),zoff] for k in JJ};A1=Jj['elbow']-Jj['shoulder'];A2=Jj['hand']-Jj['elbow'];un=lambda v:v/np.linalg.norm(v)
+    hY=dict(h=dict(taille=.6095,hanches=.510,poitrine=.736,epaules=.775,cuisse=.448,mollet=.215),f=dict(taille=.6044,hanches=.515,poitrine=.723,epaules=.778,cuisse=.435,mollet=.212))[m]
+    hY={k:v+PARTIR[m][0]*jambes(np.array([v]),np.zeros(1))[0,1] for k,v in hY.items()}
     g={'epaules':X[:,1]>.6,'poitrine':brT<.5,'taille':brasM<.3,'hanches':brasM<.3,'cou':brasM<.1,'bras':(brasM>.3)&(X[:,0]>0),'avantbras':(brasM>.3)&(X[:,0]>0),'cuisse':(X[:,0]>.004)&(brasM<.1),'mollet':X[:,0]>0}
     vu=np.zeros(NT,bool);vu[u]=1;an={}
     for k in TOURS:
@@ -128,7 +203,7 @@ if __name__=='__main__':
         if k=='cou': n,o=un(np.array([0,1,.42])),np.array([0,.866 if m=='h' else .856,-.02])
         e,ff=polyligne(o,n,X,t,g[k]&vu);an[k]=(e,ff,n);print(s,k,len(e),round(tour(X,e,ff,n)*(178 if m=='h' else 165),1))
     if m=='f':
-        q,tq=queue(B,Y0,H_);q=q+[0,0,zoff];ref=np.argmin(((X[u]-(q[:1]))**2).sum(1));ref=u[ref];z=len(X);X=np.vstack([X,q]);t=np.vstack([t,tq+z]);D=[np.vstack([d,np.tile(d[ref]*[0,1,1],(len(q),1))]) for d in D];R=np.vstack([R,np.stack([q[:,0],np.full(len(q),.97),q[:,2]],1)]);W=np.vstack([W,np.tile([0]*7+[.3]+[0]*10+[.5],(len(q),1))])
+        q,tq=queue(B,Y0,H_);q=q+[0,0,zoff-.006];ref=np.argmin(((X[u]-(q[:1]))**2).sum(1));ref=u[ref];z=len(X);X=np.vstack([X,q]);t=np.vstack([t,tq+z]);D=[np.vstack([d,np.tile(d[ref]*[0,1,1],(len(q),1))]) for d in D];R=np.vstack([R,np.stack([q[:,0],np.full(len(q),.97),q[:,2]],1)]);W=np.vstack([W,np.tile([0]*7+[.3]+[0]*10+[.5],(len(q),1))])
     # ordre : le milieu, un côté, l'autre côté dans le même ordre
     u=np.unique(t);X2=X[u];mi=np.r_[MIR,np.arange(NT,len(X))]
     if m=='f':
@@ -163,7 +238,8 @@ if __name__=='__main__':
     # dans les numéros du modèle, pour reprendre le même report que les muscles
     X0=(B-0);Xo=np.vstack([X,np.zeros((0,3))]);no=normales(Xo,np.array(ordre)[t]);mi2=lambda a,b_:(Xo[a]+Xo[b_])/2-(((Xo[b_]-Xo[a])*no[a]).sum(1)[:,None]*no[a]+((Xo[a]-Xo[b_])*no[b_]).sum(1)[:,None]*no[b_])/8
     eo=ordre[Ar];Xf=np.vstack([Xo[:NT],mi2(eo[:,0],eo[:,1])]);vers=np.r_[np.where(ordre<NT,ordre,-1),NT+np.arange(len(eo))]
-    tf=vers[fin];tf=tf[(tf>=0).all(1)];REL,yf=muscles((Xf-[0,0,zoff])*H_+[0,Y0,0],s,m,tf,eo)
+    dv=np.vstack([DV,np.zeros((len(X)-NT,3))]);dep_=np.vstack([DV,(dv[eo[:,0]]+dv[eo[:,1]])/2])
+    tf=vers[fin];tf=tf[(tf>=0).all(1)];REL,yf=muscles((Xf-dep_-[0,0,zoff])*H_+[0,Y0,0],s,m,tf,eo)
     REL=REL[:,0];bf=np.r_[SK[:,[noms.index(x) for q_ in'LR' for x in enfants('upperarm01.'+q_) if x in noms]].sum(1),np.zeros(NT-NV)];bf=np.r_[bf,(bf[np.minimum(eo[:,0],NT-1)]+bf[np.minimum(eo[:,1],NT-1)])/2];tf_=np.r_[tet[:NT],(tet[eo[:,0]]+tet[eo[:,1]])/2]
     sous=c01(yf,.395,.41)*c01(yf,.60,.585)*(bf<.5)
     if m=='f': sous=np.maximum(sous,c01(yf,.665,.68)*c01(yf,.79,.77)*(bf<.3))
@@ -184,4 +260,5 @@ if __name__=='__main__':
     b+=pl(np.diff(t.T,axis=1,prepend=0).astype('<i2'))
     for k in TOURS: e,ff,n=an[k];b+=struct.pack('<H3h',len(e),*np.round(n*30000).astype(int))+inv[e].T.astype('<u2').tobytes()+np.round(ff*65535).astype('<u2').tobytes()
     b+=fl[:nc+nk].astype('u1').tobytes()+struct.pack('<f',amp)+FR8.tobytes()
+    om=ombre(X[ordre],t);b+=(np.r_[om[:nc],(om[nc:nc+nk]+om[nc+nk:])/2]*255).round().astype('u1').tobytes()
     z=gzip.compress(b,9,mtime=0);open(CORPS+f'forme-{m}.bin','wb').write(z);print(m,'points',nc+2*nk,'triangles',len(t),'brut',len(b),'gz',len(z))

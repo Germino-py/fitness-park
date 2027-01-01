@@ -35,3 +35,23 @@ test('aucun point perdu, même loin des corps courants', () => {
   for (const s of ['h', 'f']) for (const mes of [{ grandeur: 130, poids: 30 }, { grandeur: 215, poids: 200 }, { grandeur: 170, poids: 60, taille: 180 }, { grandeur: 170, poids: 250, cou: 20 }, {}]) assert.ok(points(M[s], M[s].regler(mes)).every(Number.isFinite), s + JSON.stringify(mes));
 });
 test('les deux fichiers du corps restent légers', () => { for (const m of ['h', 'f']) assert.ok(fs.statSync(path.join(__dirname, '../../img/corps', `forme-${m}.bin`)).size < 260e3); });
+
+test('l’entrejambe mesuré donne la longueur des jambes, sans toucher aux tours', () => {
+  const [s, mes] = CAS.at(-1), lire = e => M[s].mesurer(M[s].regler({ ...mes, entrejambe: e }), mes.grandeur);
+  for (const e of [72, 76, 80]) { const r = lire(e); assert.ok(Math.abs(r.entrejambe - e) < .7, `${e} : ${r.entrejambe.toFixed(1)}`); for (const t of Forme.TOURS) if (mes[t]) assert.ok(Math.abs(r[t] - mes[t]) < .5, `${t} ${r[t].toFixed(1)}`); }
+});
+test('le ventre, les fesses et le dos se règlent sans changer les mesures', () => {
+  for (const [s, mes] of [CAS[3], CAS.at(-1)]) { const nu = points(M[s], M[s].regler(mes));
+    for (const allure of [{ ventre: 1 }, { ventre: -1 }, { fesses: 1 }, { fesses: -1 }, { dos: 1 }, { dos: -1 }]) {
+      const x = M[s].regler({ ...mes, allure }), r = M[s].mesurer(x, mes.grandeur), p = points(M[s], x); let loin = 0; for (let i = 2; i < p.length; i += 6) loin = Math.max(loin, Math.abs(p[i] - nu[i]));
+      for (const t of Forme.TOURS) if (mes[t]) assert.ok(Math.abs(r[t] - mes[t]) < .5, `${s} ${JSON.stringify(allure)} : ${t} ${r[t].toFixed(1)}`); assert.ok(loin * mes.grandeur > .6, `${s} ${JSON.stringify(allure)} se voit : ${(loin * mes.grandeur).toFixed(1)} cm`); } }
+});
+/* Les moyennes d'ANSUR II : un corps aux mesures moyennes doit avoir les largeurs et les profondeurs moyennes, que le calcul ne reçoit pas. */
+test('aux mesures moyennes, le corps a la carrure et l’épaisseur des vraies personnes', () => {
+  const MOYENS = { h: [{ grandeur: 175.5, poids: 84.5, epaules: 117.8, poitrine: 105.6, taille: 93.5, hanches: 101.8, bras: 33.6, avantbras: 30.2, cuisse: 62.3, mollet: 39.1, cou: 39.7 }, { epaules: [51, 0], poitrine: [0, 25.3], taille: [32.5, 23.5], hanches: [34.5, 24.5] }],
+    f: [{ grandeur: 162.6, poids: 66.8, epaules: 102.7, poitrine: 94.3, taille: 85.4, hanches: 101.8, bras: 28.6, avantbras: 25.7, cuisse: 61.3, mollet: 37.2, cou: 32.9 }, { epaules: [44.9, 0], poitrine: [0, 24.6], taille: [29.8, 21], hanches: [35.3, 23.2] }] };
+  for (const s in MOYENS) { const [mes, vrai] = MOYENS[s], p = points(M[s], M[s].regler(mes)); for (const t in vrai) { const m = M[s].metres.find(z => z.nom === t); vrai[t].forEach((v, c) => { if (!v) return; const a = Array.from({ length: m.l }, (_, k) => p[6 * m.A[k] + 2 * c] * (1 - m.f[k]) + p[6 * m.B[k] + 2 * c] * m.f[k]), d = (Math.max(...a) - Math.min(...a)) * mes.grandeur; assert.ok(Math.abs(d - v) < 1.5, `${s} ${t} ${c ? 'profondeur' : 'largeur'} : ${d.toFixed(1)} au lieu de ${v}`); }); } }
+});
+test('on devine mieux quand on sait plus', () => {
+  const peu = Forme.attendus('h', { grandeur: 180 }), plus = Forme.attendus('h', { grandeur: 180, poids: 75, taille: 80 }); assert.ok(plus.hanches[1] < peu.hanches[1]); assert.deepEqual(plus.taille, [80, 0]); assert.ok(Object.values(Forme.attendus('f', {})).every(([v, e]) => v > 0 && e > 0));
+});
