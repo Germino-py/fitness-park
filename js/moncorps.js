@@ -89,7 +89,7 @@ function dessinerEtape() {
       <div class="deux-boutons"><button class="btn s" data-a="passerMesure">Passer</button><button class="btn" data-a="validerMesure">Valider</button></div>`);
     proposer(); ecouterRegle();
   }
-  montrerRuban(); regarderEtape();
+  montrerRuban(); regarderEtape(); noterCorps(n);
 }
 const montrerRuban = () => { const r = $('.ruban'); if (r) r.hidden = !(atelier.corps && atelier.corps.forme); };
 const choixFH = () => H`<div class="bascule" role="group" aria-label="Ton corps">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => { const y = modele('squat') === v; return H`<button data-a="modeleCorps" data-v="${v}" class="${y ? 'y' : ''}" aria-pressed="${y ? 'true' : 'false'}">${t}</button>`; })}</div>`;
