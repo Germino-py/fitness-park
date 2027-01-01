@@ -1576,3 +1576,34 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 /* le mannequin qui accompagne : à droite de la question, sans prendre de place au reste */
 .titre.avec{position:relative;padding-right:84px}.compagnon{position:absolute;right:-8px;bottom:-6px;width:92px;height:clamp(96px,17dvh,136px);background:var(--k);mix-blend-mode:screen;pointer-events:none}.compagnon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.compagnon img+img{background:#000}
 .arrivee.entre>.titre.avec{animation:none}
+/* Accueil : une seule rangée de dates, haltères libres hors de la grille. */
+.semaineVive{display:grid;gap:7px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.semaineViveJours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.semaineViveJours>div{display:grid;justify-items:center;align-content:center;position:relative;gap:4px}
+.semaineViveJours small{font-size:13px;font-weight:550;color:var(--m)}
+.semaineViveJours b{display:grid;place-items:center;position:relative;width:min(100%,44px);aspect-ratio:1;border:1px solid var(--l);border-radius:50%;background:var(--k2);font-size:16px;font-weight:550}
+.semaineViveJours [aria-current] small{color:var(--b2);font-weight:750}
+.semaineViveJours [aria-current] b{border:1.5px solid var(--b);background:var(--pale);font-weight:750}
+.semaineViveJours :is(.semaineVivePose,.semaineVivePrevu) b{align-items:start;padding-top:1px;font-size:13px;line-height:1.23}
+.semaineViveJours i{position:absolute;bottom:0;display:grid;place-items:center;width:100%;height:min(6.6vw,25px);color:var(--m)}
+.semaineViveJours svg.i,.semaineViveLibres svg.i{width:clamp(19px,5.9vw,24px);height:auto;stroke-width:1.55}
+.semaineViveJours .semaineVivePose b{background:var(--nuit);color:var(--sur-nuit)}
+.semaineVivePose i{color:var(--b)}
+.semaineVivePose svg.i{fill:currentColor;stroke-width:2}
+.semaineVivePose em{position:absolute;right:-2px;bottom:-3px;border-radius:8px;padding:1px 3px;background:var(--b);color:var(--bt);line-height:1.2;font-size:10px;font-weight:700;font-style:normal}
+.semaineViveLibres{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--m)}
+.semaineViveLibres:before,.semaineViveLibres:after{content:"";width:12%;height:1px;background:var(--l)}
+.semaineVive p{margin:0;color:var(--m);font-size:14px;font-weight:550;line-height:1.3}
+.semaineVivePleine .semaineVivePose b{border-color:var(--b)}
+@media(prefers-reduced-motion:no-preference){
+  .semaineViveLibres svg.i{animation:semaineViveFlotte 2.8s ease-in-out infinite alternate}
+  .semaineViveLibres svg.i:nth-child(even){animation-delay:-2.3s}
+  .semaineViveLibres svg.i:nth-child(3n){animation-delay:-1.2s}
+  .semaineViveChute i{animation:semaineViveTombe .62s both}
+  .semaineViveChute b:after{content:"";position:absolute;inset:0;border:2px solid var(--b);border-radius:inherit;pointer-events:none;animation:semaineViveOnde .49s .29s both}
+  .semaineViveBravo .semaineVivePose b{animation:semaineViveEclat .46s .36s both}
+}
+@keyframes semaineViveFlotte{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
+@keyframes semaineViveTombe{0%{opacity:0;transform:translateY(-32px) rotate(-22deg);animation-timing-function:ease-in}48%{opacity:1;transform:translateY(1px)}67%{transform:translateY(-5px) rotate(5deg)}85%{transform:translateY(0)}94%{transform:translateY(-1px)}100%{transform:none}}
+@keyframes semaineViveOnde{0%{opacity:0;transform:scale(.75)}15%{opacity:.9}100%{opacity:0;transform:scale(1.48)}}
+@keyframes semaineViveEclat{0%,100%{box-shadow:0 0 0 0 transparent}45%{box-shadow:0 0 0 4px var(--pale),inset 0 0 0 2px var(--b)}}
