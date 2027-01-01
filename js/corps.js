@@ -141,7 +141,7 @@ function habiller(f) {
     const oeilDe = rapport => { const a = balance(), s = Math.sin(a), k = Math.cos(a), [x, y, z] = foyer.c, reste = Math.hypot(...foyer.c.map((n, i) => n - cible.c[i])); return camera(rapport, { pres: foyer.pres, c: [k * x + s * z, y, k * z - s * x], d: foyer.d, arc: Math.min(1, reste) * 1.1 * foyer.pres, deux }); };
     function viser(g) {
       if (g) { rubanVeut = 0; deuxVeut = 0; } if (!g) { cible.pres = 0; return; }
-      const { c, r } = cadre(g === 'Adducteurs' ? 'Quadriceps' : g, DEUX.includes(g) ? cote : 0), rap = (cv.clientWidth || 1) / (cv.clientHeight || 1); cible.pres = 1; cible.c = c; cible.d = Math.max(.62, Math.max(r[1], Math.max(r[0], r[2]) / rap) * 1.55 / Math.tan(ANGLE / 2) + Math.max(r[0], r[2]) * .6) * (AIR[g] || 1);
+      const { c, r } = cadre(g === 'Adducteurs' ? 'Quadriceps' : g, DEUX.includes(g) ? cote : 0), rap = fixe ? fixe.l / fixe.h : (cv.clientWidth || 1) / (cv.clientHeight || 1); cible.pres = 1; cible.c = c; cible.d = Math.max(.62, Math.max(r[1], Math.max(r[0], r[2]) / rap) * 1.55 / Math.tan(ANGLE / 2) + Math.max(r[0], r[2]) * .6) * (AIR[g] || 1);
       if (foyer.pres < .03) { foyer.c = c.slice(); foyer.d = cible.d; foyer.v = [foyer.v[0], 0, 0, 0, 0]; }
     }
     function avancer(dt) {   // rend vrai tant que l'œil bouge
@@ -150,13 +150,14 @@ function habiller(f) {
       foyer.pres = l[0]; foyer.c = l.slice(1, 4); foyer.d = l[4]; return bouge;
     }
     const rapport = () => Math.min(2.5, devicePixelRatio || 1);
+    let fixe = null;   // la taille demandée pour une image (photographier), au lieu de celle de la page
     function dessiner(t) {
-      const l = Math.round(cv.clientWidth * rapport()), h = Math.round(cv.clientHeight * rapport()); if (!l || !h) return; if (cv.width !== l || cv.height !== h) { cv.width = l; cv.height = h; }
+      const l = fixe ? fixe.l : Math.round(cv.clientWidth * rapport()), h = fixe ? fixe.h : Math.round(cv.clientHeight * rapport()); if (!l || !h) return; if (cv.width !== l || cv.height !== h) { cv.width = l; cv.height = h; }
       montreT = t; const { oeil, vp } = oeilDe(l / h), lever = immobile ? 2 : Math.min(2, .02 + Math.pow(Math.min(1, t / 1.5), 1.6) * 1.12 + (t > 1.5 ? 1 : 0));
       gl.viewport(0, 0, l, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(sol.p); gl.bindBuffer(gl.ARRAY_BUFFER, bs); let k = sol.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 2, gl.FLOAT, false, 0, 0);
-      gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
+      gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); if (!fixe || fixe.sol) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(corps.p); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); const ouverts = [];
       gl.uniformMatrix4fv(corps.u.vp, false, vp); gl.uniform3fv(corps.u.oeil, oeil); gl.uniform1f(corps.u.tour, balance()); gl.uniform1f(corps.u.pres, foyer.pres); gl.uniform3fv(corps.u.foyer, cible.c); gl.uniform1f(corps.u.eclat, immobile ? 9 : Math.max(0, t - touchee)); gl.uniform1f(corps.u.temps, t); gl.uniform1f(corps.u.lever, lever); gl.uniform1f(corps.u.choisi, montre); gl.uniform1f(corps.u.femme, modele === 'f' ? 1 : 0); gl.uniform1f(corps.u.reel, forme ? 1 : 0); gl.uniform3fv(corps.u.teint, peint.teint); gl.uniform3fv(corps.u.crin, peint.crin);
       gl.uniform4fv(corps.u.fa, vu.slice(0, 4)); gl.uniform4fv(corps.u.fb, vu.slice(4, 8)); gl.uniform4fv(corps.u.fd, vu.slice(8, 12)); gl.uniform4fv(corps.u.fg, [...vu.slice(12), 0]); gl.uniform4fv(corps.u.sa, choix.slice(0, 4)); gl.uniform4fv(corps.u.sb, choix.slice(4, 8)); gl.uniform4fv(corps.u.sd, choix.slice(8, 12)); gl.uniform4fv(corps.u.sg, [...choix.slice(12), 0]);
@@ -199,7 +200,9 @@ function habiller(f) {
     let fini = false; cv.addEventListener('webglcontextlost', () => { if (fini) return; arreter(); if (perdu) perdu(); });   // un iPhone reprend parfois la 3D à une appli restée derrière : on la refait
     function arreter() { if (fini) return; fini = true; cv.vivante = false; cancelAnimationFrame(image); image = 0; visible = false; oeilleton.disconnect(); taille.disconnect(); removeEventListener('pointermove', glisse); removeEventListener('pointerup', haut); removeEventListener('pointercancel', haut); document.removeEventListener('visibilitychange', reprendre); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     if (immobile) vu = but.slice(); if (forme) former(mesures, true); suite();
-    return { arreter, sous, forme: !!forme, former, regarder, peindre(p) { Object.assign(peint, p); suite(); }, entourer, comparer, mesurer: () => regle ? forme.mesurer(regle, grandeur) : null, presenter() { entourer(''); tour = -5.6; elan = 0; vers = .3; if (immobile) tour = .3; touchee = montreT; suite(); },
+    /* Une image fixe du corps, sur fond transparent, pour la story (js/partage.js) : dessinée tout de suite, à recopier tout de suite, le canvas ne la garde pas. Seulement pour un corps « immobile ». */
+    function photographier(l, h, { angle = .4, muscle = '', sol = false, recul = 1 } = {}) { if (fini || gl.isContextLost()) return null; fixe = { l, h, sol }; vers = null; tour = angle; cote = -1; cible.pres = 0; viser(muscle); cible.d *= recul; foyer.pres = cible.pres; foyer.c = cible.c.slice(); foyer.d = cible.d; vu = but.slice(); dessiner(3); fixe = null; return cv; }
+    return { arreter, photographier, sous, forme: !!forme, former, regarder, peindre(p) { Object.assign(peint, p); suite(); }, entourer, comparer, mesurer: () => regle ? forme.mesurer(regle, grandeur) : null, presenter() { entourer(''); tour = -5.6; elan = 0; vers = .3; if (immobile) tour = .3; touchee = montreT; suite(); },
       // pour le guide de Progrès (js/guide.js) : combien le doigt a fait tourner le corps, le tourner vers un muscle sans s'approcher, et où ce muscle se trouve à l'écran
       tire: () => tire, guider(g) { calme = !!g; if (g) { const veut = VUE[g] ?? .25; elan = 0; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; } suite(); },
       ou(g) { const r = cv.getBoundingClientRect(), { vp } = oeilDe(r.width / r.height), a = balance(), s = Math.sin(a), k = Math.cos(a), { c, r: rr } = cadre(g, 1), c0 = c[0] + rr[0] * .35, x = k * c0 + s * c[2], y = c[1], z = k * c[2] - s * c0, w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; return [r.left + ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w + 1) / 2 * r.width, r.top + (1 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w) / 2 * r.height]; },
@@ -209,5 +212,5 @@ function habiller(f) {
         seul = GROUPES.indexOf(g); if (seul < 0) g = ''; else { if (!doigt) cote = -1; touchee = montreT + .12; if (montre < .05) choix = choix.map((_, k) => k === seul ? 1 : 0);
           const veut = (VUE[g] ?? .25) * (DEUX.includes(g) ? -cote : 1); vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; } viser(g); suite(); } };
   }
-  return { GROUPES, charger, monter };
+  return { GROUPES, VUE, charger, monter };
 })();

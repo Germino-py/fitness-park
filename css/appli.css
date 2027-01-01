@@ -456,8 +456,12 @@ img.story{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-s
 div.story{position:relative;height:min(46vh,440px);aspect-ratio:9/16;margin:0 auto;border-radius:18px;overflow:hidden;background:#0d0b09}
 div.story canvas{position:absolute;inset:0;width:100%;height:100%}
 .story.bouge{touch-action:none;cursor:grab}.story.bouge img{pointer-events:none}
+.story.tourne{touch-action:pan-y}.coulisse{position:fixed;left:-9px;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.story.attend{display:grid;place-items:center;background:radial-gradient(60% 42% at 50% 46%,#ff7a1a59,#ff7a1a00),#0d0b09}.story.attend p{color:#eadfd3;font-size:15px;font-weight:550;animation:attendre 1.3s ease-in-out infinite alternate}@keyframes attendre{from{opacity:.45}}
+.feuille .bascule label{display:grid;place-items:center;cursor:pointer;padding:0 22px;min-height:44px;font-size:15px;font-weight:550;color:var(--m)}
+@media(max-height:740px){div.story:not(.seul){height:37vh}div.story.seul.debout{height:34vh}}
 .story.seul,.styles .seul{--d1:#4a443e;--d2:#5b544d;background:repeating-conic-gradient(var(--d1) 0 25%,var(--d2) 0 50%) 0 0/22px 22px}
-div.story.seul{height:auto;width:100%;max-width:440px;aspect-ratio:1080/640}
+div.story.seul{height:auto;width:100%;max-width:440px;aspect-ratio:1080/640}div.story.seul.debout{width:auto;height:min(40vh,400px);aspect-ratio:1080/1000}
 .styles{display:grid;grid-auto-flow:column;grid-auto-columns:auto;justify-content:space-between;gap:4px}
 .styles:not(:has(button:nth-child(3))){justify-content:center;gap:18px}
 .styles button{display:grid;justify-items:center;gap:6px;min-width:0;font-size:12.5px;font-weight:600;color:var(--m);text-align:center;white-space:nowrap}@media(max-width:374px){.styles button{font-size:11px}}
