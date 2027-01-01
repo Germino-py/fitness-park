@@ -61,6 +61,7 @@ ok('une séance finie compte une fois, prévient l’équipe et garde la charge'
   let e = h('seance', ines.jeton, s); assert.equal(e.charges.squat, 8); assert.equal(e.faites.length, 1);
   e = h('seance', ines.jeton, { ...s, data: [{ k: 'squat', kg: 10, s: 3 }] }); assert.equal(e.faites.length, 1); assert.equal(e.charges.squat, 10);
   assert.equal(h('fil', hugo.jeton).messages.filter(m => m.g === 'seance').length, 1);
+  { const v = h('fil', hugo.jeton).messages.find(m => m.g === 'seance').f; assert.equal(v.n, 1); assert.ok(v.d.length > 0); assert.ok(v.d.every(e => Object.keys(e).sort().join() === 'k,s'), 'le groupe voit les exercices et les séries, jamais un poids'); }
   assert.equal(h('seance', ines.jeton, { ...s, jour: '2020-01-01' }).err, 'date');
   assert.equal(h('seance', ines.jeton, { ...s, jour: '2026-99-99' }).err, 'invalide');
   assert.equal(h('progres', ines.jeton).seances.length, 1); assert.equal(h('progres', hugo.jeton).seances.length, 0);

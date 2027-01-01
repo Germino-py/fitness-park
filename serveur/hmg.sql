@@ -899,6 +899,9 @@ begin
     return jsonb_build_object('messages', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'm', z.auteur, 'g', z.genre, 'x', z.texte, 't', z.titre,
         'q', z.envoye, 'e', z.exo, 'i', exists (select 1 from hmg.images where message = z.id), 'b', (select count(*) from hmg.bravos where message = z.id),
         'moi', exists (select 1 from hmg.bravos where message = z.id and membre = m.id),
+        -- une séance finie : ses exercices et leurs séries, jamais un poids ni des répétitions. La séance et son message sont écrits ensemble, donc à la même heure
+        'f', case when z.genre = 'seance' then (select jsonb_build_object('d', (select jsonb_agg(jsonb_build_object('k', w.exo->'k', 's', w.exo->'s') order by w.rang) from jsonb_array_elements(s.data) with ordinality w(exo, rang)),
+          'n', (select count(*) from hmg.seances v where v.membre = s.membre and v.semaine = s.semaine and v.fait <= s.fait)) from hmg.seances s where s.membre = z.auteur and s.fait = z.envoye limit 1) end,
         's', case when m.coach or m.assistant then (select jsonb_build_object('x', texte, 'e', exo) from hmg.suggestions where message = z.id) end) order by z.id)
       from (select * from hmg.messages where prive is not distinct from u and (u is not null or equipe = m.equipe) order by id desc limit 100) z), '[]'))
       -- dans un fil d'aide, la personne qui répond peut venir d'un autre groupe

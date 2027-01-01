@@ -6,8 +6,15 @@ let vague = 0, tourCoeur = Promise.resolve();
 
 function boutonCoeur(m) {
   const n = m.b ? pluriel(m.b, 'bravo') : '', seance = m.g === 'seance', a = filCle() ? qui(m.m) : membre(m.m);
+  if (seance && !filCle()) return carteCoeur(m, n, a);
   if (deMoi(m)) return n ? H`<span class="bv s y" data-c="${m.id}">${ico('coeur')}${n}</span>` : '';
   return H`<button class="${'bv' + (seance ? ' s' : '') + (m.moi ? ' y' : '')}" data-a="bravo" data-v="${m.id}" data-c="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="${'Dire bravo à ' + (a ? a.nom : 'ce membre') + (n ? ', ' + n : '')}">${ico('coeur')}${seance ? H`${m.moi ? n : 'Dire bravo'}${!m.moi && m.b ? H`<small>${m.b}</small>` : ''}` : m.b || ''}</button>`;
+}
+// sous la carte d'une séance, le bravo prend toute la largeur : c'est le geste qu'on attend
+function carteCoeur(m, n, a) {
+  if (deMoi(m)) return n ? H`<span class="bv s y csBravo" data-c="${m.id}">${ico('coeur')}${n}</span>` : '';
+  const autres = (m.b || 0) - (m.moi ? 1 : 0);
+  return H`<button class="${'bv s csBravo' + (m.moi ? ' y' : '')}" data-a="bravo" data-v="${m.id}" data-c="${m.id}" aria-pressed="${m.moi ? 'true' : 'false'}" aria-label="${'Dire bravo à ' + (a ? a.nom : 'ce membre') + (n ? ', ' + n : '')}">${ico('coeur')}${m.moi ? H`Bravo envoyé${autres ? H`<small>et ${autres} autre${autres > 1 ? 's' : ''}</small>` : ''}` : H`Dire bravo${m.b ? H`<small>${m.b}</small>` : ''}`}</button>`;
 }
 const signature = f => JSON.stringify([f.liste, f.regle, f.gens, f.aidees, f.choisis]) + aujourdhui();
 const vouloir = (m, oui) => { if (!!m.moi !== oui) { m.moi = oui; m.b = Math.max(0, (m.b || 0) + (oui ? 1 : -1)); } };
