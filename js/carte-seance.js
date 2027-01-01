@@ -30,7 +30,7 @@ const detailCarte = m => { const l = exosCarte(m); return l.length ? H`<div clas
 /* ---------- les mannequins : une seule vue 3D cachée les dessine l'un après l'autre, puis s'arrête. Chaque image sert à toutes les cartes qui ont les mêmes muscles */
 const mannequins = new Map(); let dessinEnCours = false, essaisCarte = 0;
 function cleMannequin(n) {   // arrondi au quart : deux séances presque pareilles partagent la même image
-  const fort = Math.max(1, ...Object.values(n)); return modele('squat') + Corps.GROUPES.map(g => n[g] ? Math.max(1, Math.round(4 * n[g] / fort)) : 0).join('');
+  const fort = Math.max(1, ...Object.values(n)); return sexe() + Corps.GROUPES.map(g => n[g] ? Math.max(1, Math.round(4 * n[g] / fort)) : 0).join('');
 }
 async function dessinerCartes() {
   if (dessinEnCours || essaisCarte > 2) return; const reste = () => [...new Set([...document.querySelectorAll('#msgs [data-corps]')].reverse().map(x => x.dataset.corps))].filter(c => !mannequins.has(c));

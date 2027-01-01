@@ -5,7 +5,7 @@
 const Forme = (() => {
   const TOURS = ['epaules', 'poitrine', 'taille', 'hanches', 'bras', 'avantbras', 'cuisse', 'mollet', 'cou'];
   /* Ce que les tours ne disent pas : la longueur des jambes, et la profondeur des épaules, du buste, de la taille et des fesses. Deux personnes au même tour de taille peuvent être larges et plates, ou étroites et épaisses. */
-  const PROPORTIONS = ['jambes', 'pepaules', 'pbuste', 'ptaille', 'pfesses'], ALLURE = ['ventre', 'fesses', 'dos'], NP = 2 + TOURS.length + PROPORTIONS.length, NX = NP + ALLURE.length;
+  const PROPORTIONS = ['jambes', 'pepaules', 'pbuste', 'ptaille', 'pfesses'], PECS = ['pechaut', 'pecmilieu', 'pecbas'], ALLURE = ['ventre', 'fesses', 'dos', ...PECS], NP = 2 + TOURS.length + PROPORTIONS.length, NX = NP + ALLURE.length;
   /* De vraies personnes, pour deviner ce qui n'est pas mesuré : 4 082 hommes et 1 986 femmes (ANSUR II, données publiques). Moyennes et liens entre les mesures, en logarithmes, écrits par outils/corps/forme/gens.py. Jamais montré en chiffres. */
   const GENS = {h:{moy:[5.1676,4.4371,4.7687,4.6598,4.5377,4.6225,3.5133,3.4072,4.1323,3.667,3.682,4.4365,3.9314,3.23,3.1588,3.1977,3.4805,3.5411],et:[0.0389,0.1646,0.0538,0.0816,0.118,0.0748,0.0964,0.0708,0.0934,0.0754,0.0641,0.0547,0.0637,0.1029,0.1434,0.1074,0.106,0.0695],liens:[472,385,859,248,908,845,211,889,706,883,343,936,763,836,879,185,815,795,792,684,745,296,807,793,748,639,706,879,255,906,745,803,831,943,788,721,265,832,688,725,709,794,710,712,805,185,791,756,794,746,710,710,736,682,629,857,312,265,120,58,184,109,200,137,133,68,313,884,918,890,794,819,803,765,798,719,759,176,219,855,735,919,845,786,751,698,761,686,733,115,764,160,839,660,835,955,814,645,614,770,662,737,34,740,815,215,878,709,818,877,900,708,666,884,735,720,79,774,789,859,254,870,690,860,957,878,658,600,824,706,692,82,780,813,867,836,390,852,680,755,818,931,631,602,835,714,611,208,739,702,728,768,853]},f:{moy:[5.0914,4.2017,4.6314,4.5469,4.4472,4.6232,3.3522,3.2457,4.1159,3.6168,3.4936,4.3571,3.8054,3.2024,3.0465,3.1421,3.3935,3.5633],et:[0.0388,0.1582,0.0509,0.087,0.1146,0.0732,0.099,0.0687,0.0898,0.0752,0.0576,0.056,0.0634,0.1106,0.1429,0.1018,0.109,0.0744],liens:[522,472,833,246,831,725,222,836,680,845,366,914,690,742,798,233,858,713,746,756,793,338,819,731,662,654,712,854,297,892,683,690,751,938,819,733,321,799,606,556,568,736,721,716,768,291,766,718,730,699,644,698,715,614,533,847,382,362,103,112,229,160,261,208,201,179,350,867,887,819,790,768,789,731,754,635,725,230,216,797,664,945,806,715,720,627,671,537,684,95,750,146,786,636,785,930,734,728,632,715,534,683,100,734,765,237,851,661,721,792,875,774,691,868,670,659,177,728,711,797,274,815,650,824,953,793,719,614,725,555,657,117,763,779,835,725,375,827,595,676,730,941,692,615,839,669,543,203,685,642,634,728,774]}};
   const DEPART = { h: { grandeur: 177, poids: 76 }, f: { grandeur: 164, poids: 61 } };   // où se pose la règle tant qu'on ne sait rien
@@ -21,6 +21,10 @@ const Forme = (() => {
     const points = k => { const a = cumul(n, 3), r = new Float32Array(3 * n); for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) r[3 * i + c] = a[c * n + i] / k; return r; };
     const base = points(20000), repos = points(20000), formes = Array.from({ length: ns }, () => points(8000)), muscles = new Uint8Array(b, o, 19 * n); o += 19 * n;
     const t = cumul(nt, 3), triangles = new Uint16Array(3 * nt); for (let c = 0; c < 3; c++) for (let i = 0; i < nt; i++) triangles[3 * i + c] = t[c * nt + i];
+    /* Le haut, le milieu et le bas des pectoraux, chacun son réglage (demande de HMG du 01/01/2027). Calculés ici, rien de plus à télécharger : la peau avance sur le muscle, le creux du milieu reste, et le bas s'arrête net sur son pli. */
+    for (const [haut, sur, sous, cote, fort, large] of [[.799, .022, .0180, .050, .0135, .031], [.771, .0175, .0165, .053, .0100, .031], [.748, .0190, .0125, .052, .0070, .038]]) { const f = new Float32Array(3 * n), pas = (a, b, v) => { const u = borne((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+      for (let i = 0; i < n; i++) { const x = Math.abs(repos[3 * i]), y = repos[3 * i + 1]; if (Math.abs(y - haut) > .06 || repos[3 * i + 2] < -.03) continue; const k = fort * Math.exp(-(((y - haut) / (y > haut ? sur : sous)) ** 2)) * Math.exp(-(((x - cote) / large) ** 2)) * pas(.002, .020, x) * pas(-.03, .0, repos[3 * i + 2]) * (1 - muscles[7 * n + i] / 255); f[3 * i] = .22 * k * Math.sign(base[3 * i]) * pas(.03, .07, x); f[3 * i + 1] = haut < .75 ? -.10 * k : 0; f[3 * i + 2] = k - (haut < .75 ? .0042 * Math.exp(-(((y - .744) / .013) ** 2) - (((x - .061) / .018) ** 2)) * (1 - muscles[7 * n + i] / 255) * pas(-.03, .0, repos[3 * i + 2]) : 0); }   // le bas avance en plateau : la pointe s'efface
+      formes.push(f); }
     // le corps est pareil des deux côtés : le fichier n'en garde qu'un
     const V = (F, i, c) => i < n ? F[3 * i + c] : (c ? 1 : -1) * F[3 * (i - nk) + c];
     const metres = TOURS.slice(0, nm).map(nom => { const l = d.getUint16(o, true), w = [1, 2, 3].map(k => d.getInt16(o + 2 * k, true) / 30000); o += 8; const lire = () => { const r = new Uint16Array(l); for (let i = 0; i < l; i++) r[i] = d.getUint16(o + 2 * i, true); o += 2 * l; return r; }, A = lire(), B = lire(), f = Float32Array.from(lire(), x => x / 65535);
@@ -105,7 +109,7 @@ const Forme = (() => {
     }
     /* Les mesures → la forme. Moindres carrés, en quelques pas (Gauss-Newton) : les tours mesurés comptent le plus, le poids ensuite, et ce qu'on voit chez de vraies personnes aux mêmes mesures complète le reste, chaque chiffre selon sa certitude. */
     function regler(mes, depart = null, pas = 24) {
-      let su = mes, a = attendus(M.sexe, su); const al = ALLURE.map(k => borne(mes.allure?.[k] || 0, -1, 1));
+      let su = mes, a = attendus(M.sexe, su); const al = ALLURE.map(k => { const v = borne(mes.allure?.[k] || 0, -1, 1); return v < 0 && k === 'pechaut' ? .55 * v : v; });   // vers le bas, le haut des pecs se creuse vite
       // un ventre plus en avant, des fesses plus rebondies : le même tour, avec plus de profondeur et moins de largeur
       if (al[0] || al[1]) { su = { ...mes }; [['ptaille', al[0]], ['pfesses', al[1]]].forEach(([k, v]) => { if (v) su[k] = a[k][0] * Math.exp(2 * v * a[k][1]); }); a = attendus(M.sexe, su); }
       const h = a.grandeur[0], VUS = MESURES.slice(2), veut = VUS.map(k => a[k][0] / h), sur = VUS.map(k => mes[k] ? h / (k === 'entrejambe' ? .4 : .25) : 1 / (Math.max(a[k][1], .012) * a[k][0] / h)), V = a.poids[0] / DENSITE[M.sexe] / 1000 / (h / 100) ** 3, surV = 1 / (V * (mes.poids ? .010 : Math.max(.03, a.poids[1])));
@@ -152,6 +156,6 @@ const Forme = (() => {
     return { ...M, regler, mesurer, poser, dessin, ruban, fil };
   }
   const charger = m => gardes[m] ??= (async () => { const r = await fetch(adresse(m)); if (!r.ok) throw new Error('forme ' + r.status); return ouvrir(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), m); })().catch(e => { delete gardes[m]; throw e; });
-  return { TOURS, RUBANS: [...TOURS, 'entrejambe'], ALLURE, DEPART, charger, ouvrir, melange, attendus, courants };
+  return { TOURS, RUBANS: [...TOURS, 'entrejambe'], ALLURE, PECS, DEPART, charger, ouvrir, melange, attendus, courants };
 })();
 if (typeof module !== 'undefined') module.exports = Forme;
