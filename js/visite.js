@@ -3,7 +3,7 @@
    Quatre et pas plus : 74 % des gens finissent une visite de quatre étapes, 16 % à partir de sept (Chameleon). « Passer » est toujours là.
    Elle est due à qui vient de rejoindre un groupe (`visite`, sur le téléphone), et suit la personne de Safari à l'icône (js/passage.js) : on ne la voit qu'une fois. */
 const ARRETS = [
-  { ecran: 'accueil', vise: ['.grande'], vers: 'chat', dit: () => aFaire() ? ['Ta séance est prête', 'Calée sur tes jours, chaque geste expliqué.'] : ['Tes séances arrivent ici', 'Elles suivent tes jours, et l’appli te montre chaque geste.'] },
+  { ecran: 'accueil', vise: ['.grande'], vers: 'chat', dit: () => aFaire() ? ['Ta séance est prête', `Calée sur ${souple() ? 'ton rythme' : 'tes jours'}, chaque geste expliqué.`] : ['Tes séances arrivent ici', 'Elles suivent tes jours, et l’appli te montre chaque geste.'] },
   { ecran: 'chat', vise: ['.chat .haut'], vers: 'aide', dit: () => ['Ton groupe est là', 'On se parle, on se motive. Pour inviter un ami, passe par son nom.'] },
   { ecran: 'aide', vise: ['#rapides', '.ecrire'], vers: 'accueil', dit: () => ['Une question ? Demande', 'Un Mentor HMG te répond. Ton groupe ne voit pas ta question.'] },
   { ecran: 'accueil', onglet: 'progres', dit: () => ['Tes progrès s’allument ici', 'Chaque séance finie éclaire les muscles que tu as travaillés.'] },

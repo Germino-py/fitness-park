@@ -12,7 +12,7 @@ async function fermerSac(cle, sac) { const iv = crypto.getRandomValues(new Uint8
 async function ouvrirSac(cle, t) { try { const o = deBase64(t); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.slice(0, 12) }, await cleDuSac(cle), o.slice(12)))); } catch { return {}; } }
 
 /* Dans Safari : le laissez-passer est toujours prêt, parce qu'on ne sait pas quand la personne ajoute l'icône. */
-const DU_SAC = ['code', 'jours', 'niveau', 'rodage', 'aussi', 'efforts', 'badgesVus', 'quota', 'avance', 'visite', 'allure', 'parcours'], DU_TELEPHONE = ['theme', 'modele', 'discret', 'court', 'progresGuide', 'etapes', 'origine', 'venu', 'finies'];
+const DU_SAC = ['code', 'jours', 'niveau', 'rodage', 'aussi', 'efforts', 'badgesVus', 'quota', 'avance', 'visite', 'allure', 'parcours', 'souple'], DU_TELEPHONE = ['theme', 'modele', 'discret', 'court', 'progresGuide', 'etapes', 'origine', 'venu', 'finies'];
 let passeEnCours = false, sacPose = '';
 async function donnerPasse() {
   if (passeEnCours || !chezApple() || installee()) return; passeEnCours = true;

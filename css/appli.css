@@ -752,7 +752,13 @@ nav:before{content:"";position:absolute;inset:0;background:linear-gradient(var(-
 .jours{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.6vw,8px)}.jours button{min-width:0;aspect-ratio:1;border-radius:50%;text-align:center;font-size:18px;font-weight:550;background:var(--k2);box-shadow:inset 0 0 0 1px var(--l);transition:background .15s,color .15s}.jours .y{background:var(--b);color:var(--bt);box-shadow:none;font-weight:700}
 .semaineType ol{border-radius:24px;background:var(--k2);padding:2px 20px;margin-bottom:14px}.semaineType li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:17px 0;font-size:18px}.semaineType li+li{border-top:1px solid var(--l)}.semaineType li b{font-weight:600}.semaineType li span{color:var(--m);font-size:16px}.semaineType .serre li{padding:10px 0;font-size:17px}.semaineType li>*{white-space:nowrap}.jours button{min-height:0}
 .arrivee .semaineType{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.arrivee .semaineType ol{display:grid;grid-auto-rows:minmax(min-content,60px);min-height:0;margin-bottom:clamp(6px,1.7dvh,14px)}.arrivee .semaineType li{align-items:center;padding:1px 0;line-height:1.25}.arrivee .semaineType p{flex:none}
-.arrivee:has(.jours .y) [data-a=joursPlusTard]{display:none}@media(max-height:600px){.arrivee .serre+p{display:none}}@media(max-height:500px){.arrivee:has(.jours,.lignes3:not(.seules)) .titre p,.arrivee .semaineType ol+p{display:none}.arrivee .tete{min-height:0}.arrivee .pied .btn,.entrer .btn{min-height:48px}}
+/* « Flexible » : un nombre de séances, et des haltères qui changent de jour tout seuls (demande de HMG du 01/01/2027) */
+.choixJours{display:grid;gap:clamp(16px,3.4dvh,30px)}.choixJours .semaineType{margin:0}.choixJours .bascule{align-self:auto}.choixJours .bascule button{flex:1;text-align:center}
+.combien{display:flex;align-items:center;justify-content:center;gap:clamp(18px,7vw,34px)}.combien p{margin:0;min-width:150px;text-align:center}.combien b{display:block;font-size:clamp(56px,13dvh,96px);line-height:.95;font-weight:650;color:var(--b);font-variant-numeric:tabular-nums;animation:compte .32s cubic-bezier(.2,1.5,.4,1)}.combien span{color:var(--m);font-size:17px}.combien .rb:disabled{opacity:.3}
+@keyframes compte{from{transform:scale(.72);opacity:.2}}
+.flotte{position:relative;display:grid;grid-template-columns:repeat(7,1fr);margin:clamp(16px,3.6dvh,32px) 0 clamp(12px,2.4dvh,22px)}.flotte span{aspect-ratio:1;display:grid;place-items:center;font-size:17px;color:var(--m);border-radius:50%;box-shadow:inset 0 0 0 1px var(--l);margin:3px}
+.flotte i{position:absolute;top:0;left:0;width:calc(100%/7);aspect-ratio:1;padding:3px;transform:translateX(calc(var(--d)*100%));transition:transform .9s cubic-bezier(.3,1.35,.45,1)}.flotte i::before{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--b);box-shadow:0 6px 18px #ff7a1a59}.flotte i svg{position:absolute;inset:28%;width:44%;height:44%;color:var(--bt)}
+.libre7 .doux{text-align:center;text-wrap:balance}@media(max-height:600px){.arrivee .choixJours{gap:12px}.arrivee .choixJours .bascule button{min-height:40px}.arrivee .combien b{font-size:46px}.arrivee .flotte{margin:12px 0 0}.arrivee :is(.libre7>.doux,.semaineType ol+p){display:none}}@media(prefers-reduced-motion:reduce){.flotte i{transition:none}.combien b{animation:none}}@media(max-height:600px){.arrivee .serre+p{display:none}}@media(max-height:500px){.arrivee:has(.jours,.lignes3:not(.seules)) .titre p,.arrivee .semaineType ol+p{display:none}.arrivee .tete{min-height:0}.arrivee .pied .btn,.entrer .btn{min-height:48px}}
 @media(max-width:374px){.semaineType ol{padding-inline:16px}.semaineType li,.semaineType .serre li{font-size:16px}.semaineType li span{font-size:14.5px}}
 .arrivee #nom{min-height:clamp(52px,9.5dvh,66px);border-radius:20px;font-size:22px;font-weight:550}
 .deuxPuces{display:flex;gap:8px;margin-top:4px}
@@ -1524,3 +1530,80 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .marqueEx{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:-4px 0 -6px}.marqueEx b{color:var(--b2)}.marqueEx .lien{font-size:14px;width:auto}.foret .filtres{gap:6px}.foret .filtres button{padding:0 13px;font-size:14.5px}
 .pasLu{display:flex;align-items:center;gap:14px;min-height:50px}.pasLu time{color:var(--m);font-variant-numeric:tabular-nums}.pasLu small{display:block}.pasLu b{font-size:18px;line-height:1.2}.pasLu:is(.q,.r) b{color:var(--b2)}.filPas{height:4px;border-radius:9px;background:var(--k3);overflow:hidden}.filPas i{display:block;height:100%;background:var(--b);transition:width .3s}
 @media(max-height:620px){.plaque{padding:12px 14px;gap:6px;max-height:66%}.plaque h2{font-size:19px}}
+
+/* l'inscription vivante (js/scenes.js) : une scène sombre qui prend la place qui reste ; trop petite, elle s'efface */
+.plateau{--feu:#ff7a1a;position:relative;flex:1 1 0;min-height:0;container-type:size;isolation:isolate;overflow:hidden;margin:0 -22px;background:var(--k)}
+.duo{position:absolute;inset:calc(var(--net) + clamp(34px,6dvh,54px)) 0 2%;mix-blend-mode:screen}.duo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.duo img+img{background:#000}
+.plateau[data-but=gras]{--feu:#ff5a4a}.plateau[data-but=force]{--feu:#5f94cc}.plateau[data-but=""]{--feu:#fff3e8}
+.plateau .sol{position:absolute;left:50%;bottom:0;width:min(92cqw,420px);height:38cqh;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 62%,var(--feu),transparent);opacity:.42;transition:opacity .4s}.plateau[data-but=""] .sol{opacity:.13}
+.plateau .acteur{position:absolute;left:50%;bottom:5cqh;height:calc(var(--h)*.88cqh);transform-origin:50% 100%;transform:translateX(calc(-50% + var(--x,0)*1cqw)) scale(var(--e,1));mix-blend-mode:screen;transition:transform .55s cubic-bezier(.2,.9,.25,1),opacity .4s;opacity:var(--o,1)}
+.plateau .acteur img{display:block;height:100%;width:auto;max-width:none}.plateau .acteur img+img{position:absolute;inset:0;background:#000}
+.acteur.attend{--e:.74;--o:.5}.acteur.deux{--e:.62;--o:.85}.acteur.loin{--e:.5;--o:.2}
+.buts+.cartes{flex:0 1 auto}.buts+.cartes.lignes3{grid-auto-rows:minmax(min-content,clamp(54px,10.4dvh,80px))}
+.plateau.prenom{max-height:min(31dvh,250px)}.plateau.prenom b{position:absolute;inset:0 12px 14cqh;display:grid;place-items:center;white-space:nowrap;font-size:min(64cqh,calc(150cqw/var(--n)));font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--feu);opacity:.5}
+@media(max-height:600px){.pret .plan~.recap small,.pret .plan~.recap li:nth-child(3){display:none}}.plan~.recap li{padding:clamp(7px,1.5dvh,13px) 0}
+.plateau.plan{container-name:plan;flex:1 1 0;min-height:72px;max-height:none}.plan .enScene{position:absolute;inset:0 22px 78px;mix-blend-mode:screen}.plan .enScene p{position:absolute;left:0;right:0;bottom:-6px;text-align:center;font-size:17px;font-weight:600;color:var(--t);text-shadow:0 1px 8px #000}.plan .mouv{height:calc(100% - 22px)}
+.plan .film{position:absolute;left:22px;right:22px;bottom:6px;display:flex;justify-content:center;gap:8px}.film button{position:relative;flex:0 1 62px;height:58px;border-radius:16px;background:#fff3e80f;overflow:hidden;box-shadow:inset 0 0 0 1px #fff3e81a;transition:box-shadow .2s,opacity .2s;opacity:.62}.film button.y{opacity:1;box-shadow:inset 0 0 0 2px var(--feu)}
+.film img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;mix-blend-mode:screen}
+@container (max-height:58px){.plateau>.acteur,.plateau>.sol,.plateau>b{display:none}}@container plan (max-height:190px){.plan .film{display:none}.plan .enScene{bottom:4px}}@container plan (max-height:110px){.plan .enScene p{display:none}.plan .mouv{height:100%}}
+.construit .plan .sol{animation:allumer .6s cubic-bezier(.2,.8,.3,1) backwards}.construit .film button{animation:monter .45s calc(.35s + var(--i)*.13s) cubic-bezier(.2,1.2,.4,1) backwards}.construit .enScene{animation:sortir .7s 1.05s ease-out backwards}.construit .recap li{animation:monter .4s calc(1.45s + var(--i,0)*.14s) cubic-bezier(.2,.9,.3,1) backwards}.construit .recap li:nth-child(2){--i:1}.construit .recap li:nth-child(3){--i:2}
+@keyframes allumer{from{opacity:0;transform:translateX(-50%) scaleX(.1)}}@keyframes monter{from{opacity:0;transform:translateY(22px)}}@keyframes sortir{from{opacity:0;filter:brightness(0);transform:scale(.94)}}
+.aube{position:fixed;inset:0;z-index:60;pointer-events:none;background:radial-gradient(circle at 50% 56%,#ffd9b3,#ff9a4a 34%,#ff7a1a 78%)}
+@media(prefers-reduced-motion:reduce){.plateau .acteur{transition:none}}
+/* Bilan : le plateau reste sombre dans les deux thèmes. */
+.page.bilan.entre { animation:none }
+.bilanVictoire { width:100%; min-width:0; grid-template-columns:minmax(0,1fr); flex:none }
+.bilanVictoire h1,.bilanVictoire p { overflow-wrap:anywhere; max-width:100% }
+.bilan .bilanVictoire h1 { margin-top:4px }
+.bilanScene { position:relative; width:100%; max-width:430px; overflow:hidden; border-radius:24px; background:var(--nuit); color:var(--sur-nuit) }
+.bilanPlateau { position:relative; width:100%; aspect-ratio:1.32; background:var(--sol) }
+.bilanCorps { position:absolute; inset:20% 27% 0; display:grid; place-items:center }
+.bilanCorps img,.bilanCorps canvas { position:absolute; width:100%; height:100%; object-fit:contain; pointer-events:none }
+.bilanCorps img { mix-blend-mode:screen }
+.bilanCorps:has(img,canvas) svg,.bilanEnCours img { visibility:hidden }
+.bilanCorps svg.i { width:38%; height:auto; color:var(--b) }
+.bilanMini { position:absolute; left:var(--bx); top:var(--by); transform:translate(-50%,-50%); width:14%; aspect-ratio:1; display:grid; place-items:center; background:linear-gradient(145deg,color-mix(in srgb,var(--sur-nuit) 13%,var(--nuit)),var(--nuit)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sur-nuit) 18%,transparent); border-radius:50%; font-size:14px; font-weight:650 }
+.bilanMini img { position:absolute; width:82%; height:82%; object-fit:contain; mix-blend-mode:screen }
+.bilanPied { display:flex; align-items:center; padding:10px 14px 14px; gap:12px; text-align:left }
+.bilanScore { white-space:nowrap; font-size:14px; font-variant-numeric:tabular-nums }
+.bilanScore b { font-size:clamp(25px,8vw,34px); line-height:1; color:var(--b); margin-right:2px }
+.bilanNoms { display:flex; flex:1; flex-wrap:wrap; justify-content:flex-end; gap:2px 8px; font-size:13px; line-height:1.3; font-weight:550; overflow-wrap:anywhere }
+.bilanNoms [data-bilan=attente] { visibility:hidden }
+.bilanNoms [data-bilan=actif] { color:var(--b) }
+.bilanPasser:not([hidden]) { position:absolute; inset:0; width:100%; height:100%; background:transparent; border:none; touch-action:pan-y; border-radius:inherit }
+.bilanPasser:focus-visible { outline:2px solid var(--b); outline-offset:-4px }
+@media(max-height:650px) { .partie .bilanScene { max-width:280px } }
+/* le mannequin qui accompagne : à droite de la question, sans prendre de place au reste */
+.titre.avec{position:relative;padding-right:84px}.compagnon{position:absolute;right:-8px;bottom:-6px;width:92px;height:clamp(96px,17dvh,136px);background:var(--k);mix-blend-mode:screen;pointer-events:none}.compagnon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.compagnon img+img{background:#000}
+.arrivee.entre>.titre.avec{animation:none}
+/* Accueil : une seule rangée de dates, haltères libres hors de la grille. */
+.semaineVive{display:grid;gap:7px;flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.semaineViveJours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.semaineViveJours>div{display:grid;justify-items:center;align-content:center;position:relative;gap:4px}
+.semaineViveJours small{font-size:13px;font-weight:550;color:var(--m)}
+.semaineViveJours b{display:grid;place-items:center;position:relative;width:min(100%,44px);aspect-ratio:1;border:1px solid var(--l);border-radius:50%;background:var(--k2);font-size:16px;font-weight:550}
+.semaineViveJours [aria-current] small{color:var(--b2);font-weight:750}
+.semaineViveJours [aria-current] b{border:1.5px solid var(--b);background:var(--pale);font-weight:750}
+.semaineViveJours :is(.semaineVivePose,.semaineVivePrevu) b{align-items:start;padding-top:1px;font-size:13px;line-height:1.23}
+.semaineViveJours i{position:absolute;bottom:0;display:grid;place-items:center;width:100%;height:min(6.6vw,25px);color:var(--m)}
+.semaineViveJours svg.i,.semaineViveLibres svg.i{width:clamp(19px,5.9vw,24px);height:auto;stroke-width:1.55}
+.semaineViveJours .semaineVivePose b{background:var(--nuit);color:var(--sur-nuit)}
+.semaineVivePose i{color:var(--b)}
+.semaineVivePose svg.i{fill:currentColor;stroke-width:2}
+.semaineVivePose em{position:absolute;right:-2px;bottom:-3px;border-radius:8px;padding:1px 3px;background:var(--b);color:var(--bt);line-height:1.2;font-size:10px;font-weight:700;font-style:normal}
+.semaineViveLibres{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--m)}
+.semaineViveLibres:before,.semaineViveLibres:after{content:"";width:12%;height:1px;background:var(--l)}
+.semaineVive p{margin:0;color:var(--m);font-size:14px;font-weight:550;line-height:1.3}
+.semaineVivePleine .semaineVivePose b{border-color:var(--b)}
+@media(prefers-reduced-motion:no-preference){
+  .semaineViveLibres svg.i{animation:semaineViveFlotte 2.8s ease-in-out infinite alternate}
+  .semaineViveLibres svg.i:nth-child(even){animation-delay:-2.3s}
+  .semaineViveLibres svg.i:nth-child(3n){animation-delay:-1.2s}
+  .semaineViveChute i{animation:semaineViveTombe .62s both}
+  .semaineViveChute b:after{content:"";position:absolute;inset:0;border:2px solid var(--b);border-radius:inherit;pointer-events:none;animation:semaineViveOnde .49s .29s both}
+  .semaineViveBravo .semaineVivePose b{animation:semaineViveEclat .46s .36s both}
+}
+@keyframes semaineViveFlotte{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
+@keyframes semaineViveTombe{0%{opacity:0;transform:translateY(-32px) rotate(-22deg);animation-timing-function:ease-in}48%{opacity:1;transform:translateY(1px)}67%{transform:translateY(-5px) rotate(5deg)}85%{transform:translateY(0)}94%{transform:translateY(-1px)}100%{transform:none}}
+@keyframes semaineViveOnde{0%{opacity:0;transform:scale(.75)}15%{opacity:.9}100%{opacity:0;transform:scale(1.48)}}
+@keyframes semaineViveEclat{0%,100%{box-shadow:0 0 0 0 transparent}45%{box-shadow:0 0 0 4px var(--pale),inset 0 0 0 2px var(--b)}}
