@@ -18,9 +18,10 @@ const Corps = (() => {
   }
   const charger = m => gardes[m] ??= lire(m).catch(e => { delete gardes[m]; throw e; });
 
-  const VS = `attribute vec3 p,n,q0;attribute vec2 c;attribute vec4 a;attribute vec4 b;attribute vec4 d;attribute vec4 g;uniform mat4 vp;uniform float tour,decale;uniform vec4 fa,fb,fd,fg,sa,sb,sd,sg;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;
-void main(){vq=q0;vb=c.y;vj=g.w;float s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);vec3 q=r*p;q.x+=decale;vn=r*n;vp3=q;vc=c.x;vf=dot(a,fa)+dot(b,fb)+dot(d,fd)+dot(g,fg);vs=dot(a,sa)+dot(b,sb)+dot(d,sd)+dot(g,sg);gl_Position=vp*vec4(q,1.);}`;
-  const FS = `precision highp float;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;uniform vec3 oeil,teint,crin;uniform float femme,reel;uniform float temps,lever,choisi,pres,eclat,sec;uniform vec3 foyer;
+  const VS = `attribute vec3 p,n,q0;attribute vec2 c;attribute vec4 a;attribute vec4 b;attribute vec4 d;attribute vec4 g;uniform mat4 vp;uniform float tour,decale;uniform vec4 fa,fb,fd,fg,sa,sb,sd,sg;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;varying vec2 tissuXY;
+void main(){tissuXY=p.xy;vq=q0;vb=c.y;vj=g.w;float s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);vec3 q=r*p;q.x+=decale;vn=r*n;vp3=q;vc=c.x;vf=dot(a,fa)+dot(b,fb)+dot(d,fd)+dot(g,fg);vs=dot(a,sa)+dot(b,sb)+dot(d,sd)+dot(g,sg);gl_Position=vp*vec4(q,1.);}`;
+  const FS = `precision highp float;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;varying vec2 tissuXY;uniform vec3 oeil,teint,crin,tissu;uniform float femme,reel,coupe,coiffure,barbe,intensite;uniform vec3 contre,reflet;uniform vec4 ecussons;uniform float temps,lever,choisi,pres,eclat,sec;uniform vec3 foyer;
+${avatarMotif}
 float bande(float x,float a,float b){return smoothstep(a-.0022,a+.0022,x)*(1.-smoothstep(b-.0022,b+.0022,x));}
 void main(){vec3 n=normalize(vn),e=normalize(oeil-vp3);if(dot(n,e)<0.)n=normalize(n-1.02*dot(n,e)*e);float face=max(dot(n,e),0.),bord=pow(1.-face,2.6);
 if(vp3.y>lever)discard;
@@ -34,12 +35,57 @@ float ombre=smoothstep(.0,.30,doux)*(1.-smoothstep(.30,.75,doux));
 vec3 lin=teint*lum*mix(1.,smoothstep(0.,.95,relief),.30)+teint*vec3(.11,.03,.015)*ombre+vec3(.030*pow(brille,18.)+.020*pow(brille,60.))*jour+vec3(1.,.42,.10)*teint*max(-n.y,0.)*exp(-max(vp3.y,0.)*5.)*.9;
 peau=pow(lin,vec3(.6455));toile=pow(vec3(.020,.0195,.021)*lum*1.5+vec3(.018)*pow(brille,9.)*jour+vec3(.05,.021,.005)*max(-n.y,0.)*exp(-max(vp3.y,0.)*5.),vec3(.6455));}
 float corps=1.-step(.5,vb),ax=abs(vq.x);
+if(reel>.5 && femme>.5 && coiffure>2.5 && vb>.18 && vb<.5 && vq.y>.8 && ax<.05)discard;
 float ligne=mix(mix(.898,.938,smoothstep(-.034,-.026,vq.z)),.953,smoothstep(.012,.034,vq.z));
+ligne+=reel*.0035*smoothstep(.011,.026,ax)*(1.-smoothstep(.028,.041,ax))*smoothstep(.010,.034,vq.z);
 float cheveux=max(smoothstep(ligne-.0015,ligne+.0015,vq.y)*corps,femme*step(.80,vq.y)*step(.2,vb)*step(ax,.045));
 cheveux*=step(0.,crin.x);
+if(reel>.5 && coiffure>.5 && coiffure<1.5)cheveux*=mix(.12,1.,smoothstep(ligne,.977,vq.y));
 peau=mix(peau,mix(vec3(.045,.038,.034)+vec3(.20,.17,.15)*pow(cle,3.),pow(max(crin,0.)*(.30+.55*haut+.95*pow(cle,2.))+vec3(.035)*pow(cle,10.),vec3(.6455)),reel),cheveux);
+if(reel>.5 && femme<.5 && barbe>.5 && vq.y>.84 && vq.y<.94){
+  // La barbe épouse le menton. Sa couleur reste indépendante du rasage du crâne.
+  vec3 poil=crin.x<0.?vec3(.012,.008,.006):crin;
+  float dense=step(1.5,barbe),bouc=step(2.5,barbe);
+  float reliefBarbe=fract(sin(dot(floor(vq.xy*1750.+vq.z*234.),vec2(12.9898,78.233)))*4375.5453);
+  float joue=.888+.006*dense+smoothstep(.008,.045,ax)*.022;
+  float bordBarbe=(1.-smoothstep(joue-.002,joue+.002,vq.y))*smoothstep(.867,.881,vq.y)
+    *smoothstep(-.013,.028,vq.z+.65*ax)*smoothstep(.012,.030,vq.z+.55*ax);
+  float patte=smoothstep(.035,.045,ax)*bande(vq.y,.895,.937)*bande(vq.z,-.005,.014);
+  float moustache=bande(vq.y+ax*.26,.895,.900)*(1.-smoothstep(.012,.020,ax))*step(.030,vq.z);
+  float masque=max(max(bordBarbe,patte)*(1.-bouc*smoothstep(.011,.022,ax)),moustache*dense);
+  peau=mix(peau,pow(poil*(.30+.7*cle)+.009*reliefBarbe,vec3(.6455)),masque*mix(.45,.95,dense)*(.78+.22*reliefBarbe));
+}
 float bas=bande(vq.y,.405,.590),haut2=femme*bande(vq.y,.675,.772+.55*max(0.,ax-.035))*(1.-smoothstep(.086,.090,ax)*step(.735,vq.y));
 if(reel>.5)haut2=femme*max(bande(vq.y,.675,.768+.9*ax*ax)*(1.-smoothstep(.086,.090,ax)*step(.735,vq.y)),bande(ax,.044,.063)*smoothstep(.74,.75,vq.y)*(1.-smoothstep(.855,.865,vq.y)));
+// Le textile suit le maillage au repos, comme le short d'origine. Les tours et les muscles sont inchangés.
+if(reel>.5){
+  float y=vq.y, longBas=step(1.5,coupe), sport=step(.5,coupe);
+  float basY=mix(.405,.065,longBas);
+  bas=bande(y,basY,.590);
+  float col=mix(.813,.775,smoothstep(-.046,.012,vq.z))+.045*smoothstep(.003,.051,ax);
+  float emmanchure=.750+.061*(1.-smoothstep(.068,.095,ax));
+  float debardeur=max(bande(y,.579,min(col,emmanchure)),bande(ax,.042,.071)*bande(y,.750,.855));
+  haut2=mix(haut2,debardeur,sport);
+  vec3 teinte=pow(tissu,vec3(.6455));
+  if(coiffure>1.5 && coiffure<2.5){
+    float hautBandeau=y-.12*vq.z;
+    float bandeau=bande(hautBandeau,.939,.960)*corps;
+    vec3 coton=mix(teinte*(.28+2.55*toile.r),toile,.45);
+    peau=mix(peau,mix(coton,encreHMG(teinte),logoHMG(vec2(vq.x,hautBandeau-.9495),.021)*step(.018,vq.z)),bandeau);
+  }
+  float flanc=smoothstep(.066,.084,ax)*(1.-smoothstep(.007,.042,abs(vq.z+.016)));
+  float galon=bande(y,.572,.592)+bande(y,basY+.003,basY+.010)+flanc*bande(y,.35,.579);
+  vec3 shortSport=mix(toile,teinte*(.27+1.6*toile.r),min(1.,.24+galon*.72));
+  vec3 maillot=teinte*(.32+2.55*toile.r)*mix(1.,.52,flanc);
+  float bordure=bande(y,.584,.592)+bande(y,col-.006,col)*step(ax,.048);
+  maillot=mix(maillot,toile,clamp(bordure,0.,1.)*.65);
+  // Le H est au milieu du torse et sur une cuisse, uniquement devant, assez grand pour lire son séparateur (demande de HMG du 01/01/2027).
+  vec2 h=tissuXY-mix(ecussons.xy,ecussons.zw,step(.60,y));
+  float marque=logoHMG(h,mix(.046,.080,step(.60,y)));
+  toile=mix(shortSport,maillot,haut2);
+  vec3 encre=encreHMG(mix(vec3(0.),teinte,haut2))*mix(.86,1.04,cle);
+  toile=mix(toile,encre,marque*step(.002,vq.z));
+}
 float tenue=max(bas*max(corps,step(ax,.088)),haut2*corps);
 peau=mix(mix(peau,peau*vec3(.30,.29,.28),tenue)*mix(relief,1.,tenue*.6),mix(peau,toile,tenue),reel);
 float f=clamp(vf,0.,1.),ici=mix(1.,clamp(vs,0.,1.),choisi);
@@ -47,17 +93,23 @@ f*=mix(.22,1.,ici);
 float souffle=.92+.08*sin(temps*1.7-vp3.y*5.);
 vec3 orange=vec3(1.,.40,.055),clair=vec3(1.,.74,.42);
 vec3 feu=orange*(.42+.75*cle+.35*haut)*relief+clair*pow(face,3.)*.16*cle;
-vec3 col=mix(peau,feu*souffle,smoothstep(.02,.95,f)*mix(.96,.50,tenue));
+vec3 col=mix(peau,feu*souffle,smoothstep(.02,.95,f)*mix(.96,mix(.50,.83,reel),tenue));
 col=mix(col,mix(col*mix(.62,.36,pres),col+mix(vec3(.16,.13,.1),vec3(.24,.085,0.),reel)*clamp(vs,0.,1.),clamp(vs,0.,1.)),choisi);
 float loin=distance(vq,foyer);col+=vec3(1.,.62,.26)*exp(-pow((loin-eclat*.55)*26.,2.))*exp(-eclat*2.4)*(.25+.75*clamp(vs,0.,1.))*choisi;
 col+=vec3(1.,.80,.62)*(1.-tenue*mix(.97,.55,smoothstep(.05,.08,ax)))*(bord*.52*(.3+arriere+autre)+pow(arriere,3.)*.16+pow(autre,4.)*.10);
+if(reel>.5){
+  float bordD=pow(max(0.,dot(n,normalize(vec3(.92,.24,-.26)))),2.);
+  float bordG=pow(max(0.,dot(n,normalize(vec3(-.92,.1,-.28)))),2.);
+  col*=1.-intensite*.21;
+  col+=intensite*(contre*bordD+reflet*bordG)*(.68+.48*bord);
+}
 float raie=.5+.5*sin(vp3.y*900.);col*=1.-.045*(1.-raie)*(1.-clamp(pres,0.,1.))*(1.-reel);
 float front=lever-vp3.y;col+=vec3(1.,.55,.2)*exp(-front*26.)*step(lever,1.08)*1.5;
 float onde=fract(temps*.11)*1.7-.2;col+=vec3(1.,.5,.18)*exp(-pow((vp3.y-onde)*46.,2.))*.20*(1.-.7*clamp(pres,0.,1.))*(1.-reel);
 col*=smoothstep(-.02,.10,vp3.y)*.35+.65;
 gl_FragColor=vec4(pow(col,vec3(.4545*1.55)),1.);}`;
   const VSOL = `attribute vec2 p;uniform mat4 vp;varying vec2 q;void main(){q=p;gl_Position=vp*vec4(p.x,0.,p.y,1.);}`;
-  const FSOL = `precision highp float;varying vec2 q;uniform float temps,lever;
+  const FSOL = `precision highp float;varying vec2 q;uniform float temps,lever;uniform vec3 rampe;
 float trait(float r,float a,float l){return smoothstep(l,0.,abs(r-a));}
 void main(){float r=length(q),a=atan(q.y,q.x),k=clamp(lever,0.,1.);
 float lueur=exp(-r*r*16.)*.95+exp(-r*r*3.2)*.22;
@@ -66,7 +118,7 @@ float crans=trait(r,.36*k,.016)*step(.55,fract(a*11.4592+temps*.05))*.34;
 float balai=trait(r,.52*k,.006)*smoothstep(.55,1.,fract(a/6.28318-temps*.07))*.9;
 float onde=fract(temps*.22);float vague=trait(r,.3+onde*.62,.012)*(1.-onde)*.30;
 float g=(anneaux+crans+balai+vague)*smoothstep(.98,.55,r)+lueur*k;
-vec3 c=mix(vec3(1.,.42,.08),vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragColor=vec4(c,clamp(g,0.,1.));}`;
+vec3 c=mix(rampe,vec3(1.,.78,.5),clamp(anneaux*.35,0.,1.))*g;gl_FragColor=vec4(c,clamp(g,0.,1.));}`;
   const VPOU = `attribute vec4 p;uniform mat4 vp;uniform float temps,taille;varying float o;void main(){float y=fract(p.y+temps*p.w*.035);float a=p.x+temps*.05*p.w;gl_Position=vp*vec4(cos(a)*p.z,y*1.12,sin(a)*p.z,1.);gl_PointSize=taille*(1.+p.w)/gl_Position.w;o=smoothstep(0.,.15,y)*smoothstep(1.,.6,y)*(.25+.5*p.w);}`;
   const FPOU = `precision mediump float;varying float o;void main(){float d=length(gl_PointCoord-.5);float g=smoothstep(.5,.0,d)*o;gl_FragColor=vec4(vec3(1.,.66,.36)*g,g);}`;
 
@@ -94,7 +146,7 @@ function habiller(f) {
 
   /* Monte le corps dans ce canvas. « forces » : quinze nombres de 0 à 1, dans l'ordre de GROUPES. Rend de quoi changer les muscles, en montrer un seul, et tout arrêter.
      Le canvas parti de la page, le dessin s'arrête tout seul. */
-  async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null, touche = null, mesures = null, histoire = false, couleurs = null } = {}) {
+  async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null, touche = null, rotation = null, mesures = null, histoire = false, couleurs = null } = {}) {
     if (typeof DecompressionStream === 'undefined') return null;
     const gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) return null;
     const forme = mesures ? await Forme.charger(modele).catch(() => null) : null, { v, i } = forme ? habiller(forme) : await charger(modele); if (!cv.isConnected) return null;
@@ -103,9 +155,11 @@ function habiller(f) {
     const tampon = (sorte, d) => { const b = gl.createBuffer(); gl.bindBuffer(sorte, b); gl.bufferData(sorte, d, gl.STATIC_DRAW); return b; };
     const corps = prog(VS, FS), sol = prog(VSOL, FSOL), pou = prog(VPOU, FPOU), ruba = forme ? prog(VRUB, FRUB) : null, bv = tampon(gl.ARRAY_BUFFER, v), bi = tampon(gl.ELEMENT_ARRAY_BUFFER, i), bs = tampon(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     const NP = 46, bp = tampon(gl.ARRAY_BUFFER, new Float32Array(Array.from({ length: NP }, (_, k) => { const h = n => { const x = Math.sin(k * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }; return [h(1) * 6.283, h(2), .24 + h(3) * .5, h(4)]; }).flat()));
-    let peint = { teint: [.30, .283, .268], crin: [.05, .042, .037], ...couleurs };   // la peau et les cheveux, en lumière vraie ; gris mannequin au départ
+    let peint = { teint: [.30, .283, .268], crin: [.05, .042, .037], tissu: [.019, .018, .020], coupe: 0, coiffure: 0, barbe: 0, lampe: [[1,.42,.08],[1,1,1],0], ...couleurs };   // la peau et les cheveux, en lumière vraie ; gris mannequin au départ
     /* Le corps à ses mesures : « ici » est la forme à l'écran, « la » celle où il va. Il glisse de l'une à l'autre. */
     const DIN = 6, din = forme ? new Float32Array(DIN * forme.NF) : null, bd = forme ? gl.createBuffer() : null, br = forme ? gl.createBuffer() : null; let ici = null, la = null, regle = null, socle = null, sec = 1, secVeut = 1, grandeur = 170, avant = null, din2 = null, bd2 = null, deux = 0, deuxVeut = 0, ruban = '', rubanN = 0, rubanF = 0, rubanVeut = 0;
+    const embleme = avatarEmbleme(gl), ecussons = forme ? avatarEcussons(forme) : null;
+    const equiper = forme ? avatarEquipement(gl, prog, forme) : null;
     const bq = forme ? tampon(gl.ARRAY_BUFFER, (() => { const q = new Float32Array(3 * forme.NF); for (let j = 0; j < forme.N; j++) for (let c = 0; c < 3; c++) q[3 * j + c] = j < forme.n ? forme.repos[3 * j + c] : (c ? 1 : -1) * forme.repos[3 * (j - forme.nk) + c]; for (let j = forme.N, e = 0; j < forme.NF; j++, e += 2) for (let c = 0; c < 3; c++) q[3 * j + c] = (q[3 * forme.aretes[e] + c] + q[3 * forme.aretes[e + 1] + c]) / 2; return q; })()) : null;
     function poserForme() {
       forme.poser(ici, din, DIN, sec); for (let k = 0, a = 0, o = 0; k < forme.NF; k++, a += DIN, o += TOUR) { v[o] = din[a]; v[o + 1] = din[a + 1]; v[o + 2] = din[a + 2]; } gl.bindBuffer(gl.ARRAY_BUFFER, bd); gl.bufferData(gl.ARRAY_BUFFER, din, gl.DYNAMIC_DRAW); for (const k in cadres) delete cadres[k];
@@ -115,7 +169,7 @@ function habiller(f) {
     // règle le corps sur ces mesures ; « vite » : sans glisser. Partir du réglage d'avant rend le calcul court, pendant qu'un doigt fait défiler les chiffres
     // histoire : les corps d'avant se calculent à partir de celui du jour, pour que seules les mesures fassent la différence entre deux dates
     function former(mes, vite, pas) { if (!forme) return; regle = pas ? forme.regler(mes, regle, pas) : forme.regler(mes, socle); if (histoire) socle ??= regle; grandeur = mes.grandeur || 170; la = Forme.melange(regle); secVeut = forme.dessin(regle, grandeur); if (vite || !ici || immobile) { ici = la.slice(); sec = secVeut; poserForme(); } suite(); }
-    function glisserForme(dt) { if (!forme || !ici) return false; let d = 0; const k = 1 - Math.exp(-dt * 7); for (let s = 0; s < la.length; s++) { const e = la[s] - ici[s]; ici[s] += Math.abs(e) < .0008 ? e : e * k; d = Math.max(d, Math.abs(e)); } { const e = secVeut - sec; sec += Math.abs(e) < .002 ? e : e * k; d = Math.max(d, Math.abs(e)); } if (d) poserForme(); rubanF += (rubanVeut - rubanF) * Math.min(1, dt * 6); const u = deuxVeut - deux; deux += Math.abs(u) < .002 || immobile ? u : u * (1 - Math.exp(-dt * 5)); return d > 0 || deux !== deuxVeut || Math.abs(rubanVeut - rubanF) > .01; }
+    function glisserForme(dt) { if (!forme || !ici) return false; let d = 0; const k = 1 - Math.exp(-dt * 7); for (let s = 0; s < la.length; s++) { const e = la[s] - ici[s]; ici[s] += Math.abs(e) < .0008 ? e : e * k; d = Math.max(d, Math.abs(e)); } { const e = secVeut - sec; sec += Math.abs(e) < .002 ? e : e * k; d = Math.max(d, Math.abs(e)); } if (d) poserForme(); rubanF = immobile ? rubanVeut : rubanF + (rubanVeut - rubanF) * Math.min(1, dt * 6); const u = deuxVeut - deux; deux += Math.abs(u) < .002 || immobile ? u : u * (1 - Math.exp(-dt * 5)); return d > 0 || deux !== deuxVeut || Math.abs(rubanVeut - rubanF) > .01; }
     // deux corps côte à côte : à gauche celui de ces mesures, à droite celui de maintenant. Ils tournent ensemble ; sans mesures, il n'en reste qu'un
     function comparer(mes) {
       if (!forme) return; deuxVeut = mes ? 1 : 0; if (mes) { const x = forme.regler(mes, regle); din2 ??= new Float32Array(DIN * forme.NF); bd2 ??= gl.createBuffer(); avant = { sec: forme.dessin(x, mes.grandeur || grandeur) }; forme.poser(Forme.melange(x), din2, DIN, avant.sec); gl.bindBuffer(gl.ARRAY_BUFFER, bd2); gl.bufferData(gl.ARRAY_BUFFER, din2, gl.STATIC_DRAW); cible.pres = 0; elan = 0; vers = .38 + Math.round((tour - .38) / (2 * Math.PI)) * 2 * Math.PI; } calme = !!mes; suite();
@@ -123,8 +177,12 @@ function habiller(f) {
     // l'œil se pose là où passe le mètre, et le corps se tourne pour qu'on le voie ; sans nom, on recule
     const tourner = veut => { elan = 0; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; calme = true; };
     // pour régler son allure : de profil, l'œil à la bonne hauteur
-    const COTES = { ventre: [1.25, .62, 1.9], fesses: [1.8, .55, 1.9], dos: [1.57, .66, 2.2], peau: [.45, .74, 1.9], cheveux: [.75, .90, 1.35] };
-    function regarder(quoi) { const [t, y, d] = COTES[quoi], rap = (cv.clientWidth || 1) / (cv.clientHeight || 1); rubanVeut = 0; cible.pres = 1; cible.c = [0, y, 0]; cible.d = d * Math.max(1, .62 / rap); if (foyer.pres < .03) { foyer.c = cible.c.slice(); foyer.d = cible.d; } tourner(t); suite(); }
+    const COTES = { baskets: [.52,.072,.77], bracelet: [0,.48,1.02], casque: [.43,.921,.66], barbe: [.12,.914,.52], tenue: [.18, .618, 1.52], ventre: [1.25, .62, 1.9], fesses: [1.8, .55, 1.9], dos: [1.57, .66, 2.2], peau: [.45, .74, 1.9], cheveux: [.75, .922, .65] };
+    function regarder(quoi, angle) {
+      // Un angle choisi recentre la même caméra, même en mode sans animation.
+      if (angle === null) angle = tour;   // garde l'angle choisi au doigt pendant le zoom
+      if (quoi === 'entier') { entourer(''); tourner(angle ?? .18); return; }
+      const [t, y, d] = COTES[quoi], rap = (cv.clientWidth || 1) / (cv.clientHeight || 1); rubanVeut = 0; cible.pres = 1; cible.c = [0, y, 0]; cible.d = d * Math.max(1, (quoi === 'baskets' ? 1.01 : quoi === 'bracelet' ? .95 : .62) / rap); if (foyer.pres < .03) { foyer.c = cible.c.slice(); foyer.d = cible.d; } tourner(angle ?? t); suite(); }
     const VERS = { taille: .35, hanches: .9, poitrine: .4, epaules: .3, cou: .5, bras: .55, avantbras: .55, cuisse: .45, mollet: .8 };
     function entourer(nom) {
       if (!forme) return; rubanVeut = nom ? 1 : 0; if (nom && nom !== ruban) { ruban = nom; rubanF = 0; if (ici) poserForme(); }
@@ -157,14 +215,20 @@ function habiller(f) {
       gl.viewport(0, 0, l, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.useProgram(sol.p); gl.bindBuffer(gl.ARRAY_BUFFER, bs); let k = sol.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 2, gl.FLOAT, false, 0, 0);
-      gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); if (!fixe || fixe.sol) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
-      gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(corps.p); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); const ouverts = [];
-      gl.uniformMatrix4fv(corps.u.vp, false, vp); gl.uniform3fv(corps.u.oeil, oeil); gl.uniform1f(corps.u.tour, balance()); gl.uniform1f(corps.u.pres, foyer.pres); gl.uniform3fv(corps.u.foyer, cible.c); gl.uniform1f(corps.u.eclat, immobile ? 9 : Math.max(0, t - touchee)); gl.uniform1f(corps.u.temps, t); gl.uniform1f(corps.u.lever, lever); gl.uniform1f(corps.u.choisi, montre); gl.uniform1f(corps.u.femme, modele === 'f' ? 1 : 0); gl.uniform1f(corps.u.reel, forme ? 1 : 0); gl.uniform3fv(corps.u.teint, peint.teint); gl.uniform3fv(corps.u.crin, peint.crin);
+      gl.uniform3fv(sol.u.rampe, forme ? peint.lampe[0] : [1,.42,.08]); gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); if (!fixe || fixe.sol) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, embleme); gl.useProgram(corps.p); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); const ouverts = [];
+      gl.uniformMatrix4fv(corps.u.vp, false, vp); gl.uniform3fv(corps.u.oeil, oeil); gl.uniform1f(corps.u.tour, balance()); gl.uniform1f(corps.u.pres, foyer.pres); gl.uniform3fv(corps.u.foyer, cible.c); gl.uniform1f(corps.u.eclat, immobile ? 9 : Math.max(0, t - touchee)); gl.uniform1f(corps.u.temps, t); gl.uniform1f(corps.u.lever, lever); gl.uniform1f(corps.u.choisi, montre); gl.uniform1f(corps.u.femme, modele === 'f' ? 1 : 0); gl.uniform1f(corps.u.reel, forme ? 1 : 0); gl.uniform3fv(corps.u.teint, peint.teint); gl.uniform3fv(corps.u.crin, peint.crin); gl.uniform3fv(corps.u.tissu, peint.tissu); gl.uniform1f(corps.u.coupe, peint.coupe); gl.uniform1f(corps.u.coiffure, peint.coiffure);
+      gl.uniform1f(corps.u.barbe, peint.barbe); gl.uniform1f(corps.u.intensite, peint.lampe[2]); gl.uniform3fv(corps.u.contre, peint.lampe[0]); gl.uniform3fv(corps.u.reflet, peint.lampe[1]);
       gl.uniform4fv(corps.u.fa, vu.slice(0, 4)); gl.uniform4fv(corps.u.fb, vu.slice(4, 8)); gl.uniform4fv(corps.u.fd, vu.slice(8, 12)); gl.uniform4fv(corps.u.fg, [...vu.slice(12), 0]); gl.uniform4fv(corps.u.sa, choix.slice(0, 4)); gl.uniform4fv(corps.u.sb, choix.slice(4, 8)); gl.uniform4fv(corps.u.sd, choix.slice(8, 12)); gl.uniform4fv(corps.u.sg, [...choix.slice(12), 0]);
       // « maintenant », et « avant » à sa gauche quand on compare
       for (const [d1, trait, decale] of [[bd, sec, .2 * deux], ...(deux > .004 && avant ? [[bd2, avant.sec, -.2 * deux]] : [])]) {
+        if (ecussons) gl.uniform4fv(corps.u.ecussons, ecussons(d1 === bd ? din : din2));
         gl.uniform1f(corps.u.sec, trait); gl.uniform1f(corps.u.decale, decale); ouverts.length = 0; for (const [n, c, d, t = bv, saut = TOUR] of [['p', 3, 0, ...(forme ? [d1, DIN] : [])], ['n', 3, 3, ...(forme ? [d1, DIN] : [])], ['q0', 3, 0, ...(forme ? [bq, 3] : [])], ['c', 2, 6], ['a', 4, 8], ['b', 4, 12], ['d', 4, 16], ['g', 4, 20]]) { k = corps.a(n); if (k < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, t); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, c, gl.FLOAT, false, 4 * saut, 4 * d); ouverts.push(k); }
         gl.drawElements(gl.TRIANGLES, i.length, gl.UNSIGNED_SHORT, 0); for (const o of ouverts) gl.disableVertexAttribArray(o);
+      }
+      if (equiper) {
+        equiper(peint, din, vp, balance(), .2 * deux, lever);
+        if (deux > .004 && avant) equiper(peint, din2, vp, balance(), -.2 * deux, lever);
       }
       if (rubanN && rubanF > .01) { gl.enable(gl.BLEND); gl.depthMask(false); if (ruban === 'entrejambe') gl.disable(gl.DEPTH_TEST); gl.useProgram(ruba.p); gl.bindBuffer(gl.ARRAY_BUFFER, br); k = ruba.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(ruba.u.vp, false, vp); gl.uniform1f(ruba.u.tour, balance()); gl.uniform1f(ruba.u.temps, t); gl.uniform1f(ruba.u.force, rubanF); gl.drawArrays(gl.TRIANGLE_STRIP, 0, rubanN); gl.disableVertexAttribArray(k); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); }
       if (!immobile) { gl.enable(gl.BLEND); gl.depthMask(false); gl.useProgram(pou.p); gl.bindBuffer(gl.ARRAY_BUFFER, bp); k = pou.a('p'); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(pou.u.vp, false, vp); gl.uniform1f(pou.u.temps, t); gl.uniform1f(pou.u.taille, h * .011); gl.drawArrays(gl.POINTS, 0, NP); gl.disableVertexAttribArray(k); gl.depthMask(true); }
@@ -192,7 +256,7 @@ function habiller(f) {
       for (const rayon of [0, 9, 18]) { const somme = GROUPES.map(() => 0); for (let q = 0; q < (rayon ? 8 : 1); q++) { const l = au(x + rayon * Math.cos(q * Math.PI / 4), y + rayon * Math.sin(q * Math.PI / 4)); if (l) l.forEach((w, g) => { somme[g] += w; }); } const fort = Math.max(...somme); if (fort > .3) { cote = gauche < 0 ? -1 : 1; return GROUPES[somme.indexOf(fort)]; } }
       return '';
     }
-    let x0 = 0, t0 = 0, pose = null; const bas = e => { pose = { x: e.clientX, y: e.clientY, t: e.timeStamp }; tenu = true; vers = null; elan = 0; x0 = e.clientX; t0 = e.timeStamp; }, glisse = e => { if (!tenu) return; if (pose && Math.hypot(e.clientX - pose.x, e.clientY - pose.y) > 8) pose = null; const d = (e.clientX - x0) * .011, dt = Math.max(8, e.timeStamp - t0) / 1000; tour += d; tire += Math.abs(d); elan = .6 * elan + .4 * Math.max(-9, Math.min(9, d / dt)); x0 = e.clientX; t0 = e.timeStamp; suite(); }, haut = e => { const p = tenu && e.type === 'pointerup' && pose && e.timeStamp - pose.t < 500 ? pose : null; tenu = false; pose = null; if (p) { elan = 0; if (touche) touche(sous(p.x, p.y)); } suite(); };
+    let x0 = 0, t0 = 0, pose = null; const bas = e => { pose = { x: e.clientX, y: e.clientY, t: e.timeStamp }; tenu = true; vers = null; elan = 0; x0 = e.clientX; t0 = e.timeStamp; }, glisse = e => { if (!tenu) return; if (pose && Math.hypot(e.clientX - pose.x, e.clientY - pose.y) > 8) { pose = null; rotation?.(); } const d = (e.clientX - x0) * .011, dt = Math.max(8, e.timeStamp - t0) / 1000; tour += d; tire += Math.abs(d); elan = .6 * elan + .4 * Math.max(-9, Math.min(9, d / dt)); x0 = e.clientX; t0 = e.timeStamp; suite(); }, haut = e => { const p = tenu && e.type === 'pointerup' && pose && e.timeStamp - pose.t < 500 ? pose : null; tenu = false; pose = null; if (immobile) elan = 0; if (p) { elan = 0; if (touche) touche(sous(p.x, p.y)); } suite(); };
     cv.addEventListener('pointerdown', bas); addEventListener('pointermove', glisse, { passive: true }); addEventListener('pointerup', haut); addEventListener('pointercancel', haut); document.addEventListener('visibilitychange', reprendre);
     function reprendre() { dernier = 0; suite(); }
     const oeilleton = new IntersectionObserver(l => { visible = l.at(-1).isIntersecting; if (!cv.isConnected) arreter(); else if (visible) reprendre(); }); oeilleton.observe(cv);

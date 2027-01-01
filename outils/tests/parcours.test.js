@@ -7,7 +7,7 @@ const noms = vm.runInNewContext(source.slice(source.indexOf('const ECRANS_SUIVIS
 test('rien du corps, des mesures ni des signalements n’est noté', () => {
   for (const nom of noms.PRIVES) assert.ok(!(nom in noms.APPUIS), nom);
   for (const nom of ['moncorps', 'mesurer', 'mesMesures', 'detail', 'signaler', 'message', 'pourQui', 'saisie']) assert.ok(!(nom in noms.ECRANS_SUIVIS) && !(nom in noms.FEUILLES_SUIVIES), nom);
-  for (const f of ['moncorps.js', 'progres.js']) for (const [, nom] of lire(f).matchAll(/data-a="(\w+)"/g)) assert.ok(!(nom in noms.APPUIS) || nom === 'revoirGuide', `${f} : ${nom}`);
+  for (const f of ['moncorps.js', 'progres.js', 'avatar.js']) for (const [, nom] of lire(f).matchAll(/data-a="(\w+)"/g)) assert.ok(!(nom in noms.APPUIS) || nom === 'revoirGuide', `${f} : ${nom}`);
 });
 test('chaque nom noté existe dans l’appli, et passe le contrôle de la base', () => {
   const tout = fs.readdirSync(js).map(lire).join('\n'), a = (sorte, nom) => new RegExp(`${sorte}\\.${nom} = `).test(tout);
