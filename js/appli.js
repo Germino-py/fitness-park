@@ -742,28 +742,27 @@ setInterval(() => {
 let veille = null;
 async function veiller() { const il = vue.nom === 'joue' && cours && cours.phase !== 'fin'; try { if (il && !veille && navigator.wakeLock) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => veille = null); } else if (!il && veille) { await veille.release(); veille = null; } } catch { veille = null; } }
 
-let fetee = null;   // l'anneau ne se remplit qu'une fois, pas à chaque réponse touchée
 const anneau = (part, contenu, neuf) => H`<div class="${'cercle' + (neuf ? ' neuf' : '')}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${part > 0 ? H`<circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(100, 100 * part)} 100"/>` : ''}</svg><p>${contenu}</p></div>`;
 const chezMoi = () => E.moi.coach ? 'seances' : 'accueil';
 const teteFin = mot => H`<div class="tete"><button class="retour" data-a="onglet" data-v="${chezMoi()}" aria-label="${mot}">${ico('fermer')}</button><small>Fin de séance</small></div>`;
-const victoire = (n, total, titre, exos, neuf) => H`<section class="victoire">${anneau(n / total, H`<b>${n}<span>/${total}</span></b><small>séries</small>`, neuf)}<h1>Bravo, ${E.moi.nom} !</h1><p>${titre}, ${pluriel(exos, 'exercice')}. ${n === total ? 'Tu as tout validé.' : 'Chaque série compte.'}</p></section>`;
 function finSeance() {
-  const liste = Seance.bilan(cours), r = cours.ressenti || 0, neuf = fetee !== cours; fetee = cours;
-  const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), avant = E.charges || {}, kg = liste.filter(e => e.kg);
+  const liste = bilan.liste(cours), r = cours.ressenti || 0, neuf = !cours.bilanVu;
+  if (neuf && liste.length) { cours.bilanVu = true; garderCours(); }
+  const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), avant = E.charges || {}, traces = liste.filter(e => e.kg || e.bilanSecondes != null);
   return H`<main class="page bilan">${teteFin('Plus tard')}
-    ${n ? H`${victoire(n, total, cours.titre, liste.length, neuf)}
-    ${kg.length ? H`<div class="trace lignes">${kg.map(e => H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${!avant[e.k] ? 'Première charge notée' : e.kg > avant[e.k] ? 'Plus lourd que la dernière fois' : e.kg === avant[e.k] ? 'Comme la dernière fois' : 'Dernière fois : ' + kilo(avant[e.k])}</small></div><strong>${kilo(e.kg)}</strong></div>`)}</div>` : ''}
+    ${n ? H`${bilan.scene(n, total, cours.titre, liste.length, { muscles: travail([{ data: liste }]).n, cles: liste.map(e => e.k) }, cours.debut, neuf)}
+    ${traces.length ? H`<div class="trace lignes">${traces.map(e => bilan.ligne(e, avant[e.k]))}</div>` : ''}
     <p class="sous" id="questionEffort">C’était comment ?</p><div class="choix3" role="group" aria-labelledby="questionEffort">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${String(r === i + 1)}">${t}</button>`)}</div>
     ${enSilence(E.moi.silence) ? '' : H`<details class="motGroupe" ${cours.motOuvert || cours.mot ? 'open' : ''}><summary>${ico('plus')}Ajouter un mot pour le groupe</summary><textarea id="mot" rows="2" maxlength="300" aria-label="Un mot pour le groupe" placeholder="Séance finie, ça fait du bien !">${cours.mot || ''}</textarea></details>`}<button class="btn" data-a="envoyerSeance">Envoyer au groupe</button><button class="btn s" data-a="story">${ico('partage')}Partager en story</button>`
     : H`<h1>À ton rythme</h1><section class="trace depart">${ico('haltere')}<h2>${cours.titre}</h2><p>Tu n’as validé aucune série. Tu pourras réessayer quand tu voudras.</p></section><button class="btn d s" data-a="abandonner">Supprimer la séance</button>`}</main>`;
 }
 const garderMot = () => { const z = $('#mot'); if (z) { cours.mot = z.value; cours.motOuvert = $('.motGroupe').open; } garderCours(); };   // en silence, il n'y a pas de mot à écrire
 actions.ressenti = v => { cours.ressenti = +v; garderMot(); rendre(); };
-const seanceDe = c => ({ jour: c.jour, seance: c.sid, titre: c.titre, data: Seance.bilan(c) });
+const seanceDe = c => ({ jour: c.jour, seance: c.sid, titre: c.titre, data: bilan.liste(c, true) });
 actions.envoyerSeance = () => {
   if (!cours) return; garderMot();
   const s = { ...seanceDe(cours), ressenti: cours.ressenti || 2, mot: enSilence(E.moi.silence) ? '' : (cours.mot || '').trim() };
-  const fin = { jour: s.jour, seance: s.seance, image: chiffresStory(s, Seance.minutesFaites(cours)), n: s.data.reduce((a, e) => a + e.s, 0), total: cours.exos.reduce((a, e) => a + Number(e.series), 0), titre: s.titre, exos: s.data.length };
+  const fin = { jour: s.jour, seance: s.seance, image: chiffresStory(s, Seance.minutesFaites(cours)), n: s.data.reduce((a, e) => a + e.s, 0), total: cours.exos.reduce((a, e) => a + Number(e.series), 0), titre: s.titre, exos: s.data.length, bilanDebut: cours.debut, bilanCles: s.data.map(e => e.k) };
   if (!Api.garder('file', [...file(), s])) return toast('Le téléphone n’a plus de place pour garder la séance.'); noterAvance();
   if (enRodage()) Api.garder('rodage', (Api.lire('rodage') || 0) + 1); Api.garder('premiere', 1); Api.garder('attente', null); Api.garder('efforts', { ...Api.lire('efforts'), ...Object.fromEntries(s.data.map(e => [e.k, s.ressenti])) });
   cours = null; garderCours(); const envoi = envoyerFile(); aller('envoyee', fin, true);
@@ -773,7 +772,7 @@ actions.envoyerSeance = () => {
    Tout est dans `vue` : la séance en cours, elle, n'existe plus. */
 ecrans.envoyee = () => {
   const attend = file().some(s => s.jour === vue.jour && s.seance === vue.seance);
-  return H`<main class="page bilan partie">${teteFin('Terminer')}${victoire(vue.n, vue.total, vue.titre, vue.exos)}
+  return H`<main class="page bilan partie">${teteFin('Terminer')}${bilan.scene(vue.n, vue.total, vue.titre, vue.exos, { muscles: vue.image.muscles, cles: vue.bilanCles }, vue.bilanDebut)}
     <p class="groupeOk" role="status">${ico(attend ? 'horloge' : 'coche')}<span>${!attend ? 'Envoyée au groupe' : envoiEnCours ? 'Envoi au groupe…' : 'Pas de réseau, elle partira toute seule'}</span></p>
     <button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s" data-a="onglet" data-v="${chezMoi()}">Terminer</button></main>`;
 };
