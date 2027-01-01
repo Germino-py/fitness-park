@@ -1621,7 +1621,7 @@ begin
     if op = 'mesures_effacer' then mes := '{}';
     elsif op = 'mesure' then
       q := a->>'quoi'; j := a->>'jour';
-      if coalesce(q, '') not in ('poids', 'taille', 'hanches', 'poitrine', 'bras', 'cuisse', 'grandeur') then return '{"err":"invalide"}'; end if;
+      if coalesce(q, '') not in ('poids', 'taille', 'hanches', 'poitrine', 'bras', 'cuisse', 'grandeur', 'epaules', 'avantbras', 'mollet', 'cou') then return '{"err":"invalide"}'; end if;
       if j is null or j !~ '^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' or not pg_input_is_valid(j, 'date') or j::date > hmg.aujourdhui() then return '{"err":"date"}'; end if;
       if a->'valeur' = 'null'::jsonb then mes := mes #- array[q, j];
       else
@@ -1629,7 +1629,7 @@ begin
         if not mes ? 'accord' then if a->'accord' is distinct from 'true'::jsonb then return '{"err":"accord"}'; end if; mes := jsonb_build_object('accord', hmg.aujourdhui()); end if;
         if jsonb_typeof(a->'valeur') is distinct from 'number' then return '{"err":"mesure"}'; end if;
         v := round((a->>'valeur')::numeric, 1);
-        if not (case q when 'poids' then v between 25 and 300 when 'taille' then v between 40 and 200 when 'hanches' then v between 50 and 200 when 'poitrine' then v between 50 and 200 when 'bras' then v between 15 and 80 when 'cuisse' then v between 25 and 120 else v between 100 and 230 end) then return '{"err":"mesure"}'; end if;
+        if not (case q when 'poids' then v between 25 and 300 when 'taille' then v between 40 and 200 when 'hanches' then v between 50 and 200 when 'poitrine' then v between 50 and 200 when 'bras' then v between 15 and 80 when 'cuisse' then v between 25 and 120 when 'epaules' then v between 60 and 220 when 'avantbras' then v between 12 and 60 when 'mollet' then v between 18 and 80 when 'cou' then v between 20 and 70 else v between 100 and 230 end) then return '{"err":"mesure"}'; end if;
         if (select count(*) from jsonb_object_keys(coalesce(mes->q, '{}'))) >= 500 and not coalesce(mes->q, '{}') ? j or not hmg.plafond('mesures', 5000) then return '{"err":"plafond"}'; end if;
         mes := jsonb_set(mes, array[q], coalesce(mes->q, '{}') || jsonb_build_object(j, v));
       end if;

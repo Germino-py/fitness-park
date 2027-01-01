@@ -3,7 +3,7 @@
    Toujours noir, comme la séance. En haut, le corps en 3D (js/corps.js) : les muscles travaillés s'allument. Dessous, trois sortes de courbes : les charges, le corps, la régularité.
    Un point est une séance ou une mesure, jamais une estimation : avec un seul point, on montre le point et on le dit. Une mesure n'est jamais bonne ni mauvaise,
    sans but ni couleur qui juge : un membre peut avoir 16 ans. Lui seul la voit (`membres.mesures`, hmg.parcours). */
-const MESURES = { poids: ['Poids', 'kg', 25, 300], taille: ['Tour de taille', 'cm', 40, 200], hanches: ['Tour de hanches', 'cm', 50, 200], poitrine: ['Pectoraux', 'cm', 50, 200], bras: ['Bras', 'cm', 15, 80], cuisse: ['Cuisse', 'cm', 25, 120], grandeur: ['Taille', 'cm', 100, 230] };
+const MESURES = { poids: ['Poids', 'kg', 25, 300], taille: ['Tour de taille', 'cm', 40, 200], hanches: ['Tour de hanches', 'cm', 50, 200], poitrine: ['Pectoraux', 'cm', 50, 200], epaules: ['Épaules', 'cm', 60, 220], bras: ['Bras', 'cm', 15, 80], avantbras: ['Avant-bras', 'cm', 12, 60], cuisse: ['Cuisse', 'cm', 25, 120], mollet: ['Mollet', 'cm', 18, 80], cou: ['Cou', 'cm', 20, 70], grandeur: ['Taille', 'cm', 100, 230] };
 const PERIODES = { semaine: 'Cette semaine', mois: '4 semaines', tout: 'Tout' }, COURBES = { charges: 'Charges', corps: 'Mon corps', rythme: 'Régularité' };
 const labo = { periode: 'semaine', courbe: 'charges', exo: '', mesure: 'poids', muscle: '', corps: null, toile: null };
 let mesures = [], accordMesures = false;   // il a déjà dit oui, une fois, avant sa première mesure
@@ -32,6 +32,7 @@ ecrans.progres = () => {
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
     <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}${autreCorps()}</section>
+    ${volet()}
     <div class="bascule labo-choix" role="group" aria-label="Période">${Object.entries(PERIODES).map(([v, t]) => H`<button data-a="periode" data-v="${v}" class="${labo.periode === v ? 'y' : ''}" aria-pressed="${labo.periode === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <div id="fiche-muscle">${ficheMuscle()}</div>
     <div class="parmuscle">${muscles()}</div>
@@ -88,7 +89,7 @@ function ficheMuscle() {
     ${autres.length ? H`<h3>${c.exos.length ? 'D’autres exercices' : 'Des exercices pour ce muscle'}</h3><div class="serie-choix">${autres.map(e => H`<button data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><b>${e.nom}</b></button>`)}</div>` : ''}</section>`;
 }
 function choisirMuscle(g, tourner) {
-  const neuf = g && g !== labo.muscle; labo.muscle = g; if (g) { Api.garder('muscleVu', 1); const p = $('.touche-moi'); if (p) p.remove(); }
+  const neuf = g && g !== labo.muscle; labo.muscle = g; if (g && labo.deux) { labo.deux = false; poserDeux(); majVolet(); } if (g) { Api.garder('muscleVu', 1); const p = $('.touche-moi'); if (p) p.remove(); }
   for (const b of document.querySelectorAll('.parmuscle button')) { const y = b.dataset.v === g; b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); }
   $('#fiche-muscle').innerHTML = dedans(ficheMuscle()); if (labo.corps) labo.corps.montrer(g, !tourner); approcher();
   if (neuf && tourner) $('.page').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // choisi dans la liste : on remonte voir le corps
@@ -163,13 +164,15 @@ function suivreDoigt() {
 }
 
 /* ---------- ce qui se passe une fois la page affichée */
+// le mannequin, ou son corps à ses mesures : quand elles changent, on le refait
+const sorteCorps = () => modele('squat') + JSON.stringify(monCorps());
 async function monterCorps() {
   const place = $('.toile'); if (!place) return;
-  if (labo.toile && labo.corps && labo.toile.vivante) { place.replaceChildren(labo.toile); return; }   // la page se redessine : le corps ne repart pas de zéro
-  const cv = document.createElement('canvas'), m = modele('squat'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
-  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (g !== labo.muscle || g) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
-  if (!cv.isConnected) return; if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; return; }
-  cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher();
+  if (labo.toile && labo.corps && labo.toile.vivante && labo.sorte === sorteCorps() && !labo.sansForme) { place.replaceChildren(labo.toile); corpsPret(); return; }   // la page se redessine : le corps ne repart pas de zéro
+  const cv = document.createElement('canvas'), m = modele('squat'), l0 = joursDuCorps(), moi = monCorps() && corpsAu(labo.jour != null && l0[labo.jour] || aujourdhui()); labo.sorte = sorteCorps(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
+  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
+  if (!cv.isConnected) return; if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; corpsPret(); return; }
+  cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher(); corpsPret();
 }
 apres.progres = async () => {
   if (progres !== null) { monterCorps(); suivreDoigt(); }
