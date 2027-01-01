@@ -102,27 +102,11 @@ function avatarPieces(peint) {
     const w=unit(add(q,mult(p,-1))),n=unit(cross(w,Math.abs(w[0])<.9?[1,0,0]:[0,1,0])),b=cross(n,w);
     surface(l,1,c,(u,v)=>add(add(mult(p,1-v),mult(q,v)),add(mult(n,r*cos(2*pi*u)),mult(b,r*sin(2*pi*u)))));
   };
-  if(coiffure===3){ // boucles volumineuses
-    boule(crin,[0,45,-4],[52,36,64],24,12);
-    for(let r=0;r<=4;r++){
-      const nb=[19,18,16,12,6][r],arc=.08+r*.337;
-      for(let j=0;j<nb;j++){
-        const a=(j+r*.34)*2*pi/nb,d=10+2*sin(j*4+r);
-        boule(mult(crin,.79+.21*cos(j*2.7+r)),[49*cos(a)*cos(arc),39+38*sin(arc)-Math.max(0,-sin(a))*6,-6+59*sin(a)*cos(arc)],[d,d+1,d+2],8,5);
-      }
-    }
-  }
   if(coiffure===4){ // chignon
     boule(crin,[0,58,-43],[23,16,21],16);
     boule(ton,[0,65,-51],[22,9,21],16);
     boule(crin,[0,76,-62],[31,25,30],24,14);
     for(let i=-2;i<=2;i++)boule(mult(crin,.85+i*.045),[9*i,78,-61],[12,24-Math.abs(i)*2,31-Math.abs(i)*3],10,10,.4*i);
-  }
-  if(coiffure===5){ // tresses sur le crâne
-    for(let j=-3;j<=3;j++)for(let k=0;k<=15;k++){
-      const u=j*.25,a=.38+k*.169,r=Math.sqrt(1-u*u);
-      boule(mult(crin,.78+.17*(k%2)),[u*44+sin(k*3.1)*1.3,1+65*sin(a)*r,-2+58*cos(a)*r],[5,6.6,6.6],7,5);
-    }
   }
   if(casque){
     const coque=casque==='clair'?blanc:casque==='accord'?ton:ombre;
@@ -185,7 +169,7 @@ function avatarEquipement(gl,programme,forme) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.indices,gl.STATIC_DRAW);
   }
   function dessiner(style,din,vp,tour,decale,lever){
-    if(!style.baskets&&!style.casque&&!style.bracelet&&style.coiffure<3)return;
+    if(!style.baskets&&!style.casque&&!style.bracelet&&style.coiffure!==4)return;
     monter(style);if(!taille)return;
     moteur??=programme(`attribute vec3 p,n,c;attribute float groupe;uniform mat4 vp;uniform float tour,decale;uniform vec4 tete,pied,bras;varying vec3 normale,teinte,local;varying float y;
       void main(){float a=abs(groupe),s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);

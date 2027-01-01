@@ -21,7 +21,7 @@ const bilan = (() => {
     return H`<div class="ex"><span class="mini">${geste(e.k)}</span><div><b>${e.nom}</b><small>${note}</small></div><strong>${duree ? temps(e.bilanSecondes) : kilo(e.kg)}</strong></div>`;
   }
   function scene(n, total, titre, exos, data, debut, neuf = false) {
-    const m = modele('squat'), muscles = data.muscles;
+    const m = sexe(), muscles = data.muscles;
     const noms = Object.keys(muscles).filter(g => muscles[g] > 0);
     const dos = angleCorps(data, '') > 2;
     const angle = g => Corps.VUE[g] ?? .22;

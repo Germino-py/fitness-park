@@ -31,7 +31,7 @@ ecrans.progres = () => {
   const tete = H`<div class="tete"><h1>Tes progrès</h1>${boutonProfil()}</div>`;
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
-    <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}${autreCorps()}</section>
+    <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}</section>
     ${volet()}
     <div class="bascule labo-choix" role="group" aria-label="Période">${Object.entries(PERIODES).map(([v, t]) => H`<button data-a="periode" data-v="${v}" class="${labo.periode === v ? 'y' : ''}" aria-pressed="${labo.periode === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <div id="fiche-muscle">${ficheMuscle()}</div>
@@ -44,9 +44,6 @@ ecrans.progres = () => {
     <div class="trace lignes">${progres.slice(-40).reverse().map(s => H`<button class="ex" data-a="detail" data-v="${cleSeance(s)}"><div><b>${s.titre}</b><small>${dateFr(s.jour, { weekday: 'long', day: 'numeric', month: 'long' })}${s.ressenti ? ', ' + ['facile', 'bien', 'dur'][s.ressenti - 1] : ''}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
     <button class="btn v" data-a="revoirGuide">Revoir la démonstration</button></main>`);
 };
-// le corps d'une femme ou d'un homme : le même choix que pour les exercices
-const autreCorps = () => { const f = modele('squat') === 'f'; return H`<button class="autre-corps" data-a="autreCorps" aria-label="${f ? 'Montrer un homme' : 'Montrer une femme'}">${ico('change')}${f ? 'Femme' : 'Homme'}</button>`; };
-actions.autreCorps = () => { Api.garder('modele', modele('squat') === 'f' ? 'h' : 'f'); $('.autre-corps').outerHTML = autreCorps().s; if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; approcher(); monterCorps(); montrerCourbe(); };
 function lectures() {
   const l = dansPeriode(), n = l.length, series = l.reduce((a, s) => a + s.data.reduce((b, e) => b + (+e.s || 0), 0), 0), prevues = labo.periode === 'semaine' ? programme(lundi()).seances.length : 0, kg = souleve(l), [v, u] = lourd(kg), suite = semainesDeSuite();
   return H`<div class="lecture hg"><b>${n}${prevues >= n && prevues ? H`<i>/${prevues}</i>` : ''}</b><small>${n > 1 || prevues > 1 ? 'séances' : 'séance'}</small></div>
@@ -165,11 +162,11 @@ function suivreDoigt() {
 
 /* ---------- ce qui se passe une fois la page affichée */
 // le mannequin, ou son corps à ses mesures : quand elles changent, on le refait
-const sorteCorps = () => modele('squat') + JSON.stringify(monCorps());
+const sorteCorps = () => sexe() + JSON.stringify(monCorps());
 async function monterCorps() {
   const place = $('.toile'); if (!place) return;
   if (labo.toile && labo.corps && labo.toile.vivante && labo.sorte === sorteCorps() && !labo.sansForme) { place.replaceChildren(labo.toile); corpsPret(); return; }   // la page se redessine : le corps ne repart pas de zéro
-  const cv = document.createElement('canvas'), m = modele('squat'), l0 = joursDuCorps(), moi = monCorps() && corpsAu(labo.jour != null && l0[labo.jour] || aujourdhui()); labo.sorte = sorteCorps(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
+  const cv = document.createElement('canvas'), m = sexe(), l0 = joursDuCorps(), moi = monCorps() && corpsAu(labo.jour != null && l0[labo.jour] || aujourdhui()); labo.sorte = sorteCorps(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
   let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, couleurs: couleursCorps(), forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
   if (!cv.isConnected) return; if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; corpsPret(); return; }
   cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher(); corpsPret();
@@ -207,4 +204,4 @@ feuilles.mesMesures = () => { const l = mesuresDe(labo.mesure).slice().reverse()
     <button class="btn s d" data-a="effacerMesures">Effacer toutes mes mesures</button><button class="btn v" data-a="fermer">Fermer</button>`; };
 actions.effacerMesure = async jour => { const r = await Api.appel('mesure', { quoi: labo.mesure, jour, valeur: null }); if (probleme(r)) return; rangerMesures(r.mesures); if (mesuresDe(labo.mesure).length) dessinerFeuille(); else fermer(); };
 actions.effacerMesures = () => question('Effacer toutes tes mesures ?', 'Ton poids et toutes tes tailles seront effacés de la base tout de suite. Tu ne pourras pas revenir en arrière.', 'Tout effacer', 'effacerMesuresOui');
-actions.effacerMesuresOui = async () => { const r = await Api.appel('mesures_effacer'); if (probleme(r)) return; rangerMesures(r.mesures); fermer(); toast('Tes mesures sont effacées.'); };
+actions.effacerMesuresOui = async () => { const r = await Api.appel('mesures_effacer'); if (probleme(r)) return; Api.garder('avatar', '?'); if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; rangerMesures(r.mesures); fermer(); toast('Tes mesures sont effacées.'); };

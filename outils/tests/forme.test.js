@@ -42,7 +42,7 @@ test('l’entrejambe mesuré donne la longueur des jambes, sans toucher aux tour
 });
 test('le ventre, les fesses et le dos se règlent sans changer les mesures', () => {
   for (const [s, mes] of [CAS[3], CAS.at(-1)]) { const nu = points(M[s], M[s].regler(mes));
-    for (const allure of [{ ventre: 1 }, { ventre: -1 }, { fesses: 1 }, { fesses: -1 }, { dos: 1 }, { dos: -1 }]) {
+    for (const allure of [{ ventre: 1 }, { ventre: -1 }, { fesses: 1 }, { fesses: -1 }, { dos: 1 }, { dos: -1 }, { pechaut: 1 }, { pechaut: -1 }, { pecmilieu: 1 }, { pecbas: 1 }, { pechaut: 1, pecmilieu: 1, pecbas: 1 }]) {
       const x = M[s].regler({ ...mes, allure }), r = M[s].mesurer(x, mes.grandeur), p = points(M[s], x); let loin = 0; for (let i = 2; i < p.length; i += 6) loin = Math.max(loin, Math.abs(p[i] - nu[i]));
       for (const t of Forme.TOURS) if (mes[t]) assert.ok(Math.abs(r[t] - mes[t]) < .5, `${s} ${JSON.stringify(allure)} : ${t} ${r[t].toFixed(1)}`); assert.ok(loin * mes.grandeur > .6, `${s} ${JSON.stringify(allure)} se voit : ${(loin * mes.grandeur).toFixed(1)} cm`); } }
 });
@@ -54,4 +54,9 @@ test('aux mesures moyennes, le corps a la carrure et l’épaisseur des vraies p
 });
 test('on devine mieux quand on sait plus', () => {
   const peu = Forme.attendus('h', { grandeur: 180 }), plus = Forme.attendus('h', { grandeur: 180, poids: 75, taille: 80 }); assert.ok(plus.hanches[1] < peu.hanches[1]); assert.deepEqual(plus.taille, [80, 0]); assert.ok(Object.values(Forme.attendus('f', {})).every(([v, e]) => v > 0 && e > 0));
+});
+test('le haut, le milieu et le bas des pectoraux se règlent chacun à sa place', () => {
+  const m = M.h, mes = { grandeur: 180, poids: 80, poitrine: 106, taille: 82 }, nu = points(m, m.regler(mes)), haut = [];
+  for (const k of ['pechaut', 'pecmilieu', 'pecbas']) { const p = points(m, m.regler({ ...mes, allure: { [k]: 1 } })); let fort = 0, y = 0; for (let j = 0; j < m.n; j++) { const e = p[6 * j + 2] - nu[6 * j + 2]; if (m.repos[3 * j + 1] > .7 && m.repos[3 * j + 1] < .84 && m.muscles[7 * m.n + j] < 20 && e > fort) { fort = e; y = m.repos[3 * j + 1]; } } assert.ok(fort * 180 > .6, `${k} se voit : ${(fort * 180).toFixed(1)} cm`); haut.push(y); }
+  assert.ok(haut[0] > haut[1] + .012 && haut[1] > haut[2] + .012, haut.join(' '));
 });

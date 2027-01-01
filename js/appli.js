@@ -112,13 +112,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance', 'allure', 'parcours', 'souple']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance', 'allure', 'avatar', 'parcours', 'souple']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite', 'allure', 'parcours', 'souple'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite', 'allure', 'avatar', 'parcours', 'souple'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -302,7 +302,10 @@ const mouvements = s => s.exos.filter(e => EXOS.par[e.k] && EXOS.par[e.k].zone !
 const rangee = (s, n = 3) => H`<span class="rangee">${mouvements(s).length ? mouvements(s).slice(0, n).map(k => geste(k)) : ico('haltere')}</span>`;
 const infos = s => H`<span class="infos"><span>${ico('haltere')}${pluriel(s.exos.length, 'exercice')}</span>${s.exos.length ? H`<span>${ico('horloge')}${Seance.minutes(s)} min</span>` : ''}</span>`;
 actions.figer = () => { fige = !fige; for (const m of document.querySelectorAll('.mouv')) m.outerHTML = mouvement(m.dataset.v).s; };
-actions.modele = v => { Api.garder('modele', v); rendre(); };
+actions.modele = v => { if (!Api.lire('avatar')) Api.garder('avatar', Api.lire('modele') || '?'); Api.garder('modele', v); rendre(); };
+/* Son corps en 3D est celui du modèle choisi à l'arrivée, et il ne se change plus (demande de HMG du 01/01/2027) : la bascule d'un exercice ne change que les démonstrations. « ? » : on ne sait pas (compte rouvert sur un nouveau téléphone, ou toutes ses mesures effacées), Progrès le demande une fois. */
+const corpsChoisi = () => { const v = Api.lire('avatar') || Api.lire('modele'); return v === 'h' || v === 'f' ? v : ''; };
+const sexe = () => corpsChoisi() || modele('squat');
 // l'image animée remplace l'image fixe une fois arrivée ; sans réseau, l'image fixe reste
 const deGeste = e => e.target.parentNode && e.target.parentNode.classList && e.target.parentNode.classList.contains('mouv');
 document.addEventListener('load', e => { if (deGeste(e)) e.target.parentNode.classList.add('pret'); }, true);
@@ -374,7 +377,7 @@ actions.cible = v => {
 };
 const questions = {
   cible: { titre: 'Quel est ton objectif ?', mot: () => studioMotBut(), lit: () => Api.lire('cible'), corps: () => H`${sceneBut()}${cartesCible()}` },
-  modele: { titre: 'Qui te montre les gestes ?', mot: 'Tu peux changer de modèle à chaque exercice.', lit: () => Api.lire('modele'), ecrit: v => Api.garder('modele', v), corps: y => studioModeles(y) },
+  modele: { titre: 'Qui te montre les gestes ?', mot: 'Ton avatar 3D aura ce corps, sans changement possible.', lit: () => Api.lire('modele'), ecrit: v => { Api.garder('modele', v); Api.garder('avatar', v); }, corps: y => studioModeles(y) },
   niveau: { titre: 'La salle et toi ?', mot: 'Ton expérience détermine le nombre de séries.', lit: () => niveau() && Api.lire('niveau'), ecrit: v => { garderNiveau(v); studioNiveauChoisi(v); }, corps: y => studioNiveau(y) },
   jours: { titre: 'Quel rythme te convient ?', mot: () => studioLimite(), lit: () => parSemaine(), corps: () => H`${studioScene(POSES[Api.lire('niveau')] || 'curl')}${choixJours()}` },
   nom: { titre: 'Comment on t’appelle ?', mot: 'Ton prénom ou un pseudo. Ton groupe le verra.', lit: () => true, bouton: 'Voir mon plan',

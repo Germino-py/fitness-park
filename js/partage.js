@@ -132,7 +132,7 @@ function vueCorps(s, quoi, l, h, sol, taille) {
 const avecLimite = (p, ms) => Promise.race([p, new Promise((_, non) => setTimeout(() => non(new Error('trop long')), ms))]);
 async function monterStory(s) {   // à ses mesures s'il a créé son corps, sinon le mannequin ; sans 3D ni réseau, rien, et l'image fixe le remplace
   lacherStory(); if (progres === null) { const r = await avecLimite(Api.appel('progres'), 5000).catch(() => ({ err: 'reseau' })); if (!r.err) { progres = r.seances; rangerMesures(r.mesures); } }
-  s.mien = !exemple && !!monCorps(); const m = modele('squat'), moi = s.mien && !s.neutre, fort = Math.max(...Object.values(s.d.muscles || {}), 1);
+  s.mien = !exemple && !!monCorps(); const m = sexe(), moi = s.mien && !s.neutre, fort = Math.max(...Object.values(s.d.muscles || {}), 1);
   const cv = document.createElement('canvas'); cv.className = 'coulisse'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
   const c = await avecLimite(Corps.monter(cv, { modele: m, mesures: moi ? monCorps() : null, couleurs: moi ? couleursCorps() : null, forces: Corps.GROUPES.map(g => { const n = (s.d.muscles || {})[g]; return n ? .3 + .34 * n / fort : 0; }), immobile: true, perdu: () => { if (s.corps === c) s.corps = null; } }), 9000).catch(() => null);
   if (!c) cv.remove(); s.corps = c; s.toile = cv; s.vues = {}; s.sorte = moi && c && c.forme ? 'mien' : 'mannequin';

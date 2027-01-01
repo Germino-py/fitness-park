@@ -10,12 +10,12 @@ const ETAPES = [
 ];
 const FIN = ETAPES.length + 1;   // après les mesures : ce que la personne règle à l'œil, puis « C'est toi, en 3D »
 /* Ce qu'un mètre ne dit pas : elle le règle en se regardant de profil dans un miroir. Ses tours ne bougent pas, le corps les relit toujours. La peau et les cheveux aussi, pour se reconnaître ; gris mannequin au départ. Gardé sur le téléphone (`allure`), jamais dans la base. */
-const REGLAGES = { peau: ['Peau'], cheveux: ['Cheveux'], ventre: ['Ventre', 'Plat', 'En avant'], fesses: ['Fesses', 'Moins', 'Plus'], dos: ['Dos', 'Droit', 'Cambré'] };
+const REGLAGES = { peau: ['Peau'], cheveux: ['Cheveux'], abdos: ['Abdos', 'Cachés', 'Marqués'], ventre: ['Ventre', 'Plat', 'En avant'], fesses: ['Fesses', 'Moins', 'Plus'], dos: ['Dos', 'Droit', 'Cambré'] };
 const PEAUX = [['', 'Mannequin gris', '#9b958e'], ['1', 'Très claire', '#f2d0b8'], ['2', 'Claire', '#e5b593'], ['3', 'Mate', '#cf9a70'], ['4', 'Brune', '#a8714a'], ['5', 'Foncée', '#7b4d33'], ['6', 'Très foncée', '#553324']];
 const CHEVEUX = [['', 'Noirs', '#1d1714'], ['1', 'Bruns', '#3d271a'], ['2', 'Châtains', '#6b4528'], ['3', 'Blonds', '#c09a5c'], ['4', 'Roux', '#84401f'], ['5', 'Gris', '#96928d'], ['0', 'Sans', '']];
 const allure = () => Api.lire('allure') || {};
 const enLumiere = c => [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2);
-const couleursCorps = (a = allure()) => { const p = PEAUX.find(x => x[0] === (a.peau || '')) || PEAUX[0], c = CHEVEUX.find(x => x[0] === (a.cheveux || '')) || CHEVEUX[0]; return { ...avatarVetement(a), teint: enLumiere(p[2]), crin: c[2] ? enLumiere(c[2]).map(x => x * .9) : modele('squat') === 'h' ? [-1, 0, 0] : enLumiere(CHEVEUX[0][2]) }; };
+const couleursCorps = (a = allure()) => { const p = PEAUX.find(x => x[0] === (a.peau || '')) || PEAUX[0], c = CHEVEUX.find(x => x[0] === (a.cheveux || '')) || CHEVEUX[0]; return { ...avatarVetement(a), teint: enLumiere(p[2]), crin: c[2] ? enLumiere(c[2]).map(x => x * .9) : sexe() === 'h' ? [-1, 0, 0] : enLumiere(CHEVEUX[0][2]) }; };
 const COTE = 9;   // la règle : un cran tous les neuf pixels
 let atelier = null;   // la page des mesures ouverte : { etape, valeurs, faites, toile, corps, touche }
 
@@ -27,13 +27,14 @@ const joursDuCorps = () => [...new Set(mesures.filter(m => m.quoi !== 'grandeur'
 
 /* ---------- dans Progrès, sous le corps */
 function volet() {
+  if (!corpsChoisi()) return H`<section class="moi vide-moi"><div><b>Ton corps en 3D</b><small>Femme ou homme ? Choisis bien : ensuite, il ne change plus.</small></div>${choixFH()}</section>`;
   if (!monCorps()) return H`<section class="moi vide-moi"><div><b>Et si c’était toi ?</b><small>Entre tes mesures : le corps en 3D prend ta forme, et il change avec toi.</small></div><button class="btn" data-a="creerCorps">${ico('suivi')}Créer mon corps en 3D</button></section>`;
   if (labo.sansForme) return H`<section class="moi"><div class="temps"><div><b>Tes mesures sont gardées</b><small>Ton corps en 3D n’a pas pu se charger. Reviens sur cette page avec du réseau.</small></div></div><button class="btn s" data-a="creerCorps">${ico('plus')}Ajouter une mesure</button></section>`;
   const l = joursDuCorps(), n = l.length - 1, k = Math.min(labo.jour ?? n, n);
   return H`<section class="moi" aria-label="Ton corps dans le temps">${n > 0 ? H`<div class="temps"><div><b class="quand">${quandCorps(l, k)}</b><small>Remonte le temps</small></div><button class="${'puce' + (labo.deux ? ' y' : '')}" data-a="avantMaintenant" aria-pressed="${labo.deux ? 'true' : 'false'}">Avant / maintenant</button></div>
       <label class="glissiere"><span class="crans" aria-hidden="true">${l.map((_, i) => H`<i class="${i <= k ? 'y' : ''}"></i>`)}</span><input type="range" id="jourCorps" min="0" max="${n}" step="1" value="${k}" style="${'--p:' + (k / n).toFixed(3)}" aria-label="Le jour" aria-valuetext="${quandCorps(l, k)}"></label>
       <div class="ecarts">${ecarts(l, k)}</div>` : H`<div class="temps"><div><b class="quand">Ton corps, ${quandCorps(l, 0).toLowerCase()}</b><small>À tes prochaines mesures, tu pourras le comparer avec aujourd’hui.</small></div></div>`}
-    <div class="deux-boutons"><button class="btn s" data-a="ajusterCorps">Ajuster</button><button class="btn s" data-a="creerCorps">${ico('plus')}Mes mesures</button></div></section>`;
+    <div class="deux-boutons"><button class="btn s" data-a="ajusterCorps">${ico('crayon')}Mon avatar</button><button class="btn s" data-a="creerCorps">${ico('plus')}Mes mesures</button></div></section>`;
 }
 const quandCorps = (l, k) => l[k] === aujourdhui() ? 'Aujourd’hui' : dateFr(l[k], { day: 'numeric', month: 'short' }) + (l[k].slice(0, 4) === aujourdhui().slice(0, 4) ? '' : ' ' + l[k].slice(0, 4));
 // ce qui a changé depuis le premier jour : des écarts entre deux vraies mesures, sans dire si c'est bien ou mal
@@ -58,7 +59,7 @@ ecrans.moncorps = () => { atelier ??= { etape: accordMesures ? 0 : -1, valeurs: 
 apres.moncorps = () => { monterAtelier(); dessinerEtape(); };
 async function monterAtelier() {
   const a = atelier, place = $('.moncorps .toile'); if (!place) return; if (a.toile && a.toile.vivante) { place.replaceChildren(a.toile); return; }
-  const cv = document.createElement('canvas'), m = modele('squat'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D, à tes mesures'); place.replaceChildren(cv);
+  const cv = document.createElement('canvas'), m = sexe(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D, à tes mesures'); place.replaceChildren(cv);
   let c = null; try { c = await Corps.monter(cv, { modele: m, mesures: mesuresAtelier(m), couleurs: couleursCorps(avatarStyle(a)), rotation: () => { if (a === atelier && a.etape === ETAPES.length) { a.angle = 'libre'; avatarOrientation(); } }, immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, perdu: () => { if (a.toile === cv) { a.toile = a.corps = null; monterAtelier(); } } }); } catch { /* pas de réseau, ou pas de 3D : les mesures s'entrent quand même */ }
   if (atelier !== a || !cv.isConnected) { c?.arreter(); return; }
   a.charge = true;
@@ -72,13 +73,13 @@ async function monterAtelier() {
   regarderEtape();
 }
 // tant que sa taille et son poids manquent, on part d'un corps courant
-const mesuresAtelier = (m = modele('squat')) => { const c = Forme.DEPART[m], v = atelier.valeurs; return { ...v, grandeur: v.grandeur || c.grandeur, ...(v.poids || ['taille', 'poitrine', 'hanches', 'epaules'].some(k => v[k]) ? {} : { poids: c.poids }) }; };
+const mesuresAtelier = (m = sexe()) => { const c = Forme.DEPART[m], v = atelier.valeurs; return { ...v, grandeur: v.grandeur || c.grandeur, ...(v.poids || ['taille', 'poitrine', 'hanches', 'epaules'].some(k => v[k]) ? {} : { poids: c.poids }) }; };
 // où l'œil se pose : le ruban de la mesure, le profil pour régler son allure, tout le corps à la fin
 function regarderEtape() { const { corps: c, etape: n } = atelier; if (!c || !c.forme) return; if (n === FIN) c.presenter(); else if (n === ETAPES.length) avatarCadrer(); else c.entourer(n >= 0 && Forme.RUBANS.includes(ETAPES[n][0]) ? ETAPES[n][0] : ''); }
 const quoiIci = () => (ETAPES[atelier.etape] || [])[0];
 function depart(quoi) {   // où se pose la règle : sa dernière mesure, sinon ce que montre le corps en ce moment. Ce n'est qu'un point de départ
-  const a = atelier; if (a.valeurs[quoi]) return a.valeurs[quoi]; const c = Forme.DEPART[modele('squat')]; if (quoi === 'grandeur' || quoi === 'poids') return quoi === 'poids' && a.valeurs.grandeur ? Math.round(c.poids * (a.valeurs.grandeur / c.grandeur) ** 2) : c[quoi];
-  const m = a.corps && a.corps.mesurer(), v = m ? m[quoi] : Forme.courants(modele('squat'), a.valeurs.grandeur || c.grandeur, a.valeurs.poids || c.poids)[quoi]; return Math.round(v * 2) / 2;
+  const a = atelier; if (a.valeurs[quoi]) return a.valeurs[quoi]; const c = Forme.DEPART[sexe()]; if (quoi === 'grandeur' || quoi === 'poids') return quoi === 'poids' && a.valeurs.grandeur ? Math.round(c.poids * (a.valeurs.grandeur / c.grandeur) ** 2) : c[quoi];
+  const m = a.corps && a.corps.mesurer(), v = m ? m[quoi] : Forme.courants(sexe(), a.valeurs.grandeur || c.grandeur, a.valeurs.poids || c.poids)[quoi]; return Math.round(v * 2) / 2;
 }
 function dessinerEtape() {
   const a = atelier, p = $('.panneau'), n = a.etape; if (!p) return;
@@ -91,7 +92,7 @@ function dessinerEtape() {
   $('.avatarTitre').hidden = n !== ETAPES.length;
   $('.moncorps').dataset.etape = n < 0 ? 'debut' : n === FIN ? 'fin' : n === ETAPES.length ? 'reglage' : 'mesure';
   if (n < 0) {
-    p.innerHTML = dedans(H`<h1>Ton corps en 3D</h1><p class="doux">Ta taille et ton poids ou un tour du tronc suffisent pour commencer. Tu peux préciser le reste plus tard.</p>${choixFH()}<label class="case"><input type="checkbox" id="accordCorps"><span>D’accord pour garder mes mesures dans mon compte. Personne d’autre ne les voit, et je peux tout effacer quand je veux.</span></label><button class="btn" data-a="commencerCorps">Commencer</button>`);
+    p.innerHTML = dedans(H`<h1>Ton corps en 3D</h1><p class="doux">Ta taille et ton poids ou un tour du tronc suffisent pour commencer. Tu peux préciser le reste plus tard.</p><label class="case"><input type="checkbox" id="accordCorps"><span>D’accord pour garder mes mesures dans mon compte. Personne d’autre ne les voit, et je peux tout effacer quand je veux.</span></label><button class="btn" data-a="commencerCorps">Commencer</button>`);
   } else if (n === ETAPES.length) {
     avatarEditeur(p);
   } else if (n === FIN) {
@@ -100,7 +101,7 @@ function dessinerEtape() {
       : a.corps?.forme ? ['Ton avatar 3D', 'Cette silhouette est une estimation à partir de tes mesures. Touche une valeur pour la modifier.']
       : !a.charge ? ['Préparation de ton avatar', 'Tes mesures sont enregistrées.']
       : ['Tes mesures sont gardées', 'La 3D est indisponible. Tu peux continuer à saisir tes mesures.'];
-    p.innerHTML = dedans(H`<h1>${titre}</h1><p class="doux">${mot}</p><div class="resume">${l.map(([q]) => H`<button data-a="mesureDirecte" data-v="${q}"><small>${MESURES[q][0]}</small><b>${nombre(a.valeurs[q])}<i> ${MESURES[q][1]}</i></b></button>`)}</div>${a.corps && a.corps.forme && assezMesure(a.valeurs) ? H`<div class="deux-boutons"><button class="btn s" data-a="reprendreReglage">Ajuster</button><button class="btn" data-a="fermerCorps">Voir mes progrès</button></div>` : H`<div class="deux-boutons"><button class="btn s" data-a="avatarMesures">Mesures</button><button class="btn" data-a="fermerCorps">Voir mes progrès</button></div>`}`);
+    p.innerHTML = dedans(H`<h1>${titre}</h1><p class="doux">${mot}</p><div class="resume">${l.map(([q]) => H`<button data-a="mesureDirecte" data-v="${q}"><small>${MESURES[q][0]}</small><b>${nombre(a.valeurs[q])}<i> ${MESURES[q][1]}</i></b></button>`)}</div>${a.corps && a.corps.forme && assezMesure(a.valeurs) ? H`<div class="deux-boutons"><button class="btn s" data-a="reprendreReglage">Mon avatar</button><button class="btn" data-a="fermerCorps">Voir mes progrès</button></div>` : H`<div class="deux-boutons"><button class="btn s" data-a="avatarMesures">Mesures</button><button class="btn" data-a="fermerCorps">Voir mes progrès</button></div>`}`);
   } else {
     const [q, titre, comment] = ETAPES[n], [, u] = MESURES[q];
     p.innerHTML = dedans(H`<div class="quoi"><h1>${titre}</h1><p class="doux">${comment}${Forme.RUBANS.includes(q) ? H`<span class="ruban" hidden> Suis le ruban orange.</span>` : ''}</p></div><label class="grand-champ"><input type="text" id="valeurCorps" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="${titre + ' en ' + (u === 'kg' ? 'kilos' : 'centimètres')}"><span>${u}</span></label>
@@ -112,8 +113,9 @@ function dessinerEtape() {
   montrerRuban(); regarderEtape(); noterCorps(n);
 }
 const montrerRuban = () => { const r = $('.ruban'); if (r) r.hidden = !(atelier.corps && atelier.corps.forme); };
-const choixFH = () => H`<div class="bascule" role="group" aria-label="Ton corps">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => { const y = modele('squat') === v; return H`<button data-a="modeleCorps" data-v="${v}" class="${y ? 'y' : ''}" aria-pressed="${y ? 'true' : 'false'}">${t}</button>`; })}</div>`;
-actions.modeleCorps = v => { const c = $('#accordCorps'), oui = c && c.checked; Api.garder('modele', v); const a = atelier; if (a.corps) a.corps.arreter(); a.corps = a.toile = null; a.charge = false; monterAtelier(); dessinerEtape(); if (oui) $('#accordCorps').checked = true; };
+// seulement quand on ne sait pas : sinon, c'est le modèle choisi à l'arrivée
+const choixFH = () => H`<div class="deux-boutons" role="group" aria-label="Ton corps">${[['f', 'Femme'], ['h', 'Homme']].map(([v, t]) => H`<button class="btn s" data-a="modeleCorps" data-v="${v}">${t}</button>`)}</div>`;
+actions.modeleCorps = v => { if (corpsChoisi()) return; Api.garder('avatar', v); if (!Api.lire('modele')) Api.garder('modele', v); if (labo.corps) labo.corps.arreter(); labo.corps = labo.toile = null; rendre(); };
 actions.commencerCorps = () => { const c = $('#accordCorps'); if (!c.checked) return toast(erreurs.accord); atelier.accord = true; allerEtape(atelier.valeurs.grandeur ? 1 : 0); };
 function allerEtape(n) { const a = atelier; n = Math.max(accordMesures || a.accord ? 0 : -1, Math.min(FIN, n)); if (n === ETAPES.length && !(assezMesure(a.valeurs) && a.corps && a.corps.forme)) n += a.etape > n ? -1 : 1; if (a.etape === ETAPES.length && n !== a.etape) avatarFinEssai();
   a.etape = n; a.touche = false; dessinerEtape(); }
