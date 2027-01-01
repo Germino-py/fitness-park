@@ -21,7 +21,7 @@ test('seul le nom du bouton part, jamais sa valeur', () => {
   assert.doesNotMatch(suivi, /dataset\.(v|w)\b|\.value\b|textContent|innerText/);
 });
 test('les étapes comptées sans compte sont celles que la base accepte', () => {
-  const sql = fs.readFileSync(path.join(js, '..', 'serveur', 'hmg.sql'), 'utf8'), permis = sql.match(/q\.e in \(('arrive'[^)]*)\)/)[1].match(/\w+/g);
-  const etapes = vm.runInNewContext(source.match(/const ETAPES_ENTREE = (\{.*?\});/)[1].replace(/^/, '(') + ')', {});
-  assert.deepEqual(permis.filter(x => !['souci', 'deja'].includes(x)), Object.keys(etapes));
+  const sql = fs.readFileSync(path.join(js, '..', 'serveur', 'hmg.sql'), 'utf8'), permis = [...sql.match(/q\.e in \('arrive'[\s\S]*?on conflict/)[0].matchAll(/'(\w+)'/g)].map(x => x[1]), lis = nom => Object.keys(vm.runInNewContext('(' + source.match(new RegExp(`const ${nom} = (\\{.*?\\});`))[1] + ')', {}));
+  assert.deepEqual(permis.filter(x => !['souci', 'deja'].includes(x)), [...lis('ETAPES_ENTREE'), ...lis('ETAPES_SEANCE'), ...Object.keys(noms.ECRANS_SUIVIS).map(x => 'x_' + x)]);
+  assert.match(source, /const QUESTION_PARCOURS = (true|false);/);
 });

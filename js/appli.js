@@ -458,7 +458,7 @@ actions.rejoindreGroupe = async id => {
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
   if (['inconnu', 'servie', 'ferme'].includes(r.err)) { feuille = null; return relireGroupes(); }
-  if (probleme(r)) return; entrer(r); reglerSemaine(); Api.garder('visite', 1); etape('rejoint'); Api.garder('parcours', 'demander'); demanderParcours();
+  if (probleme(r)) return; entrer(r); reglerSemaine(); Api.garder('visite', 1); etape('rejoint'); if (QUESTION_PARCOURS) { Api.garder('parcours', 'demander'); return demanderParcours(); } bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {

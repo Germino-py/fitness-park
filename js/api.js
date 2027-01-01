@@ -21,9 +21,9 @@ const Api = (() => {
   }
 
   // un envoi dont personne n'attend la réponse : il survit à la fermeture de la page, et son échec ne se voit nulle part. Rend la réponse, ou rien
-  async function glisser(op, a = {}) {
+  async function glisser(op, a = {}, t = lire('jeton')) {
     try {
-      const r = await fetch(base + '/rest/v1/rpc/hmg', { method: 'POST', keepalive: true, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: cle, 'content-type': 'application/json' }, body: JSON.stringify({ op, t: lire('jeton'), a }) });
+      const r = await fetch(base + '/rest/v1/rpc/hmg', { method: 'POST', keepalive: true, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: cle, 'content-type': 'application/json' }, body: JSON.stringify({ op, t, a }) });
       return r.ok ? await r.json() : null;
     } catch { return null; }
   }

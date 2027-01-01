@@ -1693,7 +1693,7 @@ begin
 end $$;
 
 -- --------------------------------------------------------------------------------------- où les nouveaux s'arrêtent (demande de HMG du 01/01/2027)
--- Deux choses séparées. Avant le compte : combien de téléphones atteignent chaque étape, un nombre par jour, sans rien qui relie ce nombre à quelqu'un.
+-- Deux choses séparées. Pour tout le monde : combien de téléphones atteignent chaque étape, et sur quel écran on sort (« x_ »), un nombre par jour, sans rien qui relie ce nombre à quelqu'un.
 -- Avec un compte : les écrans ouverts et les boutons touchés, avec le prénom, seulement après un oui (règle de la CNIL : au-delà d'un comptage anonyme, il faut l'accord).
 -- Que des noms d'écrans et de boutons : ni mesure, ni message, ni photo, ni ce qui est écrit. « parcours » : vrai, faux, ou vide tant que la personne n'a pas répondu.
 create table if not exists hmg.etapes (jour date not null, etape text not null, n int not null, primary key (jour, etape));
@@ -1709,10 +1709,11 @@ create or replace function hmg.tracer(op text, t text, a jsonb) returns jsonb la
 declare m hmg.membres; v hmg.visites; gr uuid; n int; neufs jsonb; depart timestamptz;
 begin
   a := coalesce(a, '{}'); if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 12000 then return '{"err":"invalide"}'; end if;
-  if op = 'etape' then   -- sans compte : +1 pour chaque étape de la liste, rien d'autre
+  if op = 'etape' then   -- le jeton n'arrive pas ici, et ne serait pas lu : +1 pour chaque étape de la liste, rien d'autre
     if jsonb_typeof(a->'e') is distinct from 'array' or not hmg.plafond('etapes', 5000) then return '{"err":"invalide"}'; end if;
     insert into hmg.etapes as x select hmg.aujourdhui(), q.e, 1 from (select distinct e from jsonb_array_elements_text(a->'e') e) q
-      where q.e in ('arrive', 'souci', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint', 'deja') on conflict (jour, etape) do update set n = x.n + 1;
+      where q.e in ('arrive', 'souci', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint', 'deja', 'accueil', 'seanceVue', 'commence', 'serie', 'finie')
+        or q.e in ('x_accueil', 'x_seances', 'x_seance', 'x_joue', 'x_envoyee', 'x_chat', 'x_aide', 'x_progres', 'x_mentors', 'x_programmeDe', 'x_carnet', 'x_carnetDe', 'x_choisirExos', 'x_choisirAssistant', 'x_candidater', 'x_mesEvolutions', 'x_ecran', 'x_modes') on conflict (jour, etape) do update set n = x.n + 1;
     return '{"ok":true}';
   end if;
   select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
