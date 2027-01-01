@@ -3,7 +3,7 @@
 import { envoyer, nouvellesCles } from './envoi.mjs';
 
 type Tel = { t: string; endpoint: string; p256dh: string; auth: string };
-type Avis = { id: number; genre: string; de: string | null; tels: Tel[] };
+type Avis = { id: number; genre: string; de: string | null; nombre: number; tels: Tel[] };
 type Cles = { publique: string; privee: string };
 
 const env = (k: string) => Deno.env.get(k) || '';

@@ -17,7 +17,7 @@ feuilles.prevenir = () => {
     <button class="btn" data-a="ecran">Voir comment faire</button><button class="btn v" data-a="prevenirPlus">Plus tard</button>`;
   if (etat === 'bloque') return H`<h2>Ton téléphone les bloque</h2><p class="doux">${iphone() ? 'Ouvre les Réglages de l’iPhone, puis Notifications, puis « Fit ensemble », et autorise-les.' : 'Ouvre les réglages de ton navigateur, puis Notifications, et autorise hmgfitness.fr.'} Reviens ensuite ici.</p>${fin}`;
   if (etat !== 'non') return H`<h2>Notifications</h2><p class="doux">Ce navigateur ne sait pas te prévenir. Essaie depuis ton téléphone.</p>${fin}`;
-  const [titre, mot, texte] = E.moi.coach ? ['Une question t’attend', 'Quelqu’un a besoin d’aide.', 'Une question, une candidature ou une alerte. La nuit, seulement les alertes graves.']
+  const [titre, mot, texte] = E.moi.coach ? ['Une question t’attend', 'Quelqu’un a besoin d’aide.', 'Un nouveau membre, une question, une candidature ou une alerte. La nuit, seulement les alertes graves.']
     : E.moi.assistant ? ['Une question t’attend', 'Quelqu’un a besoin d’aide.', 'Quand quelqu’un attend une réponse. Jamais entre 23 h et 7 h 30.'] : ['On t’a répondu', 'Touche pour lire sa réponse.', 'Quand un mentor te répond, et c’est tout. Tu peux ranger ton téléphone.'];
   return H`<h2>On te prévient ?</h2><div class="apercu" aria-hidden="true"><img src="icons/icone-192.png?v=3" alt=""><div><b>${titre}</b><small>${mot}</small></div><small>maintenant</small></div>
     <p style="font-size:17px">${texte}</p><p class="doux">Tes messages ne s’affichent pas sur l’écran verrouillé.</p><button class="btn" data-a="prevenirOui">Oui, préviens-moi</button><button class="btn v" data-a="prevenirPlus">Pas maintenant</button>`;
@@ -54,6 +54,7 @@ const revoirAvis = () => { if (etatAvis() === 'oui') abonner().catch(() => {}); 
 /* un appui sur une notification ouvre l'endroit dont elle parle */
 async function ouvrirAvis(v) {
   if (!jeton() || !E) return; await rafraichir(); if (!E) return;
+  if (v === 'membres' && E.moi.coach) return actions.membres();
   if (v === 'bureau' && E.moi.coach) return aller('bureau');
   if (v === 'aide') return cours && !aideur() ? aller('joue') : aller('aide');   // pendant une séance, la réponse s'affiche dedans
 }

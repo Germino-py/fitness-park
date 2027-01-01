@@ -689,6 +689,23 @@ ok('les notifications : un téléphone dit oui, la base range ce qu’il y a à 
   sql("insert into hmg.reglages values ('avis_adresse', 'https://exemple.test/avis')"); const avant = +sql('select count(*) from net.appels'); const reveils = () => sql('select count(*) from net.appels') - avant;
   sql('delete from hmg.avis; select hmg.envoyer_avis()'); assert.equal(reveils(), 0, 'rien à envoyer, la fonction dort'); h('avis', neuf.jeton, { ...tel('aide'), essai: true }); assert.equal(reveils(), 1); sql("delete from hmg.reglages where cle = 'avis_adresse'");
 });
+ok('un nouveau membre : le responsable est prévenu une fois par personne, et une panne n’empêche jamais d’entrer', () => {
+  sql("delete from hmg.avis; insert into hmg.cles_coach values (hmg.empreinte('arrivee'), 2, now() + interval '1 day')");
+  const chef = h('creer', null, { seize: true, cle: 'arrivee', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), [un, deux] = chef.etat.equipes.map(e => e.id);
+  const autre = h('creer', null, { seize: true, cle: 'arrivee', nom: 'Autre', equipes: [groupe('Trois')] }), entre = (nom, equipe = un, par = chef.jeton) => h('rejoindre', null, { seize: true, invite: h('inviter', par).lien, equipe, nom });
+  const tel = n => ({ avis: { endpoint: 'https://fcm.googleapis.com/fcm/send/' + n, p256dh: 'P'.repeat(87), auth: 'a'.repeat(22) } }), liste = () => sql("select coalesce(string_agg(m.nom || ' ' || v.de || ' ' || v.nombre, ', ' order by v.id), '') from hmg.avis v join hmg.membres m on m.id = v.membre where v.genre = 'arrivee'");
+  const sara = entre('Sara'); assert.equal(liste(), '', 'notifications éteintes');
+  h('avis', chef.jeton, tel('arr1')); h('avis', autre.jeton, tel('arr2')); h('avis', sara.jeton, tel('arr3'));
+  // invitée par une membre, dans un autre groupe que celui ouvert sur le téléphone : le responsable seul le sait, et pas celui d'un autre espace
+  const lea = entre('Léa', deux, sara.jeton); assert.ok(lea.jeton); assert.equal(liste(), 'Chef Léa 1'); assert.equal(sql("select bool_and(quand = hmg.au_calme(cree)) from hmg.avis where genre = 'arrivee'"), 't');
+  h('changer', lea.jeton, { equipe: un }); h('mode', chef.jeton, { mode: 'membre' }); assert.equal(liste(), 'Chef Léa 1', 'ni un changement de groupe, ni un profil d’essai');
+  entre('Tom'); entre('Zoé'); assert.equal(liste(), 'Chef Zoé 3', 'ensemble tant que rien n’est parti');
+  sql("update hmg.avis set quand = now()"); const mot = sql("select valeur from hmg.reglages where cle = 'avis_mot'"), pris = JSON.parse(sql(`select public.hmg_avis('prendre', ${lit(mot)})`)).avis; assert.deepEqual(pris.map(a => [a.genre, a.de, a.nombre, a.tels.length]), [['arrivee', 'Zoé', 3, 1]]);
+  entre('Max'); entre('Ana'); assert.equal(liste(), 'Chef Zoé 3, Chef Ana 2', 'personne n’est oublié'); assert.equal(sql("select quand >= pris_avant + interval '5 minutes' from (select quand, (select max(pris) from hmg.avis) pris_avant from hmg.avis where pris is null and genre = 'arrivee') x"), 't');
+  // la notification casse : la personne entre quand même
+  sql("alter table hmg.avis add constraint casse check (genre <> 'arrivee') not valid"); sql("delete from hmg.avis"); const bob = entre('Bob'); assert.ok(bob.jeton); assert.equal(bob.etat.moi.nom, 'Bob'); assert.equal(liste(), ''); sql('alter table hmg.avis drop constraint casse');
+  refuse('select hmg.arrivee_avis()');
+});
 ok('le responsable voit tous ses membres et leur date d’entrée, et lui seul', () => {
   sql("insert into hmg.cles_coach values (hmg.empreinte('registre'), 2, now() + interval '1 day')");
   const chef = h('creer', null, { seize: true, cle: 'registre', nom: 'Chef', equipes: [groupe('Un', 'muscle'), groupe('Deux', 'force')] }), ailleurs = h('creer', null, { seize: true, cle: 'registre', nom: 'Autre', equipes: [groupe('Trois')] });

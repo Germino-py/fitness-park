@@ -36,3 +36,8 @@ test('sw.js affiche la même chose, et un appui ouvre le bon écran du site', as
   const appuie = vers => lance('notificationclick', { notification: { close() {}, data: { vers } } });
   await appuie(vus[0][1].data.vers); await appuie('https://ailleurs.fr/?ouvre=aide'); assert.deepEqual(ouverts, ['https://hmgfitness.fr/?ouvre=aide', 'https://hmgfitness.fr/']);
 });
+test('un nouveau membre : un prénom, puis un nombre, et une arrivée n’efface pas l’autre', async () => {
+  const { notification } = await envoi, n = (id, nombre) => notification({ id, genre: 'arrivee', de: 'Léa', nombre }).notification;
+  assert.deepEqual([1, 2, 4].map(x => n(1, x).title), ['Léa a rejoint HMG', 'Léa et une autre personne ont rejoint HMG', 'Léa et 3 autres personnes ont rejoint HMG']);
+  assert.notEqual(n(1, 1).tag, n(2, 1).tag); assert.equal(n(1, 1).navigate, 'https://hmgfitness.fr/?ouvre=membres');
+});
