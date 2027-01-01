@@ -327,7 +327,7 @@ const adresse = () => location.pathname + (jeton() ? '' : location.hash);   // d
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
 let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
-const entree = (titre, mot, boutons) => H`<main class="page porte"><div class="fond scenette">${duo()}</div>${marque()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
+const entree = (titre, mot, boutons) => H`<main class="page porte studioPorte"><div class="fond scenette">${duo()}</div>${marque()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
 // la même invitation partout : lien public, lien d'un ami, simple ouverture. On rejoint des gens, pas un programme (demande de HMG du 31/12/2026)
 const COMMUNITY = H`<span class="nomEntier">HMG Community</span>`, ENTRAIDE = H`<span class="entraide">Un jour t’as la flemme, on te motive.<br>Un jour t’es à fond, tu motives les autres.</span>`;
 ecrans.porte = () => Api.lire('court') ? entree('Plus jamais seul à la salle', ENTRAIDE, H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`)
@@ -363,42 +363,35 @@ const parSemaine = () => souple() || mesJours().length;
 // moins de jours au choix qu'avant : on garde des jours espacés. Rend vrai s'il a fallu en retirer
 function garderNiveau(v) { Api.garder('niveau', v); const avant = parSemaine(), l = Api.lire('jours') || [], g = Seance.garderJours(l, joursMax()); if (g.length < l.length) Api.garder('jours', g); if (souple() > joursMax()) Api.garder('souple', joursMax());
   const moins = parSemaine() < avant; if (moins) reglerSemaine(); return moins; }
-const carteChoix = (v, y, x, titre, petit) => H`<button type="button" role="radio" data-a="repondre" data-v="${v}" class="${v === y ? 'y' : ''}" aria-checked="${v === y ? 'true' : 'false'}">${x ? montre(x, v === y) : ''}<span class="dit"><b>${titre}</b>${petit ? H`<small>${petit}</small>` : ''}</span><span class="rond" aria-hidden="true"></span></button>`;
-// le mouvement de la réponse choisie se lance : l'image fixe reste dessous le temps que l'image animée arrive
-const montre = (x, bouge) => { const [k, m] = x.split('-'); return H`<span class="montre" data-x="${x}" style="${`background-image:url(${EXOS.image(k, m, 'mini')})`}">${bouge && !fige ? H`<img src="${EXOS.image(k, m)}" alt="">` : ''}</span>`; };
-// un ou deux objectifs, dans l'ordre où on les touche : le premier donne le groupe, le deuxième un petit plus à chaque séance
-const cartesCible = () => { const un = Api.lire('cible'), deux = un && aussi(un);
-  return H`<div class="cartes lignes3 seules" role="group" aria-label="Tes objectifs">${Object.entries(CIBLES).map(([v, [t]]) => { const n = v === un ? 1 : v === deux ? 2 : 0;
-    return H`<button type="button" role="checkbox" data-a="cible" data-v="${v}" class="${n ? 'y' : ''}" aria-checked="${n ? 'true' : 'false'}"><span class="dit"><b>${t}</b>${deux && n ? H`<small>${n === 1 ? 'Le principal : il donne ton groupe.' : 'En plus : ' + EN_PLUS[v].toLowerCase()}</small>` : ''}</span><span class="rond" aria-hidden="true" ${deux && n ? brut(`data-n="${n}"`) : ''}></span></button>`; })}</div>`; };
+// Les représentations et l'interaction au doigt sont dans scenes.js.
 actions.cible = v => {
   const un = Api.lire('cible'), deux = un && aussi(un);
   if (v === un) { Api.garder('cible', deux); Api.garder('aussi', null); } else if (v === deux) Api.garder('aussi', null); else if (!un) { Api.garder('cible', v); Api.garder('aussi', null); } else Api.garder('aussi', v);
   // sur place : une carte remplacée rejouerait l'entrée de l'écran et perdrait le clavier
-  const neuf = document.createElement('div'); neuf.innerHTML = cartesCible().s; [...$('.cartes').children].forEach((x, i) => { const n = neuf.firstChild.children[i]; x.className = n.className; x.setAttribute('aria-checked', n.getAttribute('aria-checked')); x.innerHTML = n.innerHTML; });
+  const neuf = document.createElement('div'); neuf.innerHTML = cartesCible().s;
+  [...$('.studioObjectifs').children].forEach((x, i) => { const n = neuf.firstChild.children[i]; x.className = n.className; x.setAttribute('aria-checked', n.getAttribute('aria-checked')); x.innerHTML = n.innerHTML; });
   $('.pied [data-a=suite]').disabled = !Api.lire('cible'); placerButs();
 };
 const questions = {
-  cible: { titre: 'Quel est ton objectif ?', mot: 'Un ou deux. Le premier compte le plus.', lit: () => Api.lire('cible'), corps: () => H`${sceneBut()}${cartesCible()}` },
-  modele: { titre: 'Qui te montre les gestes ?', mot: 'Tu pourras changer à chaque exercice.', lit: () => Api.lire('modele'), ecrit: v => Api.garder('modele', v),
-    corps: y => { const k = { gras: 'fente', force: 'squat' }[Api.lire('cible')] || 'curl'; return H`<div class="cartes deux" role="radiogroup">${[['h', 'Un homme'], ['f', 'Une femme']].map(([v, t]) => carteChoix(v, y, k + '-' + v, t))}</div>`; } },
-  niveau: { titre: 'Depuis quand tu vas à la salle ?', mot: 'Que tu débutes ou non, tes séances s’adaptent.', lit: () => niveau() && Api.lire('niveau'), ecrit: v => { garderNiveau(v); changerPose(POSES[v]); }, avec: () => POSES[niveau() && Api.lire('niveau')] || 'curl',
-    corps: y => H`<div class="cartes lignes3" role="radiogroup">${Object.entries(NIVEAUX).map(([v, n]) => carteChoix(v, y, null, n.titre, n.qui))}</div>` },
-  jours: { titre: 'Quels jours te vont le mieux ?', mot: () => motJours(), lit: () => parSemaine(), avec: () => POSES[niveau() && Api.lire('niveau')] || 'curl', corps: () => choixJours() },
+  cible: { titre: 'Quel est ton objectif ?', mot: () => studioMotBut(), lit: () => Api.lire('cible'), corps: () => H`${sceneBut()}${cartesCible()}` },
+  modele: { titre: 'Qui te montre les gestes ?', mot: 'Tu peux changer de modèle à chaque exercice.', lit: () => Api.lire('modele'), ecrit: v => Api.garder('modele', v), corps: y => studioModeles(y) },
+  niveau: { titre: 'La salle et toi ?', mot: 'Ton expérience détermine le nombre de séries.', lit: () => niveau() && Api.lire('niveau'), ecrit: v => { garderNiveau(v); studioNiveauChoisi(v); }, corps: y => studioNiveau(y) },
+  jours: { titre: 'Quel rythme te convient ?', mot: () => studioLimite(), lit: () => parSemaine(), corps: () => H`${studioScene(POSES[Api.lire('niveau')] || 'curl')}${choixJours()}` },
   nom: { titre: 'Comment on t’appelle ?', mot: 'Ton prénom ou un pseudo. Ton groupe le verra.', lit: () => true, bouton: 'Voir mon plan',
     corps: () => H`${sceneNom(porte.nom)}<input type="text" id="nom" maxlength="20" autocomplete="nickname" aria-label="Ton prénom ou un pseudo" placeholder="Ton prénom" value="${porte.nom || ''}">${accord}` },
 };
 const etapes = () => Object.keys(questions);
 const ecranQuestion = () => { const l = etapes(), i = l.indexOf(vue.etape), q = questions[vue.etape], y = q.lit();
-  return H`<main class="page arrivee"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><div class="avance" role="progressbar" aria-label="${`Question ${i + 1} sur ${l.length}`}" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${i + 1}"><i style="${`width:${100 * (i + 1) / l.length}%`}"></i></div>${boutonClics()}</div>
-    <div class="${'titre' + (q.avec ? ' avec' : '')}"><h1>${q.titre}</h1>${q.mot ? H`<p class="doux">${typeof q.mot === 'function' ? q.mot() : q.mot}</p>` : ''}${q.avec ? compagnon(q.avec()) : ''}</div>${q.corps(y)}<div class="pied"><button class="btn" data-a="suite" ${y ? '' : brut('disabled')}>${q.bouton || 'Continuer'}</button></div></main>`; };
+  return H`<main class="page arrivee studioAccueil" data-studio="${vue.etape}"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><div class="avance" role="progressbar" aria-label="${`Question ${i + 1} sur ${l.length}`}" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${i + 1}"><i style="${`width:${100 * (i + 1) / l.length}%`}"></i></div>${boutonClics()}</div>
+    <div class="titre"><h1>${q.titre}</h1>${q.mot ? H`<p class="doux">${typeof q.mot === 'function' ? q.mot() : q.mot}</p>` : ''}</div>${q.corps(y)}<div class="pied"><button class="btn" data-a="suite" ${y ? '' : brut('disabled')}>${q.bouton || 'Continuer'}</button></div></main>`; };
 let avance = 0;   // la barre part d'où elle était
 apres.rejoindre = () => { chargerClics(); placerButs(); suivreCompagnon(); const i = $('.avance i'), n = i ? parseFloat(i.style.width) : 0; if (i && i.animate && !fige) i.animate([{ width: avance + '%' }, { width: n + '%' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); avance = n; };
 actions.repondre = (v, b) => { questions[vue.etape].ecrit(v); cocher(b); $('.pied [data-a=suite]').disabled = false;
-  for (const m of document.querySelectorAll('.cartes .montre')) { const la = m.closest('.y'); if (!la) m.innerHTML = ''; else if (!m.firstChild) m.outerHTML = montre(m.dataset.x, true).s; } };
+  if (vue.etape === 'modele') studioChoisirModele(v); };
 actions.suite = () => { const l = etapes(), i = l.indexOf(vue.etape); return vue.etape === 'nom' ? finirQuestions() : aller('rejoindre', { etape: l[i + 1] }); };
 // les jours : à l'arrivée, puis dans le profil
 const choixJours = () => H`<div class="choixJours">${corpsJours()}</div>`;
-const corpsJours = () => H`<div class="bascule" role="group" aria-label="Ton rythme">${[['', 'Jours fixes'], ['1', 'Flexible']].map(([v, t]) => { const y = !!v === !!souple(); return H`<button type="button" data-a="rythme" data-v="${v}" class="${y ? 'y' : ''}" aria-pressed="${String(y)}">${t}</button>`; })}</div>${souple() ? semaineLibre() : joursFixes()}`;
+const corpsJours = () => H`<div class="bascule" role="group" aria-label="Ton rythme">${[['', 'Jours fixes'], ['1', 'Flexible']].map(([v, t]) => { const y = !!v === !!souple(); return H`<button type="button" data-a="rythme" data-v="${v}" class="${y ? 'y' : ''}" aria-pressed="${String(y)}">${t}</button>`; })}</div> ${vue.nom === 'rejoindre' && vue.etape === 'jours' ? studioJours() : souple() ? semaineLibre() : joursFixes()}`;
 // la semaine libre : le nombre de séances au milieu, et les haltères qui changent de jour tout seuls, pour montrer que n'importe lequel va
 const semaineLibre = () => { const n = souple();
   return H`<div class="libre7"><div class="combien"><button type="button" class="rb" data-a="fois" data-v="-1" aria-label="Une séance de moins" ${n > 1 ? '' : brut('disabled')}>${ico('moins')}</button><p aria-live="polite"><b>${n}</b><span>${n > 1 ? 'séances' : 'séance'} par semaine</span></p><button type="button" class="rb" data-a="fois" data-v="1" aria-label="Une séance de plus" ${n < joursMax() ? '' : brut('disabled')}>${ico('plus')}</button></div>
@@ -407,7 +400,7 @@ const motLibre = n => n > 6 && !mentorIci() ? 'Viens quand tu veux. Prends un jo
 // n jours au hasard, dans l'ordre : chaque haltère glisse vers un jour voisin sans en doubler un autre
 const placesLibres = n => { const l = [0, 1, 2, 3, 4, 5, 6]; while (l.length > n) l.splice(Math.floor(Math.random() * l.length), 1); return l; };
 setInterval(() => { const l = document.hidden || fige ? [] : [...document.querySelectorAll('.flotte i')]; if (!l.length || l.length > 6) return; const p = placesLibres(l.length); l.forEach((x, i) => x.style.setProperty('--d', p[i])); }, 1900);
-function redessinerJours() { $('.choixJours').innerHTML = corpsJours().s; const m = $('.feuille .motJours') || $('.arrivee .titre p'), s = $('.pied [data-a=suite]'); if (m) m.textContent = motJours(); if (s) s.disabled = !parSemaine(); }
+function redessinerJours() { $('.choixJours').innerHTML = corpsJours().s; const m = $('.feuille .motJours') || $('.arrivee .titre p'), s = $('.pied [data-a=suite]'); if (m) m.textContent = m.closest('.studioAccueil') ? studioLimite() : motJours(); if (s) s.disabled = !parSemaine(); }
 actions.rythme = v => { if (!!v === !!souple()) return; Api.garder('souple', v ? Math.min(joursMax(), mesJours().length || 3) : null); reglerSemaine(); redessinerJours(); $('.choixJours .bascule .y').focus({ preventScroll: true }); };
 actions.fois = v => { const n = Math.max(1, Math.min(joursMax(), souple() + +v)); Api.garder('souple', n); reglerSemaine(); redessinerJours(); const b = $(`.choixJours [data-a=fois][data-v="${v}"]`); (b.disabled ? $(`.choixJours [data-a=fois][data-v="${-v}"]`) : b).focus({ preventScroll: true }); };
 const joursFixes = () => H`<div class="jours" role="group" aria-label="Tes jours">${JOURS.map((j, i) => H`<button type="button" data-a="jour" data-v="${i}" class="${mesJours().includes(i) ? 'y' : ''}" aria-pressed="${mesJours().includes(i) ? 'true' : 'false'}" aria-label="${j}">${j[0]}</button>`)}</div><div class="semaineType" aria-live="polite">${semaineType()}</div>`;
@@ -416,7 +409,7 @@ const semaineType = () => { const l = mesJours(), k = l.length, n = (E && jeton(
   return k ? H`<ol class="${k > 4 ? 'serre' : ''}">${l.map((d, i) => H`<li><b>${JOURS[d]}</b><span>${`Séance ${i + 1}${i < n ? '' : `, comme la ${i % n + 1}`}`}</span></li>`)}</ol><p class="doux">${k > 6 && !mentorIci() ? 'Prends un jour de repos dès que tu en as besoin. C’est là que le corps récupère.' : k > n ? `À partir de la séance ${n + 1}, tu refais les mêmes${niveau() && niveau().plus < 0 ? '' : ', en plus court'}.` : mentorIci() ? '' : suivis ? 'Si tu peux, garde un jour de repos entre deux séances.' : k > 1 ? 'Un jour de repos entre deux séances aide ton corps à récupérer.' : 'Une séance par semaine, c’est déjà bien.'}</p>` : H`<p class="doux">Touche les jours où tu peux y aller. Si ça change tout le temps, prends Flexible.</p>`; };
 actions.jour = (v, b) => {
   const l = mesJours(), d = +v, y = !l.includes(d); if (y && l.length >= joursMax()) return toast(joursMax() === 3 ? 'Trois jours au plus pour commencer. Retire un jour pour en choisir un autre.' : 'Cinq jours au plus pour l’instant. Retire un jour pour en choisir un autre.');
-  Api.garder('jours', y ? [...l, d].sort((x, z) => x - z) : l.filter(x => x !== d)); reglerSemaine(); b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); $('.semaineType').innerHTML = semaineType().s;
+  Api.garder('jours', y ? [...l, d].sort((x, z) => x - z) : l.filter(x => x !== d)); reglerSemaine(); b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); if ($('.studioSemaine')) studioActualiserJours(); else $('.semaineType').innerHTML = semaineType().s;
   const s = $('.pied [data-a=suite]'); if (s) s.disabled = !mesJours().length;
 };
 // l'invitation est gardée avant la réponse, et le code reste dans l'adresse : une page rechargée ou une adresse recopiée ne la perd plus
@@ -440,9 +433,9 @@ function finirQuestions() {
 }
 const enLigne = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l.at(-1) : l[0];
 ecrans.pret = () => { const [but] = CIBLES[Api.lire('cible')] || CIBLES.muscle, plus = aussi(Api.lire('cible')), j = mesJours();
-  return H`<main class="page arrivee pret"><div class="titre"><h1>${nouveau().nom}, ton plan est prêt</h1></div>${scenePlan()}
-    <ul class="recap">${[['cible', lesDeux(but, plus && CIBLES[plus][0]), ''], ['calendrier', souple() ? `Flexible, ${souple()} par semaine` : j.length > 6 ? 'Tous les jours' : j.length ? enLigne(j.map((d, i) => i ? JOURS[d].toLowerCase() : JOURS[d])) : 'Tes jours, plus tard', j.length || souple() ? 'Les mêmes exercices chaque semaine : c’est comme ça qu’on progresse.' : 'Tu les choisiras dans ton profil.'], ['haltere', 'Pour commencer', (niveau() || NIVEAUX.debut).conseil]].map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b>${p ? H`<small>${p}</small>` : ''}</div></li>`)}</ul>
-    <div class="pied"><button class="btn" data-a="versGroupes">Entrer dans l’appli</button></div></main>`; };
+  return H`<main class="page arrivee pret studioAccueil" data-studio="plan"><div class="titre"><h1>${nouveau().nom}, ton plan est prêt</h1></div>${scenePlan()}
+    ${studioResume(but, plus, j)}
+    <div class="pied"><button class="btn" data-a="versGroupes">Découvrir mon groupe</button></div></main>`; };
 /* Pourquoi les séances ne changent pas : trois lignes et le même geste, trois fois. Demande de HMG du 27/12/2026. Depuis Séances ; à l'arrivée, une ligne du plan suffit depuis le 01/01/2027. */
 const REPETER = [['coche', 'Tu maîtrises mieux le geste', 'Il devient plus naturel chaque semaine.'], ['haltere', 'Tu soulèves plus lourd', 'Un peu à la fois, quand c’est facile.'], ['courbe', 'Tu évolues plus facilement', 'L’appli retient tes poids d’une fois sur l’autre.']];
 const repeter = objectif => { const [e] = imagesDe({ objectif }); return H`<p class="doux">Plus tu les répètes, plus tu progresses.</p><div class="scenette fois3">${rangee({ exos: [e, e, e] })}</div><ul class="recap pourquoi">${REPETER.map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>`; };
