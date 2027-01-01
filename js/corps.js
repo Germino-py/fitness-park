@@ -89,7 +89,7 @@ function habiller(f) {
   async function monter(cv, { modele = 'h', forces = [], immobile = false, depuis = 0, perdu = null, touche = null, mesures = null, histoire = false } = {}) {
     if (typeof DecompressionStream === 'undefined') return null;
     const gl = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) return null;
-    const forme = mesures ? await Forme.charger(modele) : null, { v, i } = forme ? habiller(forme) : await charger(modele); if (!cv.isConnected) return null;
+    const forme = mesures ? await Forme.charger(modele).catch(() => null) : null, { v, i } = forme ? habiller(forme) : await charger(modele); if (!cv.isConnected) return null;
     const prog = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('dessin 3D : ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p);
       return { p, u: new Proxy({}, { get: (c, n) => c[n] ??= gl.getUniformLocation(p, n) }), a: n => gl.getAttribLocation(p, n) }; };
     const tampon = (sorte, d) => { const b = gl.createBuffer(); gl.bindBuffer(sorte, b); gl.bufferData(sorte, d, gl.STATIC_DRAW); return b; };
