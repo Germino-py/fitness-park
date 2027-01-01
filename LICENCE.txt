@@ -11,6 +11,7 @@ Certains éléments viennent d'autres auteurs et gardent leur propre licence :
 - les icônes Tabler : js/LICENCE-Tabler-MIT.txt (MIT)
 - les mouvements en 3D de Talktofit 3D et gym3d, et les deux corps de l'écran Progrès (img/corps/corps-*) : img/gestes/LICENCE-Talktofit-3D.txt (MIT)
 - les deux corps qui prennent les mesures de la personne (img/corps/forme-*), faits à partir de MakeHuman / MPFB2 : img/corps/LICENCE-MakeHuman-CC0.txt (CC0). Leurs muscles viennent de Talktofit 3D (MIT)
+- les proportions moyennes de ce corps (`GENS` dans js/forme.js) : calculées à partir d'ANSUR II, l'enquête publique de l'armée américaine sur les mesures du corps (2012). Aucune personne n'y figure, seulement des moyennes et des liens entre les mesures
 - les haltères au trait et pleins du fond de chat (img/fonds/trait.svg et plein.svg) : Lucide (ISC) et Phosphor (MIT), img/fonds/LICENCE.txt
 - le bruit des choix à l'arrivée, un clavier enregistré par Thomas Lai pour kbsim : sons/LICENCE.txt (MIT)
 - la carte et les données de salles de l'ancien jeu : contributeurs OpenStreetMap (ODbL)
