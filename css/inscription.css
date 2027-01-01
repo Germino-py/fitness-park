@@ -1,0 +1,161 @@
+/* Studio HMG. Réservé à la première visite, y compris les petites hauteurs de Safari. */
+.studioAccueil,.studioPorte{
+  --studioAmbre:var(--b);--studioChaud:color-mix(in srgb,var(--b) 55%,var(--sur-nuit));
+  --studioTrait:color-mix(in srgb,var(--sur-nuit) 15%,transparent);
+  --studioSec:color-mix(in srgb,var(--sur-nuit) 70%,var(--nuit));
+  --studioFond:radial-gradient(ellipse 52% 54% at 50% 62%,#33241c 0%,#1d1611 49%,var(--nuit) 100%);
+}
+.page.studioAccueil{background:var(--nuit);color:var(--sur-nuit);gap:clamp(7px,1.8dvh,17px);padding-inline:var(--bord);padding-top:calc(var(--net) + clamp(2px,1dvh,10px))}
+.studioAccueil .tete{min-height:44px;gap:clamp(18px,7vw,34px)}
+.studioAccueil .tete .retour{color:var(--sur-nuit);height:44px;width:44px}
+.studioAccueil .avance{height:4px;border-radius:0;mask:repeating-linear-gradient(90deg,black 0 calc(20% - 5px),transparent calc(20% - 5px) 20%);background:var(--studioTrait)}
+.studioAccueil .avance i{background:var(--b)}
+.studioAccueil .titre{text-align:center}
+.studioAccueil[data-studio=cible] .titre p{min-height:2.64em}
+.studioAccueil .titre h1{font-size:clamp(24px,min(7.85vw,4.9dvh),36px);line-height:1.08;letter-spacing:-.043em;font-weight:650}
+.studioAccueil .titre p{font-size:clamp(14px,min(4.2vw,2.4dvh),17px);margin:7px auto 0;color:var(--studioSec);line-height:1.32;text-wrap:balance}
+.studioAccueil .pied{padding:0 0 max(var(--bas),clamp(12px,2.5dvh,24px));background:none}
+.studioAccueil .pied .btn,.studioPorte .bas .btn{min-height:clamp(48px,7.3dvh,58px);font-size:18px;font-weight:650}
+.studioAccueil .pied .btn:not(:disabled),.studioPorte .bas .btn:not(.s,.v){background:linear-gradient(180deg,var(--studioChaud) -120%,var(--b) 85%)}
+.studioAccueil .pied .btn:disabled{background:var(--k2);color:var(--m);box-shadow:inset 0 0 0 1px var(--l)}
+/* Le mouvement est composé sur son fond noir d’origine. La lumière se limite au plateau. */
+.studioScene{position:relative;display:block;flex:1 1 0;min-height:0;isolation:isolate;container-type:size;background:var(--studioFond);pointer-events:none}
+.studioAccueil>.studioScene{margin-inline:calc(-1 * var(--bord))}
+.studioActeur,.studioDuo{position:absolute;inset:2% 0 7%;mix-blend-mode:screen;transform-origin:50% 100%}
+.studioActeur img,.studioDuo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.studioActeur img+img,.studioDuo img+img{background:#000;visibility:hidden}
+.studioActeur img+img.charge,.studioDuo img+img.charge{visibility:visible}
+.studioSol,.studioPorte .fond:before{
+  content:"";position:absolute;bottom:1.5%;left:50%;width:min(72cqw,82cqh);height:14%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(ellipse closest-side,#ff964ad9,#ff791a5e 42%,#e968171f 72%,transparent);
+  border:1px solid #ff862c6b;box-shadow:0 0 32px #ff701120,inset 0 -2px 6px #ff76102e
+}
+.studioSol:before,.studioSol:after,.studioPorte .fond:after{content:"";position:absolute;border-radius:50%;inset:12% 9%;border:1px solid #ff90428f;border-bottom:1.5px solid var(--b)}
+.studioSol:after{inset:-22% -11%;border:1px solid #ff852226}
+.studioAccueil .studioObjectifs{display:grid;gap:0}
+.studioObjectifs button{display:flex;align-items:center;gap:14px;min-height:clamp(48px,7.8dvh,68px);font-size:clamp(16px,4.7vw,20px);padding:0 6px}
+.studioObjectifs button+button{border-top:1px solid var(--studioTrait)}
+.studioObjectifs button>svg.i{color:var(--studioSec);width:23px}
+.studioObjectifs button b{font-weight:550;letter-spacing:-.018em;flex:1}
+.studioObjectifs button.y>svg.i,.studioObjectifs button.y b{color:var(--b2)}
+.studioObjectifs i{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--studioSec);background:var(--k2);font-style:normal;font-size:15px;font-weight:700}
+.studioObjectifs i .i{height:16px;width:16px;stroke-width:2}
+.studioObjectifs .y i{background:var(--b);color:var(--bt)}
+.studioObjectifs .y i .i{stroke-width:3}
+.studioObjectifs small{color:var(--studioSec)}
+/* Les modèles ne sont pas confinés dans des cartes. Les deux pieds touchent le même sol. */
+.studioModeles{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;background:var(--studioFond);margin:0 calc(-1 * var(--bord));padding-bottom:1dvh}
+.studioModeles button{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.5dvh,20px);text-align:center;position:relative}
+.studioModeles .studioScene{width:100%;mix-blend-mode:screen;background:none;max-height:138vw}
+.studioModeles .studioActeur{inset:0 0 8%}
+.studioModeles .studioSol{width:76%;height:10%;bottom:4%;opacity:.25}
+.studioModeles .y .studioSol{opacity:1}
+.studioModeles:has(.y) button:not(.y) .studioActeur{opacity:.54;transform:scale(.88)}
+.studioModeles b{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:580;min-height:46px;min-width:75%;border-radius:28px;background:var(--k2);box-shadow:inset 0 0 0 1px var(--studioTrait)}
+.studioModeles b svg.i{display:none;width:18px;height:18px;stroke-width:2.6}
+.studioModeles .y b{color:var(--b2);box-shadow:inset 0 0 0 1.5px var(--b);background:var(--pale)}
+.studioModeles .y b svg.i{display:block}
+/* L'expérience : l'index du cadran suit le choix sans attribuer de note. */
+.studioAccueil[data-studio=niveau] .studioScene{pointer-events:auto;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.studioScene>*{pointer-events:none}
+.studioArc{position:absolute;overflow:hidden;top:48%;left:50%;width:min(84cqw,81cqh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,transparent 99%,var(--studioTrait) 99.3%,transparent 100%);mask:linear-gradient(black 66%,transparent 91%)}
+.studioArc i{position:absolute;inset:0;transform:rotate(var(--angle))}
+.studioArc i:before{content:"";position:absolute;left:50%;top:3%;height:2%;width:1px;background:var(--studioTrait)}
+.studioArc i:nth-child(4n+1):before{height:4%;background:var(--m);opacity:.6}
+.studioAccueil:has([data-v=debut].y) .studioArc i:nth-child(9):before,
+.studioAccueil:has([data-v=reprise].y) .studioArc i:nth-child(17):before,
+.studioAccueil:has([data-v=mois].y) .studioArc i:nth-child(33):before,
+.studioAccueil:has([data-v=an].y) .studioArc i:nth-child(41):before{height:6%;width:2px;opacity:1;background:var(--b);box-shadow:0 0 10px var(--b)}
+.studioNiveaux{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));isolation:isolate;position:relative;margin:0 -8px}
+.studioNiveaux:before{content:"";position:absolute;z-index:-1;inset:13px 12.5% auto;height:1.5px;background:color-mix(in srgb,var(--sur-nuit) 25%,var(--nuit))}
+.studioNiveaux button{display:flex;align-items:center;flex-direction:column;gap:9px;color:var(--studioSec);text-align:center;padding:0 0 4px;line-height:1.16}
+.studioNiveaux i{height:27px;width:27px;display:grid;place-items:center;background:var(--nuit);border-radius:50%}
+.studioNiveaux i:before{content:"";width:10px;height:10px;border:1.5px solid var(--m);border-radius:50%}
+.studioNiveaux b{font-weight:520;font-size:clamp(14px,4.05vw,17px);max-width:100%;white-space:pre-line;letter-spacing:-.02em;overflow-wrap:normal;text-wrap:balance}
+.studioNiveaux .y{color:var(--b2)}
+.studioNiveaux .y b{font-weight:700}
+.studioNiveaux .y i:before{width:14px;height:14px;background:var(--b);border:3px solid var(--nuit);box-shadow:0 0 0 1.5px var(--b)}
+.studioEffet{min-height:2.65em;display:grid;place-items:center;text-align:center;text-wrap:balance;margin:0 3%;font-size:clamp(14px,4vw,16px);color:var(--studioSec);line-height:1.3}
+.studioAccueil .choixJours{gap:clamp(10px,2.2dvh,22px)}
+.studioAccueil .bascule button{min-height:44px;font-size:16px}
+.studioDates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:0 -5px}
+.studioDates button{min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;text-align:center;font-size:14px;font-weight:520;min-height:62px;color:var(--studioSec)}
+.studioDates i{display:grid;place-items:center;width:min(92%,42px);aspect-ratio:1;position:relative;border-radius:50%;background:var(--k2);box-shadow:inset 0 0 0 1px var(--studioTrait)}
+.studioDates i:after{content:"";border-radius:50%;width:5px;height:5px;background:var(--m)}
+.studioDates .y{color:var(--b2)}
+.studioDates .y i{background:var(--b);color:var(--bt)}
+.studioDates .y i:after,.studioDates :not(.y) i svg.i{display:none}
+.studioDates i svg.i{width:56%;height:auto;stroke-width:2.25}
+.studioSemaine,.studioLibre{text-align:center}
+.studioSemaine strong{font-size:18px;font-weight:580}
+.studioSemaine small,.studioLibre small{display:block;margin-top:3px;color:var(--studioSec);text-wrap:balance;line-height:1.3;font-size:clamp(14px,4vw,16px)}
+.studioLibre .combien b{font-size:clamp(36px,6.8dvh,58px)}
+.studioLibre .combien span{font-size:16px}
+.studioLibre .combien{gap:clamp(6px,4vw,19px)}
+.studioLibres{display:flex;justify-content:center;gap:10px;color:var(--b);margin:7px 0}
+.studioLibres svg.i{width:22px;height:22px}
+.studioNom{position:absolute;inset:0 4% 12%;display:grid;place-items:center;white-space:nowrap;overflow:hidden;font-size:min(64cqh,calc(94cqw / var(--n)));font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--b);opacity:.43}
+.studioAccueil #nom{align-self:stretch;width:100%;padding-inline:16px;border:1px solid var(--studioTrait);border-radius:16px;background:var(--k2);min-height:clamp(48px,7dvh,60px);font-size:20px}
+.studioAccueil .case{line-height:1.32;padding:0}
+.studioAccueil .case+p{color:var(--m);line-height:1.3}
+.studioAccueil.pret{padding-top:calc(var(--net) + clamp(14px,4dvh,38px))}
+.studioAccueil .plateau.plan{--feu:var(--b);background:var(--studioFond);margin-inline:calc(-1 * var(--bord))}
+.studioAccueil .plan .enScene{bottom:clamp(54px,9dvh,80px)}
+.studioAccueil .plan .film{display:flex;bottom:2px;gap:clamp(6px,2vw,12px);left:var(--bord);right:var(--bord)}
+.studioAccueil .plan .film button{height:clamp(44px,7dvh,60px);border-radius:14px}
+.studioAccueil .plan .enScene p{bottom:-2px;display:block;font-size:clamp(15px,4vw,18px)}
+.studioAccueil .plan .sol{bottom:clamp(64px,11dvh,96px);height:20%;opacity:.4}
+.studioResume{display:grid;gap:8px}
+.studioResume>div{display:flex;align-items:center;gap:12px}
+.studioResume b{font-size:17px;font-weight:570;line-height:1.2}
+.studioResume svg.i{width:21px;color:var(--b2)}
+.studioResume p{font-size:15px;line-height:1.35;color:var(--studioSec);text-wrap:pretty}
+.studioPorte .fond{background:var(--studioFond);isolation:isolate;container-type:size}
+.studioPorte .fond:before{bottom:3%;width:min(90cqw,110cqh);height:16%}
+.studioPorte .fond:after{inset:auto 12% 4%;height:14%;border-color:#ff852248;z-index:-1}
+.studioPorte .studioDuo{inset:calc(var(--net) + 35px) 0 4%}
+.studioPorte .logo{top:calc(var(--net) + 16px);left:var(--bord)}
+.studioPorte .bas{padding:clamp(4px,1.3dvh,12px) var(--bord) max(var(--bas),clamp(12px,2.5dvh,24px));text-align:center;gap:clamp(6px,1.4dvh,12px)}
+.studioPorte h1{font-size:clamp(29px,min(10.3vw,6.5dvh),48px);font-weight:650;letter-spacing:-.05em;line-height:1.04}
+.studioPorte .bas p{font-size:clamp(14px,4.1vw,17px);line-height:1.35}
+.studioPorte .entraide{color:var(--studioSec)}
+.studioPorte .bas .btn.s{background:none;color:var(--t);min-height:44px;font-weight:550;font-size:16px}
+.studioPorte .bas .petit{font-size:14px}
+@media(min-height:750px){
+  .studioAccueil[data-studio=niveau]{gap:2.15dvh}
+  .studioAccueil .titre{padding-top:1.5dvh}
+}
+@media(max-height:620px){
+  .page.studioAccueil{gap:8px}
+  .studioAccueil .titre p{margin-top:4px}
+  .studioAccueil .studioObjectifs button{min-height:46px}
+  .studioAccueil .studioNiveaux button{gap:5px}
+  .studioAccueil .studioEffet{min-height:2.6em}
+  .studioAccueil .studioResume{gap:5px}
+  .studioAccueil .studioResume p{font-size:14px}
+  .studioAccueil .choixJours{gap:7px}
+}
+@media(max-width:350px){
+  .studioObjectifs button{gap:7px;padding:0 1px}
+  .studioNiveaux b{font-size:14px;letter-spacing:-.04em}
+  .studioPorte h1{font-size:9.6vw}
+}
+@media(max-height:500px){
+  .page.studioAccueil{gap:5px}
+  .studioAccueil .titre p{font-size:14px}
+  .studioAccueil .titre h1{font-size:22px}
+  .studioAccueil .case,.studioAccueil .case+p{font-size:14px!important}
+  .studioAccueil .tete{min-height:40px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .studioModeles .studioActeur,.studioModeles .studioSol,.studioNiveaux i:before{transition:transform .32s ease,opacity .26s,box-shadow .22s}
+  .studioNiveaux .y i:before,.studioDates .y svg.i{animation:studioPose .35s ease-out}
+  .studioLibres svg.i{animation:studioVol 2.2s ease-in-out infinite alternate}
+  .studioLibres svg.i:nth-child(even){animation-delay:-1.7s}
+  .page.arrivee.studioAccueil.entre>:is(.studioScene,.studioModeles){animation:none}
+}
+@keyframes studioPose{0%{transform:translateY(-8px);opacity:0}65%{transform:translateY(2px)}100%{transform:none}}
+@keyframes studioVol{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){
+  .studioAccueil,.studioAccueil *,.studioPorte,.studioPorte *{animation:none!important;transition:none!important}
+}

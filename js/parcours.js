@@ -21,7 +21,7 @@ const PRIVES = ['autreCorps', 'choisirSerie', 'courbe', 'detail', 'effacerMesure
 const QUESTION_PARCOURS = false;
 
 /* ---------- 1. sans prénom : un nombre par étape */
-const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'Depuis quand tu vas à la salle ?', jours: 'Quels jours te vont le mieux ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Entre dans l’appli', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
+const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'La salle et toi ?', jours: 'Quel rythme te convient ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Entre dans l’appli', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
 const ETAPES_SEANCE = { accueil: 'Arrive dans l’appli', seanceVue: 'Ouvre une séance', commence: 'La commence', serie: 'Fait une série', finie: 'La finit', finie2: 'Finit une 2ᵉ séance', finie3: 'Finit une 3ᵉ séance' };
 const enVol = new Set();
 // ni le responsable qui essaie son lien, ni un robot, ni un navigateur qui demande à ne pas être suivi
