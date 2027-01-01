@@ -57,9 +57,9 @@ const Seance = (() => {
   const garderJours = (jours, max) => jours.length <= max ? jours : Array.from({ length: max }, (_, i) => jours[Math.floor(i * jours.length / max)]);
   /* La semaine s'adapte aux jours qui restent (demande de HMG du 31/12/2026) : qui arrive un mercredi avec lundi, mercredi et vendredi voit deux séances, pas trois.
      « ici » est le jour d'aujourd'hui, 0 pour lundi. « faites » compte les séances de la semaine, « cejour » dit s'il y en a eu une aujourd'hui.
-     Rend le nombre de séances de cette semaine, ou null quand aucun jour choisi n'est déjà passé : la semaine est entière. Sans jours choisis, un jour de repos entre deux séances. */
-  const quota = (jours, ici, faites = 0, cejour = false) => { const d = ici + (cejour ? 1 : 0);
-    if (!jours.length) return ici ? faites + Math.ceil((7 - d) / 2) : null;
+     Rend le nombre de séances de cette semaine, ou null quand aucun jour choisi n'est déjà passé : la semaine est entière. Sans jours fixes (« Flexible », demande de HMG du 01/01/2027), « fois » séances par semaine, et la même part des jours qui restent. */
+  const quota = (jours, ici, faites = 0, cejour = false, fois = 3) => { const d = ici + (cejour ? 1 : 0);
+    if (!jours.length) return ici ? Math.min(fois, faites + Math.ceil(fois * (7 - d) / 7)) : null;
     return jours.some(j => j < ici) ? faites + jours.filter(j => j >= d).length : null; };
   // celles déjà faites restent, puis les premières à faire, dans l'ordre du programme. « n » compte aussi une séance faite dans un programme quitté depuis
   const garder = (seances, faites, n) => { let reste = Math.max(0, n - faites.length); return seances.filter(s => faites.includes(s.id) || reste-- > 0); };
