@@ -151,7 +151,7 @@ async function rafraichir() {
   if (avant !== JSON.stringify(E)) rendreSiCalme();
 }
 // ne redessine pas pendant qu'on écrit, qu'une feuille est ouverte ou qu'une séance est en cours
-function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres', 'progres', 'moncorps'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
+function rendreSiCalme() { const a = document.activeElement; if (feuille || ['joue', 'chat', 'editer', 'candidater', 'bureau', 'choisirExos', 'choisirAssistant', 'relire', 'carnets', 'carnetDe', 'membres', 'progres', 'moncorps', 'arrivees'].includes(vue.nom) || vue.nom === 'aide' && !(aideur() && !vue.fil) || a && /INPUT|TEXTAREA/.test(a.tagName)) { majNav(); return; } rendre(); }
 
 /* faites = les séances de la semaine, celles en attente d'envoi comprises */
 const lundi = () => lundiDe(aujourdhui());
