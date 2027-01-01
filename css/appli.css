@@ -1539,6 +1539,11 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .plateau .acteur{position:absolute;left:50%;bottom:5cqh;height:calc(var(--h)*.88cqh);transform-origin:50% 100%;transform:translateX(calc(-50% + var(--x,0)*1cqw)) scale(var(--e,1));mix-blend-mode:screen;transition:transform .55s cubic-bezier(.2,.9,.25,1),opacity .4s;opacity:var(--o,1)}
 .plateau .acteur img{display:block;height:100%;width:auto;max-width:none}.plateau .acteur img+img{position:absolute;inset:0;background:#000}
 .acteur.attend{--e:.74;--o:.5}.acteur.deux{--e:.62;--o:.85}.acteur.loin{--e:.5;--o:.2}
+.qui .acteur{cursor:pointer}.qui .acteur.attend{--e:.8;--o:.6}.qui .acteur.loin{--e:.5;--o:.28}.qui .acteur.un{z-index:1}
+.qui .rai{position:absolute;left:50%;bottom:2cqh;width:min(64cqw,300px);height:92cqh;transform:translateX(-50%);background:linear-gradient(transparent,var(--feu));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:0;mix-blend-mode:screen;-webkit-mask:linear-gradient(transparent,#000c 78%,transparent);mask:linear-gradient(transparent,#000c 78%,transparent);transition:opacity .4s}.qui:not([data-but=""]) .rai{opacity:.2}
+@media(max-width:374px){.qui+.cartes.deux .dit{padding:0 38px 0 13px}.qui+.cartes.deux .dit b{font-size:15.5px}.qui+.cartes.deux .rond{right:8px;width:24px;height:24px;margin-top:-12px}}
+.qui .onde{position:absolute;left:50%;bottom:8cqh;width:min(70cqw,330px);aspect-ratio:4.4;border:2px solid var(--feu);border-radius:50%;transform:translate(-50%,50%);opacity:0;pointer-events:none}
+.qui+.cartes.deux{flex:none;grid-auto-rows:clamp(54px,10dvh,76px)}.qui+.cartes.deux button{background:var(--k2);border-radius:22px}.qui+.cartes.deux .dit{position:static;width:auto;height:100%;padding:0 46px 0 18px;justify-content:center}.qui+.cartes.deux .dit b{font-size:clamp(16px,4.6vw,19px);white-space:nowrap}.qui+.cartes.deux .rond{top:50%;margin-top:-14px;right:12px}
 .buts+.cartes{flex:0 1 auto}.buts+.cartes.lignes3{grid-auto-rows:minmax(min-content,clamp(54px,10.4dvh,80px))}
 .plateau.prenom{max-height:min(31dvh,250px)}.plateau.prenom b{position:absolute;inset:0 12px 14cqh;display:grid;place-items:center;white-space:nowrap;font-size:min(64cqh,calc(150cqw/var(--n)));font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--feu);opacity:.5}
 @media(max-height:600px){.pret .plan~.recap small,.pret .plan~.recap li:nth-child(3){display:none}}.plan~.recap li{padding:clamp(7px,1.5dvh,13px) 0}
@@ -1574,7 +1579,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .bilanPasser:focus-visible { outline:2px solid var(--b); outline-offset:-4px }
 @media(max-height:650px) { .partie .bilanScene { max-width:280px } }
 /* le mannequin qui accompagne : à droite de la question, sans prendre de place au reste */
-.titre.avec{position:relative;padding-right:84px}.compagnon{position:absolute;right:-8px;bottom:-6px;width:92px;height:clamp(96px,17dvh,136px);background:var(--k);mix-blend-mode:screen;pointer-events:none}.compagnon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.compagnon img+img{background:#000}
+.titre.avec{position:relative;padding-right:84px}.compagnon{position:absolute;right:-8px;bottom:-6px;width:92px;height:clamp(96px,17dvh,136px);background:#000;mix-blend-mode:screen;pointer-events:none}.compagnon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%}.compagnon img+img{background:#000}
 .arrivee.entre>.titre.avec{animation:none}
 /* Accueil : une seule rangée de dates, haltères libres hors de la grille. */
 .semaineVive{display:grid;gap:7px;flex:none;text-align:center;font-variant-numeric:tabular-nums}

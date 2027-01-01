@@ -28,7 +28,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-a]'); if (!b || occupe || feuille || !b.closest('.arrivee,.porte,.entrer')) return;
   const a = b.dataset.a, y = b.classList.contains('y');
   if (VALIDER.includes(a)) clic(GRAVE);
-  else if (a === 'repondre' || a === 'rythme' || a === 'fois') clic(toucheClic());
+  else if (a === 'repondre' || a === 'devant' && Api.lire('modele') !== b.dataset.v || a === 'rythme' || a === 'fois') clic(toucheClic());
   else if (a === 'cible' || a === 'jour') clic(y || a === 'jour' && mesJours().length >= joursMax() ? LEGER : toucheClic());
 }, true);
 document.addEventListener('touchstart', () => {}, { passive: true });   // sans lui, Safari n'enfonce pas les boutons sous le doigt
