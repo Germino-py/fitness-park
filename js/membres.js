@@ -93,6 +93,7 @@ feuilles.membre = f => { const m = duRegistre(f.id), d = entreLe(m);
   return H`<div class="identite">${av(m)}<h2>${m.nom} ${badge(m)}<small>${nomGroupe(m.equipe)}</small></h2><button class="outil" data-a="fermer" aria-label="Fermer">${ico('fermer')}</button></div>
     <dl class="faits">${[['Date d’entrée', `${dateFr(d, { day: 'numeric', month: 'long', year: 'numeric' })} à ${heure(m.q)}`], m.par != null && ['Invitation', m.par ? 'De ' + m.par : 'De toi'], ['Dernière visite', ditVisite(m).replace(/^visite /, '')],
       ['Séances faites', m.n], m.j && ['Dernière séance', ilYa(m.j) < 1 ? 'aujourd’hui' : ilYa(m.j) === 1 ? 'hier' : dateFr(m.j, { day: 'numeric', month: 'long', ...annee(m.j) })]].filter(Boolean).map(([k, v]) => H`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+    <button class="btn s" data-a="parcoursDe" data-v="${m.id}">Voir son parcours</button>
     ${enSilence(m.s) ? H`<p class="cite">${m.nom} ne peut pas écrire au groupe ${jusqua(m.s)}.</p>` : ''}
     <button class="btn" data-a="ecrireMembre" data-v="${m.id}">Écrire à ${m.nom}</button>
     <button class="btn s" data-a="${enSilence(m.s) ? 'silenceOui' : 'silence'}" data-v="${m.id}" data-w="0">${enSilence(m.s) ? 'Lui rendre la parole' : 'Mettre en silence'}</button><button class="btn v d" data-a="exclure" data-v="${m.id}">Exclure de l’appli</button>`; };

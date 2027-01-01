@@ -1692,10 +1692,92 @@ begin
   return hmg.etat(x);
 end $$;
 
+-- --------------------------------------------------------------------------------------- où les nouveaux s'arrêtent (demande de HMG du 01/01/2027)
+-- Deux choses séparées. Pour tout le monde : combien de téléphones atteignent chaque étape, et sur quel écran on sort (« x_ »), un nombre par jour, sans rien qui relie ce nombre à quelqu'un.
+-- Avec un compte : les écrans ouverts et les boutons touchés, avec le prénom, seulement après un oui (règle de la CNIL : au-delà d'un comptage anonyme, il faut l'accord).
+-- Que des noms d'écrans et de boutons : ni mesure, ni message, ni photo, ni ce qui est écrit. « parcours » : vrai, faux, ou vide tant que la personne n'a pas répondu.
+create table if not exists hmg.etapes (jour date not null, etape text not null, n int not null, primary key (jour, etape));
+alter table hmg.membres add column if not exists parcours boolean;
+create table if not exists hmg.visites (
+  id bigint generated always as identity primary key, membre uuid not null references hmg.membres on delete cascade, cle text not null,
+  debut timestamptz not null, fin timestamptz not null, pas jsonb not null default '[]', unique (membre, cle));   -- pas : [[secondes depuis le début, sorte, nom], …]
+create index if not exists visites_debut on hmg.visites (debut);
+alter table hmg.etapes enable row level security;
+alter table hmg.visites enable row level security;
+revoke all on hmg.etapes, hmg.visites from public, anon, authenticated;
+create or replace function hmg.tracer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
+declare m hmg.membres; v hmg.visites; gr uuid; n int; neufs jsonb; depart timestamptz;
+begin
+  a := coalesce(a, '{}'); if jsonb_typeof(a) <> 'object' or octet_length(a::text) > 12000 then return '{"err":"invalide"}'; end if;
+  if op = 'etape' then   -- le jeton n'arrive pas ici, et ne serait pas lu : +1 pour chaque étape de la liste, rien d'autre
+    if jsonb_typeof(a->'e') is distinct from 'array' or not hmg.plafond('etapes', 5000) then return '{"err":"invalide"}'; end if;
+    insert into hmg.etapes as x select hmg.aujourdhui(), q.e, 1 from (select distinct e from jsonb_array_elements_text(a->'e') e) q
+      where q.e in ('arrive', 'souci', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint', 'deja', 'accueil', 'seanceVue', 'commence', 'serie', 'finie')
+        or q.e in ('x_accueil', 'x_seances', 'x_seance', 'x_joue', 'x_envoyee', 'x_chat', 'x_aide', 'x_progres', 'x_mentors', 'x_programmeDe', 'x_carnet', 'x_carnetDe', 'x_choisirExos', 'x_choisirAssistant', 'x_candidater', 'x_mesEvolutions', 'x_ecran', 'x_modes') on conflict (jour, etape) do update set n = x.n + 1;
+    return '{"ok":true}';
+  end if;
+  select y.* into m from hmg.appareils p join hmg.membres y on y.id = p.membre where p.empreinte = hmg.empreinte(t);
+  if op = 'parcours_export' then   -- s'ajoute à « Télécharger mes données »
+    return case when m.parcours is null then '{}' else jsonb_build_object('parcours', jsonb_build_object('accord', m.parcours, 'visites',
+      coalesce((select jsonb_agg(jsonb_build_object('debut', z.debut, 'fin', z.fin, 'pas', z.pas) order by z.debut) from hmg.visites z where z.membre = m.id), '[]'))) end;
+  end if;
+  if m.id is null then return '{"err":"compte"}'; end if;
+
+  if op = 'parcours_voir' then   -- le responsable seul
+    if not m.coach then return '{"err":"interdit"}'; end if;
+    select groupe into gr from hmg.equipes where id = m.equipe;
+    if a ? 'membre' then
+      return jsonb_build_object('visites', coalesce((select jsonb_agg(jsonb_build_object('q', q.debut, 'f', q.fin, 'pas', q.pas) order by q.debut desc) from (select w.* from hmg.visites w join hmg.membres z on z.id = w.membre
+        join hmg.equipes y on y.id = z.equipe where z.id::text = a->>'membre' and y.groupe = gr and z.parcours order by w.debut desc limit 30) q), '[]'));
+    end if;
+    return jsonb_build_object('etapes', coalesce((select jsonb_agg(jsonb_build_array(e.jour, e.etape, e.n)) from hmg.etapes e), '[]'),
+      'membres', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'nom', z.nom, 't', z.teinte, 'p', z.photo_v, 'a', z.assistant, 'equipe', z.equipe, 'q', z.arrive, 'vu', z.vu, 'oui', z.parcours,
+          'n', (select count(*) from hmg.seances s where s.membre = z.id), 'v', d.v, 'fin', d.fin, 'ou', d.ou) order by z.arrive desc, z.id)
+        from hmg.membres z join hmg.equipes y on y.id = z.equipe left join lateral (
+          select (select count(*) from hmg.visites w where w.membre = z.id) v, w.fin,
+            (select jsonb_build_array(x.p->>1, x.p->>2) from jsonb_array_elements(w.pas) with ordinality x(p, o) where x.p->>1 in ('e', 'f') order by x.o desc limit 1) ou
+          from hmg.visites w where w.membre = z.id order by w.debut desc limit 1) d on true
+        where y.groupe = gr and not z.coach and z.essai is null), '[]'));
+  end if;
+
+  if m.coach or m.essai is not null then return '{"err":"interdit"}'; end if;
+  if op = 'parcours_accord' then   -- lire sa réponse, ou la donner. Non : tout ce qui était noté s'efface
+    if a ? 'oui' then
+      if jsonb_typeof(a->'oui') <> 'boolean' then return '{"err":"invalide"}'; end if;
+      update hmg.membres set parcours = (a->>'oui')::boolean where id = m.id returning * into m;
+      if not m.parcours then delete from hmg.visites where membre = m.id; end if;
+    end if;
+    return jsonb_build_object('oui', m.parcours);
+  elsif op = 'parcours_pas' then
+    -- le même morceau peut arriver deux fois : « n » dit où il commence, et on ne garde que la suite
+    if coalesce(a->>'cle' !~ '^[a-f0-9]{16}$' or a->>'n' !~ '^[0-9]{1,3}$' or a->>'t' !~ '^[0-9]{1,6}$' or jsonb_typeof(a->'pas') <> 'array' or jsonb_array_length(a->'pas') not between 1 and 100, true)
+      or exists (select 1 from jsonb_array_elements(a->'pas') x where not coalesce(x->>0 ~ '^[0-9]{1,6}$' and x->>1 ~ '^[efaqr]$' and x->>2 ~ '^[A-Za-z0-9]{0,24}$' and x->3 is null, false)) then return '{"err":"invalide"}'; end if;
+    select z.* into m from hmg.membres z where z.id = m.id for update;   -- deux envois en même temps, ou un « non » au même moment : l'un après l'autre
+    if m.parcours is null then update hmg.membres set parcours = true where id = m.id;   -- sa réponse s'était perdue : un téléphone n'envoie rien sans un oui
+    elsif not m.parcours then return '{"oui":false}'; end if;
+    select * into v from hmg.visites where membre = m.id and cle = a->>'cle';
+    if not found then
+      if (select count(*) from hmg.visites where membre = m.id and debut > now() - interval '1 day') >= 40 then return '{"err":"plafond"}'; end if;
+      depart := now() - make_interval(secs => least((a->>'t')::int, 86400)); v.pas := '[]';
+    else depart := v.debut; end if;
+    if not hmg.plafond('parcours', 30000) then return '{"err":"plafond"}'; end if;
+    n := jsonb_array_length(v.pas); if (a->>'n')::int > n then return jsonb_build_object('n', n); end if;
+    select coalesce(jsonb_agg(x.p order by x.o), '[]') into neufs from jsonb_array_elements(a->'pas') with ordinality x(p, o) where (a->>'n')::int + x.o > n and (a->>'n')::int + x.o <= 600;
+    if neufs <> '[]' then
+      insert into hmg.visites as w (membre, cle, debut, fin, pas) values (m.id, a->>'cle', depart, depart + make_interval(secs => least((neufs->-1->>0)::int, 86400)), neufs)
+        on conflict (membre, cle) do update set pas = w.pas || excluded.pas, fin = greatest(w.fin, excluded.fin);
+    end if;
+    return jsonb_build_object('n', n + jsonb_array_length(neufs));
+  end if;
+  return '{"err":"invalide"}';
+end $$;
+
 create or replace function public.hmg(op text, t text default null, a jsonb default '{}') returns jsonb
 language sql volatile set search_path to '' as $$ select case when op in ('voir', 'rejoindre', 'inviter', 'lien_neuf') then hmg.entrer(op, t, a)
   when op in ('fil', 'ecrire', 'image', 'bravo', 'signaler', 'aide_ouvrir') then hmg.aide(op, t, a)
-  when op in ('evolution', 'mes_evolutions', 'evolution_ajouter', 'evolution_enlever', 'donnees', 'partir', 'progres', 'mesure', 'mesures_effacer') then hmg.parcours(op, t, a)
+  when op = 'donnees' then hmg.parcours(op, t, a) || hmg.tracer('parcours_export', t, a)
+  when op in ('evolution', 'mes_evolutions', 'evolution_ajouter', 'evolution_enlever', 'partir', 'progres', 'mesure', 'mesures_effacer') then hmg.parcours(op, t, a)
+  when op in ('etape', 'parcours_accord', 'parcours_pas', 'parcours_voir') then hmg.tracer(op, t, a)
   when op in ('parrainages', 'cadeau') then hmg.parrainer(op, t, a) else hmg.agir(op, t, a) end $$;
 
 -- ------------------------------------------------------------------------------- l'IA qui lit les messages
@@ -1897,7 +1979,7 @@ revoke execute on function public.hmg(text, text, jsonb) from public;
 revoke execute on function public.hmg_ia(text, text, jsonb) from public, anon, authenticated;
 revoke execute on function public.hmg_avis(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.hmg_ia(text, text, jsonb), public.hmg_avis(text, text, jsonb) to service_role;
-grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.parcours(text, text, jsonb), hmg.parrainer(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
+grant execute on function hmg.agir(text, text, jsonb), hmg.entrer(text, text, jsonb), hmg.aide(text, text, jsonb), hmg.parcours(text, text, jsonb), hmg.parrainer(text, text, jsonb), hmg.tracer(text, text, jsonb), hmg.depot_ok(text), hmg.retrait_ok(text), public.hmg(text, text, jsonb) to anon, authenticated;
 
 -- Ménage de nuit : équipes sans aucune visite depuis 6 mois, vieux compteurs, places de vidéo jamais utilisées.
 select cron.schedule('hmg_menage', '23 3 * * *', $$
@@ -1917,3 +1999,8 @@ $$);
 select cron.schedule('hmg_ia', '*/5 * * * *', 'select hmg.reveiller()');
 -- et les notifications du matin, ou celles qu'un téléphone n'a pas encore reçues.
 select cron.schedule('hmg_avis', '*/5 * * * *', 'select hmg.envoyer_avis()');
+-- Le parcours d'un membre s'efface après 60 jours, les nombres par étape après un an.
+select cron.schedule('hmg_parcours', '33 3 * * *', $$
+  delete from hmg.visites where debut < now() - interval '60 days';
+  delete from hmg.etapes where jour < current_date - 365;
+$$);

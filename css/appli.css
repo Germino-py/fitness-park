@@ -1491,3 +1491,12 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .visite .aToucher{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--b2)}.visite .aToucher .i{width:21px;height:21px}
 @media(prefers-reduced-motion:reduce){.visite>.cible:before{animation:none;opacity:0}}
 @media(max-height:600px){.visite>section{padding:9px 16px 11px;gap:7px}.visite h2{font-size:20px}.visite #motVisite p{font-size:15px;margin-top:3px}}
+
+/* Où les nouveaux s'arrêtent (js/parcours.js) : une marche par étape, une ligne par geste */
+.marches{display:flex;flex-direction:column;gap:13px}.marches span{display:flex;justify-content:space-between;gap:12px}.marches b{font-weight:500}.marches i{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.marches em{display:block;height:9px;margin-top:6px;border-radius:99px;background:var(--m);opacity:.55}.marches small{display:block;margin-top:5px}.marches .pire b{font-weight:700}.marches .pire em{background:var(--b);opacity:1}.marches .pire small{color:var(--b2);font-weight:600}
+.arrivees .ex small b{display:inline;font-weight:600;color:var(--t)}.arrivees .sous small{font-weight:400;margin-left:4px}
+.chemin li{display:flex;gap:14px;padding:7px 0;font-weight:600}.chemin time{flex:none;width:46px;color:var(--m);font-weight:400;font-variant-numeric:tabular-nums}.chemin .a{font-weight:400;color:var(--m)}.chemin :is(.q,.r){font-weight:400;color:var(--b2)}
+/* ce que l'accord dit se lit toujours en entier, même sur un petit iPhone */
+@media(max-height:600px){.accordParcours .recap:not(.pourquoi) li:nth-child(n) small,.accordParcours .pied p.petit{display:block}.accordParcours .recap li{padding:6px 0}.accordParcours .recap small,.accordParcours .pied .petit,.accordParcours .titre .doux{font-size:14px}.accordParcours .recap b{font-size:15px}}
+.accordParcours .pied .petit{text-align:center;margin:0}.accordParcours .pied .duo{width:100%}

@@ -10,7 +10,7 @@ const prog = (titre = 'Jambes') => ({ mot: 'Doucement', seances: [{ id: 's1', ti
 const refuse = q => assert.throws(() => sql(q, 'anon'), /permission denied|violates row-level/);
 
 ok('le public ne lit aucune table et n’appelle aucune aide', () => {
-  for (const t of ['invitations', 'aidees', 'fondateurs', 'mercis', 'avis', 'codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
+  for (const t of ['etapes', 'visites', 'invitations', 'aidees', 'fondateurs', 'mercis', 'avis', 'codes_courts', 'carnets', 'candidatures', 'signalements', 'images', 'suggestions', 'relectures', 'pannes', 'reglages', 'membres', 'appareils', 'messages', 'seances', 'cles_coach', 'voix', 'videos', 'equipes', 'programmes'])
     refuse(`select * from hmg.${t}`);
   refuse('select hmg.ouvrir(gen_random_uuid())'); refuse('select hmg.hasard(4)'); refuse("select hmg.veille('prendre')"); refuse("select hmg.regles('x', true)"); refuse("select public.hmg_ia('prendre', 'x')"); refuse('select hmg.reveiller()');
   assert.equal(sql("select count(*) from pg_tables where schemaname='hmg' and not rowsecurity"), '0');
@@ -918,5 +918,34 @@ ok('le parrainage compte seulement les amis qui s’entraînent, et le responsab
   assert.ok(don(lea).parrains[0].cadeau); assert.equal(don(lea).err, 'invalide', 'un seul cadeau'); assert.ok(h('donnees', lea.jeton).cadeau); assert.ok(!('cadeau' in h('donnees', amis[0].jeton))); assert.equal(h('etat', chef.jeton).bureau.cadeaux, 0); assert.equal(don(lea, false).parrains[0].cadeau, null); assert.equal(don(lea, 'oui').err, 'invalide'); assert.equal(don(amis[0]).err, 'invalide');
   // un compte supprimé ne compte plus ; un profil d'essai ne parraine pas
   h('partir', amis[4].jeton); assert.deepEqual([voir()[0].n, voir()[0].amis.length], [4, 4]); const essai = h('mode', chef.jeton, { quoi: 'membre' }); six(entre(essai, 'Zoé')); assert.equal(voir().length, 1);
+});
+ok('où les nouveaux s’arrêtent : des nombres sans personne, puis un parcours seulement après un oui', () => {
+  sql("insert into hmg.cles_coach values (hmg.empreinte('chemin'), 1, now() + interval '1 day')"); const chef = h('creer', null, { seize: true, cle: 'chemin', nom: 'Chef', equipes: [groupe('C')] });
+  const entre = nom => h('rejoindre', null, { seize: true, invite: lien(chef), nom }), id = x => x.etat.moi.id, voir = () => h('parcours_voir', chef.jeton), lui = x => voir().membres.find(m => m.id === id(x));
+  // avant le compte : +1 par étape connue, et rien qui dise qui
+  h('etape', null, { e: ['arrive', 'invite', 'arrive', 'pirate', "x'; drop"] }); h('etape', null, { e: ['arrive'] }); assert.deepEqual(voir().etapes.map(x => x.slice(1)).sort(), [['arrive', 2], ['invite', 1]]);
+  assert.equal(h('etape', null, { e: 'arrive' }).err, 'invalide'); assert.equal(sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'hmg' and table_name = 'etapes'"), 'etape,jour,n');
+  // avec un compte
+  const ana = entre('Ana'), bob = entre('Bob'), cle = 'a'.repeat(16), pas = (x, n, l, plus = {}) => h('parcours_pas', x.jeton, { cle, n, t: 60, pas: l, ...plus });
+  assert.equal(h('parcours_accord', ana.jeton).oui, null); assert.equal(lui(ana).oui, null);
+  assert.equal(h('parcours_accord', ana.jeton, { oui: true }).oui, true); assert.equal(h('parcours_accord', ana.jeton, { oui: 'non' }).err, 'invalide');
+  assert.equal(pas(ana, 0, [[0, 'e', 'accueil'], [9, 'a', 'commencer'], [10, 'e', 'joue']]).n, 3); assert.equal(pas(ana, 0, [[0, 'e', 'accueil'], [9, 'a', 'commencer'], [10, 'e', 'joue'], [50, 'q', '']]).n, 4, 'un envoi refait ne compte pas deux fois');
+  assert.equal(pas(ana, 9, [[60, 'e', 'chat']]).n, 4, 'un trou ne se remplit pas'); assert.deepEqual([lui(ana).ou, lui(ana).v], [['e', 'joue'], 1], 'le dernier écran, pas la sortie');
+  const v = h('parcours_voir', chef.jeton, { membre: id(ana) }).visites; assert.deepEqual([v.length, v[0].pas.length, new Date(v[0].f) - new Date(v[0].q)], [1, 4, 50000]);
+  // rien d'autre que des noms courts : ni phrase, ni chiffre à virgule, ni élément en plus
+  for (const x of [[1, 'e', 'mon message privé'], [1, 'e', '78.4'], [1, 'z', 'accueil'], ['x', 'e', 'accueil'], [1, 'e', 'accueil', 'plus'], 'accueil', null, {}]) assert.equal(pas(ana, 4, [x]).err, 'invalide', JSON.stringify(x));
+  for (const x of [[], 'x', null]) assert.equal(pas(ana, 4, x).err, 'invalide'); assert.equal(pas(ana, 4, [[1, 'e', 'chat']], { cle: 'x' }).err, 'invalide');
+  // non : rien ne se note, et changer d'avis efface tout
+  h('parcours_accord', bob.jeton, { oui: false }); assert.equal(pas(bob, 0, [[0, 'e', 'accueil']]).oui, false); assert.deepEqual([lui(bob).oui, lui(bob).v], [false, null]);
+  assert.equal(h('donnees', ana.jeton).parcours.visites.length, 1); assert.equal(h('donnees', ana.jeton).nom, 'Ana'); assert.ok(!('parcours' in h('donnees', chef.jeton)));
+  h('parcours_accord', ana.jeton, { oui: false }); assert.equal(sql(`select count(*) from hmg.visites where membre = ${lit(id(ana))}`), '0'); assert.equal(h('parcours_voir', chef.jeton, { membre: id(ana) }).visites.length, 0);
+  // la réponse s'était perdue : le téléphone n'envoie rien sans un oui
+  const eve = entre('Eve'); assert.equal(pas(eve, 0, [[0, 'e', 'accueil']]).n, 1); assert.equal(lui(eve).oui, true); for (let i = 1; i < 8; i++) pas(eve, 1 + (i - 1) * 100, Array(100).fill([1, 'a', 'serie'])); assert.equal(sql(`select jsonb_array_length(pas) from hmg.visites where membre = ${lit(id(eve))}`), '600', 'une visite a une fin');
+  // le responsable seul ; lui et ses profils d'essai ne sont pas notés ; un autre responsable ne voit pas ses membres
+  assert.equal(h('parcours_voir', eve.jeton).err, 'interdit'); assert.equal(h('parcours_voir', 'x').err, 'compte'); assert.equal(pas(chef, 0, [[0, 'e', 'suivi']]).err, 'interdit'); const essai = h('mode', chef.jeton, { quoi: 'membre' }); assert.equal(h('parcours_accord', essai.jeton, { oui: true }).err, 'interdit'); assert.equal(voir().membres.length, 3);
+  assert.equal(h('parcours_voir', autre.jeton).membres.some(m => m.id === id(eve)), false); assert.equal(h('parcours_voir', autre.jeton, { membre: id(eve) }).visites.length, 0);
+  assert.ok(!/parcours/.test(JSON.stringify(h('etat', eve.jeton)))); h('partir', eve.jeton); assert.equal(sql("select count(*) from hmg.visites"), '0');
+  // le ménage de nuit
+  h('parcours_accord', ana.jeton, { oui: true }); pas(ana, 0, [[0, 'e', 'accueil']]); const menage = sql("select command from cron.job where jobname = 'hmg_parcours'"); sql(menage); assert.equal(sql('select count(*) from hmg.visites'), '1'); sql("update hmg.visites set debut = now() - interval '61 days'"); sql(menage); assert.equal(sql('select count(*) from hmg.visites'), '0');
 });
 console.log(`Serveur : ${n} vérifications passent.`);
