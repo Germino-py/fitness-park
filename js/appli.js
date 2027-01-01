@@ -529,10 +529,6 @@ actions.copierCode = () => copier(codeLisible(), 'Code copié.');
 actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.nom === 'envoyee');
 
 /* ---------- accueil du membre */
-function semaine() {
-  const l = lundi(), a = aujourdhui(), j = new Set(miennes().map(x => x.j)), m = enAvance() ? [] : mesJours();
-  return H`<div class="sem" role="group" aria-label="Ta semaine">${'LMMJVSD'.split('').map((c, i) => { const d = plusJours(l, i), fait = j.has(d), prevu = !fait && d >= a && m.includes(i); return H`<span class="${(fait ? 'd ' : prevu ? 'p ' : '') + (d === a ? 'n' : '')}" role="img" aria-label="${dateFr(d, { weekday: 'long', day: 'numeric' }) + (fait ? ', séance faite' : prevu ? ', jour de séance' : '')}" ${d === a ? brut('aria-current="date"') : ''}>${c}<i>${fait ? ico('coche') : jourDe(d).getDate()}</i></span>`; })}</div>`;
-}
 // le prochain jour choisi ; un jour passé sans séance n'est jamais montré du doigt
 const prochainJour = () => { if (souple()) return enAvance() ? iciJour() === 6 ? 'dès demain' : 'dès lundi' : iciJour() > 3 ? 'avant lundi' : 'quand tu veux';   // « Flexible » : aucun jour n'est attendu
   if (enAvance()) { const d = mesJours()[programme().seances.filter(s => estFaite(s.id)).length]; return d == null ? '' : d === 0 && iciJour() === 6 ? 'demain' : JOURS[d].toLowerCase(); }
@@ -586,7 +582,7 @@ function motDuCoach() {
   return H`<div class="carte mot">${av(c)}<div><b>Le mot ${de(c.nom)}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
-  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaine()}${motSemaine()}${motDouceur()}${carteSeance()}
+  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaineVive()}${motSemaine()}${motDouceur()}${carteSeance()}
     ${carteEvolution()}
     ${s && !cours && !debut() && !enAvance() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
