@@ -1,0 +1,142 @@
+'use strict';
+/* Où les nouveaux s'arrêtent (demande de HMG du 01/01/2027 : « voir quand mes potes ont quitté l'appli, comme ça on améliore en fonction »).
+   Deux choses séparées, et toute la règle est là :
+   1. Avant d'avoir un compte, on compte les téléphones qui atteignent chaque étape, sans prénom ni identifiant : un « +1 » par étape, une fois par téléphone.
+   2. Avec un compte, et seulement après un oui, on note les écrans ouverts et les boutons touchés. La CNIL ne dispense d'accord que les comptages anonymes : avec un prénom, il faut demander.
+   On ne note que des noms écrits ici. Jamais data-v, jamais un texte, une mesure ou une photo. Ce qui n'a pas de nom n'est pas noté.
+   Si ça casse ou si la base ne répond pas, l'appli continue et personne ne voit rien. */
+const ECRANS_SUIVIS = { accueil: 'Accueil', seances: 'Séances', seance: 'Le détail d’une séance', joue: 'Séance en cours', envoyee: 'Séance finie', chat: 'Groupe', aide: 'Aide', progres: 'Progrès', mentors: 'Choisir qui suivre', programmeDe: 'Les séances d’un mentor', carnet: 'Ses propres séances',
+  carnetDe: 'Le carnet d’un mentor', choisirExos: 'Choisir des exercices', choisirAssistant: 'Choisir un mentor', candidater: 'Devenir Mentor HMG', mesEvolutions: 'Ses photos d’évolution', ecran: 'Mets l’appli sur ton écran', modes: 'Changer de mode' };
+const FEUILLES_SUIVIES = { profil: 'Profil', inviter: 'Inviter un ami', jours: 'Ses jours', niveau: 'Son niveau', changer: 'Changer d’objectif', changerVoir: 'Changer de groupe', fiche: 'La fiche d’un exercice', poids: 'Noter une charge', options: 'Options d’un exercice', quitter: 'Quitter la séance ?', remplacerCours: 'Une autre séance est en cours',
+  story: 'Image à partager', prevenir: 'Activer les notifications', badges: 'Les badges', fonds: 'Fond du chat', pourquoi: 'Pourquoi les mêmes exercices', demander: 'Poser une question', reponse: 'La réponse reçue', evolution: 'L’évolution d’un mentor', photoAide: 'Envoyer une photo dans Aide', copier: 'Copier une séance', seanceNeuve: 'Créer une séance', equipe: 'Le groupe' };
+const APPUIS = { commencer: 'Commencer la séance', lancer: 'Lancer la séance', reprendre: 'Reprendre la séance', serie: 'Série faite', sauter: 'Passer l’exercice', reculer: 'Revenir à l’exercice d’avant', finRepos: 'Passer le repos', plusRepos: 'Plus de repos', pause: 'Pause', chrono: 'Lancer le chrono', stopChrono: 'Arrêter le chrono', remplacerExo: 'Changer d’exercice',
+  quitterSeance: 'Quitter la séance', finirIci: 'Finir la séance ici', abandonner: 'Effacer la séance en cours', ressenti: 'Dire si c’était dur', envoyerSeance: 'Envoyer la séance au groupe', partagerStory: 'Partager l’image', copierStory: 'Copier l’image', poidsOui: 'Garder la charge', envoyerLien: 'Envoyer une invitation', copierLien: 'Copier l’invitation', copierMsg: 'Copier le message d’invitation',
+  poserQuestion: 'Envoyer la question', lireReponse: 'Lire la réponse', rapide: 'Question toute prête', bravoFerme: 'Dire bravo', suivre: 'Suivre des séances', quitterEcran: 'Passer « sur ton écran »', installer: 'Installer l’appli', prevenirOui: 'Accepter les notifications', prevenirPlus: 'Refuser les notifications', envoyerCandidature: 'Envoyer la candidature', changerOui: 'Confirmer le nouveau groupe', toutMontrer: 'Voir tous les exercices',
+  copierCode: 'Copier son code', theme: 'Changer le thème', discret: 'Séance sans son', fermerCompte: 'Se déconnecter', partir: 'Supprimer son compte', revoirGuide: 'Revoir le guide', ecrire: 'Envoyer un message', visitePassee: 'Passer la visite', visiteFinie: 'Finir la visite' };
+// ce qu'on choisit de ne jamais noter : le corps, les mesures, les signalements, le mentor choisi
+const PRIVES = ['autreCorps', 'choisirSerie', 'courbe', 'detail', 'effacerMesure', 'effacerMesures', 'garderMesure', 'mesMesures', 'mesurer', 'muscle', 'oublier', 'periode', 'quoiMesurer', 'ajusterCorps', 'avantMaintenant', 'avantMesure', 'commencerCorps', 'creerCorps', 'fermerCorps', 'finirCorps', 'mesureDirecte', 'modeleCorps', 'passerMesure', 'quitterCorps', 'reglage', 'reprendreReglage', 'teinte', 'validerMesure',
+  'signaler', 'signalerOui', 'choisirQui', 'ouvrirATous', 'pourQui', 'retourQui', 'message', 'effacer', 'exporter', 'codeNeuf', 'choisirCourt', 'parcoursOui', 'parcoursNon', 'parcours'];
+
+/* ---------- 1. avant le compte : un nombre par étape */
+const ETAPES_ENTREE = { arrive: 'Ouvre le site', invite: 'Voit son invitation', cible: 'Quel est ton objectif ?', modele: 'Qui te montre les gestes ?', niveau: 'Depuis quand tu vas à la salle ?', jours: 'Quels jours te vont le mieux ?', nom: 'Comment on t’appelle ?', pret: 'Ton plan est prêt', repeter: 'Les mêmes exercices, chaque semaine', groupes: 'Choisit son groupe', rejoint: 'Rejoint un groupe' };
+const enVol = new Set();
+// ni le responsable qui essaie son lien, ni un robot, ni un navigateur qui demande à ne pas être suivi
+const aCompter = () => !Api.lire('court') && !comptes().responsable && !navigator.globalPrivacyControl && (Api.local || !navigator.webdriver && !/bot|crawl|spider|preview|facebookexternalhit/i.test(navigator.userAgent));
+async function etape(...l) {
+  try {
+    const faits = Api.lire('etapes') || [], e = l.filter(x => !faits.includes(x) && !enVol.has(x)); if (!e.length || !aCompter()) return;
+    for (const x of e) enVol.add(x);
+    const r = await Api.glisser('etape', { e }); for (const x of e) enVol.delete(x);   // pas parti : on réessaiera au prochain écran
+    if (r && r.ok) Api.garder('etapes', [...new Set([...Api.lire('etapes') || [], ...e])]);
+  } catch { /* l'appli passe d'abord */ }
+}
+const etapeIci = ecran => ecran === 'porte' ? ['arrive'] : ecran === 'rejoindre' ? questions[vue.etape] && porte.info ? [vue.etape] : porte.info ? ['arrive', 'invite'] : porte.souci ? ['arrive', 'souci'] : ['arrive'] : ecran === 'choisirGroupe' ? ['groupes'] : ['pret', 'repeter'].includes(ecran) ? [ecran] : [];
+
+/* ---------- 2. avec un compte et un oui : le chemin dans l'appli */
+const concerne = () => !!E && !!E.moi && !!jeton() && !E.moi.coach && !E.moi.essai;
+const suiviOk = () => concerne() && Api.lire('parcours') === 'oui';
+const MAX_PAS = 590, PAUSE_MAX = 18e5;   // une demi-heure sans l'appli : c'est une nouvelle visite
+let visite = null, envoiPas = 0;
+function visiteIci() {
+  if (!visite || visite.de !== E.moi.id) visite = { de: E.moi.id, cle: auHasard().slice(0, 16), t0: Date.now(), pas: [], su: 0, lieu: '', cache: 0 };
+  return visite;
+}
+function noterPas(sorte, nom) {
+  const v = visiteIci(); if (v.pas.length >= MAX_PAS) return;
+  v.pas.push([Math.min(86400, Math.max(0, Math.round((Date.now() - v.t0) / 1000))), sorte, nom]);
+  if (!envoiPas) envoiPas = setTimeout(envoyerPas, 5000);
+}
+async function envoyerPas() {
+  clearTimeout(envoiPas); envoiPas = 0; const v = visite; if (!v || !suiviOk() || v.de !== E.moi.id || v.su >= v.pas.length) return;
+  const r = await Api.glisser('parcours_pas', { cle: v.cle, n: v.su, t: Math.max(0, Math.round((Date.now() - v.t0) / 1000)), pas: v.pas.slice(v.su, v.su + 100) }); if (!r) return;
+  if (r.oui === false) { if (suiviOk() && v.de === E.moi.id) Api.garder('parcours', 'non'); visite = null; return; }   // repris depuis un autre téléphone
+  if (r.n > v.su) { v.su = r.n; if (v.su < v.pas.length && !envoiPas) envoiPas = setTimeout(envoyerPas, 1000); }
+}
+// appelée à chaque écran et à chaque feuille dessinés
+function noterLieu(ecran) {
+  try {
+    if (!E || !jeton()) { etape(...etapeIci(ecran)); return; }
+    if (!suiviOk()) return;
+    const v = visiteIci(), f = feuille && FEUILLES_SUIVIES[feuille.nom] ? ['f', feuille.nom] : feuille ? null : ECRANS_SUIVIS[vue.nom] ? ['e', vue.nom] : null;
+    if (!f || v.lieu === f.join()) return; v.lieu = f.join(); noterPas(...f);
+  } catch { /* l'appli passe d'abord */ }
+}
+const noterAppui = nom => { try { if (APPUIS[nom] && suiviOk()) noterPas('a', nom); } catch { /* l'appli passe d'abord */ } };
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-a],[data-visite]'); if (!b) return;
+  if (b.dataset.a) noterAppui(b.dataset.a); else if (b.dataset.visite === 'fin') noterAppui(arret < ARRETS.length - 1 ? 'visitePassee' : 'visiteFinie');
+}, true);
+document.addEventListener('submit', e => { if (e.target.dataset.f === 'ecrire') noterAppui('ecrire'); }, true);
+document.addEventListener('visibilitychange', () => {
+  try {
+    if (!suiviOk()) return;
+    if (document.hidden) { if (visite && (visite.pas.at(-1) || [])[1] !== 'q') { visite.cache = Date.now(); noterPas('q', ''); } if (visite) envoyerPas(); return; }
+    if (visite && visite.cache && Date.now() - visite.cache > PAUSE_MAX) { visite = null; noterLieu(); } else if (visite) noterPas('r', '');
+  } catch { /* l'appli passe d'abord */ }
+});
+
+/* ---------- la question : juste après avoir rejoint un groupe. Oui et non ont la même taille, et rien ne change si c'est non */
+const demanderParcours = () => aller('parcours', { debut: true }, true);
+ecrans.parcours = () => H`<main class="page arrivee pret accordParcours"><div class="titre"><h1>Tu nous aides à améliorer l’appli ?</h1><p class="doux">On débute. Voir où ça coince nous aide à réparer.</p></div>
+  <ul class="recap">${[['doigt', 'Ce que le responsable verrait', 'Ton prénom, les pages que tu ouvres, les boutons que tu touches, et quand.'], ['cadenas', 'Jamais noté ici', 'Tes messages, tes photos, tes mesures, ce que tu écris.'], ['change', 'Tu peux changer d’avis', 'Dans ton profil. Tout s’efface alors, et de toute façon après 60 jours.']].map(([i, t, p]) => H`<li>${ico(i)}<div><b>${t}</b><small>${p}</small></div></li>`)}</ul>
+  <div class="pied"><p class="doux petit">L’appli marche pareil si tu dis non. <a href="donnees/" target="_blank" rel="noopener">En savoir plus</a></p><div class="duo"><button class="btn s" data-a="parcoursNon">Non merci</button><button class="btn s" data-a="parcoursOui">Oui, j’aide</button></div></div></main>`;
+const repondreParcours = oui => { Api.garder('parcours', oui ? 'oui' : 'non'); Api.glisser('parcours_accord', { oui }); const debut = vue.debut; visite = null; if (!debut) return aller('accueil', {}, true); bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`); };
+actions.parcoursOui = () => repondreParcours(true);
+actions.parcoursNon = () => repondreParcours(false);
+// une seule fois : la page a été fermée sans réponse, ou le compte existait avant cette question
+const parcoursDu = () => concerne() && Api.lire('parcours') === 'demander' && vue.nom === 'accueil' && !feuille && !cours;
+async function revoirParcours() {
+  if (!concerne() || Api.lire('parcours')) return; const de = E.moi.id, r = await Api.glisser('parcours_accord', {});
+  if (!r || r.err || !E || E.moi.id !== de) return; Api.garder('parcours', r.oui === true ? 'oui' : r.oui === false ? 'non' : 'demander');   // à la prochaine ouverture : on n'interrompt pas celle-ci
+}
+const reglageParcours = () => concerne() ? reglage2('parcours', 'Montrer où ça coince', Api.lire('parcours') === 'oui', 'doigt') : '';
+actions.parcours = async () => {
+  const oui = Api.lire('parcours') !== 'oui', r = await Api.appel('parcours_accord', { oui }); if (probleme(r)) return;
+  Api.garder('parcours', oui ? 'oui' : 'non'); visite = null; dessinerFeuille(); toast(oui ? 'Merci. Le responsable voit où tu passes, jamais ce que tu écris.' : 'C’est arrêté, et ce qui était noté est effacé.');
+};
+
+/* ---------- l'écran du responsable */
+let arrivees = null, joursVusArr = 0;   // 0 : depuis le début
+const PERIODES_ARR = { 7: '7 jours', 30: '30 jours', 0: 'Tout' };
+const depuisLe = q => !joursVusArr || ilYa(iso(new Date(q))) < joursVusArr;
+const nomLieu = ou => ou ? (ou[0] === 'f' ? FEUILLES_SUIVIES : ECRANS_SUIVIS)[ou[1]] || 'Un écran' : '';
+actions.arrivees = () => aller('arrivees');
+actions.periodeArr = v => { joursVusArr = +v; rendre(); };
+apres.arrivees = async () => { if (feuille) return; const r = await Api.appel('parcours_voir'); if (vue.nom !== 'arrivees') return;
+  if (r.err) { const v = $('.arrivees .vide'); if (!arrivees && v) v.textContent = erreurs[r.err] || erreurs.reseau; return; } const neuf = JSON.stringify(r) !== JSON.stringify(arrivees); arrivees = r; if (neuf && !feuille) rendre(); };
+// les marches, du lien au groupe, et celle où on perd le plus de monde
+function marches() {
+  const n = {}; for (const [j, e, k] of arrivees.etapes) if (!joursVusArr || ilYa(j) < joursVusArr) n[e] = (n[e] || 0) + k;
+  n.arrive = Math.max(0, (n.arrive || 0) - (n.deja || 0));   // ceux qui rouvraient leur compte n'ont pas abandonné
+  const l = Object.entries(ETAPES_ENTREE).map(([k, t]) => ({ k, t, n: n[k] || 0 })); for (let i = l.length - 2; i >= 0; i--) l[i].n = Math.max(l[i].n, l[i + 1].n);   // quelqu'un commencé avant la période
+  l.forEach((x, i) => { x.perdus = i < l.length - 1 ? x.n - l[i + 1].n : 0; }); const pire = l.reduce((a, b) => b.perdus > a.perdus ? b : a, l[0]);
+  return { l, pire: pire.perdus ? pire : null, souci: n.souci || 0 };
+}
+const barre = (n, max, t, plus = '', pire = false) => H`<li class="${pire ? 'pire' : ''}"><span><b>${t}</b><i>${n}</i></span><em style="${`width:${max ? Math.max(n ? 3 : 0, 100 * n / max) : 0}%`}"></em>${plus ? H`<small>${plus}</small>` : ''}</li>`;
+const parti = m => Date.now() - new Date(m.vu) > 1728e5;   // deux jours sans revenir
+const ditChemin = m => m.oui == null ? 'N’a pas encore répondu à la question' : !m.oui ? 'Ne montre pas son parcours' : m.ou ? H`${parti(m) ? 'Parti sur' : 'Dernier écran :'} <b>${nomLieu(m.ou)}</b>` : 'Rien de noté pour l’instant';
+function corpsArrivees() {
+  const { l, pire, souci } = marches(), gens = arrivees.membres.filter(m => depuisLe(m.q)), max = l[0].n, revenus = gens.filter(m => iso(new Date(m.vu)) > entreLe(m)).length;
+  const lieux = {}; for (const m of gens) if (m.oui && m.ou && parti(m)) (lieux[nomLieu(m.ou)] = lieux[nomLieu(m.ou)] || []).push(m.nom);
+  return H`${max ? H`<div class="carte col"><b>${pire ? `C’est ici que tu perds le plus de monde` : 'Personne ne s’est arrêté en route'}</b><p>${pire ? H`« ${pire.t} » : ${pire.perdus} sur ${pire.n} ${pire.perdus > 1 ? 'se sont arrêtés' : 's’est arrêté'} là.` : 'Tous ceux qui ont ouvert l’appli ont rejoint un groupe.'}</p></div>` : ''}
+    <h2 class="sous">Du lien jusqu’au groupe</h2>${max ? H`<ol class="marches">${l.map(x => barre(x.n, max, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === pire))}</ol><p class="doux petit">Compté sans prénom, une fois par téléphone. Passer d’Instagram à Safari compte deux fois.${souci ? ` Invitations qui n’ont pas marché : ${souci}.` : ''}</p>` : H`<p class="vide">Personne n’a encore ouvert d’invitation sur cette période.</p>`}
+    <h2 class="sous">Une fois dans l’appli</h2>${gens.length ? H`<ol class="marches">${[['Ont un compte', gens.length], ['Revenus un autre jour', revenus], ['Ont fini une séance', gens.filter(m => m.n > 0).length], ['Ont fini deux séances', gens.filter(m => m.n > 1).length]].map(([t, n]) => barre(n, gens.length, t))}</ol>` : H`<p class="vide">Aucun nouveau sur cette période.</p>`}
+    ${Object.keys(lieux).length ? H`<h2 class="sous">Où ils ont quitté</h2><div class="carte col">${Object.entries(lieux).sort((a, b) => b[1].length - a[1].length).map(([t, n]) => H`<p><b>${t}</b><span class="doux">${enLigne(n)}</span></p>`)}<small>Pas revenus depuis deux jours ou plus.</small></div>` : ''}
+    ${gens.length ? H`<h2 class="sous">Chacun</h2><div>${gens.map(m => H`<button class="ex" data-a="parcoursDe" data-v="${m.id}">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small>${ditChemin(m)}</small><small>${ditVisite(m).replace(/^./, c => c.toUpperCase())}, ${m.n ? pluriel(m.n, 'séance') : 'aucune séance'}</small></div>${ico('fleche')}</button>`)}</div>` : ''}
+    <p class="doux petit">Toi seul vois cette page. Toi et tes profils d’essai n’êtes pas comptés.</p>`;
+}
+ecrans.arrivees = () => H`<main class="page arrivees">${teteRetour('Les nouveaux')}<div class="filtres" role="group" aria-label="Période">${[7, 30, 0].map(k => H`<button data-a="periodeArr" data-v="${k}" class="${joursVusArr === k ? 'y' : ''}" aria-pressed="${String(joursVusArr === k)}">${PERIODES_ARR[k]}</button>`)}</div>${arrivees ? corpsArrivees() : H`<p class="vide">Chargement…</p>`}</main>`;
+
+actions.parcoursDe = async id => { const r = await Api.appel('parcours_voir', { membre: id }); if (probleme(r)) return; aller('parcoursDe', { id, visites: r.visites }); };
+// trois séries de suite font une ligne, « Série faite, 3 fois »
+function lignesVisite(v) {
+  const l = []; for (const [s, sorte, nom] of v.pas) { const t = sorte === 'a' ? APPUIS[nom] : 'ef'.includes(sorte) ? nomLieu([sorte, nom]) : sorte === 'q' ? 'Sort de l’appli' : 'Revient'; if (!t) continue;
+    const d = l.at(-1); if (d && d.t === t) d.n++; else l.push({ t, sorte, n: 1, q: new Date(new Date(v.q).getTime() + s * 1000).toISOString() }); }
+  return l;
+}
+const duree = v => { const m = Math.round((new Date(v.f) - new Date(v.q)) / 6e4); return m < 1 ? 'moins d’une minute' : m + '\u00a0min'; };
+ecrans.parcoursDe = () => { const m = arrivees && arrivees.membres.find(x => x.id === vue.id) || duRegistre(vue.id), l = vue.visites || [];
+  return m ? H`<main class="page arrivees">${teteRetour(m.nom)}<p class="doux">Entrée ${ditEntree(m)}, ${m.n ? pluriel(m.n, 'séance') : 'aucune séance'}.</p>
+    ${l.length ? l.map(v => { const d = iso(new Date(v.q)), n = ilYa(d); return H`<h2 class="sous">${n < 1 ? 'Aujourd’hui' : n === 1 ? 'Hier' : dateFr(d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())} à ${heure(v.q)} <small>${duree(v)}</small></h2><ol class="chemin">${lignesVisite(v).map(x => H`<li class="${x.sorte}"><time>${heure(x.q)}</time><span>${x.t}${x.n > 1 ? `, ${x.n} fois` : ''}</span></li>`)}</ol>`; })
+      : H`<div class="grande repos2"><h2>Pas de parcours</h2><p>${m.oui === false ? `${m.nom} a choisi de ne pas le montrer.` : m.oui == null && 'oui' in m ? `${m.nom} n’a pas encore répondu à la question.` : 'Rien n’est noté pour l’instant.'}</p></div>`}
+    <button class="btn s" data-a="ecrireMembre" data-v="${m.id}">Écrire à ${m.nom}</button><p class="doux petit">Les boutons et les pages, jamais ce qui est écrit, ni les mesures. Effacé après 60 jours.</p></main>` : H`<main class="page arrivees">${teteRetour('Parcours')}<p class="vide">Cette page se rouvre depuis Les nouveaux.</p></main>`; };

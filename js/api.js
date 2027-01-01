@@ -20,6 +20,14 @@ const Api = (() => {
     } catch { return { err: 'reseau' }; } finally { clearTimeout(minuteur); }
   }
 
+  // un envoi dont personne n'attend la réponse : il survit à la fermeture de la page, et son échec ne se voit nulle part. Rend la réponse, ou rien
+  async function glisser(op, a = {}) {
+    try {
+      const r = await fetch(base + '/rest/v1/rpc/hmg', { method: 'POST', keepalive: true, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: cle, 'content-type': 'application/json' }, body: JSON.stringify({ op, t: lire('jeton'), a }) });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+
   const videoUrl = nom => base + '/storage/v1/object/public/hmg-videos/' + encodeURIComponent(nom);
   const typesVideo = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
   // dépose une vidéo ; avance(0 à 1) suit l'envoi ; rend {nom} ou {err}
@@ -45,5 +53,5 @@ const Api = (() => {
   }
   const jeter = nom => fetch(base + '/storage/v1/object/hmg-videos/' + encodeURIComponent(nom), { method: 'DELETE', headers: entetes }).catch(() => {});
 
-  const moi = { appel, lire, garder, videoUrl, deposer, jeter, local, surErreur: null }; return moi;
+  const moi = { appel, glisser, lire, garder, videoUrl, deposer, jeter, local, surErreur: null }; return moi;
 })();

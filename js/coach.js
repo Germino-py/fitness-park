@@ -31,6 +31,7 @@ ecrans.suivi = () => {
       ${ico('fleche')}
     </button>
     ${derniersMembres()}
+    <button class="carte" data-a="arrivees">${ico('doigt')}<div><b>Où les nouveaux s’arrêtent</b><small>Chaque étape, et le parcours de chacun</small></div>${ico('fleche')}</button>
     <button class="carte" data-a="equipes"><div><b>${E.equipe.nom}</b><small>${E.membres.length > 1 ? pluriel(eleves.length, 'membre') : 'Personne pour l’instant'}</small></div>${ailleurs() ? H`<span class="point">${ailleurs()}</span>` : ''}<span class="puce s">${autres().length ? 'Changer' : 'Autre groupe'}</span></button>
     ${eleves.length ? H`<div class="kpi"><div><b>${venus.size}/${eleves.length}</b><small>${venus.size > 1 ? 'déjà venus' : 'déjà venu'}<br>cette semaine</small></div><div class="bars" role="img" aria-label="${'Séances par jour, de lundi à dimanche : ' + parJour.join(', ')}">${parJour.map((n, i) => H`<span><i style="height:${Math.max(4, 58 * n / max)}px${n ? '' : ';background:var(--k3)'}"></i>${'LMMJVSD'[i]}</span>`)}</div></div>`
       : z.membres ? H`<button class="btn s" data-a="inviter">${ico('partage')}Inviter quelqu’un</button>`   // seul ce groupe est vide : ne pas faire croire que l'appli l'est
