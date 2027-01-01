@@ -13,7 +13,7 @@ const APPUIS = { commencer: 'Commencer la séance', lancer: 'Lancer la séance',
   quitterSeance: 'Quitter la séance', finirIci: 'Finir la séance ici', abandonner: 'Effacer la séance en cours', ressenti: 'Dire si c’était dur', envoyerSeance: 'Envoyer la séance au groupe', partagerStory: 'Partager l’image', copierStory: 'Copier l’image', poidsOui: 'Garder la charge', envoyerLien: 'Envoyer une invitation', copierLien: 'Copier l’invitation', copierMsg: 'Copier le message d’invitation',
   poserQuestion: 'Envoyer la question', lireReponse: 'Lire la réponse', rapide: 'Question toute prête', bravoFerme: 'Dire bravo', suivre: 'Suivre des séances', quitterEcran: 'Passer « sur ton écran »', installer: 'Installer l’appli', prevenirOui: 'Accepter les notifications', prevenirPlus: 'Refuser les notifications', envoyerCandidature: 'Envoyer la candidature', changerOui: 'Confirmer le nouveau groupe', toutMontrer: 'Voir tous les exercices',
   copierCode: 'Copier son code', theme: 'Changer le thème', discret: 'Séance sans son', fermerCompte: 'Se déconnecter', partir: 'Supprimer son compte', revoirGuide: 'Revoir le guide', ecrire: 'Envoyer un message', visitePassee: 'Passer la visite', visiteFinie: 'Finir la visite' };
-// ce qu'on choisit de ne jamais noter : le corps, les mesures, les signalements, le mentor choisi
+// ce qu'on choisit de ne jamais noter avec un prénom : le corps, les mesures, les signalements, le mentor choisi
 const PRIVES = ['autreCorps', 'choisirSerie', 'courbe', 'detail', 'effacerMesure', 'effacerMesures', 'garderMesure', 'mesMesures', 'mesurer', 'muscle', 'oublier', 'periode', 'quoiMesurer', 'ajusterCorps', 'avantMaintenant', 'avantMesure', 'commencerCorps', 'creerCorps', 'fermerCorps', 'finirCorps', 'mesureDirecte', 'modeleCorps', 'passerMesure', 'quitterCorps', 'reglage', 'reprendreReglage', 'teinte', 'validerMesure',
   'signaler', 'signalerOui', 'choisirQui', 'ouvrirATous', 'pourQui', 'retourQui', 'message', 'effacer', 'exporter', 'codeNeuf', 'choisirCourt', 'parcoursOui', 'parcoursNon', 'parcours'];
 
@@ -50,9 +50,11 @@ function compter(k, n = 1) { if (n < 1 || !aCompter()) return; sac[k] = Math.min
 function viderSac() { clearTimeout(envoiSac); envoiSac = 0; const c = Object.entries(sac).slice(0, 80); sac = {}; if (c.length) Api.glisser('etape', { c: Object.fromEntries(c) }, null); }
 const finirLieu = () => { if (ici.depuis) compter(({ page: 't_', question: 's_' })[ici.sorte] + ici.nom, Math.min(600, Math.round((Date.now() - ici.depuis) / 1000))); ici.depuis = 0; };
 function compterLieu(sorte, nom) {
-  if (ici.sorte !== sorte || ici.nom !== nom) { finirLieu(); if (sorte === 'page') compter(`v_${ici.sorte === 'page' ? ici.nom : 'ouvre'}_${nom}`); ici = { sorte, nom, depuis: Date.now(), feuille: '', cache: 0 }; }
+  if (ici.sorte !== sorte || ici.nom !== nom) { finirLieu(); if (sorte === 'page') compter(`v_${ici.sorte === 'page' ? ici.nom : 'ouvre'}_${nom}`); ici = { sorte, nom, depuis: Date.now(), feuille: '', cache: 0 }; } else if (!ici.depuis) ici.depuis = Date.now();
   const f = sorte === 'page' && feuille && FEUILLES_SUIVIES[feuille.nom] ? feuille.nom : ''; if (f && f !== ici.feuille) compter(`f_${nom}_${f}`); ici.feuille = f;
 }
+/* Son corps en 3D (demande de HMG du 01/01/2027) : combien de téléphones l'ouvrent, le commencent, arrivent à chaque mesure et le finissent. Une fois par téléphone, sans prénom même si le parcours est allumé, et jamais un chiffre. */
+const noterCorps = n => { try { if (!concerne()) return; const q = ETAPES[n]; etape('corps', ...(n >= 0 ? ['corpsDebut'] : []), ...(q ? ['c_' + q[0]] : []), ...(n === FIN && atelier && atelier.corps && atelier.corps.forme && assezMesure(atelier.valeurs) ? ['corpsFini'] : [])); } catch { /* l'appli passe d'abord */ } };
 const sortie = () => { finirLieu(); ici.cache = Date.now(); if (concerne() && ECRANS_SUIVIS[vue.nom]) compter('x_' + vue.nom); viderSac(); };
 const retourIci = () => { if (ici.cache && Date.now() - ici.cache > PAUSE_MAX) { ici = { nom: 'ouvre', depuis: 0, feuille: '', cache: 0 }; noterLieu(); } else if (ici.sorte) ici.depuis = Date.now(); ici.cache = 0; };
 
@@ -80,7 +82,7 @@ async function envoyerPas() {
 function noterLieu(ecran) {
   try {
     if (!E || !jeton()) { const l = etapeIci(ecran), q = l.at(-1); etape(...l); if (ETAPES_ENTREE[q]) compterLieu('question', q); return; }
-    if (concerne()) { etape(...etapeDedans()); if (ECRANS_SUIVIS[vue.nom]) compterLieu('page', vue.nom); }
+    if (concerne()) { etape(...etapeDedans()); if (ECRANS_SUIVIS[vue.nom]) compterLieu('page', vue.nom); else finirLieu(); }
     if (!suiviOk()) return;
     const v = visiteIci(), f = feuille && FEUILLES_SUIVIES[feuille.nom] ? ['f', feuille.nom] : feuille ? null : ECRANS_SUIVIS[vue.nom] ? ['e', vue.nom] : null;
     if (!f || v.lieu === f.join()) return; v.lieu = f.join(); noterPas(...f);
@@ -139,16 +141,23 @@ function marches(de) {
   const sorties = Object.entries(n).filter(([k]) => k.startsWith('x_') && ECRANS_SUIVIS[k.slice(2)]).map(([k, c]) => [ECRANS_SUIVIS[k.slice(2)], c]).sort((a, b) => b[1] - a[1]).slice(0, 6);
   return { n, l, s, sorties, pire: pire.perdus ? pire : null, souci: n.souci || 0 };
 }
+// son corps en 3D : qui l'ouvre, le commence, jusqu'à quelle mesure on va, et qui le voit fini. On peut finir sans tout mesurer
+function pasDuCorps(n) {
+  const l = ETAPES.map(([k, t]) => ({ k, t, n: n['c_' + k] || 0 })); for (let i = l.length - 2; i >= 0; i--) l[i].n = Math.max(l[i].n, l[i + 1].n); l.forEach((x, i) => { x.perdus = i < l.length - 1 ? x.n - l[i + 1].n : 0; });
+  const debut = Math.max(n.corpsDebut || 0, l[0].n), fini = n.corpsFini || 0, pire = l.reduce((a, b) => b.perdus > a.perdus ? b : a); return { l, debut, fini, ouvre: Math.max(n.corps || 0, debut, fini), pire: pire.perdus ? pire : null };
+}
+const lignesCorps = c => [['L’ouvrent', c.ouvre], ['Commencent', c.debut], ['Ont leur corps en 3D', c.fini]];
 const barre = (n, max, t, plus = '', pire = false) => H`<li class="${pire ? 'pire' : ''}"><span><b>${t}</b><i>${n}</i></span><em style="${`width:${max ? Math.max(n ? 3 : 0, 100 * n / max) : 0}%`}"></em>${plus ? H`<small>${plus}</small>` : ''}</li>`;
 const parti = m => Date.now() - new Date(m.vu) > 1728e5;   // deux jours sans revenir
 const ditChemin = m => m.oui == null ? 'Parcours pas allumé dans son profil' : !m.oui ? 'Ne montre pas son parcours' : m.ou ? H`${parti(m) ? 'Parti sur' : 'Dernier écran :'} <b>${nomLieu(m.ou)}</b>` : 'Rien de noté pour l’instant';
 function corpsArrivees() {
-  const { l, s, sorties, pire, souci } = marches(), gens = arrivees.membres.filter(m => depuisLe(m.q)), max = l[0].n, revenus = gens.filter(m => iso(new Date(m.vu)) > entreLe(m)).length;
+  const { n: tot, l, s, sorties, pire, souci } = marches(), corps3 = pasDuCorps(tot), gens = arrivees.membres.filter(m => depuisLe(m.q)), max = l[0].n, revenus = gens.filter(m => iso(new Date(m.vu)) > entreLe(m)).length;
   const lieux = {}; for (const m of gens) if (m.oui && m.ou && parti(m)) (lieux[nomLieu(m.ou)] = lieux[nomLieu(m.ou)] || []).push(m.nom);
   return H`${max ? H`<div class="carte col"><b>${pire ? `C’est ici que tu perds le plus de monde` : 'Personne ne s’est arrêté en route'}</b><p>${pire ? H`« ${pire.t} » : ${pire.perdus} sur ${pire.n} ${pire.perdus > 1 ? 'se sont arrêtés' : 's’est arrêté'} là.` : 'Tous ceux qui ont ouvert le lien sont allés au bout.'}</p></div>` : ''}
     <h2 class="sous">Du lien jusqu’au groupe</h2>${max ? H`<ol class="marches">${l.map(x => barre(x.n, max, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === pire))}</ol><p class="doux petit">Compté sans prénom, une fois par téléphone. Passer d’Instagram à Safari compte deux fois.${souci ? ` Invitations qui n’ont pas marché : ${souci}.` : ''}</p>` : H`<p class="vide">Personne n’a encore ouvert d’invitation sur cette période.</p>`}
     ${s[0].n ? H`<h2 class="sous">Jusqu’à leur première séance</h2><ol class="marches">${s.map(x => barre(x.n, s[0].n, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === pire))}</ol>` : ''}
     ${sorties.length ? H`<h2 class="sous">L’écran ouvert quand ils sortent</h2><ol class="marches">${sorties.map(([t, c]) => barre(c, sorties[0][1], t))}</ol><p class="doux petit">Chaque sortie compte, même pour revenir après.</p>` : ''}
+    ${corps3.ouvre ? H`<h2 class="sous">Son corps en 3D</h2><ol class="marches">${lignesCorps(corps3).map(([t, c]) => barre(c, corps3.ouvre, t))}</ol>${corps3.debut ? H`<h2 class="sous">Jusqu’à quelle mesure ils vont</h2><ol class="marches">${corps3.l.map(x => barre(x.n, corps3.ouvre, x.t, x.perdus ? pluriel(x.perdus, 'arrêt') + ' ici' : '', x === corps3.pire))}</ol>` : ''}<p class="doux petit">Jamais qui, jamais un chiffre de leur corps.</p>` : ''}
     <h2 class="sous">Ceux qui ont un compte</h2>${gens.length ? H`<ol class="marches">${[['Ont un compte', gens.length], ['Revenus un autre jour', revenus], ['Ont fini une séance', gens.filter(m => m.n > 0).length], ['Ont fini deux séances', gens.filter(m => m.n > 1).length]].map(([t, n]) => barre(n, gens.length, t))}</ol>` : H`<p class="vide">Aucun nouveau sur cette période.</p>`}
     ${Object.keys(lieux).length ? H`<h2 class="sous">Où ils ont quitté</h2><div class="carte col">${Object.entries(lieux).sort((a, b) => b[1].length - a[1].length).map(([t, n]) => H`<p><b>${t}</b><span class="doux">${enLigne(n)}</span></p>`)}<small>Pas revenus depuis deux jours ou plus.</small></div>` : ''}
     ${gens.length ? H`<h2 class="sous">Chacun</h2><div>${gens.map(m => H`<button class="ex" data-a="parcoursDe" data-v="${m.id}">${av(m)}<div><b>${m.nom} ${badge(m)}</b><small>${ditChemin(m)}</small><small>${ditVisite(m).replace(/^./, c => c.toUpperCase())}, ${m.n ? pluriel(m.n, 'séance') : 'aucune séance'}</small></div>${ico('fleche')}</button>`)}</div>` : ''}

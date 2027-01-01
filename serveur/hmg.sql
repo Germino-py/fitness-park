@@ -1705,17 +1705,18 @@ create index if not exists visites_debut on hmg.visites (debut);
 alter table hmg.etapes enable row level security;
 alter table hmg.visites enable row level security;
 revoke all on hmg.etapes, hmg.visites from public, anon, authenticated;
--- Les noms qu'on accepte de compter, et rien d'autre. Seuls, ou par morceaux : x_ on sort, t_ secondes passées, v_ d'une page à l'autre, a_ bouton touché, f_ feuille ouverte, s_ secondes sur une question, p_ sorte de téléphone.
+-- Les noms qu'on accepte de compter, et rien d'autre. Seuls, ou par morceaux : x_ on sort, t_ secondes passées, v_ d'une page à l'autre, a_ bouton touché, f_ feuille ouverte, s_ secondes sur une question, p_ sorte de téléphone, c_ arrivé à cette mesure de son corps en 3D (jamais le chiffre).
 create or replace function hmg.nom_compte(k text) returns boolean language plpgsql immutable set search_path to '' as $$
 declare p text[] := string_to_array(k, '_'); l int := cardinality(p);
   entree text[] := array['arrive', 'invite', 'cible', 'modele', 'niveau', 'jours', 'nom', 'pret', 'repeter', 'groupes', 'rejoint'];
   dedans text[] := array['accueil', 'seanceVue', 'commence', 'serie', 'finie', 'finie2', 'finie3'];
   ecrans text[] := array['accueil', 'seances', 'seance', 'joue', 'envoyee', 'chat', 'aide', 'progres', 'mentors', 'programmeDe', 'carnet', 'carnetDe', 'choisirExos', 'choisirAssistant', 'candidater', 'mesEvolutions', 'ecran', 'modes'];
+  mesures text[] := array['grandeur', 'poids', 'epaules', 'poitrine', 'bras', 'taille', 'hanches', 'cuisse', 'entrejambe', 'mollet', 'avantbras', 'cou'];
   feuilles text[] := array['profil', 'inviter', 'jours', 'niveau', 'changer', 'changerVoir', 'fiche', 'poids', 'options', 'quitter', 'remplacerCours', 'story', 'prevenir', 'badges', 'fonds', 'pourquoi', 'demander', 'reponse', 'evolution', 'photoAide', 'copier', 'seanceNeuve', 'equipe'];
   appuis text[] := array['commencer', 'lancer', 'reprendre', 'serie', 'sauter', 'reculer', 'finRepos', 'plusRepos', 'pause', 'chrono', 'stopChrono', 'remplacerExo', 'quitterSeance', 'finirIci', 'abandonner', 'ressenti', 'envoyerSeance', 'partagerStory', 'copierStory', 'poidsOui', 'envoyerLien', 'copierLien', 'copierMsg', 'poserQuestion', 'lireReponse', 'rapide', 'bravoFerme', 'suivre', 'quitterEcran', 'installer', 'prevenirOui', 'prevenirPlus', 'envoyerCandidature', 'changerOui', 'toutMontrer', 'copierCode', 'theme', 'discret', 'fermerCompte', 'partir', 'revoirGuide', 'ecrire', 'visitePassee', 'visiteFinie'];
 begin
-  return coalesce(case when l = 1 then k = any(entree || dedans || array['souci', 'deja', 'revient', 'semaine'])
-    when l = 2 then case p[1] when 'x' then p[2] = any(ecrans) when 't' then p[2] = any(ecrans) when 's' then p[2] = any(entree) when 'p' then p[2] = any(array['iphone', 'android', 'ordi', 'dansAppli']) end
+  return coalesce(case when l = 1 then k = any(entree || dedans || array['souci', 'deja', 'revient', 'semaine', 'corps', 'corpsDebut', 'corpsFini'])
+    when l = 2 then case p[1] when 'c' then p[2] = any(mesures) when 'x' then p[2] = any(ecrans) when 't' then p[2] = any(ecrans) when 's' then p[2] = any(entree) when 'p' then p[2] = any(array['iphone', 'android', 'ordi', 'dansAppli']) end
     when l = 3 then case p[1] when 'v' then p[2] = any(ecrans || array['ouvre']) and p[3] = any(ecrans) when 'a' then p[2] = any(ecrans) and p[3] = any(appuis) when 'f' then p[2] = any(ecrans) and p[3] = any(feuilles) end end, false);
 end $$;
 create or replace function hmg.tracer(op text, t text, a jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$

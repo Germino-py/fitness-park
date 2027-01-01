@@ -23,7 +23,11 @@ test('seul le nom du bouton part, jamais sa valeur', () => {
 test('ce qu’on compte sans compte est exactement ce que la base accepte', () => {
   const sql = fs.readFileSync(path.join(js, '..', 'serveur', 'hmg.sql'), 'utf8'), f = sql.match(/function hmg\.nom_compte[\s\S]*?end \$\$;/)[0], liste = nom => [...f.match(new RegExp(`${nom} text\\[\\] := array\\[(.*?)\\]`))[1].matchAll(/'(\w+)'/g)].map(x => x[1]), lis = nom => Object.keys(vm.runInNewContext('(' + source.match(new RegExp(`const ${nom} = (\\{.*?\\});`))[1] + ')', {}));
   for (const [l, o] of [['entree', lis('ETAPES_ENTREE')], ['dedans', lis('ETAPES_SEANCE')], ['ecrans', Object.keys(noms.ECRANS_SUIVIS)], ['feuilles', Object.keys(noms.FEUILLES_SUIVIES)], ['appuis', Object.keys(noms.APPUIS)]]) assert.deepEqual(liste(l), o, l);
+  const corps = lire('moncorps.js'), mesures = [...corps.slice(corps.indexOf('const ETAPES = ['), corps.indexOf('const FIN')).matchAll(/\['(\w+)', '/g)].map(x => x[1]); assert.equal(mesures.length, 12); assert.deepEqual(liste('mesures'), mesures);
   assert.match(source, /const QUESTION_PARCOURS = (true|false);/);
+});
+test('le corps en 3D : l’étape seulement, jamais une valeur ni un prénom', () => {
+  const f = source.match(/const noterCorps = .*/)[0]; assert.doesNotMatch(f, /noterPas|compter\(|valeurs\[|choix|\.value/); assert.match(lire('moncorps.js'), /noterCorps\(n\);/); assert.equal(lire('moncorps.js').match(/noterCorps/g).length, 1);
 });
 test('le comptage part toujours sans jeton', () => {
   const envois = [...source.matchAll(/Api\.glisser\('etape', .*?\)/g)]; assert.equal(envois.length, 2);
