@@ -1101,13 +1101,13 @@ feuilles.evolution = f => {
 
   return H`
     <div class="tete">
-      ${av(mentorSuivi(f), 'grand')}<h2>${f.auteur}<small>${f.coach ? 'Responsable et Mentor HMG' : 'Mentor HMG bénévole'}. Chaque corps avance à son rythme.</small></h2>
+      ${av(mentorDe(f), 'grand')}<h2>${f.auteur}<small>${f.coach ? 'Responsable et Mentor HMG' : 'Mentor HMG bénévole'}. Chaque corps avance à son rythme.</small></h2>
       <button class="outil" data-a="fermer"
         aria-label="Fermer la fiche">${ico('fermer')}</button>
     </div>
 
-    ${vitrine(mentorSuivi(f))}
-    ${boutonMerci(mentorSuivi(f))}
+    ${vitrine(mentorDe(f))}
+    ${boutonMerci(mentorDe(f))}
 
     ${l.length < 2
       ? H`<p class="doux">Pas encore de photos à montrer.</p>`
