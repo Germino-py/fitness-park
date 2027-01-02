@@ -286,8 +286,80 @@ function avatarRefaire(b) {
   boutons.find(x => x.dataset.a === b.dataset.a && x.dataset.v === b.dataset.v)?.focus({ preventScroll: true });
 }
 actions.avatarZone = (q,b) => avatarChoisir(q,b);
-actions.avatarObjet = (v,b) => { atelier.essai[atelier.reglage]=v; avatarAppliquer(false); avatarRefaire(b); };
-actions.avatarCoupe = (v, b) => { atelier.essai[atelier.reglage==='bas'?'bas':'haut']=v; avatarAppliquer(false); avatarRefaire(b); };
+// Le reflet suit la rotation du modèle, sans seconde vue 3D.
+const avatarPassage = (() => {
+  let depart, rotation;
+  function annuler() {
+    depart = null;
+    rotation?.(); rotation = null;
+  }
+  document.addEventListener('pointerdown', annuler, { capture: true, passive: true });
+  mouvementReduit.addEventListener?.('change', annuler);
+  window.addEventListener('pagehide', annuler);
+  function balayer(toile, corps, angle) {
+    if (!toile || !corps?.forme || mouvementReduit.matches || document.hidden) return;
+    const rideau = document.createElement('i');
+    rideau.className = 'avatarRayon';
+    rideau.setAttribute('aria-hidden', 'true');
+    const bande = document.createElement('i');
+    rideau.append(bande); toile.append(rideau);
+    const a = Eclat.jouer(bande, [
+      { opacity: 0, transform: 'translateX(-70%) skewX(-17deg)' },
+      { opacity: 1, offset: .36 },
+      { opacity: 0, transform: 'translateX(70%) skewX(-17deg)' }
+    ], 670, 0, 'cubic-bezier(.36,0,.24,1)');
+    if (!a) return rideau.remove();
+    rotation?.();
+    const stop = corps.pivoter(angle, 670);
+    rotation = stop;
+    const finir = () => {
+      rideau.remove();
+      if (rotation === stop) { stop?.(); rotation = null; }
+    };
+    a.finished.then(finir, finir);
+  }
+  function essayer(b) {
+    const a = atelier;
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    balayer(a.toile?.parentElement, a.corps, a.zoom ? .42 : .94);
+  }
+  function partir(a) {
+    if (mouvementReduit.matches || !a.toile?.isConnected) return;
+    depart = { r: a.toile.getBoundingClientRect(), instant: performance.now() };
+  }
+  function origine() {
+    return depart && !mouvementReduit.matches && performance.now() - depart.instant < 1200 ? depart : null;
+  }
+  function arriver(cv, corps, trajet) {
+    if (!trajet || origine() !== trajet || !cv.isConnected) return;
+    depart = null;
+    const { r } = trajet, toile = cv.parentElement;
+    toile.closest('.labo')?.classList.remove('entre');
+    const s = toile.getBoundingClientRect();
+    if (!r.height || !s.height) return;
+    const x = r.left - s.left + (r.width - s.width) / 2;
+    const y = r.top - s.top + (r.height - s.height) / 2;
+    const k = Math.min(1.48, Math.max(.68, r.height / s.height));
+    Eclat.jouer(cv, [
+      { transform: `translate(${x}px,${y}px) scale(${k})`, opacity: .6 },
+      { transform: 'scale(1.06)', opacity: 1, offset: .66 },
+      { transform: 'none', opacity: 1 }
+    ], 790);
+    balayer(toile, corps, 1.24);
+  }
+  return { essayer, partir, origine, arriver };
+})();
+
+actions.avatarObjet = (v,b) => {
+  atelier.essai[atelier.reglage] = v;
+  avatarAppliquer(false);
+  if (atelier.reglage !== 'lumiere') avatarPassage.essayer(b);
+  avatarRefaire(b);
+};
+actions.avatarCoupe = (v, b) => {
+  atelier.essai[atelier.reglage === 'bas' ? 'bas' : 'haut'] = v;
+  avatarAppliquer(false); avatarPassage.essayer(b); avatarRefaire(b);
+};
 actions.avatarCoiffure = (v, b) => {
   atelier.essai.coiffure = v;
   atelier.essai.coiffe = '';
@@ -303,7 +375,7 @@ actions.avatarCouleur = (v, b) => {
   }
   if(q==='bas')delete atelier.essai.basAssombri;
   atelier.essai[q==='tenue'?'tissu':q==='bas'?'tissuBas':q]=v;
-  avatarAppliquer(false); avatarRefaire(b);
+  avatarAppliquer(false); avatarPassage.essayer(b); avatarRefaire(b);
 };
 // torse nu pendant qu'on règle ses pectoraux ou ses abdos : sous un maillot, on ne verrait rien changer
 const avatarPeinture = (a, style) => couleursCorps(a.essai && ['pecs', 'abdos'].includes(a.reglage) ? { ...style, coupe: '', haut: sexe()==='f'?'sport':'' } : style);
@@ -342,5 +414,6 @@ actions.finirCorps = () => {
   const a = atelier;
   if (!a.essai || a.avant) return;
   if (!Api.garder('allure', a.essai)) return toast('Le style n’a pas pu être enregistré sur ce téléphone.');
+  avatarPassage.partir(a);
   actions.fermerCorps(); confirmerAvatar();
 };

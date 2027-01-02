@@ -189,9 +189,11 @@ async function monterCorps() {
   const place = $('.toile'); if (!place) return;
   if (labo.toile && labo.corps && labo.toile.vivante && labo.sorte === sorteCorps() && !labo.sansForme) { place.replaceChildren(labo.toile); corpsPret(); return; }   // la page se redessine : le corps ne repart pas de zéro
   const cv = document.createElement('canvas'), m = sexe(), l0 = joursDuCorps(), moi = monCorps() && corpsAu(labo.jour != null && l0[labo.jour] || aujourdhui()); labo.sorte = sorteCorps(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
-  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, couleurs: couleursCorps(), forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
+  const trajet = avatarPassage.origine();
+  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, depuis: trajet ? 2 : 0, couleurs: couleursCorps(), forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
   if (!cv.isConnected) { c?.arreter(); return; } if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; corpsPret(); return; }
   cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher(); corpsPret();
+  avatarPassage.arriver(cv, c, trajet);
 }
 apres.progres = async () => {
   if (progres !== null) { monterCorps(); suivreDoigt(); }

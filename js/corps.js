@@ -254,7 +254,20 @@ function habiller(f) {
       return { c: a.map((x, i) => (x + b[i]) / 2), r: a.map((x, i) => (b[i] - x) / 2) }; })();
     // les abdos : ce que les mesures laissent deviner, puis ce que la personne règle, de −1 (cachés) à 1 (très marqués)
     const marquer = (a, v = 0) => v < 0 ? a * (1 + v) : a + (1.9 - a) * v;
-    const balance = () => immobile ? tour : tour + .085 * foyer.pres * Math.sin(montreT * .7);   // de près, l'œil bouge un peu : le muscle garde son relief
+    // Une oscillation du modèle dans la même boucle WebGL. Elle ne modifie
+    // ni le cadrage, ni l'angle que la personne a réglé au doigt.
+    let pivot = null, ecartTour = 0;
+    function pivoter(amplitude, duree) {
+      if (fini || immobile || tenu) return;
+      const mouvement = { debut: performance.now(), amplitude, duree };
+      pivot = mouvement;
+      suite();
+      return () => {
+        if (pivot !== mouvement) return;
+        pivot = null; ecartTour = 0; suite();
+      };
+    }
+    const balance = () => immobile ? tour : tour + ecartTour + .085 * foyer.pres * Math.sin(montreT * .7);   // de près, l'œil bouge un peu : le muscle garde son relief
     const oeilDe = rapport => { const a = balance(), s = Math.sin(a), k = Math.cos(a), [x, y, z] = foyer.c, reste = Math.hypot(...foyer.c.map((n, i) => n - cible.c[i])); return camera(rapport, { pres: foyer.pres, c: [k * x + s * z, y, k * z - s * x], d: foyer.d, arc: Math.min(1, reste) * 1.1 * foyer.pres, deux }); };
     function viser(g) {
       if (g) { rubanVeut = 0; deuxVeut = 0; } if (!g) { cible.pres = 0; return; }
@@ -314,10 +327,15 @@ function habiller(f) {
     function pas(maintenant) {
       image = 0; if (!cv.isConnected) return arreter(); if (!visible || document.hidden || gl.isContextLost()) return;
       const dt = Math.min(.05, dernier ? (maintenant - dernier) / 1000 : 0); dernier = maintenant; if (!debut) debut = maintenant - depuis * 1000; const t = (maintenant - debut) / 1000;
+      if (pivot) {
+        const p = Math.max(0, Math.min(1, (maintenant - pivot.debut) / pivot.duree));
+        ecartTour = pivot.amplitude * Math.sin(Math.PI * p) * (1 - p) * 1.7;
+        if (p === 1 || immobile || tenu) { pivot = null; ecartTour = 0; }
+      }
       if (vers != null) { const e = vers - tour; if (immobile) { tour = vers; vers = null; elan = 0; } else { elan += (e * 26 - elan * 9) * dt; tour += elan * dt; if (Math.abs(e) < .003 && Math.abs(elan) < .02) { vers = null; elan = 0; } } } else if (!tenu) { elan *= Math.exp(-dt * 2.4); tour += elan * dt + (immobile || seul >= 0 || calme ? 0 : .22 * dt); }
       let bouge = avancer(dt); if (glisserForme(dt)) bouge = true; const vite = immobile ? 1 : Math.min(1, dt * 7); montre += ((seul >= 0 ? 1 : 0) - montre) * vite; choix = choix.map((x, g) => seul < 0 ? x : x + ((g === seul ? 1 : 0) - x) * vite);
-      vu = vu.map((x, g) => { const n = x + (but[g] - x) * Math.min(1, t > 1 || immobile ? dt * 3.2 : 0); if (Math.abs(but[g] - n) > .002) bouge = true; return n; });
-      dessiner(t); if (!immobile || bouge || vers != null || tenu || Math.abs(elan) > .02) suite(); else dernier = 0;
+      vu = immobile ? but.slice() : vu.map((x, g) => { const n = x + (but[g] - x) * Math.min(1, t > 1 ? dt * 3.2 : 0); if (Math.abs(but[g] - n) > .002) bouge = true; return n; });
+      dessiner(immobile ? 3 : t); if (!immobile || bouge || vers != null || tenu || Math.abs(elan) > .02) suite(); else dernier = 0;
     }
     const suite = () => { if (!image && visible && !fini) image = requestAnimationFrame(pas); };
     /* Le muscle sous le doigt (demande de HMG du 31/12/2026) : on pose le corps à plat comme à l'écran, et on garde le triangle le plus proche de l'œil.
@@ -340,11 +358,26 @@ function habiller(f) {
     const oeilleton = new IntersectionObserver(l => { visible = l.at(-1).isIntersecting; if (!cv.isConnected) arreter(); else if (visible) reprendre(); }); oeilleton.observe(cv);
     const taille = new ResizeObserver(() => suite()); taille.observe(cv);
     let fini = false; cv.addEventListener('webglcontextlost', () => { if (fini) return; arreter(); if (perdu) perdu(); });   // un iPhone reprend parfois la 3D à une appli restée derrière : on la refait
-    function arreter() { if (fini) return; fini = true; cv.vivante = false; cancelAnimationFrame(image); image = 0; visible = false; oeilleton.disconnect(); taille.disconnect(); removeEventListener('pointermove', glisse); removeEventListener('pointerup', haut); removeEventListener('pointercancel', haut); document.removeEventListener('visibilitychange', reprendre); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+    // Une préférence changée pendant l'essayage arrête aussi le rendu continu.
+    // Les vues déjà fixes (photos, bilan) restent toujours fixes.
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const suivrePreference = !!touche || !!rotation;
+    function reglerMouvement() {
+      immobile = preference.matches;
+      if (immobile) { elan = ecartTour = 0; pivot = null; vu = but.slice(); }
+      reprendre();
+    }
+    if (suivrePreference) {
+      preference.addEventListener?.('change', reglerMouvement);
+      if (immobile !== preference.matches) reglerMouvement();
+    }
+    function arreter() { if (fini) return; fini = true;
+      preference.removeEventListener?.('change', reglerMouvement);
+      cv.vivante = false; cancelAnimationFrame(image); image = 0; visible = false; oeilleton.disconnect(); taille.disconnect(); removeEventListener('pointermove', glisse); removeEventListener('pointerup', haut); removeEventListener('pointercancel', haut); document.removeEventListener('visibilitychange', reprendre); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     if (immobile) vu = but.slice(); if (forme) former(mesures, true); suite();
     /* Une image fixe du corps, sur fond transparent, pour la story (js/partage.js) : dessinée tout de suite, à recopier tout de suite, le canvas ne la garde pas. Seulement pour un corps « immobile ». */
     function photographier(l, h, { angle = .4, muscle = '', sol = false, recul = 1 } = {}) { if (fini || gl.isContextLost()) return null; fixe = { l, h, sol }; vers = null; tour = angle; cote = -1; cible.pres = 0; viser(muscle); cible.d *= recul; foyer.pres = cible.pres; foyer.c = cible.c.slice(); foyer.d = cible.d; vu = but.slice(); dessiner(3); fixe = null; return cv; }
-    return { arreter, photographier, sous, forme: !!forme, former, regarder, peindre(p) { Object.assign(peint, p); suite(); }, entourer, comparer, mesurer: () => regle ? forme.mesurer(regle, grandeur) : null, presenter() { entourer(''); tour = -5.6; elan = 0; vers = .3; if (immobile) tour = .3; touchee = montreT; suite(); },
+    return { arreter, photographier, pivoter, sous, forme: !!forme, former, regarder, peindre(p) { Object.assign(peint, p); suite(); }, entourer, comparer, mesurer: () => regle ? forme.mesurer(regle, grandeur) : null, presenter() { entourer(''); tour = -5.6; elan = 0; vers = .3; if (immobile) tour = .3; touchee = montreT; suite(); },
       // pour le guide de Progrès (js/guide.js) : combien le doigt a fait tourner le corps, le tourner vers un muscle sans s'approcher, et où ce muscle se trouve à l'écran
       tire: () => tire, guider(g) { calme = !!g; if (g) { const veut = VUE[g] ?? .25; elan = 0; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; } suite(); },
       ou(g) { const r = cv.getBoundingClientRect(), { vp } = oeilDe(r.width / r.height), a = balance(), s = Math.sin(a), k = Math.cos(a), { c, r: rr } = cadre(g, 1), c0 = c[0] + rr[0] * .35, x = k * c0 + s * c[2], y = c[1], z = k * c[2] - s * c0, w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; return [r.left + ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w + 1) / 2 * r.width, r.top + (1 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w) / 2 * r.height]; },

@@ -157,3 +157,17 @@
 .avatarCouleurs .i{height:18px;width:18px}
 .avatarOptions .glissiere .crans{inset-inline:10px}
 .avatarOptions .glissiere .crans i{margin:0}
+
+/* Le rayon ne déborde pas sur le sélecteur. Aucun calque ne capte les gestes. */
+.avatarRayon{
+  position:absolute;inset:0;pointer-events:none;overflow:clip;mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 52% 56%,var(--nuit) 38%,transparent)
+}
+.avatarRayon i{
+  position:absolute;inset:0;opacity:0;
+  background:linear-gradient(90deg,transparent 30%,var(--reflet) 43%,var(--filet) 49%,
+    var(--cuivre) 50%,var(--vernis) 51%,transparent 68%)
+}
+@media(prefers-reduced-motion:reduce){
+  #toast.styleSauve,#toast.styleSauve *{animation:none!important;transition:none!important}
+}
