@@ -1001,11 +1001,19 @@ begin
       or octet_length((a->'data')::text) > 8000 or coalesce(a->>'ressenti', '2') !~ '^[123]$' then return '{"err":"invalide"}'; end if;
     insert into hmg.seances (membre, semaine, seance, titre, jour, data, ressenti)
       values (m.id, hmg.lundi(d), a->>'seance', txt, d, a->'data', (a->>'ressenti')::smallint) on conflict do nothing;
-    if found then
-      insert into hmg.messages (equipe, auteur, genre, titre, texte) values (m.equipe, m.id, 'seance', txt, case when m.silence > now() then '' else btrim(left(coalesce(a->>'mot', ''), 300)) end);
-    else
+    bon := found;
+    if not bon then
       update hmg.seances set data = a->'data', ressenti = (a->>'ressenti')::smallint
         where membre = m.id and semaine = hmg.lundi(d) and seance = a->>'seance';
+    end if;
+    -- « prive » : la personne a terminé sans envoyer au groupe. La séance compte, mais aucun message ne part. Refaite puis envoyée, elle part cette fois-là
+    if a->'prive' is distinct from 'true'::jsonb and not bon and not exists (select 1 from hmg.seances s join hmg.messages z on z.auteur = s.membre and z.genre = 'seance' and z.envoye = s.fait
+        where s.membre = m.id and s.semaine = hmg.lundi(d) and s.seance = a->>'seance') then
+      update hmg.seances set fait = now() where membre = m.id and semaine = hmg.lundi(d) and seance = a->>'seance';
+      bon := true;
+    end if;
+    if bon and a->'prive' is distinct from 'true'::jsonb then
+      insert into hmg.messages (equipe, auteur, genre, titre, texte) values (m.equipe, m.id, 'seance', txt, case when m.silence > now() then '' else btrim(left(coalesce(a->>'mot', ''), 300)) end);
     end if;
     return hmg.etat(m);
 
