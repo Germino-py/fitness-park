@@ -76,7 +76,7 @@ float ligne=mix(mix(.898,.938,smoothstep(-.034,-.026,vq.z)),.953,smoothstep(.012
 ligne+=reel*.0035*smoothstep(.011,.026,ax)*(1.-smoothstep(.028,.041,ax))*smoothstep(.010,.034,vq.z);
 float cheveux=max(smoothstep(ligne-.0015,ligne+.0015,vq.y)*corps,femme*step(.80,vq.y)*step(.2,vb)*step(ax,.045));
 cheveux*=step(0.,crin.x);
-if(reel>.5 && coiffure>.5 && coiffure<1.5)cheveux*=mix(.12,1.,smoothstep(ligne,.977,vq.y));
+if(reel>.5 && ((coiffure>.5 && coiffure<1.5)||abs(coiffure-14.)<.1))cheveux*=mix(.12,1.,smoothstep(ligne,.977,vq.y));
 peau=mix(peau,mix(vec3(.045,.038,.034)+vec3(.20,.17,.15)*pow(cle,3.),pow(max(crin,0.)*(.30+.55*haut+.95*pow(cle,2.))+vec3(.035)*pow(cle,10.),vec3(.6455))*(coiffure>2.5?.62:1.),reel),cheveux*(reel>.5&&coiffure>4.5&&coiffure<9.5?raies(vq):1.));
 if(reel>.5 && femme<.5 && barbe>.5 && vq.y>.84 && vq.y<.94){
   // La barbe épouse le menton. Sa couleur reste indépendante du rasage du crâne.
@@ -232,7 +232,7 @@ function habiller(f) {
     const tourner = veut => { elan = 0; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; calme = true; };
     // pour régler son allure : de profil, l'œil à la bonne hauteur
     const COTES = { bas: [.28,.34,1.58], ceinture:[.15,.62,1.02], gants:[.28,.51,1.04], coiffe:[.65,.935,.82], lunettes:[.39,.917,.64], baskets: [.52,.072,.77], bracelet: [0,.48,1.02], casque: [.43,.921,.66], barbe: [.12,.914,.52], tenue: [.18, .618, 1.52], ventre: [1.25, .62, 1.9], fesses: [1.8, .55, 1.9], dos: [1.57, .66, 2.2], peau: [.45, .74, 1.9], cheveux: [.75, .922, .65], pecs: [.62, .755, 1.12], abdos: [.2, .665, 1.12] };
-    const tetes = { 3: [.938, .84], 6: [.885, 1.0], 7: [.932, .80], 8: [.885, 1.0], 9: [.915, .90], 10: [.938, .86] };   // une coupe en volume tient dans le cadre : [la hauteur de l'œil, sa distance]
+    const tetes = { 3: [.938, .84], 6: [.885, 1.0], 7: [.932, .80], 8: [.885, 1.0], 9: [.915, .90], 10: [.938, .86], 11:[.935,.80], 12:[.882,1.02], 13:[.883,1.00], 14:[.938,.77], 15:[.937,.69], 16:[.918,.81], 17:[.86,1.18], 18:[.918,.93], 19:[.92,.80] };   // une coupe en volume tient dans le cadre : [la hauteur de l'œil, sa distance]
     function regarder(quoi, angle) {
       // Un angle choisi recentre la même caméra, même en mode sans animation.
       if (angle === null) angle = tour;   // garde l'angle choisi au doigt pendant le zoom

@@ -3,7 +3,7 @@
    Ici, chaque tresse est faite de trois mèches qui passent l'une sur l'autre : la courbe est celle publiée par les studios Pixar pour leurs tresses plaquées, et les conseils de pose viennent du guide « Code My Crown » (raies en quinconce, tresses toutes pareilles, plus fines devant, bouts effilés).
    Une coiffure pousse sur le vrai crâne de la personne, puis tombe et glisse sur son cou, ses épaules et son dos. Calculé une fois par coiffure et par corps, sur le téléphone. Unités : la taille de la personne vaut 1. */
 const Coiffures = (() => {
-  const NUMERO = { boucles: 3, tresses: 5, longues: 6, courtes: 7, locks: 8, attachees: 9, afro: 10 };
+  const NUMERO = { boucles: 3, tresses: 5, longues: 6, courtes: 7, locks: 8, attachees: 9, afro: 10, twists: 11, vanilles: 12, nattes: 13, taper: 14, waves: 15, carre: 16, lisses: 17, haute: 18, bas: 19 };
   const TRESSE = 0, LOCK = 1, MECHE = 2, AFRO = 3, LIEN = 4, TAILLE = 15, PI = Math.PI;
   const C = [0, .943, -.013], SOMMET = [0, .9285, -.3714], AXE = [0, .885, -.01], PENTE = [0, .4543, .8908];   // le milieu du crâne, son sommet, et l'axe dont partent les tresses plaquées
   const RANG = .145, CASES = { longues: .295, courtes: .25, locks: .30, attachees: .285, boucles: .205 };   // l'écart entre deux raies, en radians : js/corps.js dessine les mêmes sur le crâne
@@ -76,23 +76,25 @@ const Coiffures = (() => {
   function coiffer(nom, corps, femme) {
     if (!(nom in NUMERO)) return null;
     const { repos, triangles, bras, din, saut } = corps; let garde = cranes.get(repos); if (!garde) cranes.set(repos, garde = { toucher: crane(repos, triangles, bras) });
-    const { toucher } = garde, { v, t, tube } = atelier(), rac = (e, m, g) => (garde[nom] ??= racines(toucher, e, m, g));
+    const { toucher } = garde, { v, t, tube } = atelier(), rac = (e, m, g) => (garde["racines"+nom] ??= racines(toucher, e, m, g));
     const sur = r => { const p = [0, 0, 0], n = [0, 0, 0]; r.l.forEach((i, k) => { for (let c = 0; c < 3; c++) { p[c] += r.w[k] * din[saut * i + c]; n[c] += r.w[k] * din[saut * i + 3 + c]; } }); return { p, n: unit(n) }; };
     const sous = peau(din, saut, corps.n, j => repos[3 * j + 1] > .58 && (bras(j) < .12 || repos[3 * j + 1] > .74) && !(bras(j) > .02 && repos[3 * j + 1] > .86));
     const haut = sur(garde.haut ??= toucher([0, 1, 0])).p, dos = sur(garde.bas ??= toucher([0, 0, -1])).p, M = [0, haut[1] - .057, dos[2] + .058];   // le milieu de sa tête à elle
     const cap = p => Math.atan2(Math.abs(p[0]), p[2] - M[2]);   // 0 devant, π derrière
     const dehors = l => k => moins(l[k], [0, Math.min(l[k][1], M[1]), M[2]]);   // on voit toujours le plat d'une tresse : il regarde loin de la tête, puis loin du cou
 
-    if (nom === 'tresses') {   // plaquées : la tresse suit le crâne, puis un bout libre tombe sur la nuque
+    if (nom === 'tresses' || nom === 'nattes') {   // plaquées : la tresse suit le crâne, puis un bout libre tombe sur la nuque
       const rangs = garde.rangs ??= (() => { const l = [], H = croix(PENTE, [1, 0, 0]);
         for (let j = -6; j <= 6; j++) { const a = j * RANG, u = plus(fois(H, Math.cos(a)), [1, 0, 0], Math.sin(a)); let ici = [], mieux = [];
           for (let k = 0; k <= 64; k++) { const b = .25 + k / 64 * 2.75, d = unit(plus(fois(PENTE, Math.cos(b)), u, Math.sin(b))), r = toucher(d, AXE), bon = r && r.q[1] > ligne(Math.abs(r.q[0]), r.q[2]) + .0015 && !(Math.abs(r.q[0]) > .0455 && r.q[1] < .944); if (bon) ici.push(r); if (!bon || k === 64) { if (ici.length > mieux.length) mieux = ici; ici = []; } }
           if (mieux.length > 6) l.push({ j, l: mieux }); } return l; })();
+      const nattes = nom === 'nattes';
       for (const { j, l } of rangs) {
-        const pts = l.map(sur), n = pts.length, w = k => .37 * RANG * (l[k].q[1] - AXE[1] - .51 * (l[k].q[2] - AXE[2])) / Math.cos(j * RANG), fil = pts.map(({ p, n }, k) => plus(p, n, w(k) * .42)), fin = pts[n - 1], d = moins(fil[n - 1], fil[n - 3]);
-        const queue = tomber(sous, { p: fil[n - 1], d, long: femme ? .085 - Math.abs(j) * .004 : .040 - Math.abs(j) * .002, n: femme ? 22 : 12, r: .0035, souple: .34, tire: q => [(Math.abs(j) < 1 ? 0 : -Math.sign(j) * .12), -1, -.12] });
+        if (nattes && j % 2) continue;
+        const pts = l.map(sur), n = pts.length, w = k => (nattes ? .56 : .37) * RANG * (l[k].q[1] - AXE[1] - .51 * (l[k].q[2] - AXE[2])) / Math.cos(j * RANG), fil = pts.map(({ p, n }, k) => plus(p, n, w(k) * .42)), fin = pts[n - 1], d = moins(fil[n - 1], fil[n - 3]);
+        const queue = tomber(sous, { p: fil[n - 1], d, long: nattes ? .142 - Math.abs(j) * .007 : femme ? .085 - Math.abs(j) * .004 : .040 - Math.abs(j) * .002, n: nattes ? 32 : femme ? 22 : 12, r: nattes ? .005 : .0035, souple: .34, tire: q => [(Math.abs(j) < 1 ? 0 : -Math.sign(j) * .12), -1, -.12] });
         const tout = [...fil, ...queue.slice(1)], serre = []; for (let k = 0; k < tout.length - 1; k++) { const e = Math.max(1, Math.round(Math.hypot(...moins(tout[k + 1], tout[k])) / .0013)); for (let q = 0; q < e; q++) serre.push([k + q / e, plus(fois(tout[k], 1 - q / e), tout[k + 1], q / e)]); }
-        const larg = k => { const e = Math.min(n - 1, k); return Math.min(.0062, w(Math.floor(e))) * mix(.45, 1, pas(0, 6, k)) * (k > n - 1 ? mix(1, .62, (k - n + 1) / (tout.length - n)) : 1); };
+        const larg = k => { const e = Math.min(n - 1, k); return Math.min(nattes ? .009 : .0062, w(Math.floor(e))) * mix(.45, 1, pas(0, 6, k)) * (k > n - 1 ? mix(1, .62, (k - n + 1) / (tout.length - n)) : 1); };
         tube(serre.map(x => x[1]), { r: e => larg(serre[Math.min(serre.length - 1, Math.round(e * (serre.length - 1)))][0]), sorte: TRESSE, graine: 0, cotes: 9, dehors: k => { const e = serre[k][0], a = Math.min(n - 1, Math.floor(e)); return e < n - 1 ? pts[a].n : unit(plus(pts[n - 1].n, [0, 0, -1], .6)); }, ombre: (e, s) => .55 + .45 * pas(-.6, .5, s), bout: .05, fin: .4, plat: .92 });
       }
     }
@@ -126,11 +128,133 @@ const Coiffures = (() => {
       tube(anneau, { r: .0036, sorte: LIEN, graine: 0, dehors: k => moins(anneau[k], centre), bout: 0 });
     }
 
-    if (nom === 'boucles') for (const q of rac(CASES.boucles, .002)) {   // de vraies boucles en ressort
-      const { p, n } = sur(q), h = hasard(q.k), c = cap(p), front = 1 - pas(.35, 1.05, c), L = mix(mix(.047, .031, pas(.9, 1.7, q.a)), .030, front) * (.85 + .3 * hasard(q.k, 2)), a = 2 * PI * hasard(q.k, 5);
+    const court = nom === 'taper';
+    if (nom === 'boucles' || court) for (const q of rac(court ? .178 : CASES.boucles, .002, q => !court || q.q[1] > .952)) {   // de vraies boucles en ressort
+      const { p, n } = sur(q), h = hasard(q.k), c = cap(p), front = 1 - pas(.35, 1.05, c), L = (court ? .59 : 1) * mix(mix(.047, .031, pas(.9, 1.7, q.a)), .030, front) * (.85 + .3 * hasard(q.k, 2)), a = 2 * PI * hasard(q.k, 5);
       const axe = tomber(sous, { p: plus(p, n, -.001), d: plus(n, [.4 * Math.cos(a), .15, .4 * Math.sin(a)]), long: L, n: 9, r: .005, couche: q.a < .7 ? .004 : 0, souple: .18, tire: x => [1.3 * (x[0] - M[0]) / .05 + .5 * Math.cos(a), -1, .8 * (x[2] - M[2]) / .06 + .5 * Math.sin(a)] }), l = [], tours = L / .0105, nb = Math.round(tours * 9), sens = h > .5 ? 1 : -1;
       for (let k = 0; k <= nb; k++) { const e = k / nb, g = e * 9, i = Math.min(8, Math.floor(g)), m = plus(fois(axe[i], 1 - g + i), axe[i + 1], g - i), D = unit(moins(axe[i + 1], axe[i])), N = unit(aplat(Math.abs(D[1]) < .9 ? [0, 1, 0] : [1, 0, 0], D)), B = croix(D, N), o = sens * e * tours * 2 * PI + a, R = .0056 * mix(.35, 1, pas(0, .25, e)) * mix(1, .7, pas(.8, 1, e)); l.push(plus(plus(m, N, R * Math.cos(o)), B, R * Math.sin(o))); }
       tube(l, { r: .0023, sorte: MECHE, graine: h, cotes: 5, dehors: dehors(l), bout: .12, fin: .4, plat: .8, ombre: e => mix(.35, 1, pas(0, .75, e)) });
+    }
+
+    // Deux brins qui s'enroulent autour d'un même axe. Le repère se
+    // transporte le long de la courbe pour éviter de retourner la torsade.
+    if (nom === 'twists' || nom === 'vanilles') {
+      const longs = nom === 'vanilles';
+      for (const q of rac(longs ? .317 : .275, .003)) {
+        const { p, n } = sur(q), h = hasard(q.k), s = Math.sign(p[0]) || 1;
+        const L = (longs ? .199 : .065) * (.79 + .36 * h) * (longs ? 1 : 1 - .30 * pas(.75, 1.65, q.a));
+        const R = longs ? .0058 : .0051, nb = longs ? 49 : 29;
+        const axe = tomber(sous, { p: plus(p, n, .002), d: plus(n, [s * .5, .2, -.3]), long: L, n: nb, r: R, couche: R * (1.8 - pas(.54, 1.6, q.a)),
+          souple: longs ? .19 : .11, tire: x => [s * (longs ? 1.3 * (1 - pas(.012, .051, Math.abs(x[0]))) - .60 * pas(.055,.078,Math.abs(x[0])) : .19), -1, longs ? -.54 * pas(-.035, .036, x[2]) - .34*pas(.91,.855,x[1]) : .17 * Math.cos(20*h)] });
+        const brins = [[], []];
+        let b = unit(aplat([s, .32, .03], n));
+        for (let k = 0; k <= nb; k++) {
+          const d = unit(moins(axe[Math.min(k + 1, nb)], axe[Math.max(0, k - 1)]));
+          b = unit(aplat(b, d));
+          const u = k / nb, a = h * 5 + u * PI * (longs ? 14 : 8), r = .45 * R * (1 - .85 * pas(.89, 1, u));
+          const v = plus(fois(b, Math.cos(a)), croix(d, b), Math.sin(a));
+          brins[0].push(plus(axe[k], v, r)); brins[1].push(plus(axe[k], v, -r));
+        }
+        for (const l of brins) tube(l, { r: .59 * R, sorte: MECHE, graine: h, cotes: 5, dehors: dehors(l), bout: .09, ombre: u => mix(.57, 1, pas(0, .28, u)) });
+      }
+    }
+
+    // Vagues concentriques coupées à la naissance des cheveux.
+    if (nom === 'waves') {
+      const ondulations = garde.vagues ??= (() => {
+        const lignes = [];
+        for (let i = 0; i < 13; i++) {
+          let vague = [];
+          for (let j = 0; j <= 56; j++) {
+            const z = j * PI / 28, a = .095 + .15*i + .035*Math.sin(z*3+i*.47);
+            const d = plus(fois(SOMMET,Math.cos(a)), [Math.sin(z),.3714*Math.cos(z),.9285*Math.cos(z)],Math.sin(a));
+            const r = toucher(d);
+            if (r && r.q[1] > ligne(Math.abs(r.q[0]),r.q[2])+.004) vague.push(r);
+            else { if (vague.length > 3) lignes.push(vague); vague = []; }
+          }
+          if (vague.length > 3) lignes.push(vague);
+        }
+        return lignes;
+      })();
+      for (const vague of ondulations) {
+        const pts = vague.map(sur);
+        tube(pts.map(({p,n}) => plus(p,n,.0007)), { r:.0049, sorte:MECHE, graine:.37, dehors:k=>pts[k].n, cotes:8, plat:.31, bout:0, ombre:(e,s)=>.61+.28*pas(.2,1,s) });
+      }
+    }
+
+    // Une raie au sommet, deux pans bombés qui retombent de chaque côté.
+    // Les pointes du carré s'arrêtent à la mâchoire. Les longueurs suivent le dos.
+    if (nom === 'carre' || nom === 'lisses') {
+      const long = nom === 'lisses';
+      // Un profil du dos et du devant des épaules. Une mèche reste du
+      // même côté de l'épaule, même près de la verticale du cou.
+      const limite = (y, sens) => {
+        let v = .023;
+        for (let i=0;i<corps.n;i++) {
+          const j=i*saut;
+          if (Math.abs(din[j+1]-y)<.018 && Math.abs(din[j])<.077 && bras(i)<.1) v=Math.max(v,sens*din[j+2]);
+        }
+        return v+.015;
+      };
+      const dosNu = long ? [-1,1].map(s=>[.83,.785,.736,.68,.622].map(y=>limite(y,s))) : null;
+      for (let i=0; i<56; i++) {
+        const s=i%2 ? -1 : 1, u=Math.floor(i/2)/27, h=hasard(i), z=.67+2.47*u;
+        const racine=garde['pan'+i] ??= Array.from({length:14}, (_,k)=>{
+          const a=k/13, f=a*1.075, b=z+.27*Math.sin(a*PI)*(1-u);
+          return toucher(unit([s*Math.sin(b)*Math.sin(f),Math.cos(f),Math.cos(b)*Math.sin(f)+(.92-1.6*u)*(1-a)]));
+        }).filter(Boolean);
+        const pts=racine.map(sur), chemin=pts.map(({p,n},k)=>plus(p,n,.002+.003*h+.006*Math.sin(PI*k/18)));
+        const p=chemin[chemin.length-1], ep=.004*h, devant=u<.20, sens=devant?1:-1;
+        const x=s*(.061+ep)*Math.sin(z), face=M[2]+(.069+ep)*Math.cos(z);
+        const points=[...chemin.slice(-2),[x,M[1]+.002,face],[x*1.01,M[1]-.027,face-.002]];
+        if (long) {
+          const a=devant ? u*3.1 : 1-(u-.20)/.8, cote=s*(devant?.054+.022*a:.079*a);
+          const profil=dosNu[devant?1:0].map(v=>sens*(v+.010*h));
+          points.push([mix(x,cote,.47),M[1]-.066,mix(face,profil[0],.49)]);
+          for(const [k,y] of [.83,.785,.736,.68,.622].entries()) {
+            points.push([cote+.004*Math.sin(21*u+1.3*k),y+(k===4?.016*h+.034*a:0),profil[k]+(k===4?.007*sens:0)]);
+          }
+        } else {
+          points.push([x*.98,M[1]-.057,face-.004],[x*.86,M[1]-.082+.012*u+.006*h,face*.91-.005]);
+        }
+        const l=[...chemin,...lisse(points,5).slice(6)];
+        for (let t=0;t<4;t++){
+          const debut=l.slice();
+          for (let k=1;k<l.length-1;k++) l[k]=plus(fois(debut[k],.50),plus(debut[k-1],debut[k+1]),.25);
+        }
+        tube(l,{r:e=>.0095*(.56+.51*pas(0,.27,e)),sorte:MECHE,graine:h,cotes:9,dehors:dehors(l),plat:.59,bout:long?.22:.06,fin:long?.13:.63,ombre:e=>mix(.65,.97,pas(0,.12,e))});
+      }
+    }
+
+    // Cheveux tirés. Le point d'attache est pris sur la nuque ou au sommet
+    // du crâne. Les mèches du chignon s'enroulent derrière l'élastique.
+    if (nom === 'haute' || nom === 'bas') {
+      const haut=nom==='haute', noeud=garde['lien'+nom] ??= toucher(unit(haut?[0,.81,-.59]:[0,-.47,-.88]));
+      const {p:T,n:N}=sur(noeud), X=[1,0,0], Y=unit(croix(X,N)), centre=plus(T,N,.014);
+      const liste=rac(.31,.002);
+      for(const q of liste) {
+        const h=hasard(q.k),a=2.39996*q.k,r=.012*Math.sqrt((q.k+.5)/liste.length);
+        const radial=u=>plus(fois(X,Math.cos(u)),Y,Math.sin(u));
+        const tenu=plus(centre,radial(a),r);
+        const chemin=garde[nom+q.k] ??= Array.from({length:17},(_,j)=>{
+          const u=j/16, d=plus(fois(q.d,1-u),noeud.d,u);
+          return toucher(unit(plus(d,[Math.sign(q.q[0])*.65,.83,0],Math.sin(u*PI))));
+        }).filter(Boolean);
+        const pts=chemin.map(sur), l=pts.map(({p,n},k)=>{
+          const u=k/(pts.length-1),e=pas(.76,1,u);
+          return plus(fois(plus(p,n,.0015+.003*h+.002*Math.sin(u*PI)),1-e),tenu,e);
+        });
+        if(haut) l.push(...tomber(sous,{p:tenu,d:plus(N,radial(a),r*31),long:.203+.044*h,n:34,r:.006,couche:.007,souple:.195,
+          tire:x=>[-x[0]*2,-1,.37*pas(-.094,-.14,x[2])-.08]}).slice(1));
+        else for(let j=1;j<=30;j++){
+          const u=j/30;
+          l.push(plus(plus(centre,N,.046*Math.sin(u*PI/2)),radial(a+3.45*u),r*(1-u)+(.019+.005*h)*Math.sin(PI*u)));
+        }
+        tube(l,{r:e=>.0058*(1-.38*Math.exp(-900*(e-.32)**2)),sorte:MECHE,graine:h,plat:.78,bout:haut?.28:.06,fin:.19,
+          dehors:k=>k<pts.length-2?pts[k].n:moins(l[k],centre),ombre:e=>mix(.65,1,pas(0,.20,e))});
+      }
+      const cercle=Array.from({length:25},(_,k)=>plus(plus(centre,X,.014*Math.cos(k*PI/12)),Y,.014*Math.sin(k*PI/12)));
+      tube(cercle,{r:.004,sorte:LIEN,graine:0,dehors:k=>moins(cercle[k],centre),bout:0});
     }
 
     if (nom === 'afro') {   // des couches de plus en plus claires, comme une fourrure : le bord est duveteux

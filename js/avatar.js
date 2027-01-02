@@ -66,10 +66,11 @@ function avatarSeparables(a) {
 const avatarCheveux = () => [
   ...(sexe() === 'f' ? [['', 'Attachés']] : [['', 'Court'], ['fondu', 'Dégradé']]),
   ['boucles', 'Boucles'], ['afro', 'Afro'], ['tresses', 'Tresses plaquées'], ['longues', 'Tresses longues'],
-  ['courtes', 'Locks courtes'], ['locks', 'Locks longues'], ['attachees', 'Locks attachées'], ['chignon', 'Chignon'], ['bandeau', 'Bandeau']
+  ['courtes', 'Locks courtes'], ['locks', 'Locks longues'], ['attachees', 'Locks attachées'], ['chignon', 'Chignon'], ['bandeau', 'Bandeau'],
+  ['twists', 'Twists'], ['vanilles', 'Vanilles'], ['nattes', 'Nattes arrière'], ['taper', 'Dégradé bouclé'], ['waves', 'Waves'], ['carre', 'Carré'], ['lisses', 'Longs lisses'], ['haute', 'Queue haute'], ['bas', 'Chignon bas']
 ];
 // La planche des coupes (img/corps/coupes-*.webp) : les mêmes têtes que dans la 3D, dans cet ordre. Refaite par outils/corps/coupes.js.
-const avatarPlanche = { h: ['', 'fondu', 'boucles', 'afro', 'tresses', 'longues', 'courtes', 'locks', 'attachees', 'chignon', 'bandeau'], f: ['', 'boucles', 'afro', 'tresses', 'longues', 'courtes', 'locks', 'attachees', 'chignon', 'bandeau'] };
+const avatarPlanche = { h: ['', 'fondu', 'boucles', 'afro', 'tresses', 'longues', 'courtes', 'locks', 'attachees', 'chignon', 'bandeau', 'twists', 'vanilles', 'nattes', 'taper', 'waves', 'carre', 'lisses', 'haute', 'bas'], f: ['', 'boucles', 'afro', 'tresses', 'longues', 'courtes', 'locks', 'attachees', 'chignon', 'bandeau', 'twists', 'vanilles', 'nattes', 'taper', 'waves', 'carre', 'lisses', 'haute', 'bas'] };
 /* Le haut, le milieu et le bas des pectoraux se règlent à part (demande de HMG du 01/01/2027). Pour une femme, seulement le haut : plus bas, ce ne serait plus un muscle, et un membre peut avoir 16 ans. */
 const avatarPecs = () => [['pechaut', 'Haut'], ...sexe() === 'h' ? [['pecmilieu', 'Milieu'], ['pecbas', 'Bas']] : []];
 const avatarVues = { face: ['Face', 0], profil: ['Profil', Math.PI / 2], arriere: ['Dos', Math.PI] };
@@ -162,7 +163,7 @@ function avatarVitrine(q,choix,nom) {
   const action=coupe?'avatarCoiffure':q==='tenue'||q==='bas'?'avatarCoupe':'avatarObjet';
   const ordre=Object.entries(avatarRayons()).flatMap(([cat,items])=>items.map(([v])=>cat+'/'+v));
   const w=coupe?avatarPlanche[m].length:7,h=coupe?1:Math.ceil(ordre.length/w);
-  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=1':'img/corps/vestiaire-'+m+'.webp?v=1';
+  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=2':'img/corps/vestiaire-'+m+'.webp?v=1';
   return H`<div class="avatarRail" data-n="${l.length}">
     <button data-a="avatarDefiler" data-v="-1" aria-label="Choix précédents">${ico('retour')}</button>
     <div class="avatarTetes" role="group" aria-label="${nom}">${l.map(([k,t])=>{
@@ -249,7 +250,7 @@ function avatarOrientation() {
 }
 function avatarCadrer() {
   const a = atelier;
-  const auto={baskets:.50,casque:.56,bracelet:0,barbe:.28,pecs:.62,abdos:.2,cheveux:avatarStyle(a).coiffure==='attachees'?1.15:.62};
+  const auto={baskets:.50,casque:.56,bracelet:0,barbe:.28,pecs:.62,abdos:.2,cheveux:['attachees','nattes','haute','bas'].includes(avatarStyle(a).coiffure)?1.48:.62};
   a.corps?.regarder(a.zoom && a.reglage!=='lumiere' ? a.reglage : 'entier', a.angle === 'libre' ? null : a.angle==='auto' ? auto[a.reglage] : avatarVues[a.angle]?.[1]);
   avatarOrientation();
 }
