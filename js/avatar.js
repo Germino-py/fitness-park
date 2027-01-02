@@ -1,5 +1,47 @@
 'use strict';
 // Atelier local. L'essai reste distinct du style enregistré, y compris dans la story.
+// 21 repères du plus clair au plus foncé. Les identifiants historiques 1…6
+// restent inchangés. couleursCorps lit ces mêmes tableaux pour le bilan et la story.
+const avatarSousTons = [['n','Neutre'],['c','Chaud'],['f','Froid']];
+const avatarPeaux = (() => {
+  const bases = ['fff1e5','fce5d2','f7dac3','f2d0b8','ecc4a8','e5b593','daaa86','cf9a70','c69069','bb845d',
+    'b17a54','a8714a','9a6542','8c583a','7b4d33','70432f','623929','553324','472b21','38211b','281914'];
+  const existantes = ['',3,5,7,11,14,17], liste=[];
+  for(const [ton,nom] of avatarSousTons) for(let i=0;i<=100;i++) {
+    const j=Math.min(19,Math.floor(i/5)), t=i/5-j, dose=ton==='n'?0:(ton==='c'?1:-1)*(.5+.5*Math.sin(i*Math.PI/100));
+    const couleur=[0,1,2].map(k=>{
+      const canal=j=>parseInt(bases[j].slice(2*k,2*k+2),16);
+      const c=canal(j)*(1-t)+canal(j+1)*t+dose*[3,1,-10][k];
+      return Math.max(0,Math.min(255,Math.round(c))).toString(16).padStart(2,'0');
+    }).join('');
+    liste.push(['s'+ton+i,nom+' '+(i+1),'#'+couleur]);
+  }
+  // Chargé après moncorps.js. On complète le nuancier sans réassigner la constante.
+  PEAUX.push(...liste);
+  function lire(id) {
+    const m=/^s([ncf])(\d{1,3})$/.exec(id||'');
+    return m ? [m[1],Math.min(100,+m[2])] : ['n', existantes[+id]*5 || 40];
+  }
+  return { lire, gamme:ton=>liste.slice(101*avatarSousTons.findIndex(x=>x[0]===ton)).slice(0,101) };
+})();
+CHEVEUX.push(['ebene','Ébène','#100e10'],['cafe','Café','#493228'],['chocolat','Chocolat','#724132'],
+  ['cuivre','Cuivre','#ab582b'],['miel','Miel','#b3834d'],['sable','Sable','#e2c99e'],
+  ['cendre','Cendré','#988373'],['platine','Platine','#e7e2db'],['bordeaux','Acajou','#682e41']);
+function avatarCarnation(style) {
+  const [ton,x]=avatarPeaux.lire(style.peau), l=avatarPeaux.gamme(ton);
+  return H`<div class="avatarTons" role="group" aria-label="Sous-ton de peau">
+    <button data-a="avatarTon" data-v="" aria-pressed="${String(!style.peau)}">Gris</button>
+    ${avatarSousTons.map(([k,nom])=>H`<button data-a="avatarTon" data-v="${k}" aria-pressed="${String(!!style.peau&&k===ton)}">${nom}</button>`)}
+  </div><label class="avatarNuancier" style="${'--plage:linear-gradient(to right,'+l.filter((_,i)=>!(i%5)).map(p=>p[2]).join(',')+');--teinte:'+l[x][2]}">
+    <input type="range" min="0" max="100" step="1" value="${x}" aria-label="Teinte de peau" aria-valuetext="${l[x][1]}">
+  </label>`;
+}
+actions.avatarTon = (v,b) => {
+  const a=atelier,[,x]=avatarPeaux.lire(a.essai.peau);
+  a.essai.peau=v?'s'+v+(a.essai.peau?x:a.nuance??40):'';
+  a.nuance=x;
+  avatarAppliquer(false); avatarRefaire(b);
+};
 const avatarTissus = [
   ['', 'Graphite', '#303035'], ['braise', 'Braise', '#f77532'], ['craie', 'Craie', '#e9e4dc'],
   ['sauge', 'Sauge', '#819987'], ['lagon', 'Lagon', '#2c838b'], ['nuit', 'Bleu nuit', '#445586'], ['prune', 'Prune', '#975775']
@@ -115,7 +157,8 @@ function avatarOptions() {
     H`<button data-a="${action}" data-v="${k}" aria-pressed="${String(actif===k)}">${t}</button>`)}</div>`;
   const sous = familles[famille].length ? ligne(familles[famille],q,'avatarZone','Catégorie') : '';
   let contenu;
-  if (q === 'pecs') {
+  if (q === 'peau') contenu=avatarCarnation(style);
+  else if (q === 'pecs') {
     contenu=H`<div class="avatarTrois">${avatarPecs().map(([k,nom]) => H`<label><b>${nom}</b><span class="glissiere"><input type="range" data-regle="${k}" min="-1" max="1" step=".1" value="${style[k]||0}" aria-label="${nom + ' des pectoraux'}"></span></label>`)}</div>
       <div class="bouts"><span>Moins</span><button data-a="avatarCentre">Centrer</button><span>Plus</span></div>`;
   } else if (q === 'abdos' || avatarProfil.includes(q)) {
@@ -141,13 +184,26 @@ function avatarOptions() {
       <div class="teintes" role="group" aria-label="${q==='tenue'?'Couleur de la tenue':REGLAGES[q][0]}">${palette.map(([k,nom,c]) =>
       H`<button data-a="avatarCouleur" data-v="${k}" class="${actif[0]===k?'y':''}" aria-pressed="${String(actif[0]===k)}" aria-label="${nom}" title="${nom}"><i class="${c?'':'sans'}" style="${'--c:'+(c||'transparent')}"></i></button>`)}</div>`;
   }
+  const memoire=zone.dataset.q===q ? [...zone.querySelectorAll('.teintes,.avatarTetes,.avatarLigne')].map(e=>e.scrollLeft) : [];
   zone.dataset.q=q;
   zone.innerHTML=H`${sous}${contenu}`.s;
+  const grain=zone.querySelector('.avatarNuancier input');
+  if(grain)grain.oninput=()=>{
+    if(a.avant)return;
+    const [ton]=avatarPeaux.lire(a.essai.peau),[id,nom,c]=avatarPeaux.gamme(ton)[+grain.value];
+    grain.setAttribute('aria-valuetext',nom);
+    grain.parentElement.style.setProperty('--teinte',c);
+    for(const b of zone.querySelectorAll('[data-a=avatarTon]'))b.setAttribute('aria-pressed',String(b.dataset.v===ton));
+    a.essai.peau=id;avatarAppliquer(false);
+  };
   const glisse=$('#reglageCorps');
   if(glisse)glisse.oninput=e=>avatarDeformer(+e.target.value);
   for(const r of zone.querySelectorAll('[data-regle]'))r.oninput=()=>avatarDeformer(+r.value,r.dataset.regle);
-  const tetes=$('.avatarTetes'),choisie=tetes?.querySelector('[aria-pressed=true]');
-  if(tetes){tetes.scrollLeft=a.defile??(choisie?choisie.offsetLeft-(tetes.clientWidth-choisie.clientWidth)/2:0);tetes.onscroll=()=>{a.defile=tetes.scrollLeft;};}
+  let index=0;
+  for(const rail of zone.querySelectorAll('.teintes,.avatarTetes,.avatarLigne')) {
+    const choix=rail.querySelector('[aria-pressed=true]');
+    rail.scrollLeft=memoire[index++]??(choix?choix.offsetLeft-(rail.clientWidth-choix.clientWidth)/2:0);
+  }
   for(const b of document.querySelectorAll('.avatarMenu button'))b.setAttribute('aria-pressed',String(b.dataset.v===famille));
   const avant=$('[data-a=avatarAvant]');
   avant.setAttribute('aria-pressed',String(!!a.avant));
