@@ -591,7 +591,7 @@ function carteReponse() {   // un mentor a répondu
 }
 function carteAider() {
   const n = (E.aide || []).filter(q => q.attend).length; if (!E.moi.assistant || !n) return '';
-  return H`<button class="carte rep" data-a="onglet" data-v="aide">${ico('aide')}<div><b>${n > 1 ? n + ' personnes attendent' : 'Quelqu’un attend'} une réponse</b><small>Tu peux aider en deux touches.</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte rep" data-a="onglet" data-v="aide">${ico('aide')}<div><b>${n > 1 ? n + ' personnes attendent' : 'Quelqu’un attend'} une réponse</b><small>Voir les questions</small></div>${ico('fleche')}</button>`;
 }
 function motDuCoach() {
   const p = programme(), c = suivi() || coach(); if (!c || c.id === E.moi.id && !E.moi.coach || !p.mot && !p.voix) return '';
