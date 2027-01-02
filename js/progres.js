@@ -32,6 +32,7 @@ ecrans.progres = () => {
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
     <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}</section>
+    <button class="btn s" data-a="storyAvatar">${ico('partage')}Partager mon avatar</button>
     ${volet()}
     <div class="bascule labo-choix" role="group" aria-label="Période">${Object.entries(PERIODES).map(([v, t]) => H`<button data-a="periode" data-v="${v}" class="${labo.periode === v ? 'y' : ''}" aria-pressed="${labo.periode === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <div id="fiche-muscle">${ficheMuscle()}</div>
@@ -86,7 +87,7 @@ function ficheMuscle() {
     ${autres.length ? H`<h3>${c.exos.length ? 'D’autres exercices' : 'Des exercices pour ce muscle'}</h3><div class="serie-choix">${autres.map(e => H`<button data-a="fiche" data-v="${e.k}" data-w="${e.nom}"><span class="mini">${geste(e.k)}</span><b>${e.nom}</b></button>`)}</div>` : ''}</section>`;
 }
 function choisirMuscle(g, tourner) {
-  const neuf = g && g !== labo.muscle; labo.muscle = g; if (g && labo.deux) { labo.deux = false; poserDeux(); majVolet(); } if (g) { Api.garder('muscleVu', 1); const p = $('.touche-moi'); if (p) p.remove(); }
+  const neuf = g && g !== labo.muscle; labo.muscle = g; if (g && labo.deux) { labo.deux = false; labo.corps?.comparer(null); poserDeux(); majVolet(); } if (g) { Api.garder('muscleVu', 1); const p = $('.touche-moi'); if (p) p.remove(); }
   for (const b of document.querySelectorAll('.parmuscle button')) { const y = b.dataset.v === g; b.classList.toggle('y', y); b.setAttribute('aria-pressed', y); }
   $('#fiche-muscle').innerHTML = dedans(ficheMuscle()); if (labo.corps) labo.corps.montrer(g, !tourner); approcher();
   if (neuf && tourner) $('.page').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // choisi dans la liste : on remonte voir le corps
@@ -108,9 +109,30 @@ function panneauCharges() {
       <button data-a="choisirSerie" data-v="total" class="${x ? '' : 'y'}" aria-pressed="${x ? 'false' : 'true'}"><span class="mini">${ico('haltere')}</span><b>Tout ensemble</b><small>par semaine</small></button></div>`;
 }
 function semaineParSemaine(f) { const debut = progres.reduce((a, s) => s.semaine < a ? s.semaine : a, lundi()), l = []; for (let d = debut; d <= lundi(); d = plusJours(d, 7)) l.push({ d, v: Math.round(f(progres.filter(s => s.semaine === d))), semaine: true }); return l.slice(-26); }
+// On peut suivre son poids sans avoir créé de corps 3D, ou commencer un tour plus tard.
+// La comparaison de la courbe porte toujours sur deux relevés de la même mesure.
+function comparaisonCourbe(l) {
+  if (!l.length || exemple) return '';
+  const attente = attenteEcarts();
+  if (attente) return monCorps() && corpsChoisi() && !labo.sansForme ? '' : H`<p class="doux">${attente}</p>`;
+  if (l.length < 2) return H`<p class="doux">Reprends cette mesure un autre jour pour comparer.</p>`;
+  return H`<div class="compareCourbe"><button class="puce" data-a="comparerMesure" aria-expanded="false">Avant / maintenant</button><small role="status"></small></div>`;
+}
+actions.comparerMesure = (_, b) => {
+  const l = mesuresDe(labo.mesure), debut = l[0];
+  const ouvert = b.getAttribute('aria-expanded') !== 'true' && l.length > 1 && !attenteEcarts();
+  b.setAttribute('aria-expanded', String(ouvert));
+  b.classList.toggle('y', ouvert);
+  const sortie = b.nextElementSibling;
+  if (!ouvert) { sortie.textContent = ''; return; }
+  const d = l.at(-1).valeur - debut.valeur;
+  const variation = d ? (d > 0 ? '+' : '−') + nombre(Math.abs(d), 2) + ' ' + MESURES[labo.mesure][1] : 'Pareil';
+  sortie.textContent = variation + ' depuis le ' + dateFr(debut.jour, { day: 'numeric', month: 'short', year: 'numeric' });
+};
 function panneauCorps() {
   const l = mesuresDe(labo.mesure).map(m => ({ d: m.jour, v: m.valeur })), [nom, u] = MESURES[labo.mesure];
   return H`${l.length ? tableau(nom, l, u) : vierge(labo.mesure === 'poids' ? 'Ajoute ton poids quand tu veux : ta courbe commence au premier point.' : `${nom} : pas encore de mesure.`)}
+    ${comparaisonCourbe(l)}
     <div class="serie-choix mots">${Object.entries(MESURES).map(([k, [t, unite]]) => { const d = mesuresDe(k).at(-1); return H`<button data-a="choisirSerie" data-v="${k}" class="${labo.mesure === k ? 'y' : ''}" aria-pressed="${labo.mesure === k ? 'true' : 'false'}"><b>${t}</b><small>${d ? nombre(d.valeur) + ' ' + unite : 'à ajouter'}</small></button>`; })}</div>
     <button class="btn" data-a="mesurer">${ico('plus')}Ajouter une mesure</button><p class="doux prive">${ico('cadenas')}Toi seul vois tes mesures.</p>${mesures.length ? H`<button class="btn v" data-a="mesMesures">Corriger ou effacer</button>` : ''}`;
 }
@@ -126,7 +148,8 @@ const vierge = mot => H`<div class="vierge"><svg viewBox="0 0 340 120" aria-hidd
 /* Le nombre en grand, puis la courbe. Le doigt posé dessus montre chaque point, avec sa date. */
 function tableau(nom, l, u, decimales = 1) {
   const d = l.at(-1), p = l[0], ecart = d.v - p.v, quand = x => (x.semaine ? 'Semaine du ' : 'Le ') + dateFr(x.d);
-  const mot = l.length < 2 ? `Premier point le ${dateFr(d.d)}` : ecart ? `${ecart > 0 ? '+' : '−'}${nombre(Math.abs(ecart), decimales)} ${u} depuis le ${dateFr(p.d)}` : `Pareil depuis le ${dateFr(p.d)}`;
+  // L'écart entre mesures reste dans « Avant / maintenant » uniquement.
+  const mot = labo.courbe === 'corps' ? quand(d) : l.length < 2 ? `Premier point le ${dateFr(d.d)}` : ecart ? `${ecart > 0 ? '+' : '−'}${nombre(Math.abs(ecart), decimales)} ${u} depuis le ${dateFr(p.d)}` : `Pareil depuis le ${dateFr(p.d)}`;
   return H`<div class="chiffre"><b><span class="v">${nombre(d.v, decimales)}</span><i>${u}</i></b><div><strong>${nom}</strong><small class="mot" data-mot="${mot}">${mot}</small></div></div>
     <div class="trait" data-u="${u}" data-dec="${decimales}" data-points="${JSON.stringify(l.map(x => [x.d, x.v, quand(x)]))}">${dessin(l, u, decimales, nom)}</div>`;
 }
@@ -167,13 +190,16 @@ async function monterCorps() {
   const place = $('.toile'); if (!place) return;
   if (labo.toile && labo.corps && labo.toile.vivante && labo.sorte === sorteCorps() && !labo.sansForme) { place.replaceChildren(labo.toile); corpsPret(); return; }   // la page se redessine : le corps ne repart pas de zéro
   const cv = document.createElement('canvas'), m = sexe(), l0 = joursDuCorps(), moi = monCorps() && corpsAu(labo.jour != null && l0[labo.jour] || aujourdhui()); labo.sorte = sorteCorps(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Ton corps en 3D. Fais-le tourner du doigt, et touche un muscle pour voir ses chiffres.'); place.replaceChildren(cv);
-  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, couleurs: couleursCorps(), forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
-  if (!cv.isConnected) return; if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; corpsPret(); return; }
+  const trajet = avatarPassage.origine();
+  let c = null; const l = dansPeriode(); try { c = await Corps.monter(cv, { modele: m, mesures: moi, histoire: true, depuis: trajet ? 2 : 0, couleurs: couleursCorps(), forces: lumiere(travail(l), semainesVues(l)), immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, touche: g => { if (!labo.deux && (g || labo.muscle)) choisirMuscle(g === labo.muscle ? '' : g, false); }, perdu: () => { if (labo.toile === cv) { labo.toile = labo.corps = null; monterCorps(); } } }); } catch { /* pas de réseau, ou un téléphone sans 3D : l'image fixe */ }
+  if (!cv.isConnected) { c?.arreter(); return; } if (!c) { place.innerHTML = `<img src="img/corps/corps-${m}.webp?v=1" alt="">`; corpsPret(); return; }
   cv.vivante = true; labo.toile = cv; labo.corps = c; if (labo.muscle) c.montrer(labo.muscle); approcher(); corpsPret();
+  avatarPassage.arriver(cv, c, trajet);
 }
 apres.progres = async () => {
   if (progres !== null) { monterCorps(); suivreDoigt(); }
-  const r = await Api.appel('progres'); if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
+  if (story?.avatar && progres !== null) return;   // refermer l’affiche ne demande aucune donnée
+  const compte = jeton(), r = await Api.appel('progres'); if (compte !== jeton()) return; if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
   if (exemple) { const montrees = mesures; exemple.progres = r.seances; rangerMesures(r.mesures); exemple.mesures = mesures; mesures = montrees; return; }   // la démonstration est à l'écran : les siennes attendent
   const avant = JSON.stringify([progres, mesures]); progres = r.seances; rangerMesures(r.mesures); const neuf = avant !== JSON.stringify([progres, mesures]); if (neuf && vue.nom === 'progres' && !feuille) rendre();
 };

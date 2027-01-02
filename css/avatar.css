@@ -22,8 +22,8 @@
 .avatarZoom .i{height:18px;width:18px;color:var(--b2)}
 .avatarVerre{border-radius:26px;padding:6px;background:linear-gradient(145deg,#fff3e818,#fff3e80c 46%,#ff881208);box-shadow:inset 0 1px #fff3e829,inset 0 0 0 1px #fff3e811}
 .avatarMenu{gap:1px;padding:3px;border-radius:23px;background:#070605ae}
-.avatarMenu button{border-radius:22px;min-height:40px;flex:1;letter-spacing:-.014em;text-align:center;font-weight:560;font-size:clamp(14px,4vw,17px);color:var(--m)}
-.avatarMenu button:nth-child(3){flex:1.22}
+.avatarMenu button{border-radius:22px;min-height:40px;flex:1;letter-spacing:-.014em;text-align:center;font-weight:560;font-size:clamp(12.5px,3.8vw,16px);min-width:0;color:var(--m)}
+.avatarMenu button:last-child{flex:1.33}
 .avatarMenu [aria-pressed=true]{background:var(--b);color:var(--bt)}
 .avatarOptions{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:4px;margin:2px 6px;min-height:128px}
 .avatarLigne{justify-content:center;gap:4px;min-height:44px;font-size:clamp(14px,4vw,17px);font-weight:550}
@@ -54,13 +54,23 @@
 .avatarGrille small{color:var(--m);font-size:clamp(13px,3.8vw,15px);text-align:center;line-height:1.1}
 .avatarGrille b{font-size:clamp(14px,4vw,17px);font-weight:570}
 .moncorps[data-etape=fin] .deux-boutons{grid-template-columns:1fr 1.45fr}.moncorps[data-etape=fin] .deux-boutons .btn{padding-inline:8px;white-space:nowrap;font-size:clamp(14px,4.2vw,17px)}
-/* Les coupes : une rangée de têtes qui glisse du doigt. */
-.avatarTetes{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin-inline:-6px;padding:2px 6px;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px calc(100% - 22px),transparent)}
-.avatarTetes::-webkit-scrollbar{display:none}
-.avatarTetes button{flex:0 0 72px;scroll-snap-align:center;display:grid;justify-items:center;align-content:start;gap:1px;padding:3px 2px 5px;border-radius:16px;background:#161311;box-shadow:inset 0 0 0 1px #fff2;color:var(--m);font-size:12.5px;line-height:1.08;font-weight:530;letter-spacing:-.02em;text-align:center}
-.avatarTetes i{display:block;width:56px;height:56px;background-repeat:no-repeat}
-.avatarTetes span{display:grid;place-items:center;min-height:27px}
-.avatarTetes [aria-pressed=true]{color:var(--t);background:#ff781214;box-shadow:inset 0 0 0 1.6px var(--b)}
+/* Une tuile montre un cadrage du véritable rendu. Trois ou quatre choix
+   entiers tiennent entre les flèches. Défilement aussi au doigt ou au clavier. */
+.avatarRail{display:flex;align-items:center;min-width:0;gap:3px}
+.avatarRail>button{display:grid;place-items:center;flex:none;width:29px;min-height:64px;color:var(--m);border-radius:16px}
+.avatarRail>button .i{height:20px;width:20px}
+.avatarTetes{--cases:4;display:flex;min-width:0;flex:1;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+.avatarTetes::-webkit-scrollbar,.avatarOptions .teintes::-webkit-scrollbar{display:none}
+.avatarRail .avatarTetes button{min-width:0;flex:0 0 calc((100% + 4px) / var(--cases) - 4px);scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;border-radius:15px;background:#161311;box-shadow:inset 0 0 0 1px #fff2;color:var(--m);font-size:clamp(11.5px,3.2vw,13px);line-height:1.04;font-weight:550;letter-spacing:-.02em;text-align:center;padding:3px 1px 5px}
+.avatarRail .avatarTetes i{display:block;width:min(100%,58px);aspect-ratio:1;background-repeat:no-repeat}
+.avatarTetes span{max-width:100%;display:grid;place-items:center;min-height:2.08em}
+.avatarRail .avatarTetes button[aria-pressed=true]{color:var(--t);background:linear-gradient(180deg,#ff781209,#ff781223);box-shadow:inset 0 0 0 2px var(--b)}
+.avatarRail:is([data-n="2"],[data-n="3"],[data-n="4"])>button{display:none}
+.avatarRail[data-n="2"] .avatarTetes{--cases:2}
+.avatarRail[data-n="3"] .avatarTetes{--cases:3}
+@media(max-width:430px){.avatarRail:not([data-n="2"],[data-n="4"]) .avatarTetes{--cases:3}}
+@media(max-height:620px){.avatarRail .avatarTetes i{width:42px}.avatarRail .avatarTetes button{font-size:11.5px;padding:2px 0 3px}}
+@media(max-height:535px){.moncorps[data-etape=reglage] .scene-corps{min-height:74px}.avatarRail .avatarTetes i{width:34px}}
 .avatarTrois{display:grid;gap:0;margin-inline:8px}
 .avatarTrois label{display:grid;grid-template-columns:56px 1fr;align-items:center;min-height:34px}
 .avatarTrois b{font-size:15px;font-weight:550}
@@ -71,7 +81,7 @@
 .avatarOptions[data-q=pecs] .bouts{margin-left:65px}
 .avatarOptions[data-q=pecs] .bouts button{min-height:28px;padding-block:0}
 .avatarOptions>.avatarLigne:first-child:has(>:nth-child(5)){gap:2px}
-.avatarOptions>.avatarLigne:first-child:has(>:nth-child(5)) button{flex:1 0 auto;padding-inline:0;letter-spacing:-.045em;white-space:nowrap;font-size:clamp(12.5px,3.75vw,16px)}
+.avatarOptions>.avatarLigne:first-child:has(>:nth-child(5)) button{flex:1 0 auto;padding-inline:0;letter-spacing:-.045em;white-space:nowrap;font-size:clamp(12px,3.75vw,16px)}
 @media(max-height:620px){
  .page.moncorps{padding-top:calc(var(--net) + 4px);padding-bottom:max(8px,var(--bas))}
  .moncorps .haut-corps .rb{height:44px;width:44px;min-width:44px}
@@ -118,23 +128,54 @@
 .avatarOptions .teintes{margin:0;min-height:44px}
 .avatarOptions .teintes i{height:clamp(25px,7.8vw,32px);width:clamp(25px,7.8vw,32px)}
 .avatarOptions .avatarInfo{font-size:15px;text-align:center;color:var(--m);padding-block:6px}
-.avatarObjets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding-block:4px}
-.avatarObjets button{display:grid;align-content:center;justify-items:center;gap:5px;min-height:77px;box-shadow:inset 0 0 0 1px #fff2;border-radius:16px;background:#161311;color:var(--m);font-size:clamp(12px,3.4vw,14px);font-weight:530;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
-.avatarObjets svg{stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;width:52px;height:34px}
-.avatarObjets [aria-pressed=true]{color:var(--t);background:#ff781214;box-shadow:inset 0 0 0 1.6px var(--b)}
-.avatarOptions[data-q=lumiere] .avatarObjets button{min-height:116px;gap:10px}
-.avatarSpots{position:relative;width:90%;height:64px;border-radius:12px;background:radial-gradient(ellipse 50% 60% at 50% 97%,rgba(var(--flanc),.58),transparent),linear-gradient(110deg,#090707,rgba(var(--retour),.72) 12%,#100e0b 42%,#110f0d 57%,rgba(var(--flanc),.86) 88%,#0b0907)}
-.avatarSpots:after{content:"";position:absolute;inset:16% 26%;border-radius:45% 45% 40% 40% / 39% 39% 58% 58%;background:radial-gradient(ellipse at 30% 20%,#443c34,#0c0a09 62%);box-shadow:inset 2px 0 3px rgba(var(--retour),.95),inset -3px 0 4px rgba(var(--flanc),.95)}
 @media(max-height:620px){
  .moncorps[data-etape=reglage] .panneau{gap:6px}
  .avatarOptions{min-height:120px}
  .avatarOptions .avatarLigne,.avatarOptions .avatarLigne button{min-height:35px}
  .avatarOptions .teintes{min-height:40px}
- .avatarOptions[data-q=lumiere] .avatarObjets button{min-height:102px}
- .avatarObjets button{min-height:70px}
- .avatarTetes i{width:44px;height:44px}
- .avatarTetes button{flex-basis:66px;font-size:12px}
  .avatarTrois label,.avatarTrois .glissiere,.avatarTrois .glissiere input{height:30px;min-height:30px}
  .avatarTrois .glissiere:before{top:13px}
  .avatarTrois .glissiere:after{top:9px}
 }
+
+/* Peau. Le curseur fait 44 px de haut, même si le nuancier semble plus fin. */
+.avatarTons{display:flex;gap:3px;align-items:center}
+.avatarTons button{min-width:0;flex:1;min-height:40px;border-radius:16px;font-size:clamp(13px,3.8vw,16px);color:var(--m);font-weight:550}
+.avatarTons button[aria-pressed=true]{color:var(--t);background:#fff2;box-shadow:inset 0 0 0 1px var(--b)}
+.avatarNuancier{position:relative;display:grid;align-items:center;padding:0 6px}
+.avatarNuancier:before{content:'';position:absolute;inset:auto 10px;height:22px;border-radius:18px;background:var(--plage);box-shadow:0 0 0 1px #fff3;pointer-events:none}
+.avatarNuancier input{position:relative;appearance:none;-webkit-appearance:none;background:transparent;width:100%;margin:0;height:44px;touch-action:pan-y;cursor:pointer}
+.avatarNuancier input::-webkit-slider-thumb{-webkit-appearance:none;background:var(--teinte);width:32px;height:32px;border-radius:50%;box-shadow:0 2px 6px #000b,inset 0 0 0 3px var(--t)}
+.avatarNuancier input::-moz-range-thumb{background:var(--teinte);width:26px;height:26px;border-radius:50%;border:3px solid var(--t)}
+.avatarOptions .teintes,.avatarTetes,.avatarOptions .avatarLigne{position:relative;max-width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.avatarOptions .teintes{flex:1;min-width:0;justify-content:flex-start;gap:0;scroll-snap-type:x mandatory}
+.avatarOptions .teintes button{max-width:none;flex:0 0 calc(100% / 6);min-height:44px;scroll-snap-align:start}
+@media(max-width:365px){.avatarOptions .teintes button{flex-basis:calc(100% / 5)}}
+
+.avatarCouleurs{display:flex;align-items:center;min-width:0;gap:3px}
+.avatarCouleurs>button{display:grid;place-items:center;flex:none;width:29px;min-height:44px;color:var(--m)}
+.avatarCouleurs .i{height:18px;width:18px}
+.avatarOptions .glissiere .crans{inset-inline:10px}
+.avatarOptions .glissiere .crans i{margin:0}
+
+/* Le rayon ne déborde pas sur le sélecteur. Aucun calque ne capte les gestes. */
+.avatarRayon{
+  position:absolute;inset:0;pointer-events:none;overflow:clip;mix-blend-mode:screen;
+  mask-image:radial-gradient(ellipse 52% 56%,var(--nuit) 38%,transparent)
+}
+.avatarRayon i{
+  position:absolute;inset:0;opacity:0;
+  background:linear-gradient(90deg,transparent 30%,var(--reflet) 43%,var(--filet) 49%,
+    var(--cuivre) 50%,var(--vernis) 51%,transparent 68%)
+}
+@media(prefers-reduced-motion:reduce){
+  #toast.styleSauve,#toast.styleSauve *{animation:none!important;transition:none!important}
+}
+
+/* Le fond transparent garde le même format vertical que les trois affiches. */
+:root{--story-glace:#88f5ff;--story-bleu:#17356b;--story-encre:#19182a}
+div.story.portrait.seul{aspect-ratio:9/16;width:auto;height:min(46vh,440px)}
+@media(max-height:740px){div.story.portrait.seul{height:37vh}}
+.story.portrait.seul:has(canvas) img{visibility:hidden}
+#toast.styleSauve button{pointer-events:auto;font-weight:700;color:var(--bt);background:var(--b);border-radius:16px;padding:6px 12px;line-height:1.15;text-align:center}
+.portrait ~ .deux-boutons{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}

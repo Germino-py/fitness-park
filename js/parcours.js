@@ -12,9 +12,9 @@ const FEUILLES_SUIVIES = { profil: 'Profil', inviter: 'Inviter un ami', jours: '
 const APPUIS = { commencer: 'Commencer la séance', lancer: 'Lancer la séance', reprendre: 'Reprendre la séance', serie: 'Série faite', sauter: 'Passer l’exercice', reculer: 'Revenir à l’exercice d’avant', finRepos: 'Passer le repos', plusRepos: 'Plus de repos', pause: 'Pause', chrono: 'Lancer le chrono', stopChrono: 'Arrêter le chrono', remplacerExo: 'Changer d’exercice',
   quitterSeance: 'Quitter la séance', finirIci: 'Finir la séance ici', abandonner: 'Effacer la séance en cours', ressenti: 'Dire si c’était dur', envoyerSeance: 'Envoyer la séance au groupe', partagerStory: 'Partager l’image', copierStory: 'Copier l’image', poidsOui: 'Garder la charge', envoyerLien: 'Envoyer une invitation', copierLien: 'Copier l’invitation', copierMsg: 'Copier le message d’invitation',
   poserQuestion: 'Envoyer la question', lireReponse: 'Lire la réponse', rapide: 'Question toute prête', bravoFerme: 'Dire bravo', suivre: 'Suivre des séances', quitterEcran: 'Passer « sur ton écran »', installer: 'Installer l’appli', prevenirOui: 'Accepter les notifications', prevenirPlus: 'Refuser les notifications', envoyerCandidature: 'Envoyer la candidature', changerOui: 'Confirmer le nouveau groupe', toutMontrer: 'Voir tous les exercices',
-  copierCode: 'Copier son code', theme: 'Changer le thème', discret: 'Séance sans son', fermerCompte: 'Se déconnecter', partir: 'Supprimer son compte', revoirGuide: 'Revoir le guide', ecrire: 'Envoyer un message', visitePassee: 'Passer la visite', visiteFinie: 'Finir la visite' };
+  copierCode: 'Copier son code', theme: 'Changer le thème', discret: 'Régler la vibration du chrono', fermerCompte: 'Se déconnecter', partir: 'Supprimer son compte', revoirGuide: 'Revoir le guide', ecrire: 'Envoyer un message', visitePassee: 'Passer la visite', visiteFinie: 'Finir la visite' };
 // ce qu'on choisit de ne jamais noter avec un prénom : le corps, les mesures, les signalements, le mentor choisi
-const PRIVES = ['choisirSerie', 'courbe', 'detail', 'effacerMesure', 'effacerMesures', 'garderMesure', 'mesMesures', 'mesurer', 'muscle', 'oublier', 'periode', 'quoiMesurer', 'ajusterCorps', 'avatarAller', 'avatarAngle', 'avatarAnnuler', 'avatarAvant', 'avatarCentre', 'avatarCoiffure', 'avatarCouleur', 'avatarCoupe', 'avatarFermer', 'avatarMesures', 'avatarObjet', 'avatarRubrique', 'avatarSuite', 'avatarZone', 'avatarZoom', 'avantMaintenant', 'avantMesure', 'commencerCorps', 'creerCorps', 'fermerCorps', 'finirCorps', 'mesureDirecte', 'modeleCorps', 'passerMesure', 'quitterCorps', 'reglage', 'reprendreReglage', 'teinte', 'validerMesure',
+const PRIVES = ['storyAvatar', 'enregistrerStory', 'choisirSerie', 'courbe', 'detail', 'effacerMesure', 'effacerMesures', 'garderMesure', 'mesMesures', 'mesurer', 'muscle', 'oublier', 'periode', 'quoiMesurer', 'ajusterCorps', 'avatarAller', 'avatarAngle', 'avatarAnnuler', 'avatarAvant', 'avatarCentre', 'avatarCoiffure', 'avatarCouleur', 'avatarCoupe', 'avatarFermer', 'avatarMesures', 'avatarObjet', 'avatarRubrique', 'avatarSuite', 'avatarZone', 'avatarZoom', 'avantMaintenant', 'avantMesure', 'commencerCorps', 'creerCorps', 'fermerCorps', 'finirCorps', 'mesureDirecte', 'modeleCorps', 'passerMesure', 'quitterCorps', 'reglage', 'reprendreReglage', 'teinte', 'validerMesure',
   'signaler', 'signalerOui', 'choisirQui', 'ouvrirATous', 'pourQui', 'retourQui', 'message', 'effacer', 'exporter', 'codeNeuf', 'choisirCourt', 'parcoursOui', 'parcoursNon', 'parcours', 'terminerSeance'];
 
 // la question d'accord à l'inscription attend l'ouverture au grand public (HMG, 01/01/2027 : « enlève ça pour l'instant »). D'ici là, on l'ouvre soi-même depuis le profil
@@ -79,7 +79,9 @@ async function envoyerPas() {
   if (r.n > v.su) { v.su = r.n; if (v.su < v.pas.length && !envoiPas) envoiPas = setTimeout(envoyerPas, 1000); }
 }
 // appelée à chaque écran et à chaque feuille dessinés
+const partagePrive = () => feuille?.nom === 'story' && feuille.avatar;
 function noterLieu(ecran) {
+  if (partagePrive()) return;
   try {
     if (!E || !jeton()) { const l = etapeIci(ecran), q = l.at(-1); etape(...l); if (ETAPES_ENTREE[q]) compterLieu('question', q); return; }
     if (concerne()) { etape(...etapeDedans()); if (ECRANS_SUIVIS[vue.nom]) compterLieu('page', vue.nom); else finirLieu(); }
@@ -88,7 +90,7 @@ function noterLieu(ecran) {
     if (!f || v.lieu === f.join()) return; v.lieu = f.join(); noterPas(...f);
   } catch { /* l'appli passe d'abord */ }
 }
-const noterAppui = nom => { try { if (concerne() && APPUIS[nom]) { if (nom === 'serie') etape('serie'); if (ECRANS_SUIVIS[vue.nom]) compter(`a_${vue.nom}_${nom}`); } if (APPUIS[nom] && suiviOk()) noterPas('a', nom); } catch { /* l'appli passe d'abord */ } };
+const noterAppui = nom => { try { if (partagePrive()) return; if (concerne() && APPUIS[nom]) { if (nom === 'serie') etape('serie'); if (ECRANS_SUIVIS[vue.nom]) compter(`a_${vue.nom}_${nom}`); } if (APPUIS[nom] && suiviOk()) noterPas('a', nom); } catch { /* l'appli passe d'abord */ } };
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-a],[data-visite]'); if (!b) return;
   if (b.dataset.a) noterAppui(b.dataset.a); else if (b.dataset.visite === 'fin') noterAppui(arret < ARRETS.length - 1 ? 'visitePassee' : 'visiteFinie');
