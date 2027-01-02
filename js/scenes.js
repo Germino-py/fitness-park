@@ -130,7 +130,7 @@ async function studioChoisirModele(v) {
   await im.decode().catch(() => {});
   if (scene.dataset.un !== v) return;
   a.replaceChildren(im); if (clip) setTimeout(() => URL.revokeObjectURL(im.src), 4000);
-  if (change && !fige) a.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
+  if (change && !fige) a.animate?.([{ opacity: .45 }, { opacity: 1 }], { duration: 240 });
   studioAvancer(scene, clip ? 1250 : 0);
 }
 // Le sol répond quand la personne choisie s'arrête devant toi.

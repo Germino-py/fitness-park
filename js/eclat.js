@@ -19,6 +19,18 @@ const Eclat = (() => {
     page?.classList.remove('entre', 'construit');
     page?.querySelector('.avance i')?.getAnimations?.().forEach(a => a.cancel());
   }
+  // La porte se redessine quand l'invitation répond, souvent avant la fin de
+  // l'ouverture. La nouvelle page reprend le mouvement là où il en était.
+  let ouverte = 0;
+  document.addEventListener('animationstart', e => { if (e.animationName === 'ouvrirH' && !e.target.dataset.suite) ouverte = performance.now() - e.elapsedTime * 1000; }, true);
+  function poursuivre(page) {
+    const passe = ouverte ? performance.now() - ouverte : 0;
+    if (!page?.matches('.studioPorte') || reduit.matches || passe > 1720) return;
+    page.classList.add('entre');
+    const amorce = page.querySelector('.studioAmorce');
+    if (amorce) amorce.dataset.suite = '1';
+    for (const a of page.getAnimations?.({ subtree: true }) || []) if (a.effect.getComputedTiming().iterations === 1) a.currentTime = passe;
+  }
   reduit.addEventListener?.('change', passer);
   window.addEventListener('pagehide', passer);
   // La vignette choisie a priorité sur la grande affiche. Les deux écrans
@@ -127,5 +139,5 @@ const Eclat = (() => {
   }, { passive: true, capture: true });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, relacher, true);
   for (const type of ['blur', 'pagehide']) window.addEventListener(type, relacher);
-  return { source, relier, jouer, passer };
+  return { source, relier, poursuivre, jouer, passer };
 })();

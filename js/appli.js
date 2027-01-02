@@ -292,6 +292,7 @@ function rendre() {
   const source = cle !== dernierEcran && page ? Eclat.source(page) : null;
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
   const p2 = $('.page, .directJeu'); if (p2 && y) p2.scrollTop = y; if (cle !== dernierEcran) (p2 || $('.chat'))?.classList.add('entre');
+  else if (page?.matches('.studioPorte.entre')) Eclat.poursuivre(p2);   // l'invitation arrive pendant l'ouverture
   dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); if (source && p2) Eclat.relier(source, p2); veiller(); noterLieu(ecran); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge(); suivreVisite();
 }
 function dessinerFeuille() {
