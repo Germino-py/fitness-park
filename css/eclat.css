@@ -346,3 +346,15 @@
 /* Le titre d'une séance a toute la largeur : il tient sur une ou deux lignes, sous les deux boutons. */
 .page:has(>.directApercu)>.tete{flex-wrap:wrap;row-gap:14px}
 .page:has(>.directApercu)>.tete h1{order:3;flex:1 0 100%;text-wrap:balance}
+/* Deuxième avis de Gemini (02/01/2027) : des cartes en verre sur le noir. Un reflet et un bord clair, sans flou : le défilement reste fluide. */
+[data-theme=sombre]{--k2:#fff3e817;--k3:#fff3e826;--l:#ffe6cc2e}
+[data-theme=sombre] :is(.carte:not(.pale),.affiche,.bloc,.choix){background:linear-gradient(150deg,#ffffff24,#fff3e812 42%,#ff9a4a17)}
+.bloc{position:relative}
+[data-theme=sombre] .bloc::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--re);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.studioPorte .bas .btn.s{background:linear-gradient(155deg,color-mix(in srgb,var(--sur-nuit) 25%,var(--nuit)),color-mix(in srgb,var(--sur-nuit) 14%,var(--nuit)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sur-nuit) 34%,transparent);font-weight:620}
+/* Le numéro d'une séance tient dans un coin, il ne passe plus sur les mouvements. */
+:is(.affiche:not(.petite),.vignette) .scenette .num{left:10px;top:10px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--b);color:var(--bt);font-size:17px;font-weight:700;line-height:1}
+.affiche:not(.petite) .rangee{inset-inline:13% 5%}
+/* Profil : photo, prénom et groupe sur un seul axe, des lignes plus aérées. */
+.moiTete h2 button{position:relative;padding-inline:28px}.moiTete h2 svg.i{position:absolute;right:0}.moiTete p{margin-top:0}
+.moiTete~h3{margin-top:22px}.bloc .btn.l{min-height:64px}
