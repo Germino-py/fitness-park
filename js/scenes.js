@@ -43,30 +43,38 @@ function cartesCible() {
   })}</div>`;
 }
 
-// Les deux modèles sont directement sélectionnables, du mannequin jusqu'au libellé.
+// Une scène façon pub de foot (demande de HMG du 02/01/2027) : lui jongle avec un haltère, elle n'est pas impressionnée.
+// La personne choisie vient au premier plan, pas contente. Images : outils/pub/pub.py.
+const PUB = 'img/entree/pub-', PUB_V = '?v=1', studioClips = {};
+const studioPubImage = (k, anime) => `${PUB}${k}${anime ? '' : '-mini'}.webp${PUB_V}`;
+// Un choix se rejoue depuis le début : il lui faut une adresse neuve, sinon le navigateur reste sur la dernière image.
+const studioClip = m => studioClips[m] ||= fetch(studioPubImage(m, true)).then(r => r.ok ? r.blob() : Promise.reject()).catch(() => { delete studioClips[m]; });
 function studioModeles(y) {
-  const k = { gras: 'fente', force: 'squat' }[Api.lire('cible')] || 'curl';
-  return H`<div class="studioModeles" data-un="${y || ''}" role="radiogroup" aria-label="Modèle des exercices">${[['h', 'Homme'], ['f', 'Femme']].map(([m, nom]) =>
-    H`<button type="button" role="radio" data-a="repondre" data-v="${m}" class="${m === y ? 'y' : ''}" aria-checked="${String(m === y)}">
-      <span class="studioScene"><i class="studioRai"></i><i class="studioSol"></i><i class="studioOnde"></i><i class="studioOnde"></i>${studioGeste(k, m, m === y)}</span><b>${nom}${ico('coche')}</b>
-    </button>`)}</div>`;
+  if (!fige) { studioClip('h'); studioClip('f'); }
+  return H`<div class="studioModeles" data-un="${y || ''}" role="radiogroup" aria-label="Modèle des exercices">
+    <span class="studioPub" aria-hidden="true"><i class="studioRai"></i><i class="studioSol"></i><i class="studioOnde"></i><i class="studioOnde"></i>
+      <span class="studioActeur"><img src="${studioPubImage(y || 'b')}" alt="">${y || fige ? '' : H`<img src="${studioPubImage('b', true)}" alt="">`}</span></span>
+    ${[['h', 'Homme'], ['f', 'Femme']].map(([m, nom]) =>
+    H`<button type="button" role="radio" data-a="repondre" data-v="${m}" class="${m === y ? 'y' : ''}" aria-checked="${String(m === y)}"><b>${nom}${ico('coche')}</b></button>`)}</div>`;
 }
-function studioChoisirModele(v) {
-  if ($('.studioModeles').dataset.un === v) return;
-  $('.studioModeles').dataset.un = v;
-  for (const m of document.querySelectorAll('.studioModeles button')) {
-    const a = m.querySelector('.studioActeur'), anime = a.children[1];
-    if (m.dataset.v !== v) anime?.remove();
-    else { if (!anime && !fige) a.outerHTML = studioGeste(a.dataset.k, v).s; studioAvancer(m); }
-  }
+async function studioChoisirModele(v) {
+  const scene = $('.studioModeles'), a = scene.querySelector('.studioActeur');
+  if (scene.dataset.un === v) return;
+  const change = !!scene.dataset.un; scene.dataset.un = v;
+  const clip = !fige && await Promise.race([studioClip(v), new Promise(r => setTimeout(r, 700))]);
+  if (scene.dataset.un !== v || !scene.isConnected) return;   // l'autre a été touché entre-temps
+  const im = new Image(); im.alt = ''; im.src = clip ? URL.createObjectURL(clip) : studioPubImage(v);
+  await im.decode().catch(() => {});
+  if (scene.dataset.un !== v) return;
+  a.replaceChildren(im); if (clip) setTimeout(() => URL.revokeObjectURL(im.src), 4000);
+  if (change && !fige) a.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
+  studioAvancer(scene, clip ? 1250 : 0);
 }
-// La personne choisie vient au centre (demande de HMG du 01/01/2027, « je veux l'effet fort ») : la feuille de style
-// donne les places ; ici, elle arrive un peu trop près, se pose, et le sol répond sous ses pieds.
-function studioAvancer(b) {
-  const acteur = b.querySelector('.studioActeur'); if (fige || !acteur.animate) return;
-  acteur.animate([{ transform: 'scale(.8)', filter: 'brightness(.5)', easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: 'translateY(2%) scale(1.07)', filter: 'brightness(1.3)', offset: .56, easing: 'cubic-bezier(.3,0,.3,1)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 780 });
-  b.querySelector('.studioRai').animate([{ opacity: 0, transform: 'translateX(-50%) scaleX(.3)' }, { opacity: .85, transform: 'translateX(-50%) scaleX(1.15)', offset: .5 }, { opacity: .22, transform: 'translateX(-50%)' }], { duration: 900, easing: 'ease-out' });
-  b.querySelectorAll('.studioOnde').forEach((o, i) => o.animate([{ opacity: 1, transform: 'translate(-50%,50%) scale(.3)' }, { opacity: 0, transform: 'translate(-50%,50%) scale(1.6)' }], { duration: 800, delay: 400 + i * 160, easing: 'cubic-bezier(.15,.7,.3,1)' }));
+// Le sol répond quand la personne choisie s'arrête devant toi.
+function studioAvancer(scene, attente) {
+  if (fige || !scene.animate) return;
+  scene.querySelector('.studioRai').animate([{ opacity: 0, transform: 'translateX(-50%) scaleX(.3)' }, { opacity: .85, transform: 'translateX(-50%) scaleX(1.15)', offset: .5 }, { opacity: .22, transform: 'translateX(-50%)' }], { duration: 900, delay: attente, easing: 'ease-out' });
+  scene.querySelectorAll('.studioOnde').forEach((o, i) => o.animate([{ opacity: 1, transform: 'translate(-50%,50%) scale(.3)' }, { opacity: 0, transform: 'translate(-50%,50%) scale(1.6)' }], { duration: 800, delay: attente + i * 160, easing: 'cubic-bezier(.15,.7,.3,1)' }));
 }
 
 // Quatre points sur une seule ligne. La légende décrit la règle appliquée au programme.
@@ -141,7 +149,7 @@ function studioActualiserJours() { $('.studioSemaine').innerHTML = studioSemaine
 
 // Transfert du modèle entre les scènes, sans animer deux fois le parent.
 let placeAvant = null;
-const leMannequin = () => $('.studioModeles .y .studioActeur') || $('.studioAccueil>.studioScene .studioActeur') || $('.studioDuo');
+const leMannequin = () => $('.studioModeles .studioActeur') || $('.studioAccueil>.studioScene .studioActeur') || $('.studioDuo');
 document.addEventListener('click', e => {
   const b = e.target.closest?.('.studioPorte [data-a=suite],.studioAccueil [data-a=suite],.studioAccueil [data-a=retour]');
   if (!b) return;
