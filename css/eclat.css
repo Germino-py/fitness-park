@@ -358,3 +358,17 @@
 /* Profil : photo, prénom et groupe sur un seul axe, des lignes plus aérées. */
 .moiTete h2 button{position:relative;padding-inline:28px}.moiTete h2 svg.i{position:absolute;right:0}.moiTete p{margin-top:0}
 .moiTete~h3{margin-top:22px}.bloc .btn.l{min-height:64px}
+/* Des vignettes plus grandes dans le studio : l'image remplit la carte, et la dernière dépasse pour montrer qu'on peut glisser. Les flèches restent à la souris. */
+.avatarRail .avatarTetes button{padding:0 0 5px;overflow:hidden;align-content:start;color:color-mix(in srgb,var(--t) 82%,transparent);font-size:13px}
+.avatarRail .avatarTetes i{width:100%;background-color:#0d0b09}
+@media(pointer:coarse){.avatarRail:not([data-n="2"],[data-n="3"],[data-n="4"])>button{display:none}.avatarRail:not([data-n="2"],[data-n="3"],[data-n="4"]) .avatarTetes{--cases:3.45}}
+.avatarRail:is([data-n="2"],[data-n="3"],[data-n="4"]) .avatarTetes{justify-content:center}
+.avatarRail:is([data-n="2"],[data-n="3"],[data-n="4"]) .avatarTetes button{max-width:104px}
+@media(max-height:700px){.avatarRail .avatarTetes i{aspect-ratio:1/.86}}
+@media(max-height:620px){.avatarRail .avatarTetes i{width:100%;aspect-ratio:1/.62}.avatarRail .avatarTetes button{font-size:12px;padding:0 0 3px}}
+@media(max-height:535px){.avatarRail .avatarTetes i{aspect-ratio:1/.46}}
+.avatarRail .avatarTetes button{position:relative}
+#app .avatarRail .avatarTetes button[aria-pressed=true]{box-shadow:none}
+.avatarRail .avatarTetes button[aria-pressed=true]:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2.5px var(--b);pointer-events:none}
+#app .avatarOptions :is(.avatarLigne,.avatarTetes) button:focus-visible{outline-offset:-3px;border-radius:12px}
+.moncorps[data-etape=reglage] .scene-corps canvas{-webkit-mask:linear-gradient(#0000 2%,#000 15%);mask:linear-gradient(#0000 2%,#000 15%)}
