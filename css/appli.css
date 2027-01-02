@@ -257,6 +257,11 @@ input::placeholder,textarea::placeholder{color:var(--m)}
   outline-color:currentColor;
 }
 button{-webkit-user-select:none;user-select:none}
+/* Au doigt, un appui long ne sélectionne rien et n'ouvre ni « Copier, Chercher, Traduire » ni le menu d'une image (demande de HMG du 02/01/2027).
+   On garde tout ça là où ça sert : les champs où l'on écrit, les codes et les liens à copier, l'image à enregistrer. Un message se copie par sa feuille. */
+@media(any-pointer:coarse){body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none}}
+input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+.code,div.story:not(.bouge){-webkit-touch-callout:default}
 .btn{font-weight:700;letter-spacing:-.012em}
 .btn,.carte,.puce{transition:background-color .15s,opacity .15s}
 .btn:active,button:active{opacity:.82}

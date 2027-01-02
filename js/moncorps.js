@@ -34,7 +34,7 @@ function volet() {
   return H`<section class="moi" aria-label="Ton corps dans le temps">${n > 0 ? H`<div class="temps"><div><b class="quand">${quandCorps(l, k)}</b><small>Remonte le temps</small></div><button class="${'puce' + (labo.deux ? ' y' : '')}" data-a="avantMaintenant" aria-pressed="${labo.deux ? 'true' : 'false'}">Avant / maintenant</button></div>
       <label class="glissiere"><span class="crans" aria-hidden="true">${l.map((_, i) => H`<i class="${i <= k ? 'y' : ''}"></i>`)}</span><input type="range" id="jourCorps" min="0" max="${n}" step="1" value="${k}" style="${'--p:' + (k / n).toFixed(3)}" aria-label="Le jour" aria-valuetext="${quandCorps(l, k)}"></label>
       <div class="ecarts">${ecarts(l, k)}</div>` : H`<div class="temps"><div><b class="quand">Ton corps, ${quandCorps(l, 0).toLowerCase()}</b><small>À tes prochaines mesures, tu pourras le comparer avec aujourd’hui.</small></div></div>`}
-    <div class="deux-boutons"><button class="btn s" data-a="ajusterCorps">${ico('crayon')}Mon avatar</button><button class="btn s" data-a="creerCorps">${ico('plus')}Mes mesures</button></div></section>`;
+    <div class="deux-boutons"><button class="btn s" data-a="ajusterCorps">${ico('crayon')}Mon avatar</button><button class="btn s" data-a="creerCorps">${ico('crayon')}Mes mesures</button></div></section>`;
 }
 const quandCorps = (l, k) => l[k] === aujourdhui() ? 'Aujourd’hui' : dateFr(l[k], { day: 'numeric', month: 'short' }) + (l[k].slice(0, 4) === aujourdhui().slice(0, 4) ? '' : ' ' + l[k].slice(0, 4));
 // ce qui a changé depuis le premier jour : des écarts entre deux vraies mesures, sans dire si c'est bien ou mal
