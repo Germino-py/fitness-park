@@ -188,8 +188,8 @@
   :where(button,a.btn).enfonce:not(:disabled){scale:.956;opacity:.9;transition-duration:.055s}
   .page.entre:not(.arrivee,.joue), .chat.entre, .directJeu.entre .bas2{animation:pageH .32s var(--entree)}
   .page.studioPorte.entre,.page.accueil.entre{animation:none}
-  .studioPorte.entre .studioDuo,.accueil.entre .afficheJour .mouv{animation:poseH .68s var(--entree)}
-  .studioPorte.entre .fondH,.accueil.entre .afficheJour .fondH{animation:lointainH .82s var(--entree)}
+  .accueil.entre .afficheJour .mouv{animation:poseH .68s var(--entree)}
+  .accueil.entre .afficheJour .fondH{animation:lointainH .82s var(--entree)}
   .studioPorte.entre .bas h1,.page.accueil.entre>.tete{animation:leveH .4s var(--entree)}
   .studioPorte.entre .bas>.btn,.accueil.entre>.grande~:is(.carte,.defile,.tetiere){animation:leveH .46s .08s var(--entree) backwards}
   .studioAccueil.entre .pasStudio b,.studioObjectifs .y i,.studioLibre .combien b,.afficheJour .enTeteSeance b,.bilan:has(.sceau.neuf) .bilanScore b{display:inline-block;animation:chiffreH .42s var(--entree)}
@@ -239,3 +239,36 @@
   .directJeu .directTitre{gap:6px}
   .directJeu .directAide{padding-inline:8px;font-size:14px}
 }
+
+/* Le rideau ne couvre que le plateau. L'invitation reste lisible et active. */
+.studioAmorce{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .studioPorte.entre .studioAmorce{
+    display:grid;place-items:center;position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:var(--nuit);opacity:0;animation:ouvrirH 1.48s linear
+  }
+  .studioAmorce svg{width:72%;height:72%;margin-top:calc(var(--net) + 32px);overflow:visible}
+  .studioAmorce:before{
+    content:"";position:absolute;inset:0;opacity:0;
+    background:radial-gradient(closest-side,var(--filet),transparent);
+    animation:impactH .74s .54s ease-out
+  }
+  .contourH{stroke:var(--filet);stroke-width:3;fill:var(--reflet)}
+  .lameH{animation:forgerH .58s cubic-bezier(.36,.03,.24,1) backwards}
+  .studioAmorce svg>g:nth-of-type(2) .lameH{animation-delay:.11s}
+  .arcH{fill:var(--sur-nuit);animation:foudreH .5s .55s both}
+  .studioPorte.entre .studioDuo{animation:revelerDuo .81s .87s var(--entree) backwards}
+  .studioPorte.entre .fondH{animation:ouvrirFond .88s .84s var(--entree) backwards}
+}
+@keyframes forgerH{from{transform:translateY(760px)}}
+@keyframes foudreH{
+  from{transform:translateY(-910px)}42%,61%{transform:none;opacity:1}to{transform:translateY(280px);opacity:0}
+}
+@keyframes impactH{0%,100%{opacity:0}32%{opacity:1;transform:scale(1.25)}}
+@keyframes ouvrirH{
+  0%,54%{opacity:1;transform:scale(1)}
+  68%{opacity:.94;transform:scale(1.19)}
+  100%{opacity:0;transform:scale(1.59)}
+}
+@keyframes revelerDuo{from{opacity:0;transform:translateY(6%) scale(.71)}70%{opacity:1;transform:scale(1.025)}}
+@keyframes ouvrirFond{from{opacity:0;transform:scale(.62)}}

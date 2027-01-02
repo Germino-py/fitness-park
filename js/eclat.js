@@ -33,6 +33,7 @@ const Eclat = (() => {
   }
   document.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
+    document.querySelector('.studioPorte.entre')?.classList.remove('entre');
     relacher();
     const b = e.target.closest?.('button:enabled, a.btn');
     if (!b || b.closest('.ilot') || b.matches('.cible, .bilanPasser')) return;

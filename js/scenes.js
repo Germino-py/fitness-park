@@ -5,7 +5,26 @@ document.addEventListener('load', e => {
   if (e.target.matches?.('.studioActeur img+img,.studioDuo img+img')) e.target.classList.add('charge');
 }, true);
 const DUO = 'img/entree/duo';
-const duo = () => H`<span class="studioDuo"><img src="${DUO}-mini.webp?v=1" alt="">${fige ? '' : H`<img src="${DUO}.webp?v=1" alt="">`}</span>`;
+// Les deux découpes reprennent exactement le tracé de la marque. La lumière
+// monte à gauche et descend à droite. Le séparateur devient l'éclair.
+const studioOuverture = () => fige ? '' : H`<span class="studioAmorce" aria-hidden="true">
+  <svg viewBox="130 175 994 904">
+    <defs>
+      <clipPath id="decoupeH"><path d="${moitie}"/></clipPath>
+      <linearGradient id="lameH" x2="0" y2="1">
+        <stop stop-color="var(--sur-nuit)"/><stop offset=".045" stop-color="var(--cuivre)"/>
+        <stop offset=".23" stop-color="var(--b)"/><stop offset="1" stop-color="var(--cuivre)"/>
+      </linearGradient>
+      <clipPath id="failleH"><path d="M743 185L528 663L676 607L511 1069L744 570L593 632Z"/></clipPath>
+    </defs>
+    ${['rotate(0)', 'rotate(180 627 627)'].map(t => H`<g transform="${t}">
+      <path class="contourH" d="${moitie}"/>
+      <g clip-path="url(#decoupeH)"><rect class="lameH" x="221" y="221" width="460" height="760" fill="url(#lameH)"/></g>
+    </g>`)}
+    <g clip-path="url(#failleH)"><rect class="arcH" x="500" y="175" width="260" height="910"/></g>
+  </svg>
+</span>`;
+const duo = () => H`${studioOuverture()}<span class="studioDuo"><img src="${DUO}-mini.webp?v=1" alt="">${fige ? '' : H`<img src="${DUO}.webp?v=1" alt="">`}</span>`;
 const POSES = { debut: 'laterales', reprise: 'fente', mois: 'epaules', an: 'squat' };
 const studioModele = () => Api.lire('modele') || 'h';
 const studioGeste = (k, m = studioModele(), actif = true) => H`<span class="studioActeur" data-k="${k}" aria-hidden="true">
