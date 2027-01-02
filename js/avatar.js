@@ -44,9 +44,25 @@ actions.avatarTon = (v,b) => {
 };
 const avatarTissus = [
   ['', 'Graphite', '#303035'], ['braise', 'Braise', '#f77532'], ['craie', 'Craie', '#e9e4dc'],
-  ['sauge', 'Sauge', '#819987'], ['lagon', 'Lagon', '#2c838b'], ['nuit', 'Bleu nuit', '#445586'], ['prune', 'Prune', '#975775']
+  ['sauge', 'Sauge', '#819987'], ['lagon', 'Lagon', '#2c838b'], ['nuit', 'Bleu nuit', '#445586'], ['prune', 'Prune', '#975775'],
+  ['encre','Encre','#171820'],['denim','Indigo','#243957'],['cobalt','Cobalt','#306ce5'],['glace','Glacier','#80bccb'],
+  ['foret','Forêt','#135643'],['olive','Olive','#646342'],['menthe','Menthe','#99d4b7'],['vanille','Vanille','#efd99e'],
+  ['sable','Sable','#c7aa8e'],['argile','Argile','#bd6041'],['rouille','Rouille','#8f341f'],['grenat','Grenat','#681831'],
+  ['rose','Rose','#ed9ba3'],['lilas','Lilas','#b398e4'],['iris','Iris','#5e3a9a']
 ];
-const avatarCoupes = [['', 'Originale'], ['debardeur', 'Débardeur'], ['longue', 'Longue']];
+const avatarHauts = () => [
+  ...(sexe()==='f'?[['sport','Brassière'],['long','Haut long']]:[['','Torse nu']]),
+  ['ajuste','T-shirt ajusté'],['ample','Oversize'],['debardeur','Débardeur'],['echancre','Échancré'],['sweat','Sweat']
+];
+const avatarBas = [['court','Short court'],['bermuda','Short long'],['jogging','Jogging'],['legging','Legging']];
+// On retrouve aussi les trois anciennes combinaisons originale, débardeur et longue.
+function avatarSeparables(a) {
+  const hauts=avatarHauts();
+  const ancien=a.coupe==='longue'||a.coupe==='debardeur';
+  const haut=hauts.find(t=>t[0]===a.haut)?.[0]??(ancien?'debardeur':hauts[0][0]);
+  const bas=avatarBas.find(t=>t[0]===a.bas)?.[0]??(a.coupe==='longue'?'legging':'court');
+  return {haut,bas};
+}
 const avatarCheveux = () => [
   ...(sexe() === 'f' ? [['', 'Attachés']] : [['', 'Court'], ['fondu', 'Dégradé']]),
   ['boucles', 'Boucles'], ['afro', 'Afro'], ['tresses', 'Tresses plaquées'], ['longues', 'Tresses longues'],
@@ -60,7 +76,7 @@ const avatarVues = { face: ['Face', 0], profil: ['Profil', Math.PI / 2], arriere
 const avatarParties = { tenue: 'Style', cheveux: 'Tête', peau: 'Corps', lumiere: 'Lumière' };
 const avatarProfil = ['ventre', 'fesses', 'dos'];
 const avatarFamilles = () => ({
-  tenue: [['tenue','Tenue'],['baskets','Baskets'],['bracelet','Poignets']],
+  tenue: [['tenue','Hauts'],['bas','Bas'],['baskets','Baskets'],['bracelet','Poignets']],
   cheveux: [['cheveux','Cheveux'],...sexe() === 'h' ? [['barbe','Barbe']] : [],['casque','Casque']],
   peau: [['peau','Peau'],['pecs','Pectoraux'],['abdos','Abdos'],...avatarProfil.map(k=>[k,REGLAGES[k][0]])],
   lumiere: []
@@ -74,11 +90,15 @@ const avatarObjets = {
 };
 const avatarNom = (q,v) => avatarObjets[q].find(r=>r[0]===v)?.[0] || '';
 function avatarVetement(a) {
+  const {haut,bas}=avatarSeparables(a);
+  const pantalon=avatarTissus.find(t => t[0]===(a.tissuBas??a.tissu))||avatarTissus[0];
   const teinte = avatarTissus.find(t => t[0] === a.tissu) || avatarTissus[0];
   const homme = sexe() === 'h';
   const coiffure = Coiffures.NUMERO[a.coiffure] ?? ['', homme ? 'fondu' : null, 'bandeau', null, 'chignon'].indexOf(a.coiffure || '');
   const barbe = homme ? avatarObjets.barbe.findIndex(c=>c[0]===a.barbe) : 0;
-  return { coiffure: Math.max(0,coiffure), tissu: enLumiere(teinte[2]), coupe: Math.max(0, avatarCoupes.findIndex(c => c[0] === a.coupe)),
+  return { coiffure: Math.max(0,coiffure), tissu: enLumiere(teinte[2]), haut,bas,
+    pantalon: enLumiere(pantalon[2]).map(x=>a.tissuBas==null||a.basAssombri?x*.27:x),
+    coupe: !haut?0:haut==='sport'?1:haut==='ample'?4:haut==='sweat'?5:2,
     barbe: Math.max(0,barbe), baskets: avatarNom('baskets',a.baskets), bracelet: avatarNom('bracelet',a.bracelet),
     casque: avatarNom('casque',a.casque), abdos: +a.abdos || 0, pecbas: +a.pecbas || 0, lampe: avatarLampes[avatarNom('lumiere',a.lumiere) || 'studio'] };
 }
@@ -132,23 +152,34 @@ function avatarEditeur(p) {
   avatarOptions();
 }
 function avatarPalette(q) {
-  return q === 'tenue' ? avatarTissus : q === 'peau' ? PEAUX : CHEVEUX.filter(c => c[2] || sexe() === 'h');
+  return q === 'tenue'||q === 'bas' ? avatarTissus : q === 'peau' ? PEAUX : CHEVEUX.filter(c => c[2] || sexe() === 'h');
 }
-// Dessins des accessoires sur les sélecteurs. Le modèle porte le vrai volume en 3D.
-function avatarDessin(q,k) {
-  if(q==='lumiere')return H`<i class="avatarSpots" data-lampe="${k}"></i>`;
-  if(!k && q!=='barbe')return H`<svg viewBox="0 0 56 34"><circle cx="28" cy="17" r="13"/><path d="M19 26l18-18"/></svg>`;
-  if(q==='baskets')return H`<svg viewBox="0 0 56 34"><path fill="var(--choix)" d="M6 9Q10 10 14 12L22 7Q28 17 45 20Q51 21 51 26H5Z"/><path d="M5 26H51V29H5ZM25 12l-4 4m8-1-3 3m7-1-3 3M6 21h7l4 4"/></svg>`;
-  if(q==='casque')return H`<svg viewBox="0 0 56 34"><path d="M13 21V17a15 14 0 0 1 30 0v5" stroke-width="3"/><g fill="var(--choix)"><rect x="10" y="15" rx="4" width="10" height="16"/><rect x="36" y="15" rx="4" width="10" height="16"/></g></svg>`;
-  if(q==='bracelet')return k==='montre'? H`<svg viewBox="0 0 56 34"><path d="M21 7V2H35V7M21 27V32H35V27"/><rect x="17" y="7" width="22" height="20" rx="6"/><circle cx="28" cy="17" r="6" stroke="var(--b)"/></svg>` : H`<svg viewBox="0 0 56 34"><rect x="13" y="6" rx="6" width="30" height="22" fill="var(--choix)"/><path d="M14 20H42M14 23H42"/></svg>`;
-  return H`<svg viewBox="0 0 56 34"><path d="M16 5V17Q16 24 28 30Q40 24 40 17V5"/>${k?H`<path fill="currentColor" d="${k==='bouc'?'M22 18Q28 14 34 18L32 27L28 30L24 27Z':k==='courte'?'M17 16Q28 32 39 16Q38 25 28 30Q18 25 17 16Z':'M16 10L21 18Q28 14 35 18L40 10V18Q39 25 28 30Q17 25 16 18Z'}"/>`:''}</svg>`;
+// Planches de photos WebGL de l'avatar, calculées une fois à la préparation.
+// Aucun second contexte, aucune mesure et aucun portrait envoyés par le téléphone.
+const avatarRayons = () => ({tenue:avatarHauts(),bas:avatarBas,...avatarObjets});
+function avatarVitrine(q,choix,nom) {
+  const m=sexe(), coupe=q==='cheveux',l=coupe?avatarCheveux():avatarRayons()[q];
+  const action=coupe?'avatarCoiffure':q==='tenue'||q==='bas'?'avatarCoupe':'avatarObjet';
+  const ordre=Object.entries(avatarRayons()).flatMap(([cat,items])=>items.map(([v])=>cat+'/'+v));
+  const w=coupe?avatarPlanche[m].length:7,h=coupe?1:Math.ceil(ordre.length/w);
+  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=1':'img/corps/vestiaire-'+m+'.webp?v=1';
+  return H`<div class="avatarRail" data-n="${l.length}">
+    <button data-a="avatarDefiler" data-v="-1" aria-label="Choix précédents">${ico('retour')}</button>
+    <div class="avatarTetes" role="group" aria-label="${nom}">${l.map(([k,t])=>{
+      const i=coupe?avatarPlanche[m].indexOf(k):ordre.indexOf(q+'/'+k);
+      return H`<button data-a="${action}" data-v="${k}" aria-pressed="${String(choix===k)}">
+        <i style="${'background-image:url('+lien+');background-size:'+w*100+'% '+h*100+'%;background-position:'+100*(i%w)/(w-1)+'% '+100*Math.floor(i/w)/Math.max(h-1,1)+'%'}"></i><span>${t}</span>
+      </button>`;
+    })}</div>
+    <button data-a="avatarDefiler" data-v="1" aria-label="Choix suivants">${ico('fleche')}</button>
+  </div>`;
 }
-// Les coupes en images, comme les accessoires : on reconnaît une tête plus vite qu'un nom. La rangée glisse du doigt.
-function avatarTetes(actif) {
-  const m=sexe(),places=avatarPlanche[m];
-  return H`<div class="avatarTetes" role="group" aria-label="Coiffure">${avatarCheveux().map(([k,nom])=>
-    H`<button data-a="avatarCoiffure" data-v="${k}" aria-pressed="${String(actif===k)}"><i style="${`background-image:url(img/corps/coupes-${m}.webp?v=1);background-size:${places.length*100}% 100%;background-position:${100*places.indexOf(k)/(places.length-1)}% 0`}"></i><span>${nom}</span></button>`)}</div>`;
-}
+actions.avatarDefiler = (v,b) => {
+  const l=b.parentElement.querySelector('.avatarTetes'), pas=l.children[1].offsetLeft-l.children[0].offsetLeft;
+  const max=l.scrollWidth-l.clientWidth;
+  const x=v==='1'&&l.scrollLeft>=max-1?0:v==='-1'&&l.scrollLeft<1?max:l.scrollLeft+Number(v)*Math.round(l.clientWidth/pas)*pas;
+  l.scrollTo({left:x,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+};
 function avatarOptions() {
   const a=atelier, q=a.reglage, zone=$('.avatarOptions'), style=avatarStyle(a);
   if (!zone) return;
@@ -168,20 +199,15 @@ function avatarOptions() {
       <div class="bouts"><span>${gauche}</span><button data-a="avatarCentre">Centrer</button><span>${droite}</span></div>`;
   } else if (avatarObjets[q]) {
     const choix=avatarNom(q,style[q]) || (q==='lumiere'?'studio':'');
-    const ton=avatarTissus.find(t=>t[0]===style.tissu)?.[2] || '#383739';
-    contenu=H`<div class="avatarObjets" role="group" aria-label="${q==='lumiere'?'Éclairage':familles[famille].find(x=>x[0]===q)[1]}">${avatarObjets[q].map(([k,nom])=>{
-      const c=['craie','clair'].includes(k)?'#e5e0dc':['accord','tissu'].includes(k)?ton:'#262326';
-      return H`<button data-a="avatarObjet" data-v="${k}" aria-pressed="${String(choix===k)}" style="${'--choix:'+c}">${avatarDessin(q,k)}<span>${nom}</span></button>`;
-    })}</div>`;
+    contenu=avatarVitrine(q,choix,q==='lumiere'?'Éclairage':familles[famille].find(x=>x[0]===q)[1]);
   } else {
-    const palette=avatarPalette(q), valeur=style[q==='tenue'?'tissu':q]||'';
+    const palette=avatarPalette(q), valeur=(q==='bas'?style.tissuBas??style.tissu:style[q==='tenue'?'tissu':q])||'';
     const actif=palette.find(c=>c[0]===valeur)||palette[0];
     const coiffure=avatarCheveux().some(c=>c[0]===style.coiffure)?style.coiffure:'';
-    const options=q==='tenue'?ligne(avatarCoupes,style.coupe||'','avatarCoupe','Coupe de la tenue'):
-      q==='cheveux'?avatarTetes(!coiffure&&actif[0]==='0'?null:coiffure):
-      H`<div class="avatarInfo">${actif[1]}</div>`;
+    const options=q==='cheveux' ? avatarVitrine(q,!coiffure&&actif[0]==='0'?null:coiffure,'Coiffure')
+      : avatarVitrine(q,avatarSeparables(style)[q==='bas'?'bas':'haut'],q==='bas'?'Bas':'Hauts');
     contenu=H`${options}
-      <div class="teintes" role="group" aria-label="${q==='tenue'?'Couleur de la tenue':REGLAGES[q][0]}">${palette.map(([k,nom,c]) =>
+      <div class="teintes" role="group" aria-label="${q==='tenue'?'Couleur du haut':q==='bas'?'Couleur du bas':REGLAGES[q][0]}">${palette.map(([k,nom,c]) =>
       H`<button data-a="avatarCouleur" data-v="${k}" class="${actif[0]===k?'y':''}" aria-pressed="${String(actif[0]===k)}" aria-label="${nom}" title="${nom}"><i class="${c?'':'sans'}" style="${'--c:'+(c||'transparent')}"></i></button>`)}</div>`;
   }
   const memoire=zone.dataset.q===q ? [...zone.querySelectorAll('.teintes,.avatarTetes,.avatarLigne')].map(e=>e.scrollLeft) : [];
@@ -246,7 +272,7 @@ function avatarRefaire(b) {
 }
 actions.avatarZone = (q,b) => avatarChoisir(q,b);
 actions.avatarObjet = (v,b) => { atelier.essai[atelier.reglage]=v; avatarAppliquer(false); avatarRefaire(b); };
-actions.avatarCoupe = (v, b) => { atelier.essai.coupe = v; avatarAppliquer(false); avatarRefaire(b); };
+actions.avatarCoupe = (v, b) => { atelier.essai[atelier.reglage==='bas'?'bas':'haut']=v; avatarAppliquer(false); avatarRefaire(b); };
 actions.avatarCoiffure = (v, b) => {
   atelier.essai.coiffure = v;
   if (v !== 'bandeau' && atelier.essai.cheveux === '0') atelier.essai.cheveux = '';
@@ -255,11 +281,16 @@ actions.avatarCoiffure = (v, b) => {
 actions.avatarCouleur = (v, b) => {
   const q = atelier.reglage;
   if (q === 'cheveux' && v === '0' && atelier.essai.coiffure !== 'bandeau') atelier.essai.coiffure = '';
-  atelier.essai[q === 'tenue' ? 'tissu' : q] = v;
+  if(q==='tenue'&&atelier.essai.tissuBas==null) {
+    atelier.essai.tissuBas=atelier.essai.tissu||'';
+    atelier.essai.basAssombri=true;
+  }
+  if(q==='bas')delete atelier.essai.basAssombri;
+  atelier.essai[q==='tenue'?'tissu':q==='bas'?'tissuBas':q]=v;
   avatarAppliquer(false); avatarRefaire(b);
 };
 // torse nu pendant qu'on règle ses pectoraux ou ses abdos : sous un maillot, on ne verrait rien changer
-const avatarPeinture = (a, style) => couleursCorps(a.essai && ['pecs', 'abdos'].includes(a.reglage) ? { ...style, coupe: '' } : style);
+const avatarPeinture = (a, style) => couleursCorps(a.essai && ['pecs', 'abdos'].includes(a.reglage) ? { ...style, coupe: '', haut: sexe()==='f'?'sport':'' } : style);
 function avatarAppliquer(former = true) {
   const a = atelier, style = avatarStyle(a);
   if (!a.corps?.forme) return;

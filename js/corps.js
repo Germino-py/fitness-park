@@ -20,7 +20,7 @@ const Corps = (() => {
 
   const VS = `attribute vec3 p,n,q0;attribute vec2 c;attribute vec4 a;attribute vec4 b;attribute vec4 d;attribute vec4 g;uniform mat4 vp;uniform float tour,decale;uniform vec4 fa,fb,fd,fg,sa,sb,sd,sg;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;varying vec2 tissuXY;
 void main(){tissuXY=p.xy;vq=q0;vb=c.y;vj=g.w;float s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);vec3 q=r*p;q.x+=decale;vn=r*n;vp3=q;vc=c.x;vf=dot(a,fa)+dot(b,fb)+dot(d,fd)+dot(g,fg);vs=dot(a,sa)+dot(b,sb)+dot(d,sd)+dot(g,sg);gl_Position=vp*vec4(q,1.);}`;
-  const FS = `precision highp float;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;varying vec2 tissuXY;uniform vec3 oeil,teint,crin,tissu;uniform float femme,reel,coupe,coiffure,barbe,intensite;uniform vec3 contre,reflet;uniform vec4 ecussons;uniform float temps,lever,choisi,pres,eclat,sec;uniform vec3 foyer;uniform float tour,abdos,pli;
+  const FS = `precision highp float;varying vec3 vn,vp3;varying float vc,vf,vs,vb,vj;varying vec3 vq;varying vec2 tissuXY;uniform vec3 oeil,teint,crin,tissu,pantalon,gants;uniform float basLong;uniform float femme,reel,coupe,coiffure,barbe,intensite;uniform vec3 contre,reflet;uniform vec4 ecussons;uniform float temps,lever,choisi,pres,eclat,sec;uniform vec3 foyer;uniform float tour,abdos,pli;
 ${avatarMotif}
 float bande(float x,float a,float b){return smoothstep(a-.0022,a+.0022,x)*(1.-smoothstep(b-.0022,b+.0022,x));}
 /* Les abdos, en relief (demande de HMG du 01/01/2027 : « à quel point ils sont visibles »). Dessinés sur le corps au repos, donc ils suivent toutes les silhouettes : la ligne du milieu, trois lignes en travers, les deux bords du grand droit, le bas des côtes, puis les obliques. */
@@ -53,7 +53,7 @@ float raies(vec3 q){
 }
 void main(){vec3 n=normalize(vn),e=normalize(oeil-vp3);if(dot(n,e)<0.)n=normalize(n-1.02*dot(n,e)*e);
 float fond=0.;
-if(reel>.5&&vb<.4&&vq.y>.58&&vq.y<.815&&vq.z>-.03){
+if(vc<1.5&&reel>.5&&vb<.4&&vq.y>.58&&vq.y<.815&&vq.z>-.03){
   float devant=smoothstep(-.02,.012,vq.z)*(1.-smoothstep(.15,.4,vb))*(coupe>.5?.16:mix(1.,1.-.85*smoothstep(.671,.677,vq.y),femme));vec2 o=vec2(.0011,0.),q=vq.xy;
   float h=abdos*muscleVentre(q)+pli*musclePecs(q),hx=abdos*muscleVentre(q+o.xy)+pli*musclePecs(q+o.xy),hy=abdos*muscleVentre(q+o.yx)+pli*musclePecs(q+o.yx);
   vec3 pente=(hx-h)*vec3(cos(tour),0.,-sin(tour))+vec3(0.,hy-h,0.);
@@ -62,7 +62,7 @@ if(reel>.5&&vb<.4&&vq.y>.58&&vq.y<.815&&vq.z>-.03){
 float face=max(dot(n,e),0.),bord=pow(1.-face,2.6);
 if(vp3.y>lever)discard;
 float haut=.5+.5*n.y,cle=max(dot(n,normalize(vec3(-.55,.65,.6))),0.),arriere=max(dot(n,normalize(vec3(.7,.35,-.65))),0.),autre=max(dot(n,normalize(vec3(-.8,.2,-.5))),0.);
-float relief=mix(1.,mix(1.,.42,sec),smoothstep(.45,1.,vc))*(1.-.34*min(1.,fond));
+float relief=mix(1.,mix(1.,.42,sec),smoothstep(.45,1.,vc)*(1.-step(1.5,vc)))*(1.-.34*min(1.,fond));
 vec3 peau=vec3(.115,.105,.098)*(.45+.55*haut)+vec3(.40,.375,.35)*cle*.62;
 float jour=mix(1.,mix(.34,1.,vj*vj),reel)*(1.-.30*min(1.,fond));
 vec3 toile=vec3(0.);if(reel>.5){float nl=dot(n,normalize(vec3(-.48,.62,.62))),doux=clamp((nl+.35)/1.35,0.,1.),dur=max(nl,0.),fil=max(dot(n,normalize(vec3(.8,.15,.55))),0.),brille=max(dot(n,normalize(normalize(vec3(-.48,.62,.62))+e)),0.);
@@ -92,37 +92,53 @@ if(reel>.5 && femme<.5 && barbe>.5 && vq.y>.84 && vq.y<.94){
   peau=mix(peau,pow(poil*(.30+.7*cle)+.009*reliefBarbe,vec3(.6455)),masque*mix(.45,.95,dense)*(.78+.22*reliefBarbe));
 }
 float bas=bande(vq.y,.405,.590),haut2=femme*bande(vq.y,.675,.772+.55*max(0.,ax-.035))*(1.-smoothstep(.086,.090,ax)*step(.735,vq.y));
-if(reel>.5)haut2=femme*max(bande(vq.y,.675,.768+.9*ax*ax)*(1.-smoothstep(.086,.090,ax)*step(.735,vq.y)),bande(ax,.044,.063)*smoothstep(.74,.75,vq.y)*(1.-smoothstep(.855,.865,vq.y)));
-// Le textile suit le maillage au repos, comme le short d'origine. Les tours et les muscles sont inchangés.
-if(reel>.5){
-  float y=vq.y, longBas=step(1.5,coupe), sport=step(.5,coupe);
-  float basY=mix(.405,.065,longBas);
-  bas=bande(y,basY,.590);
-  float col=mix(.813,.775,smoothstep(-.046,.012,vq.z))+.045*smoothstep(.003,.051,ax);
-  float emmanchure=.750+.061*(1.-smoothstep(.068,.095,ax));
-  float debardeur=max(bande(y,.579,min(col,emmanchure)),bande(ax,.042,.071)*bande(y,.750,.855));
-  haut2=mix(haut2,debardeur,sport);
-  vec3 teinte=pow(tissu,vec3(.6455));
-  if(coiffure>1.5 && coiffure<2.5){
-    float hautBandeau=y-.12*vq.z;
-    float bandeau=bande(hautBandeau,.939,.960)*corps;
-    vec3 coton=mix(teinte*(.28+2.55*toile.r),toile,.45);
-    peau=mix(peau,mix(coton,encreHMG(teinte),logoHMG(vec2(vq.x,hautBandeau-.9495),.021)*step(.018,vq.z)),bandeau);
-  }
-  float flanc=smoothstep(.066,.084,ax)*(1.-smoothstep(.007,.042,abs(vq.z+.016)));
-  float galon=bande(y,.572,.592)+bande(y,basY+.003,basY+.010)+flanc*bande(y,.35,.579);
-  vec3 shortSport=mix(toile,teinte*(.27+1.6*toile.r),min(1.,.24+galon*.72));
-  vec3 maillot=teinte*(.32+2.55*toile.r)*mix(1.,.52,flanc);
-  float bordure=bande(y,.584,.592)+bande(y,col-.006,col)*step(ax,.048);
-  maillot=mix(maillot,toile,clamp(bordure,0.,1.)*.65);
-  // Le H est au milieu du torse et sur une cuisse, uniquement devant, assez grand pour lire son séparateur (demande de HMG du 01/01/2027).
-  vec2 h=tissuXY-mix(ecussons.xy,ecussons.zw,step(.60,y));
-  float marque=logoHMG(h,mix(.046,.080,step(.60,y)));
-  toile=mix(shortSport,maillot,haut2);
-  vec3 encre=encreHMG(mix(vec3(0.),teinte,haut2))*mix(.86,1.04,cle);
-  toile=mix(toile,encre,marque*step(.002,vq.z));
+// La maille est attachée au patron, pas à l'écran. Les mêmes poids de muscles
+// sont relus sur l'étoffe pour les écrans Progrès, bilan et partage.
+if(reel>.5 && coiffure>1.5 && coiffure<2.5){
+  float hautBandeau=vq.y-.12*vq.z;
+  float bandeau=bande(hautBandeau,.939,.960)*corps;
+  vec3 teinte=pow(tissu,vec3(.6455)),coton=mix(teinte*(.28+2.55*toile.r),toile,.45);
+  peau=mix(peau,mix(coton,encreHMG(teinte),logoHMG(vec2(vq.x,hautBandeau-.9495),.021)*step(.018,vq.z)),bandeau);
 }
-float tenue=max(bas*max(corps,step(ax,.088)),haut2*corps);
+if(reel>.5){
+  float mainG=step(5.5,vc),maillot=step(3.5,vc)-mainG;
+  bas=step(1.5,vc)-maillot-mainG;haut2=maillot+mainG;
+  if(vc>1.5){
+    float ourlet=mod(vc,2.)*.25;
+    vec3 teintFil=mix(mix(pantalon,tissu,maillot),gants,mainG);
+    vec3 fil=pow(teintFil,vec3(.6455));
+
+    float jean=maillot*step(3.5,coupe);
+    float y=vq.y,z=vq.z;
+    float bordCote=max(maillot*step(4.5,coupe)*step(y,.583),bas*max(step(.567,y),step(y,.10)*step(1.5,basLong)));
+    float nervure=.5+.5*cos((vq.x+vq.z*.72)*1990.);
+    float maille=sin(1800.*(y+.6*ax+.35*z))*sin(1490.*(y-.55*ax+.22*z));
+    float pli=sin(204.*y+2.*sin(25.*ax)+z*39.);
+    float passepoil=exp(-pow(abs(z+.015+.012*sin(21.*y+ax*8.))/.0022,2.))*smoothstep(.064,.101,ax);
+    float raglan=maillot*exp(-pow(abs(ax+.73*(y-.81)-.080)/.0025,2.))*smoothstep(.744,.771,y);
+    float couture=exp(-pow((ourlet-.006)/.0011,2.))+.55*exp(-pow((ourlet-.0085)/.00095,2.));
+    float point=sin((ax+z*.5+y*.68)*1130.);
+    float fibre=.99+maille*.034+pli*(.022+.024*jean);
+    float lisere=1.-smoothstep(.001,.0025,ourlet);
+    float ligneFil=clamp(passepoil+raglan+couture,0.,1.);
+    float poche=maillot*step(4.5,coupe)*bande(y,.579,.647)*step(ax,.053+.5*(.641-y));
+    float biais=exp(-pow(abs(ax-.053-.5*(.641-y))/.0028,2.))*bande(y,.58,.645);
+    vec3 eclairage=vec3(.24+.27*haut+.59*cle+.08*max(0.,n.z))*(.77+.23*vj);
+    vec3 velours=fil*eclairage*(fibre+.04*poche)+vec3(.025,.025,.027)*(.20+.65*bord+.42*cle);
+    velours*=1.-.28*lisere-.20*ligneFil-.22*bordCote+.14*bordCote*nervure;
+    velours+=vec3(.026+.025*point)*ligneFil;
+    float rebord=maillot*step(.793,y)*(1.-smoothstep(.007,.012,ourlet))*step(ax,.072);
+    velours*=1.-.36*rebord-.17*step(.59,y)*maillot*step(ax,.105)*step(.094,ax);
+    velours+=.032*exp(-pow((ourlet-.0035)/.0017,2.));
+    if(coupe>4.5 && maillot>.5 && z>0.)velours*=1.-biais*.38;
+    if(mainG>.5)velours*=.7+.3*nervure;
+    vec2 h=tissuXY-mix(ecussons.xy,ecussons.zw,maillot);
+    h.y+=maillot*.009+(1.-maillot)*.010;
+    float marque=logoHMG(h,mix(.043,coupe==1.?.058:.066,maillot));
+    toile=mix(velours,encreHMG(fil)*(.90+.12*cle),marque*step(.0,z)*(1.-mainG));
+  }
+}
+float tenue=reel>.5?max(bas,haut2):max(bas*max(corps,step(ax,.088)),haut2*corps);
 peau=mix(mix(peau,peau*vec3(.30,.29,.28),tenue)*mix(relief,1.,tenue*.6),mix(peau,toile,tenue),reel);
 float f=clamp(vf,0.,1.),ici=mix(1.,clamp(vs,0.,1.),choisi);
 f*=mix(.22,1.,ici);
@@ -197,6 +213,7 @@ function habiller(f) {
     const embleme = avatarEmbleme(gl), ecussons = forme ? avatarEcussons(forme) : null;
     const equiper = forme ? avatarEquipement(gl, prog, forme) : null;
     const repos = forme ? (() => { const q = new Float32Array(3 * forme.NF); for (let j = 0; j < forme.N; j++) for (let c = 0; c < 3; c++) q[3 * j + c] = j < forme.n ? forme.repos[3 * j + c] : (c ? 1 : -1) * forme.repos[3 * (j - forme.nk) + c]; for (let j = forme.N, e = 0; j < forme.NF; j++, e += 2) for (let c = 0; c < 3; c++) q[3 * j + c] = (q[3 * forme.aretes[e] + c] + q[3 * forme.aretes[e + 1] + c]) / 2; return q; })() : null, bq = forme ? tampon(gl.ARRAY_BUFFER, repos) : null;
+    const coudre = forme ? avatarCouture(gl,forme,repos,v) : null;
     const coiffer = forme ? Coiffures.monter(gl, prog, forme, repos, modele === 'f') : null; let version = 0, versionAvant = 0, calee = false;   // « calee » : la silhouette ne bouge plus, les mèches peuvent retomber dessus
     function poserForme() { version++;
       forme.poser(ici, din, DIN, sec); for (let k = 0, a = 0, o = 0; k < forme.NF; k++, a += DIN, o += TOUR) { v[o] = din[a]; v[o + 1] = din[a + 1]; v[o + 2] = din[a + 2]; } gl.bindBuffer(gl.ARRAY_BUFFER, bd); gl.bufferData(gl.ARRAY_BUFFER, din, gl.DYNAMIC_DRAW); for (const k in cadres) delete cadres[k];
@@ -214,7 +231,7 @@ function habiller(f) {
     // l'œil se pose là où passe le mètre, et le corps se tourne pour qu'on le voie ; sans nom, on recule
     const tourner = veut => { elan = 0; vers = veut + Math.round((tour - veut) / (2 * Math.PI)) * 2 * Math.PI; calme = true; };
     // pour régler son allure : de profil, l'œil à la bonne hauteur
-    const COTES = { baskets: [.52,.072,.77], bracelet: [0,.48,1.02], casque: [.43,.921,.66], barbe: [.12,.914,.52], tenue: [.18, .618, 1.52], ventre: [1.25, .62, 1.9], fesses: [1.8, .55, 1.9], dos: [1.57, .66, 2.2], peau: [.45, .74, 1.9], cheveux: [.75, .922, .65], pecs: [.62, .755, 1.12], abdos: [.2, .665, 1.12] };
+    const COTES = { bas: [.28,.34,1.58], ceinture:[.15,.62,1.02], gants:[.28,.51,1.04], coiffe:[.65,.935,.82], lunettes:[.39,.917,.64], baskets: [.52,.072,.77], bracelet: [0,.48,1.02], casque: [.43,.921,.66], barbe: [.12,.914,.52], tenue: [.18, .618, 1.52], ventre: [1.25, .62, 1.9], fesses: [1.8, .55, 1.9], dos: [1.57, .66, 2.2], peau: [.45, .74, 1.9], cheveux: [.75, .922, .65], pecs: [.62, .755, 1.12], abdos: [.2, .665, 1.12] };
     const tetes = { 3: [.938, .84], 6: [.885, 1.0], 7: [.932, .80], 8: [.885, 1.0], 9: [.915, .90], 10: [.938, .86] };   // une coupe en volume tient dans le cadre : [la hauteur de l'œil, sa distance]
     function regarder(quoi, angle) {
       // Un angle choisi recentre la même caméra, même en mode sans animation.
@@ -258,17 +275,34 @@ function habiller(f) {
       gl.uniform3fv(sol.u.rampe, forme ? peint.lampe[0] : [1,.42,.08]); gl.uniformMatrix4fv(sol.u.vp, false, vp); gl.uniform1f(sol.u.temps, t); gl.uniform1f(sol.u.lever, Math.min(1, t / .8 + (immobile ? 1 : 0))); if (!fixe || fixe.sol) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(k);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, embleme); gl.useProgram(corps.p); gl.bindBuffer(gl.ARRAY_BUFFER, bv); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bi); const ouverts = [];
       gl.uniformMatrix4fv(corps.u.vp, false, vp); gl.uniform3fv(corps.u.oeil, oeil); gl.uniform1f(corps.u.tour, balance()); gl.uniform1f(corps.u.pres, foyer.pres); gl.uniform3fv(corps.u.foyer, cible.c); gl.uniform1f(corps.u.eclat, immobile ? 9 : Math.max(0, t - touchee)); gl.uniform1f(corps.u.temps, t); gl.uniform1f(corps.u.lever, lever); gl.uniform1f(corps.u.choisi, montre); gl.uniform1f(corps.u.femme, modele === 'f' ? 1 : 0); gl.uniform1f(corps.u.reel, forme ? 1 : 0); gl.uniform3fv(corps.u.teint, peint.teint); gl.uniform3fv(corps.u.crin, peint.crin); gl.uniform3fv(corps.u.tissu, peint.tissu); gl.uniform1f(corps.u.coupe, peint.coupe); gl.uniform1f(corps.u.coiffure, peint.coiffure);
+      gl.uniform3fv(corps.u.pantalon,peint.pantalon || peint.tissu);
+      gl.uniform3fv(corps.u.gants,peint.gants==='accord'?peint.tissu:[.016,.014,.015]);
+      gl.uniform1f(corps.u.basLong,peint.bas==='jogging'?2:0);
       gl.uniform1f(corps.u.barbe, peint.barbe); gl.uniform1f(corps.u.intensite, peint.lampe[2]); gl.uniform3fv(corps.u.contre, peint.lampe[0]); gl.uniform3fv(corps.u.reflet, peint.lampe[1]);
       gl.uniform4fv(corps.u.fa, vu.slice(0, 4)); gl.uniform4fv(corps.u.fb, vu.slice(4, 8)); gl.uniform4fv(corps.u.fd, vu.slice(8, 12)); gl.uniform4fv(corps.u.fg, [...vu.slice(12), 0]); gl.uniform4fv(corps.u.sa, choix.slice(0, 4)); gl.uniform4fv(corps.u.sb, choix.slice(4, 8)); gl.uniform4fv(corps.u.sd, choix.slice(8, 12)); gl.uniform4fv(corps.u.sg, [...choix.slice(12), 0]);
       // « maintenant », et « avant » à sa gauche quand on compare
       for (const [d1, trait, decale] of [[bd, sec, .2 * deux], ...(deux > .004 && avant ? [[bd2, avant.sec, -.2 * deux]] : [])]) {
         if (ecussons) gl.uniform4fv(corps.u.ecussons, ecussons(d1 === bd ? din : din2));
-        gl.uniform1f(corps.u.sec, trait); gl.uniform1f(corps.u.abdos, marquer(trait * .45, peint.abdos)); gl.uniform1f(corps.u.pli, modele === 'f' ? 0 : Math.min(1, trait * .5 + .45 * Math.max(0, peint.pecbas || 0))); gl.uniform1f(corps.u.decale, decale); ouverts.length = 0; for (const [n, c, d, t = bv, saut = TOUR] of [['p', 3, 0, ...(forme ? [d1, DIN] : [])], ['n', 3, 3, ...(forme ? [d1, DIN] : [])], ['q0', 3, 0, ...(forme ? [bq, 3] : [])], ['c', 2, 6], ['a', 4, 8], ['b', 4, 12], ['d', 4, 16], ['g', 4, 20]]) { k = corps.a(n); if (k < 0) continue; gl.bindBuffer(gl.ARRAY_BUFFER, t); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, c, gl.FLOAT, false, 4 * saut, 4 * d); ouverts.push(k); }
-        gl.drawElements(gl.TRIANGLES, i.length, gl.UNSIGNED_SHORT, 0); for (const o of ouverts) gl.disableVertexAttribArray(o);
+        gl.uniform1f(corps.u.sec, trait); gl.uniform1f(corps.u.abdos, marquer(trait * .45, peint.abdos)); gl.uniform1f(corps.u.pli, modele === 'f' ? 0 : Math.min(1, trait * .5 + .45 * Math.max(0, peint.pecbas || 0))); gl.uniform1f(corps.u.decale, decale);
+        const morceaux=forme ? coudre(peint,d1===bd?din:din2,d1===bd?0:1,d1===bd?version:versionAvant) : [[bi,i.length]];
+        for(const [elements,total,points,fil] of morceaux){
+          const xyz=points||d1,q0=fil||bq;
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements); ouverts.length=0;
+          for(const [n,c,d,t=fil||bv,saut=TOUR] of [
+            ['p',3,0,...(forme?[xyz,DIN]:[])],['n',3,3,...(forme?[xyz,DIN]:[])],
+            ['q0',3,0,...(forme?[q0,fil?TOUR:3]:[])],['c',2,6],['a',4,8],['b',4,12],['d',4,16],['g',4,20]
+          ]) {
+            k=corps.a(n); if(k<0)continue;
+            gl.bindBuffer(gl.ARRAY_BUFFER,t);gl.enableVertexAttribArray(k);
+            gl.vertexAttribPointer(k,c,gl.FLOAT,false,4*saut,4*d);ouverts.push(k);
+          }
+          gl.drawElements(gl.TRIANGLES,total,gl.UNSIGNED_SHORT,0);
+          for(const o of ouverts)gl.disableVertexAttribArray(o);
+        }
       }
       if (equiper) {
-        equiper(peint, din, vp, balance(), .2 * deux, lever);
-        if (deux > .004 && avant) equiper(peint, din2, vp, balance(), -.2 * deux, lever);
+        equiper(peint, din, vp, balance(), .2 * deux, lever,0,version);
+        if (deux > .004 && avant) equiper(peint, din2, vp, balance(), -.2 * deux, lever,1,versionAvant);
         const vue = { vp, oeil, tour: balance(), lever };
         coiffer(peint, 0, din, version, calee, { ...vue, decale: .2 * deux }); if (deux > .004 && avant) coiffer(peint, 1, din2, versionAvant, true, { ...vue, decale: -.2 * deux });
       }
