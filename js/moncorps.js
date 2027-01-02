@@ -10,7 +10,7 @@ const ETAPES = [
 ];
 const FIN = ETAPES.length + 1;   // après les mesures : ce que la personne règle à l'œil, puis « C'est toi, en 3D »
 /* Ce qu'un mètre ne dit pas : elle le règle en se regardant de profil dans un miroir. Ses tours ne bougent pas, le corps les relit toujours. La peau et les cheveux aussi, pour se reconnaître ; gris mannequin au départ. Gardé sur le téléphone (`allure`), jamais dans la base. */
-const REGLAGES = { peau: ['Peau'], cheveux: ['Cheveux'], abdos: ['Abdos', 'Cachés', 'Marqués'], ventre: ['Ventre', 'Plat', 'En avant'], fesses: ['Fesses', 'Moins', 'Plus'], dos: ['Dos', 'Droit', 'Cambré'] };
+const REGLAGES = { peau: ['Peau'], cheveux: ['Cheveux'], quadriceps: ['Quadriceps', 'Moins', 'Plus'], abdos: ['Abdos', 'Cachés', 'Marqués'], ventre: ['Ventre', 'Plat', 'En avant'], fesses: ['Fesses', 'Moins', 'Plus'], dos: ['Dos', 'Droit', 'Cambré'] };
 const PEAUX = [['', 'Mannequin gris', '#9b958e'], ['1', 'Très claire', '#f2d0b8'], ['2', 'Claire', '#e5b593'], ['3', 'Mate', '#cf9a70'], ['4', 'Brune', '#a8714a'], ['5', 'Foncée', '#7b4d33'], ['6', 'Très foncée', '#553324']];
 const CHEVEUX = [['', 'Noirs', '#1d1714'], ['1', 'Bruns', '#3d271a'], ['2', 'Châtains', '#6b4528'], ['3', 'Blonds', '#c09a5c'], ['4', 'Roux', '#84401f'], ['5', 'Gris', '#96928d'], ['0', 'Sans', '']];
 const allure = () => Api.lire('allure') || {};
@@ -25,30 +25,62 @@ const assezMesure = m => !!m.grandeur && ['poids', 'taille', 'poitrine', 'hanche
 const monCorps = () => { const m = corpsAu(aujourdhui()); return assezMesure(m) ? m : null; };
 const joursDuCorps = () => [...new Set(mesures.filter(m => m.quoi !== 'grandeur').map(m => m.jour))].sort().slice(-24);
 
+// Un jour de séance déjà enregistré prouve l'ancienneté sur un nouveau téléphone.
+// Une mesure antidatée ou les séances du guide ne la prouvent pas.
+function attenteEcarts() {
+  const faites = exemple ? [] : (progres || []).filter(s => s.data?.some(e => e.s > 0));
+  const debut = faites.reduce((d, s) => s.jour < d ? s.jour : d, Api.lire('debutCompte') || aujourdhui());
+  if (ecart(debut, aujourdhui()) < 7) return 'Les écarts apparaissent après une semaine dans l’appli et une séance faite.';
+  return faites.length ? '' : 'Les écarts apparaîtront après ta première séance.';
+}
+function quitterComparaison() {
+  if (labo.deux) labo.corps?.comparer(null);
+  if (labo.jour != null && monCorps()) labo.corps?.former(monCorps(), true);
+  labo.deux = false; labo.jour = undefined;
+}
+function nettoyerMesures() {
+  lacherCorps(); atelier?.corps?.arreter(); avatarStop(); atelier = null;
+  labo.deux = false; labo.jour = undefined; labo.muscle = ''; labo.sansForme = false;
+  rangerMesures(null);
+}
+function confirmerAvatar() {
+  toast('Avatar sauvegardé sur ce téléphone.');
+  const z = $('#toast');
+  z.insertAdjacentHTML('afterbegin', dedans(ico('coche')));
+  z.classList.add('styleSauve');
+}
+
 /* ---------- dans Progrès, sous le corps */
 function volet() {
   if (!corpsChoisi()) return H`<section class="moi vide-moi"><div><b>Ton corps en 3D</b><small>Femme ou homme ? Choisis bien : ensuite, il ne change plus.</small></div>${choixFH()}</section>`;
   if (!monCorps()) return H`<section class="moi vide-moi"><div><b>Et si c’était toi ?</b><small>Entre tes mesures : le corps en 3D prend ta forme, et il change avec toi.</small></div><button class="btn" data-a="creerCorps">${ico('suivi')}Créer mon corps en 3D</button></section>`;
   if (labo.sansForme) return H`<section class="moi"><div class="temps"><div><b>Tes mesures sont gardées</b><small>Ton corps en 3D n’a pas pu se charger. Reviens sur cette page avec du réseau.</small></div></div><button class="btn s" data-a="creerCorps">${ico('plus')}Ajouter une mesure</button></section>`;
-  const l = joursDuCorps(), n = l.length - 1, k = Math.min(labo.jour ?? n, n);
-  return H`<section class="moi" aria-label="Ton corps dans le temps">${n > 0 ? H`<div class="temps"><div><b class="quand">${quandCorps(l, k)}</b><small>Remonte le temps</small></div><button class="${'puce' + (labo.deux ? ' y' : '')}" data-a="avantMaintenant" aria-pressed="${labo.deux ? 'true' : 'false'}">Avant / maintenant</button></div>
+  const l = joursDuCorps(), n = l.length - 1, k = Math.min(labo.jour ?? n, n), attente = attenteEcarts();
+  if (labo.jour != null) labo.jour = k;
+  if (labo.deux && (n < 1 || attente)) quitterComparaison();
+  return H`<section class="moi" aria-label="Ton corps dans le temps">${n > 0 ? H`<div class="temps"><div><b class="quand">${quandCorps(l, k)}</b><small>Remonte le temps</small></div>${attente ? '' : H`<button class="${'puce' + (labo.deux ? ' y' : '')}" data-a="avantMaintenant" aria-pressed="${labo.deux ? 'true' : 'false'}">Avant / maintenant</button>`}</div>
       <label class="glissiere"><span class="crans" aria-hidden="true">${l.map((_, i) => H`<i class="${i <= k ? 'y' : ''}"></i>`)}</span><input type="range" id="jourCorps" min="0" max="${n}" step="1" value="${k}" style="${'--p:' + (k / n).toFixed(3)}" aria-label="Le jour" aria-valuetext="${quandCorps(l, k)}"></label>
-      <div class="ecarts">${ecarts(l, k)}</div>` : H`<div class="temps"><div><b class="quand">Ton corps, ${quandCorps(l, 0).toLowerCase()}</b><small>À tes prochaines mesures, tu pourras le comparer avec aujourd’hui.</small></div></div>`}
+      ${attente ? H`<small class="attenteEcarts">${attente}</small>` : labo.deux ? H`<div class="ecarts" aria-live="polite">${ecarts(l, k)}</div>` : ''}` : H`<div class="temps"><div><b class="quand">Ton corps, ${quandCorps(l, 0).toLowerCase()}</b><small class="attenteEcarts">${attente || 'Reprends une même mesure un autre jour pour comparer.'}</small></div></div>`}
     <div class="deux-boutons"><button class="btn s" data-a="ajusterCorps">${ico('crayon')}Mon avatar</button><button class="btn s" data-a="creerCorps">${ico('crayon')}Mes mesures</button></div></section>`;
 }
 const quandCorps = (l, k) => l[k] === aujourdhui() ? 'Aujourd’hui' : dateFr(l[k], { day: 'numeric', month: 'short' }) + (l[k].slice(0, 4) === aujourdhui().slice(0, 4) ? '' : ' ' + l[k].slice(0, 4));
 // ce qui a changé depuis le premier jour : des écarts entre deux vraies mesures, sans dire si c'est bien ou mal
 function ecarts(l, k) {
-  const a = corpsAu(l[0]), b = corpsAu(l[k]), r = Object.keys(MESURES).filter(q => q !== 'grandeur' && a[q] && b[q] && Math.abs(b[q] - a[q]) >= .1).map(q => H`<span><b>${(b[q] > a[q] ? '+' : '−') + nombre(Math.abs(b[q] - a[q]))}</b> ${MESURES[q][1]} <small>${MESURES[q][0]}</small></span>`);
+  if (!labo.deux || attenteEcarts()) return '';
+  const a = corpsAu(l[0]), b = corpsAu(l[k]);
+  const communes = Object.keys(MESURES).filter(q => q !== 'grandeur' && mesures.some(m => m.quoi === q && m.jour <= l[0]) &&
+    mesures.some(m => m.quoi === q && m.jour > l[0] && m.jour <= l[k]));
+  if (k && !communes.length) return H`<small>Reprends une mesure du premier jour pour voir l’écart.</small>`;
+  const r = communes.filter(q => Math.round(Math.abs(b[q] - a[q]) * 10) > 0).map(q => H`<span><b>${(b[q] > a[q] ? '+' : '−') + nombre(Math.abs(b[q] - a[q]))}</b> ${MESURES[q][1]} <small>${MESURES[q][0]}</small></span>`);
   return k && r.length ? r : H`<small>${k ? 'Les mêmes chiffres que le premier jour.' : 'Ton point de départ.'}</small>`;
 }
 function majVolet() { const v = $('.moi'); if (v) v.outerHTML = volet().s; suivreTemps(); }
 function suivreTemps() {
   const r = $('#jourCorps'); if (!r) return;
-  r.oninput = () => { const l = joursDuCorps(), k = +r.value; labo.jour = k; r.style.setProperty('--p', k / (l.length - 1)); r.setAttribute('aria-valuetext', quandCorps(l, k)); $('.moi .quand').textContent = quandCorps(l, k); $('.moi .ecarts').innerHTML = dedans(ecarts(l, k)); document.querySelectorAll('.crans i').forEach((x, i) => x.classList.toggle('y', i <= k)); if (labo.deux) poserDeux(); if (labo.corps) labo.corps.former(corpsAu(l[k])); };
+  r.oninput = () => { const l = joursDuCorps(), k = +r.value; labo.jour = k; r.style.setProperty('--p', k / (l.length - 1)); r.setAttribute('aria-valuetext', quandCorps(l, k)); $('.moi .quand').textContent = quandCorps(l, k); const chiffres = $('.moi .ecarts'); if (chiffres) chiffres.innerHTML = dedans(ecarts(l, k)); document.querySelectorAll('.crans i').forEach((x, i) => x.classList.toggle('y', i <= k)); if (labo.deux) poserDeux(); if (labo.corps) labo.corps.former(corpsAu(l[k])); };
 }
 function poserDeux() { const s = $('.corps3d'), l = joursDuCorps(), n = l.length - 1, k = labo.jour ?? n; if (!s) return; s.classList.toggle('deux', !!labo.deux); for (const x of s.querySelectorAll('.legende')) x.remove(); if (labo.deux) s.insertAdjacentHTML('beforeend', H`<b class="legende g">${quandCorps(l, 0)}</b><b class="legende d">${quandCorps(l, k)}</b>`.s); }
-actions.avantMaintenant = () => { labo.deux = !labo.deux; if (labo.muscle) choisirMuscle('', false); if (labo.deux && !(labo.jour > 0)) labo.jour = joursDuCorps().length - 1; majVolet(); poserDeux(); if (labo.corps) { labo.corps.former(corpsAu(joursDuCorps()[labo.jour ?? joursDuCorps().length - 1])); labo.corps.comparer(labo.deux ? corpsAu(joursDuCorps()[0]) : null); } };
+actions.avantMaintenant = () => { if (attenteEcarts() || joursDuCorps().length < 2) return; labo.deux = !labo.deux; if (labo.muscle) choisirMuscle('', false); if (labo.deux && !(labo.jour > 0)) labo.jour = joursDuCorps().length - 1; majVolet(); poserDeux(); if (labo.corps) { labo.corps.former(corpsAu(joursDuCorps()[labo.jour ?? joursDuCorps().length - 1])); labo.corps.comparer(labo.deux ? corpsAu(joursDuCorps()[0]) : null); } };
 // la page Progrès vient d'être dessinée, son corps est prêt
 function corpsPret() { const sans = !!monCorps() && !(labo.corps && labo.corps.forme); if (sans !== !!labo.sansForme) { labo.sansForme = sans; if (sans) labo.deux = false; majVolet(); } if (!monCorps() || sans) return; suivreTemps(); if (labo.deux && joursDuCorps().length > 1) { poserDeux(); if (labo.corps) labo.corps.comparer(corpsAu(joursDuCorps()[0])); } else labo.deux = false; }
 
@@ -63,7 +95,14 @@ async function monterAtelier() {
   let c = null; try { c = await Corps.monter(cv, { modele: m, mesures: mesuresAtelier(m), couleurs: couleursCorps(avatarStyle(a)), rotation: () => { if (a === atelier && a.etape === ETAPES.length) { a.angle = 'libre'; avatarOrientation(); } }, immobile: matchMedia('(prefers-reduced-motion:reduce)').matches, perdu: () => { if (a.toile === cv) { a.toile = a.corps = null; monterAtelier(); } } }); } catch { /* pas de réseau, ou pas de 3D : les mesures s'entrent quand même */ }
   if (atelier !== a || !cv.isConnected) { c?.arreter(); return; }
   a.charge = true;
-  if (c) { cv.vivante = true; a.toile = cv; a.corps = c; }
+  if (c) { cv.vivante = true; a.toile = cv;
+    // Le studio sait déjà gérer une glissière de profil et son essai. Pour cette zone
+    // seule, recadrer le corps entier sur les cuisses, sans afficher de ruban.
+    a.corps = { ...c, regarder(zone, angle) {
+      const jambes = zone === 'quadriceps';
+      cv.classList.toggle('detailCuisses', jambes);
+      c.regarder(jambes ? 'entier' : zone, angle);
+    } }; }
   else place.innerHTML = H`<img src="${'img/corps/corps-' + m + '.webp?v=1'}" alt="Mannequin de démonstration">`.s;
   if (a.etape === ETAPES.length && !c?.forme) return allerEtape(FIN);
   if (a.etape === FIN) return dessinerEtape();
@@ -75,7 +114,7 @@ async function monterAtelier() {
 // tant que sa taille et son poids manquent, on part d'un corps courant
 const mesuresAtelier = (m = sexe()) => { const c = Forme.DEPART[m], v = atelier.valeurs; return { ...v, grandeur: v.grandeur || c.grandeur, ...(v.poids || ['taille', 'poitrine', 'hanches', 'epaules'].some(k => v[k]) ? {} : { poids: c.poids }) }; };
 // où l'œil se pose : le ruban de la mesure, le profil pour régler son allure, tout le corps à la fin
-function regarderEtape() { const { corps: c, etape: n } = atelier; if (!c || !c.forme) return; if (n === FIN) c.presenter(); else if (n === ETAPES.length) avatarCadrer(); else c.entourer(n >= 0 && Forme.RUBANS.includes(ETAPES[n][0]) ? ETAPES[n][0] : ''); }
+function regarderEtape() { const { corps: c, etape: n } = atelier; if (n !== ETAPES.length) atelier.toile?.classList.remove('detailCuisses'); if (!c || !c.forme) return; if (n === FIN) c.presenter(); else if (n === ETAPES.length) avatarCadrer(); else c.entourer(n >= 0 && Forme.RUBANS.includes(ETAPES[n][0]) ? ETAPES[n][0] : ''); }
 const quoiIci = () => (ETAPES[atelier.etape] || [])[0];
 function depart(quoi) {   // où se pose la règle : sa dernière mesure, sinon ce que montre le corps en ce moment. Ce n'est qu'un point de départ
   const a = atelier; if (a.valeurs[quoi]) return a.valeurs[quoi]; const c = Forme.DEPART[sexe()]; if (quoi === 'grandeur' || quoi === 'poids') return quoi === 'poids' && a.valeurs.grandeur ? Math.round(c.poids * (a.valeurs.grandeur / c.grandeur) ** 2) : c[quoi];
@@ -94,10 +133,11 @@ function dessinerEtape() {
   if (n < 0) {
     p.innerHTML = dedans(H`<h1>Ton corps en 3D</h1><p class="doux">Ta taille et ton poids ou un tour du tronc suffisent pour commencer. Tu peux préciser le reste plus tard.</p><label class="case"><input type="checkbox" id="accordCorps"><span>D’accord pour garder mes mesures dans mon compte. Personne d’autre ne les voit, et je peux tout effacer quand je veux.</span></label><button class="btn" data-a="commencerCorps">Commencer</button>`);
   } else if (n === ETAPES.length) {
+    if (!avatarProfil.includes('quadriceps')) avatarProfil.unshift('quadriceps');
     avatarEditeur(p);
   } else if (n === FIN) {
     const l = ETAPES.filter(([q]) => a.valeurs[q]);
-    const [titre, mot] = !assezMesure(a.valeurs) ? ['Complète ta silhouette', 'Il faut ta taille et soit ton poids, soit un tour de taille, de poitrine, de hanches ou d’épaules.']
+    const [titre, mot] = !assezMesure(a.valeurs) ? ['Complète ta silhouette', 'Il faut ta taille et soit ton poids, soit un tour de taille, de pectoraux, de hanches ou d’épaules.']
       : a.corps?.forme ? ['Ton avatar 3D', 'Cette silhouette est une estimation à partir de tes mesures. Touche une valeur pour la modifier.']
       : !a.charge ? ['Préparation de ton avatar', 'Tes mesures sont enregistrées.']
       : ['Tes mesures sont gardées', 'La 3D est indisponible. Tu peux continuer à saisir tes mesures.'];

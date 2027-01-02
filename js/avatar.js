@@ -86,7 +86,7 @@ function avatarEditeur(p) {
     <div class="avatarVerre"><div class="avatarMenu" role="group" aria-label="Personnalisation">${Object.entries(avatarParties).map(([v, t]) =>
     H`<button data-a="avatarRubrique" data-v="${v}">${t}</button>`)}</div>
     <div class="avatarOptions"></div></div>
-    <div class="avatarActions"><button class="btn s" data-a="avatarAvant" aria-pressed="false">Voir avant</button><button class="btn" data-a="finirCorps">Garder ce style</button></div>`.s;
+    <div class="avatarActions"><button class="btn s" data-a="avatarAvant" aria-pressed="false">Voir avant</button><button class="btn" data-a="finirCorps">Sauvegarder</button></div>`.s;
   avatarOptions();
 }
 function avatarPalette(q) {
@@ -239,5 +239,5 @@ actions.finirCorps = () => {
   const a = atelier;
   if (!a.essai || a.avant) return;
   if (!Api.garder('allure', a.essai)) return toast('Le style n’a pas pu être enregistré sur ce téléphone.');
-  a.faites.allure = true; a.retourStyle = FIN; allerEtape(FIN);
+  actions.fermerCorps(); confirmerAvatar();
 };

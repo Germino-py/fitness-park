@@ -5,7 +5,7 @@
 const Forme = (() => {
   const TOURS = ['epaules', 'poitrine', 'taille', 'hanches', 'bras', 'avantbras', 'cuisse', 'mollet', 'cou'];
   /* Ce que les tours ne disent pas : la longueur des jambes, et la profondeur des épaules, du buste, de la taille et des fesses. Deux personnes au même tour de taille peuvent être larges et plates, ou étroites et épaisses. */
-  const PROPORTIONS = ['jambes', 'pepaules', 'pbuste', 'ptaille', 'pfesses'], PECS = ['pechaut', 'pecmilieu', 'pecbas'], ALLURE = ['ventre', 'fesses', 'dos', ...PECS], NP = 2 + TOURS.length + PROPORTIONS.length, NX = NP + ALLURE.length;
+  const PROPORTIONS = ['jambes', 'pepaules', 'pbuste', 'ptaille', 'pfesses'], PECS = ['pechaut', 'pecmilieu', 'pecbas'], ALLURE = ['ventre', 'fesses', 'dos', ...PECS, 'quadriceps'], NP = 2 + TOURS.length + PROPORTIONS.length, NX = NP + ALLURE.length;
   /* De vraies personnes, pour deviner ce qui n'est pas mesuré : 4 082 hommes et 1 986 femmes (ANSUR II, données publiques). Moyennes et liens entre les mesures, en logarithmes, écrits par outils/corps/forme/gens.py. Jamais montré en chiffres. */
   const GENS = {h:{moy:[5.1676,4.4371,4.7687,4.6598,4.5377,4.6225,3.5133,3.4072,4.1323,3.667,3.682,4.4365,3.9314,3.23,3.1588,3.1977,3.4805,3.5411],et:[0.0389,0.1646,0.0538,0.0816,0.118,0.0748,0.0964,0.0708,0.0934,0.0754,0.0641,0.0547,0.0637,0.1029,0.1434,0.1074,0.106,0.0695],liens:[472,385,859,248,908,845,211,889,706,883,343,936,763,836,879,185,815,795,792,684,745,296,807,793,748,639,706,879,255,906,745,803,831,943,788,721,265,832,688,725,709,794,710,712,805,185,791,756,794,746,710,710,736,682,629,857,312,265,120,58,184,109,200,137,133,68,313,884,918,890,794,819,803,765,798,719,759,176,219,855,735,919,845,786,751,698,761,686,733,115,764,160,839,660,835,955,814,645,614,770,662,737,34,740,815,215,878,709,818,877,900,708,666,884,735,720,79,774,789,859,254,870,690,860,957,878,658,600,824,706,692,82,780,813,867,836,390,852,680,755,818,931,631,602,835,714,611,208,739,702,728,768,853]},f:{moy:[5.0914,4.2017,4.6314,4.5469,4.4472,4.6232,3.3522,3.2457,4.1159,3.6168,3.4936,4.3571,3.8054,3.2024,3.0465,3.1421,3.3935,3.5633],et:[0.0388,0.1582,0.0509,0.087,0.1146,0.0732,0.099,0.0687,0.0898,0.0752,0.0576,0.056,0.0634,0.1106,0.1429,0.1018,0.109,0.0744],liens:[522,472,833,246,831,725,222,836,680,845,366,914,690,742,798,233,858,713,746,756,793,338,819,731,662,654,712,854,297,892,683,690,751,938,819,733,321,799,606,556,568,736,721,716,768,291,766,718,730,699,644,698,715,614,533,847,382,362,103,112,229,160,261,208,201,179,350,867,887,819,790,768,789,731,754,635,725,230,216,797,664,945,806,715,720,627,671,537,684,95,750,146,786,636,785,930,734,728,632,715,534,683,100,734,765,237,851,661,721,792,875,774,691,868,670,659,177,728,711,797,274,815,650,824,953,793,719,614,725,555,657,117,763,779,835,725,375,827,595,676,730,941,692,615,839,669,543,203,685,642,634,728,774]}};
   const DEPART = { h: { grandeur: 177, poids: 76 }, f: { grandeur: 164, poids: 61 } };   // où se pose la règle tant qu'on ne sait rien
@@ -25,12 +25,36 @@ const Forme = (() => {
     for (const [haut, sur, sous, cote, fort, large] of [[.799, .022, .0180, .050, .0135, .031], [.771, .0175, .0165, .053, .0100, .031], [.748, .0190, .0125, .052, .0070, .038]]) { const f = new Float32Array(3 * n), pas = (a, b, v) => { const u = borne((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
       for (let i = 0; i < n; i++) { const x = Math.abs(repos[3 * i]), y = repos[3 * i + 1]; if (Math.abs(y - haut) > .06 || repos[3 * i + 2] < -.03) continue; const k = fort * Math.exp(-(((y - haut) / (y > haut ? sur : sous)) ** 2)) * Math.exp(-(((x - cote) / large) ** 2)) * pas(.002, .020, x) * pas(-.03, .0, repos[3 * i + 2]) * (1 - muscles[7 * n + i] / 255); f[3 * i] = .22 * k * Math.sign(base[3 * i]) * pas(.03, .07, x); f[3 * i + 1] = haut < .75 ? -.10 * k : 0; f[3 * i + 2] = k - (haut < .75 ? .0042 * Math.exp(-(((y - .744) / .013) ** 2) - (((x - .061) / .018) ** 2)) * (1 - muscles[7 * n + i] / 255) * pas(-.03, .0, repos[3 * i + 2]) : 0); }   // le bas avance en plateau : la pointe s'efface
       formes.push(f); }
+    // Volume visuel entre le genou et le mètre de la cuisse. Le masque 9 suit le quadriceps
+    // du modèle. La face avance, le bord externe s'arrondit, la jambe opposée est son miroir.
+    const quad = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) {
+      const x = repos[3 * i], y = repos[3 * i + 1], z = repos[3 * i + 2];
+      const u = borne((y - .274) / (sexe === 'h' ? .14 : .115), 0, 1);
+      if (!u || u === 1) continue;
+      const relief = Math.sin(Math.PI * u) ** 2 * muscles[9 * n + i] / 255;
+      quad[3 * i] = .005 * relief * borne((x - .057) / .037, -.35, 1);
+      quad[3 * i + 2] = .009 * relief * borne((z + .038) / .058, 0, 1);
+    }
+    formes.push(quad);
     // le corps est pareil des deux côtés : le fichier n'en garde qu'un
     const V = (F, i, c) => i < n ? F[3 * i + c] : (c ? 1 : -1) * F[3 * (i - nk) + c];
     const metres = TOURS.slice(0, nm).map(nom => { const l = d.getUint16(o, true), w = [1, 2, 3].map(k => d.getInt16(o + 2 * k, true) / 30000); o += 8; const lire = () => { const r = new Uint16Array(l); for (let i = 0; i < l; i++) r[i] = d.getUint16(o + 2 * i, true); o += 2 * l; return r; }, A = lire(), B = lire(), f = Float32Array.from(lire(), x => x / 65535);
       const u = Math.abs(w[2]) < .9 ? [w[1], -w[0], 0] : [1, 0, 0], lu = Math.hypot(...u); u.forEach((_, i) => { u[i] /= lu; }); const q = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
       const plat = F => { const r = new Float32Array(2 * l); for (let i = 0; i < l; i++) for (let c = 0; c < 3; c++) { const x = V(F, A[i], c) * (1 - f[i]) + V(F, B[i], c) * f[i]; r[2 * i] += x * u[c]; r[2 * i + 1] += x * q[c]; } return r; };
       return { nom, l, A, B, f, w, u, q, base: plat(base), formes: formes.map(plat) }; });
+    // Figer aussi les voisins du ruban. Le calcul des normales sur le maillage
+    // affiné ne doit pas décaler un sommet mesuré, même sur une cuisse courte.
+    const cuisse = metres.find(m => m.nom === 'cuisse');
+    const demiPoint = i => i < n ? i : i - nk;
+    const fixes = new Set([...cuisse.A, ...cuisse.B].map(demiPoint));
+    for (let j = 0; j < triangles.length; j += 3) {
+      const a = demiPoint(triangles[j]), b = demiPoint(triangles[j + 1]), c = demiPoint(triangles[j + 2]);
+      if (fixes.has(a) || fixes.has(b) || fixes.has(c)) {
+        for (const i of [a, b, c]) quad[3 * i] = quad[3 * i + 2] = 0;
+      }
+    }
+    cuisse.formes[formes.length - 1].fill(0);
     const beau = new Uint8Array(b, o, n); o += n; const ampleur = d.getFloat32(o, true); o += 4; const fin = affiner(beau), relief = Float32Array.from(new Int8Array(b, o, fin.NF), x => x * ampleur / 127), jour = new Uint8Array(b, o + fin.NF, n);   // « jour » : la lumière qui arrive en chaque point, moins sous les bras et entre les jambes
     return modeleDe({ sexe, n, nc, nk, N, nt, base, repos, formes, muscles, triangles, metres, relief, jour, ...fin });
 
@@ -84,8 +108,11 @@ const Forme = (() => {
       for (const [t, c] of COTES) { const p = P[t]; let a = c, b = c; for (let i = c; i < p.length; i += 2) { if (p[i] < p[a]) a = i; if (p[i] > p[b]) b = i; } val.push(p[b] - p[a]); if (pentes) der.push(metres[t].formes.map(f => f[b] - f[a])); }
       return pentes ? { val, der } : val;
     }
-    function placer(S, P) {
-      demi.set(base); for (let s = 0; s < S.length; s++) { const k = S[s]; if (!k) continue; const f = formes[s]; for (let i = 0; i < demi.length; i++) demi[i] += k * f[i]; }
+    // Le dernier relief est purement visuel. Il ne contribue ni à la masse cible ni
+    // aux tours (tous ses déplacements sont sous la ligne du mètre).
+    function placer(S, P, dessiner = false) {
+      const fin = dessiner ? S.length : formes.length - 1;
+      demi.set(base); for (let s = 0; s < fin; s++) { const k = S[s]; if (!k) continue; const f = formes[s]; for (let i = 0; i < demi.length; i++) demi[i] += k * f[i]; }
       P.set(demi); for (let i = 0, a = 3 * nc, b = 3 * n; i < nk; i++, a += 3, b += 3) { P[b] = -demi[a]; P[b + 1] = demi[a + 1]; P[b + 2] = demi[a + 2]; }
     }
     function normales(P, t, n) { n.fill(0); for (let q = 0; q < t.length; q += 3) { const a = 3 * t[q], b = 3 * t[q + 1], c = 3 * t[q + 2], ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, vx = P[c] - ax, vy = P[c + 1] - ay, vz = P[c + 2] - az, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z; } }
@@ -137,7 +164,7 @@ const Forme = (() => {
     const mesurer = (x, h) => { const S = melange(x); return { ...Object.fromEntries(metres.map(m => [m.nom, lu(m, S) * h])), entrejambe: pli(S)[0] * h, poids: volume(S) * (h / 100) ** 3 * 1000 * DENSITE[M.sexe] }; };
     /* Écrit les points et les normales, « saut » nombres par point. « trait » : combien les lignes des muscles ressortent. */
     function poser(S, v, saut, trait = 0) {
-      placer(S, P); gonfler(P); for (let a = 0; a < 3 * N; a += 3) { const l = Math.hypot(aire[a], aire[a + 1], aire[a + 2]) || 1; aire[a] /= l; aire[a + 1] /= l; aire[a + 2] /= l; }
+      placer(S, P, true); gonfler(P); for (let a = 0; a < 3 * N; a += 3) { const l = Math.hypot(aire[a], aire[a + 1], aire[a + 2]) || 1; aire[a] /= l; aire[a + 1] /= l; aire[a + 2] /= l; }
       for (let i = 0, a = 0; i < N; i++, a += 3) { const r = trait * relief[i]; Q[a] = P[a] + r * aire[a]; Q[a + 1] = P[a + 1] + r * aire[a + 1]; Q[a + 2] = P[a + 2] + r * aire[a + 2]; }
       for (let i = N, e = 0, o = 3 * N; i < NF; i++, e += 2, o += 3) {   // le milieu suit la courbe du corps (triangles « PN »), pas la ligne droite entre les deux points
         const a = 3 * aretes[e], b = 3 * aretes[e + 1], dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], u = (dx * aire[a] + dy * aire[a + 1] + dz * aire[a + 2]) / 8, w = -(dx * aire[b] + dy * aire[b + 1] + dz * aire[b + 2]) / 8, r = trait * relief[i] / 2;

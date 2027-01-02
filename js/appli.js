@@ -101,7 +101,7 @@ const erreurs = { reseau: 'Pas de réseau. Réessaie dans un instant.', compte: 
 let finToast, quandToast = 0;
 // Une feuille qui a une place pour ses soucis les garde à côté de son bouton, sans rien recouvrir.
 function toast(t) { const s = $('.feuille .souci'); if (s) { s.textContent = typo(t); s.hidden = false; return s.scrollIntoView({ block: 'nearest' }); }
-  const z = $('#toast'); quandToast = Date.now(); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
+  const z = $('#toast'); quandToast = Date.now(); z.classList.remove('styleSauve'); z.textContent = typo(t); z.hidden = false; clearTimeout(finToast); finToast = setTimeout(() => z.hidden = true, 3600); }
 const auHasard = () => [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
 const probleme = r => { if (r && r.err) { toast(erreurs[r.err] || 'Ça n’a pas marché. Réessaie.'); return true; } return false; };
 
@@ -112,13 +112,13 @@ async function chercherPhotos() {
   photos = r; Api.garder('photos', photos); rendreSiCalme();
 }
 function oublierFils() { fil = { cle: '', liste: null, sig: '' }; props = { cle: '', l: [], i: 0 }; for (const k in images) delete images[k]; }
-function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance', 'allure', 'avatar', 'parcours', 'souple']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
+function vider() { relecture++; if (typeof recu === 'object') recu = {}; if (typeof bureau === 'object') bureau = null; if (typeof registre === 'object') registre = null; progres = null; nettoyerMesures(); oublierFils(); for (const k of ['jeton', 'etat', 'photos', 'cours', 'file', 'code', 'brouillon', 'attente', 'efforts', 'avis', 'avisPlus', 'jours', 'niveau', 'rodage', 'aussi', 'badgesVus', 'cible', 'nouveau', 'pourQui', 'quota', 'visite', 'avance', 'allure', 'avatar', 'parcours', 'souple', 'debutCompte']) Api.garder(k, null); E = null; photos = {}; cours = null; feuille = null; vue = { nom: 'accueil' }; history.replaceState(null, '', location.pathname); }
 /* Le responsable a trois modes sur son téléphone. Celui qui est ouvert occupe les clés habituelles, les deux autres attendent dans « comptes ». */
 const role = () => E.moi.coach ? 'responsable' : E.moi.essai || 'membre', comptes = () => Api.lire('comptes', {});
 { const a = Api.lire('autre'); if (a) { if (a.etat && a.etat.moi && a.etat.moi.coach) Api.garder('comptes', { responsable: a }); Api.garder('autre', null); } }   // avant le 27/12/2026, un seul compte attendait
 // le compte ouvert n'existe plus : un profil d'essai laisse la place au responsable
 function deconnecter() { const { responsable: a, ...reste } = comptes(); vider(); Api.garder('comptes', a ? reste : null); if (a) ouvrirCompte(a); else rendre(); }
-const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite', 'allure', 'avatar', 'parcours', 'souple'];
+const DU_COMPTE = ['jeton', 'code', 'etat', 'jours', 'niveau', 'rodage', 'aussi', 'brouillon', 'efforts', 'avis', 'badgesVus', 'pourQui', 'quota', 'avance', 'visite', 'allure', 'avatar', 'parcours', 'souple', 'debutCompte'];
 function ouvrirCompte(a) { for (const k of DU_COMPTE) Api.garder(k, a[k] || null); E = a.etat; aller(E.moi.coach ? 'suivi' : 'accueil', {}, true); rafraichir(); }
 
 /* Les séances finies sans réseau attendent ici, puis partent toutes seules. */
@@ -278,14 +278,21 @@ const cadre = (corps, menu = true) => H`${corps}${menu ? nav() : ''}`;
 
 let dernierEcran = '';
 function rendre() {
-  const cle = JSON.stringify([vue.nom, vue.id, vue.fil, vue.etape]), page = $('.page'), y = cle === dernierEcran && page ? page.scrollTop : 0;
+  const cle = JSON.stringify([vue.nom, vue.id, vue.fil, vue.etape]), page = $('.page, .directJeu'), y = cle === dernierEcran && page ? page.scrollTop : 0;
   const sans = nouveau();
   if (!E || !jeton()) { if (vue.choisir || !['porte', 'rejoindre', 'coacher', 'retrouver', 'court', 'passage', ...sans ? ['pret', ...onglets().map(o => o[0])] : []].includes(vue.nom) || sans && vue.nom === 'rejoindre' && !porte.info) vue = { nom: sans ? 'accueil' : 'porte' }; }
   else if (!ecrans[vue.nom] || ['porte', 'rejoindre', 'coacher', 'retrouver', 'passage', 'pret', 'choisirGroupe', 'sansGroupe'].includes(vue.nom) || vue.nom === 'court' && !(vue.choisir && E.moi.coach) || vue.nom === 'accueil' && E.moi.coach) vue = { nom: E.moi.coach ? 'suivi' : 'accueil' };
   if (parcoursDu()) vue = { nom: 'parcours' };   // la question d'accord, restée sans réponse
+  if (E && jeton() && !Api.lire('debutCompte')) {
+    // Mise à jour d'un compte existant. Les modes d'essai ne partagent pas la date du membre.
+    const ici = !E.moi.coach && !E.moi.essai && Api.lire('venu');
+    Api.garder('debutCompte', ici || E.jour || aujourdhui());
+  }
+  if (vue.nom !== 'progres' && page?.classList.contains('labo') && !page.classList.contains('moncorps')) quitterComparaison();
+  const source = cle !== dernierEcran && page ? Eclat.source(page) : null;
   const vus = [...document.querySelectorAll('.mouv')], avant = placesMenu(); const ecran = sans && onglets().some(o => o[0] === vue.nom) ? vue.nom === 'accueil' ? 'choisirGroupe' : 'sansGroupe' : vue.nom; appli.innerHTML = ecrans[ecran]().s; glisser(avant);
-  const p2 = $('.page'); if (p2 && y) p2.scrollTop = y; if (p2 && cle !== dernierEcran) p2.classList.add('entre');
-  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); veiller(); noterLieu(ecran); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge(); suivreVisite();
+  const p2 = $('.page, .directJeu'); if (p2 && y) p2.scrollTop = y; if (cle !== dernierEcran) (p2 || $('.chat'))?.classList.add('entre');
+  dernierEcran = cle; if (feuille) dessinerFeuille(); if (apres[ecran]) apres[ecran](); garderMouvements(vus); if (source && p2) Eclat.relier(source, p2); veiller(); noterLieu(ecran); poserTheme($('.joue, .porte, .arrivee, .labo') ? '#0d0b09' : ''); if ($('.arrivee')) document.documentElement.dataset.theme = 'sombre'; donnerPasse(); feterBadge(); suivreVisite();
 }
 function dessinerFeuille() {
   const v = document.createElement('div'); v.className = 'voile'; v.innerHTML = H`<section class="feuille" data-nom="${feuille.nom}" role="dialog" aria-modal="true">${feuilles[feuille.nom](feuille)}</section>`.s;
@@ -293,7 +300,8 @@ function dessinerFeuille() {
 }
 
 /* ---------- les mouvements en 3D : l'image fixe dans les listes, l'image animée quand on ouvre l'exercice */
-let fige = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mouvementReduit = matchMedia('(prefers-reduced-motion:reduce)');
+let fige = mouvementReduit.matches;
 const modele = k => Api.lire('modele') || 'hf'[EXOS.liste.findIndex(e => e.k === k) % 2];   // tant qu'on n'a rien choisi, un homme et une femme en alternance
 const geste = (k, longue) => EXOS.par[k] ? H`<img src="${EXOS.image(k, modele(k), 'pose')}" alt="" decoding="async"${longue ? brut(' loading="lazy"') : ''} style="${'--h:' + EXOS.par[k].h}">` : ico('haltere');
 const mouvement = k => H`<button class="mouv" data-a="figer" data-v="${k}" aria-label="${(fige ? 'Lancer' : 'Arrêter') + ' le mouvement'}" style="${`background-image:url(${EXOS.image(k, modele(k), 'mini')})`}"><img src="${EXOS.image(k, modele(k), fige && 'mini')}" alt="${EXOS.par[k].nom}">${fige ? H`<span class="lec">${LECTURE}</span>` : ''}</button>`;
@@ -301,7 +309,17 @@ const mouvement = k => H`<button class="mouv" data-a="figer" data-v="${k}" aria-
 const mouvements = s => s.exos.filter(e => EXOS.par[e.k] && EXOS.par[e.k].zone !== 'Échauffement').map(e => e.k);
 const rangee = (s, n = 3) => H`<span class="rangee">${mouvements(s).length ? mouvements(s).slice(0, n).map(k => geste(k)) : ico('haltere')}</span>`;
 const infos = s => H`<span class="infos"><span>${ico('haltere')}${pluriel(s.exos.length, 'exercice')}</span>${s.exos.length ? H`<span>${ico('horloge')}${Seance.minutes(s)} min</span>` : ''}</span>`;
-actions.figer = () => { fige = !fige; for (const m of document.querySelectorAll('.mouv')) m.outerHTML = mouvement(m.dataset.v).s; };
+function figerGestes(oui) {
+  fige = oui;
+  for (const m of document.querySelectorAll('.mouv')) m.outerHTML = mouvement(m.dataset.v).s;
+}
+actions.figer = () => figerGestes(!fige);
+mouvementReduit.addEventListener?.('change', e => {
+  figerGestes(e.matches);
+  if (!e.matches) return;
+  for (const image of document.querySelectorAll('.studioActeur img+img, .studioDuo img+img')) image.remove();
+  for (const film of document.querySelectorAll('.scene video')) { film.pause(); film.controls = true; }
+});
 actions.modele = v => { if (!Api.lire('avatar')) Api.garder('avatar', Api.lire('modele') || '?'); Api.garder('modele', v); rendre(); };
 /* Son corps en 3D est celui du modèle choisi à l'arrivée, et il ne se change plus (demande de HMG du 01/01/2027) : la bascule d'un exercice ne change que les démonstrations. « ? » : on ne sait pas (compte rouvert sur un nouveau téléphone, ou toutes ses mesures effacées), Progrès le demande une fois. */
 const corpsChoisi = () => { const v = Api.lire('avatar') || Api.lire('modele'); return v === 'h' || v === 'f' ? v : ''; };
@@ -330,11 +348,13 @@ const adresse = () => location.pathname + (jeton() ? '' : location.hash);   // d
 const lien = () => { const h = new URLSearchParams(location.hash.slice(1)); return { e: h.get('e'), coach: h.get('coach') }; };
 let porte = {};
 const scene = l => H`<span class="rangee">${l.map(x => x.split('-')).map(([k, m]) => H`<img src="${EXOS.image(k, m, 'pose')}" alt="" style="${'--h:' + EXOS.par[k].h}">`)}</span>`;
-const entree = (titre, mot, boutons) => H`<main class="page porte studioPorte"><div class="fond scenette">${duo()}</div>${marque()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
+// Le même H que sur l’icône, en relief derrière le plateau.
+const fondH = () => H`<span aria-hidden="true" class="fondH">${directLogo()}</span>`;
+const entree = (titre, mot, boutons) => H`<main class="page porte studioPorte"><div class="fond scenette">${fondH()}${duo()}</div>${marque()}${boutonClics()}<div class="bas"><h1>${titre}</h1><p>${mot}</p>${boutons}</div></main>`;
 // la même invitation partout : lien public, lien d'un ami, simple ouverture. On rejoint des gens, pas un programme (demande de HMG du 31/12/2026)
 const COMMUNITY = H`<span class="nomEntier">HMG Community</span>`, ENTRAIDE = H`<span class="entraide">Un jour t’as la flemme, on te motive.<br>Un jour t’es à fond, tu motives les autres.</span>`;
-ecrans.porte = () => Api.lire('court') ? entree('Plus jamais seul à la salle', ENTRAIDE, H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`)
-  : entree(H`Rejoins ${COMMUNITY}`, ENTRAIDE, H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux petit">On entre avec le lien d’un membre.</p>`);
+ecrans.porte = () => Api.lire('court') ? entree('Plus jamais seul à la salle', ENTRAIDE, H`<button class="btn" data-a="porte" data-v="court">Entrer mon code</button><button class="btn s" data-a="porte" data-v="rejoindre">J’ai une invitation ${ico('fleche')}</button><button class="btn v" data-a="porte" data-v="retrouver">Utiliser mon code de secours</button>`)
+  : entree(H`<span class="rejoins">Rejoins</span> ${COMMUNITY}`, ENTRAIDE, H`<button class="btn" data-a="porte" data-v="rejoindre">J’ai une invitation ${ico('fleche')}</button><button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="doux petit">On entre avec le lien d’un membre.</p>`);
 apres.porte = () => { chargerClics(); };
 actions.porte = v => { porte = {}; aller(v); };
 const teteRetour = (t, plus) => H`<div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><h1>${t}</h1>${plus || ''}</div>`;
@@ -350,8 +370,8 @@ const teteBut = (e, titre, petit) => H`<div class="${'teteBut scenette ' + (BUTS
 function cocher(b) { for (const x of b.parentNode.children) { x.classList.toggle('y', x === b); x.setAttribute('aria-checked', x === b); } }
 // par le responsable, on rejoint HMG Community ; par un ami ou un mentor, son prénom passe d'abord
 const accueillir = () => { const { parrain, coach } = porte.info, dans = autreAppli();
-  return entree(coach ? H`Rejoins ${COMMUNITY}` : H`<span class="long">${parrain} t’invite dans ${COMMUNITY}</span>`, ENTRAIDE,
-    H`${dans ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">Je rejoins</button>`}<button class="${dans ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="${dans ? 'doux petit utile' : 'doux petit'}">${dans ? `Tu es dans ${dans}. Passe dans ${navigateur()} pour mettre l’appli sur ton écran.` : 'Quelques questions, une minute, et c’est fait.'}</p>`); };
+  return entree(coach ? H`<span class="rejoins">Rejoins</span> ${COMMUNITY}` : H`<span class="long">${parrain} t’invite dans ${COMMUNITY}</span>`, ENTRAIDE,
+    H`${dans ? H`<button class="btn" data-a="sortirIci">Ouvrir dans ${navigateur()}</button><button class="btn s" data-a="suite">Continuer ici</button>` : H`<button class="btn" data-a="suite">Je rejoins ${ico('fleche')}</button>`}<button class="${dans ? 'btn v' : 'btn s'}" data-a="porte" data-v="retrouver">J’ai déjà un compte</button><p class="${dans ? 'doux petit utile' : 'doux petit'}">${dans ? `Tu es dans ${dans}. Passe dans ${navigateur()} pour mettre l’appli sur ton écran.` : 'Quelques questions, une minute, et c’est fait.'}</p>`); };
 ecrans.rejoindre = () => porte.cherche ? entree('On ouvre ton invitation', 'Une seconde.', '') : porte.info ? questions[vue.etape] ? ecranQuestion() : accueillir()
   : H`<main class="page entrer">${teteRetour('Ton invitation')}${porte.souci ? H`<p class="souci" role="alert">${porte.souci}</p>` : H`<p class="doux">Le plus simple est d’ouvrir le lien envoyé par ton ami ou par un Mentor HMG. Sinon, colle le lien ou le code ici.</p>`}<label class="champ"><span>Lien ou code d’invitation</span><input type="text" id="invite" autocomplete="off" autocapitalize="characters" value="${porte.code || ''}"></label><button class="btn" data-a="voirInvite">Continuer</button>${porte.souci ? H`<button class="btn s" data-a="porte" data-v="retrouver">J’ai déjà un compte</button>` : ''}<p class="doux" style="font-size:15px">Pas d’invitation ? Demande à quelqu’un qui utilise déjà l’appli. Un lien fait entrer une seule personne.</p></main>`;
 
@@ -385,10 +405,10 @@ const questions = {
 };
 const etapes = () => Object.keys(questions);
 const ecranQuestion = () => { const l = etapes(), i = l.indexOf(vue.etape), q = questions[vue.etape], y = q.lit();
-  return H`<main class="page arrivee studioAccueil" data-studio="${vue.etape}"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><div class="avance" role="progressbar" aria-label="${`Question ${i + 1} sur ${l.length}`}" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${i + 1}"><i style="${`width:${100 * (i + 1) / l.length}%`}"></i></div>${boutonClics()}</div>
+  return H`<main class="page arrivee studioAccueil" data-studio="${vue.etape}"><div class="tete"><button class="retour" data-a="retour" aria-label="Retour">${ico('retour')}</button><div class="avance" role="progressbar" aria-label="${`Question ${i + 1} sur ${l.length}`}" aria-valuemin="0" aria-valuemax="${l.length}" aria-valuenow="${i + 1}"><i style="${`width:${100 * (i + 1) / l.length}%`}"></i></div><span class="pasStudio" aria-hidden="true"><b>${i + 1}</b>/${l.length}</span>${boutonClics()}</div>
     <div class="titre"><h1>${q.titre}</h1>${q.mot ? H`<p class="doux">${typeof q.mot === 'function' ? q.mot() : q.mot}</p>` : ''}</div>${q.corps(y)}<div class="pied"><button class="btn" data-a="suite" ${y ? '' : brut('disabled')}>${q.bouton || 'Continuer'}</button></div></main>`; };
 let avance = 0;   // la barre part d'où elle était
-apres.rejoindre = () => { chargerClics(); placerButs(); suivreCompagnon(); const i = $('.avance i'), n = i ? parseFloat(i.style.width) : 0; if (i && i.animate && !fige) i.animate([{ width: avance + '%' }, { width: n + '%' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); avance = n; };
+apres.rejoindre = () => { chargerClics(); placerButs(); suivreCompagnon(); const i = $('.avance i'), n = i ? parseFloat(i.style.width) : 0; if (i && n && i.animate && !fige) i.animate([{ transform: 'scaleX(' + avance / n + ')' }, { transform: 'scaleX(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' }); avance = n; };
 actions.repondre = (v, b) => { questions[vue.etape].ecrit(v); cocher(b); $('.pied [data-a=suite]').disabled = false;
   if (vue.etape === 'modele') studioChoisirModele(v); };
 actions.suite = () => { const l = etapes(), i = l.indexOf(vue.etape); return vue.etape === 'nom' ? finirQuestions() : aller('rejoindre', { etape: l[i + 1] }); };
@@ -427,7 +447,7 @@ actions.voirInvite = () => { const v = codeDans($('#invite').value); if (!v) ret
 document.addEventListener('paste', e => { if (e.target.id === 'invite') setTimeout(() => { const z = $('#invite'); if (z && /[#&]e=\w{9}|\/rejoindre\b/i.test(z.value)) actions.voirInvite(); }); });
 // un lien suivi depuis dehors : on ne montre pas la page du code pendant qu'on le lit
 function ouvrirInvite(code) { porte = { nom: porte.nom, code, cherche: true }; vue = { nom: 'rejoindre' }; rendre(); return voirInvite(code); }
-function entrer(r) { Api.garder('jeton', r.jeton); if (r.etat.equipe && Api.lire('aussi') === r.etat.equipe.objectif) Api.garder('aussi', Api.lire('cible')); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
+function entrer(r) { Api.garder('jeton', r.jeton); Api.garder('debutCompte', r.etat.jour || aujourdhui()); if (r.etat.equipe && Api.lire('aussi') === r.etat.equipe.objectif) Api.garder('aussi', Api.lire('cible')); for (const k of ['invite', 'nouveau', 'cible']) Api.garder(k, null); poser(r.etat); if (r.code) Api.garder('code', r.code); porte = {}; }
 /* Les questions sont finies, mais on n'a pas encore de groupe. Rien n'est parti à la base : le prénom et l'invitation attendent sur le téléphone, et l'appli s'ouvre sur les groupes. */
 const nouveau = () => E && jeton() ? null : Api.lire('nouveau');
 function finirQuestions() {
@@ -470,7 +490,7 @@ actions.rejoindreGroupe = async id => {
   const r = await Api.appel('rejoindre', { invite: n.code, equipe: id, nom, seize: true, cle: n.cle });   // la clé : si la réponse se perd, ce téléphone peut recommencer
   if (r.err === 'pris') { ouvrir({ nom: 'groupe', id, pris: true }); return $('#nom').select(); }
   if (['inconnu', 'servie', 'ferme'].includes(r.err)) { feuille = null; return relireGroupes(); }
-  if (probleme(r)) return; entrer(r); reglerSemaine(); Api.garder('visite', 1); etape('rejoint'); if (QUESTION_PARCOURS) { Api.garder('parcours', 'demander'); return demanderParcours(); } bienvenue(); toast(`Te voilà dans « ${E.equipe.nom} ».`);
+  if (probleme(r)) return; entrer(r); reglerSemaine(); Api.garder('visite', 1); etape('rejoint'); if (QUESTION_PARCOURS) { Api.garder('parcours', 'demander'); return demanderParcours(); } bienvenue(); if (!visiteEnCours()) toast(`Te voilà dans « ${E.equipe.nom} ».`);
 };
 // l'appli se rouvre sans groupe : on relit l'invitation, ou celle d'un nouveau lien. Sans réseau, on garde ce qu'on avait
 async function relireGroupes(code) {
@@ -524,15 +544,18 @@ actions.onglet = v => aller(v, {}, onglets().some(o => o[0] === vue.nom) || vue.
 
 /* ---------- accueil du membre */
 // le prochain jour choisi ; un jour passé sans séance n'est jamais montré du doigt
-const prochainJour = () => { if (souple()) return enAvance() ? iciJour() === 6 ? 'dès demain' : 'dès lundi' : iciJour() > 3 ? 'avant lundi' : 'quand tu veux';   // « Flexible » : aucun jour n'est attendu
+const prochainJour = () => { if (souple()) return enAvance() ? iciJour() === 6 ? 'dès demain' : 'dès lundi' : 'quand tu veux';   // « Flexible » : aucun jour n'est attendu
   if (enAvance()) { const d = mesJours()[programme().seances.filter(s => estFaite(s.id)).length]; return d == null ? '' : d === 0 && iciJour() === 6 ? 'demain' : JOURS[d].toLowerCase(); }
   const a = aujourdhui(), l = mesJours(), ici = (jourDe(a).getDay() + 6) % 7, n = [0, 1, 2, 3, 4, 5, 6].find(x => l.includes((ici + x) % 7) && !(x === 0 && miennes().some(y => y.j === a))); return n == null ? '' : n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : JOURS[(ici + n) % 7].toLowerCase(); };
 const boutonProfil = () => H`<button data-a="profil" aria-label="Mon profil">${av(membre(E.moi.id))}</button>`;
 function carteSeance() {
   const p = programme(), s = cours ? seanceNommee(cours.sid) || { id: cours.sid, titre: cours.titre, exos: cours.exos } : aFaire(), n = p.seances.length;
   if (!s) return H`<section class="grande repos2">${n ? rangee(p.seances[0], 3) : ''}<h2>${n ? 'Une semaine d’avance' : 'Le programme arrive'}</h2><p>${n ? `Bravo${aideur() ? '' : ', repose-toi'}. La suite arrive lundi.` : 'Les premières séances sont en préparation.'}</p>${n ? H`<button class="btn" data-a="onglet" data-v="chat">Voir le groupe</button>` : ''}</section>`;
-  const i = p.seances.findIndex(x => x.id === s.id), k = mouvements(s)[0];
-  return H`<section class="grande">${k ? H`<div class="podium">${mouvement(k)}</div>` : ''}<div class="dit"><p>${cours ? 'En cours' : i < 0 ? 'Ta séance' : `Séance ${i + 1} sur ${n}${prochainJour() ? ', ' + prochainJour() : ''}`}</p><h2>${s.titre}</h2>${infos(s)}</div>
+  const i = p.seances.findIndex(x => x.id === s.id), k = mouvements(s)[0], jour = !cours && i >= 0 && prochainJour();
+  return H`<section class="grande afficheJour">
+    <div class="enTeteSeance"><span>${directLogo()}${cours ? 'En cours' : i < 0 ? 'Ta séance' : H`Séance <b>${i + 1}</b> sur ${n}`}</span>${jour ? H`<span>${jour}</span>` : ''}</div>
+    ${k ? H`<div class="podium">${fondH()}<i class="socleJour" aria-hidden="true"></i>${mouvement(k)}</div>` : ''}
+    <div class="dit"><h2>${s.titre}</h2>${infos(s)}</div>
     ${cours ? H`<button class="btn" data-a="reprendre">Reprendre${ico('fleche')}</button>` : H`<button class="btn" data-a="seance" data-v="${s.id}">Commencer${ico('fleche')}</button>`}</section>`;
 }
 // les autres séances de la semaine, en images
@@ -542,7 +565,7 @@ function autresSeances() {
 }
 function dejaFaite(id) {
   const l = [...new Set(faites().filter(x => x.s === id && x.m !== E.moi.id).map(x => x.m))].map(membre).filter(Boolean);
-  return H`<button class="carte" data-a="onglet" data-v="chat">${l.length ? H`<span class="pile">${l.slice(0, 4).map(m => av(m))}</span>` : ''}<div><b>${l.length ? (l.length > 1 ? pluriel(l.length, 'personne') + ' l’ont déjà faite' : l[0].nom + ' l’a déjà faite') : 'Personne ne l’a encore faite'}</b><small>dans ton groupe</small></div>${ico('fleche')}</button>`;
+  return H`<button class="carte" data-a="onglet" data-v="chat">${l.length ? H`<span class="pile">${l.slice(0, 4).map(m => av(m))}</span>` : ''}<div><b>${l.length ? (l.length > 1 ? pluriel(l.length, 'personne') + ' l’ont déjà faite' : l[0].nom + ' l’a déjà faite') : 'Voir les messages'}</b><small>dans ton groupe</small></div>${ico('fleche')}</button>`;
 }
 // ce que ChatGPT nous a conseillé : rassurer à la première séance, ne jamais culpabiliser après
 const debut = () => !Object.keys(E.charges || {}).length && !miennes().length && !Api.lire('premiere');
@@ -557,8 +580,6 @@ function motDouceur() {
   if (!niveau()) return suivi() ? '' : H`<button class="carte pale" data-a="monNiveau"><div><b>Depuis quand tu vas à la salle ?</b><small>Réponds une fois, et tes séances s’adaptent.</small></div>${ico('fleche')}</button>`;   // entré avant cette question
   if (debut()) return H`<div class="carte pale"><div><b>${enAvance() && prochainJour() ? `Ta première séance : ${prochainJour()}` : 'Ta première séance ici'}</b><small>${niveau().conseil}</small></div></div>`;
   if (enRodage() && !suivi() && Api.lire('rodage') >= RODAGE) return H`<div class="carte pale col"><b>${Api.lire('rodage')} séances faites, bravo</b><small>On ajoute une série par exercice ?</small><span class="deuxPuces"><button class="puce" data-a="finRodage" data-v="1">Oui, j’ajoute</button><button class="puce s" data-a="finRodage">Pas encore</button></span></div>`;
-  const ici = (jourDe(aujourdhui()).getDay() + 6) % 7;   // pas de rappel tant qu'il reste un de ses jours cette semaine
-  if (!enAvance() && Api.lire('premiere') && !miennes().length && ici >= 3 && !mesJours().some(j => j >= ici) && aFaire()) return H`<div class="carte pale"><div><b>Pas encore venu cette semaine ? Pas grave.</b><small>Une seule séance, même courte, et tu gardes le rythme.</small></div></div>`;
   return '';
 }
 function carteReponse() {   // un mentor a répondu
@@ -576,7 +597,7 @@ function motDuCoach() {
   return H`<div class="carte mot">${av(c)}<div><b>Le mot ${de(c.nom)}</b>${p.mot ? H`<small>${p.mot}</small>` : ''}</div>${p.voix ? H`<button class="lec" data-a="ecouter" data-v="${p.voix}" aria-label="Écouter le message">${LECTURE}</button>` : ''}</div>`;
 }
 ecrans.accueil = () => { const s = aFaire(), jour = aujourdhui();
-  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1>Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaineVive()}${motSemaine()}${motDouceur()}${carteSeance()}
+  return cadre(H`<main class="page accueil"><div class="tete jour">${boutonProfil()}<div><h1 class="${E.moi.nom.length > 12 ? 'nomLong' : ''}">Salut ${E.moi.nom}</h1><time datetime="${jour}">${dateFr(jour, { weekday: 'long', day: 'numeric', month: 'long' })}</time></div><button class="rb" data-a="inviter" aria-label="Inviter un ami">${ico('ami')}</button></div>${carteReponse()}${carteAider()}${semaineVive()}${motSemaine()}${motDouceur()}${carteSeance()}
     ${carteEvolution()}
     ${s && !cours && !debut() && !enAvance() ? dejaFaite(s.id) : ''}${autresSeances()}${motDuCoach()}${file().length ? H`<p class="doux" style="text-align:center;font-size:15px">Une séance attend le réseau pour partir.</p>` : ''}</main>`); };
 
@@ -652,17 +673,17 @@ actions.fermer = fermer;
 
 /* ---------- la séance en cours */
 const garderCours = () => Api.garder('cours', cours);
-let son = null, ctx = null;
-function reveillerSon() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); if (!son) { son = new Audio(); son.preload = 'auto'; } } catch { /* pas de son sur cet appareil */ } }
-function bip() { try { if (navigator.vibrate) navigator.vibrate([90, 60, 90]); if (!ctx || Api.lire('discret')) return; [0, .22].forEach((d, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + d; o.frequency.value = i ? 1040 : 780; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .18); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + .2); }); } catch { /* idem */ } }
+let son = null;
+function reveillerSon() { try { if (!son) { son = new Audio(); son.preload = 'auto'; } } catch { /* pas de son sur cet appareil */ } }
+// Les consignes se lisent uniquement sur demande. Le minuteur ne joue aucun son.
 const lancer = async id => {
   const s = seanceNommee(id); if (!s) return;
-  reveillerSon(); cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); prechargerGestes(cours.exos); direConsigne();
+  cours = Seance.creer(s, aujourdhui(), E.charges); garderCours(); aller('joue', {}, vue.nom === 'seance'); prechargerVoix(); prechargerGestes(cours.exos);
 };
 actions.commencer = v => { const faite = cours && cours.exos.some(e => e.faites); return cours && cours.sid === v && (faite || cours.jour === aujourdhui()) ? actions.reprendre() : faite ? ouvrir({ nom: 'remplacerCours', id: v }) : lancer(v); };
 feuilles.remplacerCours = f => H`<h2>Une séance est déjà commencée</h2><p class="doux">« ${cours.titre} » n’est pas terminée. Si tu en commences une autre, elle sera perdue.</p><button class="btn" data-a="reprendre">Reprendre « ${cours.titre} »</button><button class="btn s" data-a="lancer" data-v="${f.id}">Commencer l’autre</button>`;
 actions.lancer = v => { feuille = null; return lancer(v); };
-actions.reprendre = () => { reveillerSon(); aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
+actions.reprendre = () => { aller('joue'); prechargerVoix(); prechargerGestes(cours.exos); };
 const segments = () => H`<div class="seg" role="img" aria-label="Exercice ${cours.i + 1} sur ${cours.exos.length}">${cours.exos.map((e, i) => H`<i class="${i < cours.i ? 'y' : i === cours.i ? 'ici2' : ''}"></i>`)}</div>`;
 function sceneExo(e) {
   if (e.video) return H`<video src="${Api.videoUrl(e.video)}" ${EXOS.par[e.k] ? H`poster="${EXOS.image(e.k, modele(e.k), 'mini')}"` : ''} muted playsinline ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'controls' : 'autoplay loop'}></video>`;
@@ -707,11 +728,11 @@ const facile = k => (Api.lire('efforts') || {})[k] === 1;
 const derniere = e => { const d = (E.charges || {})[e.k]; return d ? (d === e.kg ? (facile(e.k) && !aideur() ? `c’était facile : essaie ${kilo(d + Seance.pas(d))}` : 'comme la dernière fois') : 'la dernière fois : ' + kilo(d)) : e.kg ? 'ta charge' : aideur() ? 'pas encore notée' : !niveau() || niveau() === NIVEAUX.debut ? 'première fois ? prends léger' : niveau() === NIVEAUX.reprise ? 'commence plus léger qu’avant' : 'mets ton poids habituel'; };
 const aPoids = e => EXOS.par[e.k] ? EXOS.par[e.k].poids : !e.temps;
 const suite = f => (...a) => { f(...a); garderCours(); rendre(); };
-actions.serie = suite(() => { reveillerSon(); const i = cours.i; Seance.serieFaite(cours); if (cours.i !== i && cours.phase === 'serie') direConsigne(); });
-actions.chrono = suite(() => { reveillerSon(); Seance.chrono(cours); });
+actions.serie = suite(() => Seance.serieFaite(cours));
+actions.chrono = suite(() => Seance.chrono(cours));
 actions.stopChrono = suite(() => Seance.arreterChrono(cours));
 actions.plusRepos = suite(() => Seance.plusDeRepos(cours, 15));
-actions.finRepos = suite(() => { Seance.finRepos(cours); if (cours.s === 1) direConsigne(); });
+actions.finRepos = suite(() => Seance.finRepos(cours));
 actions.poids = suite(v => { const e = Seance.exo(cours), n = +v, p = Seance.pas(n < 0 ? (e.kg || 0) - .1 : e.kg); e.kg = Seance.charge(Math.round(((e.kg || 0) + n * p) * 2) / 2); });
 actions.saisirPoids = () => { ouvrir({ nom: 'poids' }); $('#kg').focus(); };
 feuilles.poids = () => H`<h2>Ta charge</h2><p class="doux">Le poids que tu utilises, en kilos${/Haltères/.test((EXOS.par[Seance.exo(cours).k] || {}).mat) ? H`. <b>Avec deux haltères, note le poids d’un seul</b>` : ''}. L’appli te le proposera la prochaine fois.</p><input type="text" id="kg" inputmode="decimal" maxlength="5" autocomplete="off" aria-label="Charge en kilos" value="${Seance.exo(cours).kg ? String(Seance.exo(cours).kg).replace('.', ',') : ''}"><button class="btn" data-a="poidsOui">Enregistrer</button><button class="btn v" data-a="fermer">Annuler</button>`;
@@ -735,8 +756,8 @@ setInterval(() => {
   if (!cours || vue.nom !== 'joue' || !['repos', 'chrono'].includes(cours.phase)) return;
   const r = Seance.reste(cours);
   if (r > 0) { const z = $('#compte'), j = $('#jauge'); if (z) z.textContent = cours.phase === 'repos' ? r : temps(r); if (j) j.style.width = 100 * r / cours.total + '%'; return; }
-  bip();
-  if (cours.phase === 'repos') { Seance.finRepos(cours); garderCours(); if (cours.s === 1) direConsigne(); }
+  if (!Api.lire('sansVibration') && navigator.vibrate) navigator.vibrate([90, 60, 90]);
+  if (cours.phase === 'repos') { Seance.finRepos(cours); garderCours(); }
   else { cours.phase = 'serie'; Seance.serieFaite(cours); garderCours(); }
   rendre();
 }, 250);
@@ -746,12 +767,12 @@ async function veiller() { const il = vue.nom === 'joue' && cours && cours.phase
 
 const anneau = (part, contenu, neuf) => H`<div class="${'cercle' + (neuf ? ' neuf' : '')}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>${part > 0 ? H`<circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${Math.min(100, 100 * part)} 100"/>` : ''}</svg><p>${contenu}</p></div>`;
 const chezMoi = () => E.moi.coach ? 'seances' : 'accueil';
-const teteFin = mot => H`<div class="tete"><button class="retour" data-a="onglet" data-v="${chezMoi()}" aria-label="${mot}">${ico('fermer')}</button><small>Fin de séance</small></div>`;
+const teteFin = (mot, fait, neuf) => H`<div class="tete"><button class="retour" data-a="onglet" data-v="${chezMoi()}" aria-label="${mot}">${ico('fermer')}</button>${fait ? H`<span class="${neuf ? 'sceau neuf' : 'sceau'}" aria-hidden="true">${directLogo()}${ico('coche')}</span>` : ''}<small>Fin de séance</small></div>`;
 function finSeance() {
   const liste = bilan.liste(cours), r = cours.ressenti || 0, neuf = !cours.bilanVu;
   if (neuf && liste.length) { cours.bilanVu = true; garderCours(); }
   const n = liste.reduce((a, e) => a + e.s, 0), total = cours.exos.reduce((a, e) => a + Number(e.series), 0), avant = E.charges || {}, traces = liste.filter(e => e.kg || e.bilanSecondes != null);
-  return H`<main class="page bilan">${teteFin('Plus tard')}
+  return H`<main class="page bilan">${teteFin('Plus tard', n, neuf)}
     ${n ? H`${bilan.scene(n, total, cours.titre, liste.length, { muscles: travail([{ data: liste }]).n, cles: liste.map(e => e.k) }, cours.debut, neuf)}
     ${traces.length ? H`<div class="trace lignes">${traces.map(e => bilan.ligne(e, avant[e.k]))}</div>` : ''}
     <p class="sous" id="questionEffort">C’était comment ?</p><div class="choix3" role="group" aria-labelledby="questionEffort">${['Facile', 'Bien', 'Dur'].map((t, i) => H`<button data-a="ressenti" data-v="${i + 1}" class="${r === i + 1 ? 'y' : ''}" aria-pressed="${String(r === i + 1)}">${t}</button>`)}</div>
@@ -774,7 +795,7 @@ actions.envoyerSeance = () => {
    Tout est dans `vue` : la séance en cours, elle, n'existe plus. */
 ecrans.envoyee = () => {
   const attend = file().some(s => s.jour === vue.jour && s.seance === vue.seance);
-  return H`<main class="page bilan partie">${teteFin('Terminer')}${bilan.scene(vue.n, vue.total, vue.titre, vue.exos, { muscles: vue.image.muscles, cles: vue.bilanCles }, vue.bilanDebut)}
+  return H`<main class="page bilan partie">${teteFin('Terminer', vue.n)}${bilan.scene(vue.n, vue.total, vue.titre, vue.exos, { muscles: vue.image.muscles, cles: vue.bilanCles }, vue.bilanDebut)}
     <p class="groupeOk" role="status">${ico(attend ? 'horloge' : 'coche')}<span>${!attend ? 'Envoyée au groupe' : envoiEnCours ? 'Envoi au groupe…' : 'Pas de réseau, elle partira toute seule'}</span></p>
     <button class="btn" data-a="story">${ico('partage')}Partager en story</button><button class="btn s" data-a="onglet" data-v="${chezMoi()}">Terminer</button></main>`;
 };
@@ -800,7 +821,6 @@ async function jouer(id) {
   try { await son.play(); } catch { enLecture = null; marquer(); }
 }
 actions.ecouter = id => { if (enLecture === id) { arreterSon(); marquer(); } else { arreterSon(); reveillerSon(); return jouer(id); } };
-function direConsigne() { const e = cours && cours.phase !== 'fin' && Seance.exo(cours); if (e && e.voix && !Api.lire('discret')) jouer(e.voix); }
 
 /* ---------- le chat du groupe et les fils d'aide
    Le chat est lu par tout le groupe. Un fil d'aide est lu par la personne qui demande, par tous les mentors et par le responsable. Une question posée à un seul mentor n'est lue que par lui et le responsable (js/mentor.js). */
@@ -1377,7 +1397,7 @@ actions.enleverEvoOui = id => modifierEvo(
 );
 
 actions.profil = () => ouvrir({ nom: 'profil' });
-actions.discret = () => { const o = !Api.lire('discret'); Api.garder('discret', o || null); dessinerFeuille(); toast(o ? 'Séance discrète : ton téléphone vibre, sans son.' : 'Les sons sont remis.'); };
+actions.discret = () => { Api.garder('sansVibration', Api.lire('sansVibration') ? null : 1); dessinerFeuille(); };
 actions.theme = () => { Api.garder('theme', Api.lire('theme') === 'sombre' ? null : 'sombre'); poserTheme(); dessinerFeuille(); };   // clair par défaut
 actions.mesJours = () => ouvrir({ nom: 'jours' });
 feuilles.jours = () => H`<h2>Tes jours de séance</h2><p class="doux motJours">${motJours()}</p>${choixJours()}<button class="btn" data-a="fermer">C’est bon</button>`;
@@ -1398,7 +1418,7 @@ feuilles.profil = () => { const o = E.equipe.objectif, j = mesJours();
   <button class="btn b" data-a="inviter">${ico('partage')}Inviter un ami</button>${E.moi.invites ? H`<p class="doux" style="text-align:center">${E.moi.invites > 1 ? E.moi.invites + ' personnes sont venues' : 'Une personne est venue'} grâce à toi.</p>` : ''}
   ${E.moi.coach ? H`<div class="bloc">${ligneProfil('lienPublic', 'gens', 'Mon lien public', 'Instagram')}</div><h3>Mon entraînement</h3><div class="bloc">${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>` : H`<h3>Mon entraînement</h3><div class="bloc">${ligneProfil('changer', 'cible', 'Mon objectif', lesDeux(but(E.equipe).toLowerCase(), aussi(o) && BUTS[aussi(o)]))}${ligneProfil('mesJours', 'calendrier', 'Mes jours', souple() ? `flexible, ${souple()} par semaine` : j.length > 6 ? 'tous les jours' : j.length ? j.map(d => JOURS[d].slice(0, 3).toLowerCase()).join(', ') : 'à choisir')}${ligneProfil('monNiveau', 'haltere', aideur() ? 'Mes séries' : 'Mon niveau', aideur() ? niveau() === NIVEAUX.an ? 'une de plus' : 'celles du groupe' : niveau() ? niveau().titre.toLowerCase() : 'à choisir')}${ligneProfil('carnet', 'crayon', nomCarnet(), etatCarnet())}</div>`}
   ${E.moi.assistant || E.moi.coach || E.moi.evolutions || comptes().responsable ? H`<div class="bloc">${E.moi.assistant || E.moi.coach || E.moi.evolutions ? ligneProfil('mesEvolutions', 'image', 'Mon évolution') : ''}${boutonMode()}</div>` : ''}${blocCandidature()}
-  <h3>Réglages</h3><div class="bloc">${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre', 'lune')}${reglage2('discret', 'Séance sans son', Api.lire('discret'), 'muet')}${reglageAvis()}${reglageParcours()}</div>
+  <h3>Réglages</h3><div class="bloc">${reglage2('theme', 'Thème sombre', Api.lire('theme') === 'sombre', 'lune')}${navigator.vibrate ? reglage2('discret', 'Chrono sans vibration', Api.lire('sansVibration'), 'horloge') : ''}${reglageAvis()}${reglageParcours()}</div>
   ${E.moi.essai ? '' : H`<h3>Mon code de secours</h3><div class="bloc">${codeLisible() ? H`<div class="code">${codeLisible()}</div>${ligneProfil('copierCode', 'partage', 'Copier le code')}` : H`<p class="doux">Ce code sert à ouvrir ton compte sur un autre téléphone.</p>`}${ligneProfil('codeNeuf', 'change', 'Créer un nouveau code')}${E.moi.coach ? ligneProfil('choisirCourt', 'cadenas', Api.lire('court') ? 'Changer mes 6 chiffres' : 'Choisir un code à 6 chiffres') : ''}</div>`}
   <h3>Mon compte</h3><div class="bloc"><a class="btn l" href="charte/" target="_blank" rel="noopener">${ico('insigne')}Les règles${ico('fleche')}</a><a class="btn l" href="donnees/" target="_blank" rel="noopener">${ico('cadenas')}Mes données et mes droits${ico('fleche')}</a>${ligneProfil('exporter', 'bas', 'Télécharger mes données')}${ligneProfil('fermerCompte', 'retour', 'Me déconnecter de ce téléphone')}${ligneProfil('partir', 'poubelle', E.moi.coach ? 'Supprimer ce groupe' : 'Supprimer mon compte', '', 'd')}</div><p class="doux droits">© 2026 HMG Fitness, tous droits réservés</p>`; };
 

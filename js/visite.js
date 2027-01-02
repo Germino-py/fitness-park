@@ -33,6 +33,7 @@ function allerArret(n) {
   if (carte.animate && !fige) carte.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 80, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
   carte.focus({ preventScroll: true });
 }
+function sortirVisite() { finirVisite(); if (vue.nom !== 'accueil') aller('accueil', {}, true); else $('.accueil')?.scrollTo(0, 0); }
 function finirVisite() { arret = -1; Api.garder('visite', null); if (voileVisite) voileVisite.remove(); voileVisite = null; appli.inert = false; donnerPasse(); }
 
 // ce qu'on éclaire : le morceau de l'écran dont on parle, et le bouton à toucher
@@ -64,6 +65,6 @@ function dessinerVisite(t) {
 document.addEventListener('click', e => {
   if (!voileVisite || !voileVisite.contains(e.target)) return; const b = e.target.closest('[data-visite]');
   if (!b) { const c = voileVisite.children[1]; if (!c.hidden && c.animate && !fige) c.animate([{ transform: 'none' }, { transform: 'scale(1.28)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); return; }   // à côté : le bon bouton fait signe
-  if (b.dataset.visite === 'fin') { finirVisite(); if (vue.nom !== 'accueil') aller('accueil', {}, true); } else allerArret(arret + 1);
+  if (b.dataset.visite === 'fin') sortirVisite(); else allerArret(arret + 1);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && visiteEnCours()) { finirVisite(); if (vue.nom !== 'accueil') aller('accueil', {}, true); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && visiteEnCours()) sortirVisite(); });

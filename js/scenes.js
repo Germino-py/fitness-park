@@ -11,7 +11,7 @@ const studioModele = () => Api.lire('modele') || 'h';
 const studioGeste = (k, m = studioModele(), actif = true) => H`<span class="studioActeur" data-k="${k}" aria-hidden="true">
   <img src="${EXOS.image(k, m, 'mini')}" alt="">${actif && !fige ? H`<img src="${EXOS.image(k, m)}" alt="">` : ''}
 </span>`;
-const studioScene = (k, fond = '') => H`<div class="studioScene" aria-hidden="true">${fond}<i class="studioSol"></i>${studioGeste(k)}</div>`;
+const studioScene = (k, fond = '') => H`<div class="studioScene" aria-hidden="true">${fond || fondH()}<i class="studioSol"></i>${studioGeste(k)}</div>`;
 function studioRemplacer(k, m) {
   const ancien = $('.studioScene .studioActeur');
   if (!ancien || ancien.dataset.k === k && ancien.lastElementChild.src.endsWith(EXOS.image(k, m, fige ? 'mini' : undefined))) return;
@@ -23,7 +23,7 @@ function studioRemplacer(k, m) {
 // Une personne au centre, même avant le premier choix. La deuxième réponse ne change pas le groupe.
 const studioButs = { muscle: ['curl', 'h', 'haltere'], gras: ['velo', 'f', 'coeur'], force: ['squat', 'f', 'eclair'] };
 const studioBut = () => studioButs[Api.lire('cible')] || ['couche', 'h'];
-const sceneBut = () => { const [k, m] = studioBut(); return H`<div class="studioScene" aria-hidden="true"><i class="studioSol"></i>${studioGeste(k, m)}</div>`; };
+const sceneBut = () => { const [k, m] = studioBut(); return H`<div class="studioScene" aria-hidden="true">${fondH()}<i class="studioSol"></i>${studioGeste(k, m)}</div>`; };
 function studioMotBut() {
   const un = Api.lire('cible'), deux = un && aussi(un);
   return deux ? 'En plus, ' + EN_PLUS[deux].toLowerCase() : 'Choisis-en un ou deux. Le premier détermine ton groupe.';
@@ -141,9 +141,9 @@ function studioActualiserJours() { $('.studioSemaine').innerHTML = studioSemaine
 
 // Transfert du modèle entre les scènes, sans animer deux fois le parent.
 let placeAvant = null;
-const leMannequin = () => $('.studioModeles .y .studioActeur') || $('.studioAccueil>.studioScene .studioActeur');
+const leMannequin = () => $('.studioModeles .y .studioActeur') || $('.studioAccueil>.studioScene .studioActeur') || $('.studioDuo');
 document.addEventListener('click', e => {
-  const b = e.target.closest?.('.studioAccueil [data-a=suite],.studioAccueil [data-a=retour]');
+  const b = e.target.closest?.('.studioPorte [data-a=suite],.studioAccueil [data-a=suite],.studioAccueil [data-a=retour]');
   if (!b) return;
   const r = leMannequin()?.getBoundingClientRect();
   placeAvant = r && r.height > 30 ? { r, t: Date.now() } : null;
@@ -154,7 +154,7 @@ function suivreCompagnon() {
   if (!m || !p || Date.now() - p.t > 900 || fige || !m.animate) return;
   const r = m.getBoundingClientRect(); if (r.height < 30) return;
   const dx = p.r.left + p.r.width / 2 - r.left - r.width / 2, dy = p.r.bottom - r.bottom;
-  m.animate([{ transform: `translate(${dx}px,${dy}px) scale(${p.r.height / r.height})` }, { transform: 'none' }], { duration: 430, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  m.animate([{ transform: `translate(${dx}px,${dy}px) scale(${Math.min(1.34, Math.max(.68, p.r.height / r.height))})` }, { transform: 'none' }], { duration: 430, easing: 'cubic-bezier(.2,.8,.25,1)' });
 }
 const sceneNom = nom => studioScene(studioDepart(), H`<b class="studioNom" style="${'--n:' + Math.max(4, [...(nom || '')].length)}">${nom || ''}</b>`);
 document.addEventListener('input', e => {
@@ -180,7 +180,7 @@ function montrerGeste(n) { const l = gestesDuPlan(), s = $('.plateau.plan .enSce
   [...document.querySelectorAll('.plateau.plan .film button')].forEach((b, i) => { b.classList.toggle('y', i === gesteMontre); b.setAttribute('aria-pressed', String(i === gesteMontre)); });
   if (!fige && s.animate) s.animate([{ opacity: 0, transform: 'translateY(8px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
 let tourGeste = 0;
-const rythmerGestes = () => { clearInterval(tourGeste); tourGeste = setInterval(() => { if (!$('.plateau.plan')) return clearInterval(tourGeste); if (!document.hidden && !fige) montrerGeste(gesteMontre + 1); }, 4200); };
+const rythmerGestes = () => { clearInterval(tourGeste); if (fige) return; tourGeste = setInterval(() => { if (!$('.plateau.plan')) return clearInterval(tourGeste); if (!document.hidden && !fige) montrerGeste(gesteMontre + 1); }, 4200); };
 actions.montrerGeste = v => { montrerGeste(+v); rythmerGestes(); };
 apres.pret = () => { const qui = JSON.stringify(nouveau()); rythmerGestes(); placeAvant = null; if (planVu === qui || fige) return; planVu = qui; gesteMontre = 0;
   const p = $('.page.pret'); p.classList.add('construit'); const finir = () => p.classList.remove('construit'); setTimeout(finir, 2600); p.addEventListener('pointerdown', finir, { once: true }); };   // un toucher suffit pour tout voir
