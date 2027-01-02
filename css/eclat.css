@@ -192,7 +192,7 @@
   .accueil.entre .afficheJour .fondH{animation:lointainH .82s var(--entree)}
   .studioPorte.entre .bas h1,.page.accueil.entre>.tete{animation:leveH .4s var(--entree)}
   .studioPorte.entre .bas>.btn,.accueil.entre>.grande~:is(.carte,.defile,.tetiere){animation:leveH .46s .08s var(--entree) backwards}
-  .studioAccueil.entre .pasStudio b,.studioObjectifs .y i,.studioLibre .combien b,.afficheJour .enTeteSeance b,.bilan:has(.sceau.neuf) .bilanScore b{display:inline-block;animation:chiffreH .42s var(--entree)}
+  .studioAccueil.entre .pasStudio b,.studioObjectifs .y i,.studioLibre .combien b,.afficheJour .enTeteSeance b{display:inline-block;animation:chiffreH .42s var(--entree)}
   .studioObjectifs .y i{display:grid}
   .studioAccueil.entre .fondH{animation:lointainH .5s var(--entree)}
   .page.accueil.entre>.grande,.page.accueil.entre>.affiche{animation:carteH .62s .065s var(--entree) backwards}
@@ -301,3 +301,29 @@
   72%{opacity:1;transform:perspective(800px) translateZ(5px) rotateX(-1deg)}
   to{opacity:1;transform:none}
 }
+
+/* Le centre des anneaux correspond au torse. Les vignettes passent devant. */
+.bilanOnde{
+  position:absolute;pointer-events:none;left:50%;top:48%;width:58%;aspect-ratio:1;
+  border:2px solid var(--cuivre);border-radius:50%;opacity:0;
+  background:radial-gradient(closest-side,transparent 58%,var(--reflet) 87%,var(--filet),transparent);
+  box-shadow:0 0 15px var(--filet),inset 0 0 12px var(--reflet)
+}
+.bilanOnde+.bilanOnde{border-width:1px;border-color:var(--b)}
+.bilanVictoire .bilanScore b{display:inline-block;font-size:clamp(32px,10vw,44px);font-weight:690;text-align:right}
+@media(prefers-reduced-motion:no-preference){
+  .bilanVif .bilanOnde{animation:bilanRayon .83s 1.32s ease-out backwards}
+  .bilanVif .bilanOnde+.bilanOnde{animation-delay:1.41s}
+  .bilanVif .bilanMini{animation:bilanArc .46s var(--attente) var(--entree) backwards}
+  .bilanVif .bilanNoms [data-bilan=actif]{animation:bilanBattement .31s var(--entree);color:var(--cuivre)}
+  .bilan .bilanVif .bilanScore b{animation:bilanBattement .4s 1.84s var(--entree)}
+}
+@keyframes bilanRayon{
+  from{transform:translate(-50%,-50%) scale(.12);opacity:0}
+  18%{opacity:1}to{transform:translate(-50%,-50%) scale(1.95);opacity:0}
+}
+@keyframes bilanArc{
+  from{opacity:0;transform:translate(-50%,-8%) scale(.32)}
+  68%{opacity:1;transform:translate(-50%,-53%) scale(1.07)}
+}
+@keyframes bilanBattement{40%{transform:scale(1.16)}}
