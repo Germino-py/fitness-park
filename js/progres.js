@@ -32,6 +32,7 @@ ecrans.progres = () => {
   if (progres === null) return cadre(H`<main class="page labo">${tete}<p class="vide" role="status">Chargement…</p></main>`);
   return cadre(H`<main class="page labo">${tete}
     <section class="${'corps3d' + (labo.muscle && labo.corps ? ' pres' : '')}" aria-label="Tes muscles">${lectures()}<div class="toile"></div>${invite()}${deTout()}</section>
+    <button class="btn s" data-a="storyAvatar">${ico('partage')}Partager mon avatar</button>
     ${volet()}
     <div class="bascule labo-choix" role="group" aria-label="Période">${Object.entries(PERIODES).map(([v, t]) => H`<button data-a="periode" data-v="${v}" class="${labo.periode === v ? 'y' : ''}" aria-pressed="${labo.periode === v ? 'true' : 'false'}">${t}</button>`)}</div>
     <div id="fiche-muscle">${ficheMuscle()}</div>
@@ -197,6 +198,7 @@ async function monterCorps() {
 }
 apres.progres = async () => {
   if (progres !== null) { monterCorps(); suivreDoigt(); }
+  if (story?.avatar && progres !== null) return;   // refermer l’affiche ne demande aucune donnée
   const compte = jeton(), r = await Api.appel('progres'); if (compte !== jeton()) return; if (r.err) { if (progres === null && vue.nom === 'progres') { const v = $('.vide'); if (v) v.textContent = 'Pas de réseau. Réessaie dans un instant.'; } return; }
   if (exemple) { const montrees = mesures; exemple.progres = r.seances; rangerMesures(r.mesures); exemple.mesures = mesures; mesures = montrees; return; }   // la démonstration est à l'écran : les siennes attendent
   const avant = JSON.stringify([progres, mesures]); progres = r.seances; rangerMesures(r.mesures); const neuf = avant !== JSON.stringify([progres, mesures]); if (neuf && vue.nom === 'progres' && !feuille) rendre();

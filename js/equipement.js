@@ -471,6 +471,8 @@ function avatarCouper(f,ref,v,style) {
   const ourlet=grand?.518:sweat?.54:sport?.653:haut==='long'?.526:.558;
   const jambe=leg?.067:jog?.061:bas==='bermuda'?.305:.404;
   const {min,max,sin,abs}=Math, doux=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  // Dans les jambes, seuls les sommets du corps portent des plis.
+  const froisse=jog?new Float32Array(N):null;
   const nu=[], tissu=[], A=[],B=[],P=[],bord=[],epais=[],genre=[], E=new Map();
   // Signé en unités du mannequin, positif dans le patron. Le masque du bras
   // sépare le dessous des manches du flanc, même sur des épaules larges.
@@ -510,13 +512,35 @@ function avatarCouper(f,ref,v,style) {
       if(sweat)e*=.46+.54*doux(.012,.036,d);
       if(bras)e*=.60+.40*doux(.004,.038,d);
       e*=1-.76*jonction;
+    }else if(g===1 && jog){
+      // La jambe tombe droit du haut de la cuisse au mollet. Le coton
+      // s'accumule au genou et juste au-dessus du bord élastique.
+      const cheville=style.baskets==='montante' ? .110 : style.baskets ? .090 : .081;
+      const genou=doux(.20,.268,y)*doux(.35,.29,y);
+      const cuisse=doux(.21,.335,y),mollet=doux(.21,.117,y);
+      const plis=sin(155*y+35*ax-28*z)+.55*sin(249*y-40*ax+22*z);
+      const tombe=.018+.004*genou+.006*mollet+.007*cuisse;
+      const relief=(.0013+.0032*genou+.0024*mollet)*plis
+        +.0021*sin(141*ax+47*z+8*sin(y*13))*(1-genou);
+      const ampleur=doux(cheville,cheville+.033,y)*doux(.565,.395,y);
+      // Garder le jour entre les jambes et passer sous le T-shirt.
+      const libre=doux(.001,.043,ax);
+      e=.006+ampleur*(tombe+relief-.006)*libre;
+      // Deux plis en biais cassent la ligne du pantalon sans creuser le genou.
+      // Les garder après le lissage, qui tend le reste du panneau.
+      if(genou && a===b){
+        const pli=sin(216*y+54*ax+13*z)+.55*sin(322*y-47*ax+22*z);
+        froisse[a]=.0024*genou*libre*pli;
+      }
+      e*=1-.62*doux(.040,.004,ax)*doux(.514,.435,y);
+      if(style.baskets)e*=.25+.75*doux(cheville-.02,cheville,y);
+      if(haut&&!sport)e*=1-.89*doux(ourlet-.06,ourlet-.002,y);
     }else if(g===1){
-      const genou=doux(.12,.286,y)*doux(.36,.28,y),fourche=doux(.042,.006,ax);
+      const fourche=doux(.042,.006,ax);
       const plis=sin(y*177+4*sin(27*x)+z*36)+.52*sin(296*y-32*ax+42*z);
-      e+=(leg?.0003:jog?.008:.0045)+plis*(leg?.00038:jog?.0017*(1+genou):.0012);
+      e+=(leg?.0003:.0045)+plis*(leg?.00038:.0012);
       if(!leg)e+=.001*doux(.045,0,y-jambe);
       e*=1-fourche*.66*doux(.515,.445,y);
-      if(jog)e*=.42+.58*doux(.012,.036,y-jambe);
       if(style.baskets)e*=.19+.81*doux(.095,.127,y);
       if(haut&&!sport)e*=1-.89*doux(ourlet-.043,ourlet+.011,y);
     }
@@ -638,6 +662,11 @@ function avatarCouper(f,ref,v,style) {
     }
     for(let i=0;i<n;i++){
       const o=i*6;
+      if(froisse && genre[i]===1 && froisse[a0[i]]){
+        const s=a0[i]*6, pli=froisse[a0[i]];
+        p[o]+=pli*din[s+3];
+        p[o+2]+=pli*din[s+5];
+      }
       p[o+3]=p[o+4]=p[o+5]=0;
       // Ni les deux cuisses ni le dessous des bras ne doivent se souder.
       const x=couche[i*24];
