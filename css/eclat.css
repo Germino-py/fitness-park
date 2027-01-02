@@ -252,19 +252,19 @@
 @media(prefers-reduced-motion:no-preference){
   .studioPorte.entre .studioAmorce{
     display:block;position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;opacity:0;
-    background:radial-gradient(75% 62% at 50% 52%,#6b2408,#2b0f05 62%,var(--nuit));animation:ouvrirH 2.15s
+    background:radial-gradient(52% 44% at 50% 50%,color-mix(in srgb,var(--b) 15%,var(--nuit)),var(--nuit));animation:ouvrirH 1.95s
   }
   .studioAmorce svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   .studioAmorce .tracesH{width:0;height:0}
-  .studioAmorce .murH{inset:-12%;width:124%;height:124%;fill:#a33c10;opacity:.2;transform:skewX(-7deg);animation:murH 2.15s linear}
-  .braisesH{fill:none;stroke:var(--feu);stroke-width:1.1;stroke-linecap:round;opacity:.75;animation:braisesH 2.15s linear}
-  .plateauH{position:absolute;left:50%;top:47%;width:min(58cqw,62cqh);aspect-ratio:994/904;transform:translate(-50%,-50%);perspective:120cqw}
+  .plateauH{position:absolute;left:50%;top:53%;width:min(62cqw,68cqh);aspect-ratio:994/904;transform:translate(-50%,-50%);perspective:120cqw}
   .volumeH,.demiG,.demiD,.eclatT{position:absolute;inset:0;transform-style:preserve-3d}
-  .volumeH{animation:tournerH 2.15s both}
+  .volumeH{animation:tournerH 1.95s both}
   .volumeH svg{transform:translateZ(calc(var(--p) * -1cqw));backface-visibility:visible}
   .trancheH{fill:var(--suie);stroke:var(--suie);stroke-width:13}
   .trancheH:nth-child(1){stroke:#120501}.trancheH:nth-last-child(2){fill:#a8320b;stroke:#c8480f}
-  .faceH{fill:url(#metalH);stroke:url(#areteH);stroke-width:13;stroke-linejoin:round}
+  .faceH{fill:url(#metalH);stroke:url(#areteH);stroke-width:7;stroke-linejoin:round}
+  .lisereH{fill:none;stroke:var(--sur-nuit);stroke-width:26;opacity:.2}
+  .l1{stop-color:var(--sur-nuit);stop-opacity:.5}.l0{stop-color:var(--sur-nuit);stop-opacity:.04}
   .demiD .faceH{fill:url(#metalH2)}
   .faceH g{stroke:none}
   .m1{stop-color:var(--feu)}.m2{stop-color:#f2600f}.m3{stop-color:var(--lave)}
@@ -274,14 +274,10 @@
   .demiD{animation:demiD .62s cubic-bezier(.3,.05,.2,1) both}
   .eclatT{animation:eclatT .6s linear both}
   .refletH{transform:skewX(-16deg);animation:refletH 1.2s .3s cubic-bezier(.45,.1,.5,.95) both}
-  .studioAmorce .nomH{inset:auto 0 auto 50%;top:calc(47% + min(30cqw,33cqh));width:min(62cqw,68cqh);height:auto;aspect-ratio:4.818;fill:var(--sur-nuit);translate:-50% 0;animation:nomH .32s .86s cubic-bezier(.2,.9,.25,1) both}
-  .traitH{position:absolute;left:0;right:0;top:calc(47% + min(30cqw,33cqh) + min(14.5cqw,16cqh));height:2px;background:linear-gradient(90deg,transparent,var(--feu) 20%,var(--sur-nuit) 50%,var(--feu) 80%,transparent);box-shadow:0 0 18px 3px var(--lave);animation:traitH .7s .94s ease-out both}
-  .studioPorte.entre .studioDuo{animation:revelerDuo .62s 1.68s var(--entree) backwards}
-  .studioPorte.entre .fondH{animation:ouvrirFond .62s 1.66s var(--entree) backwards}
+  .studioPorte.entre .studioDuo{animation:revelerDuo .6s 1.5s var(--entree) backwards}
+  .studioPorte.entre .fondH{animation:ouvrirFond .6s 1.48s var(--entree) backwards}
 }
 @keyframes ouvrirH{0%,76%{opacity:1;transform:none}94%,100%{opacity:0;transform:scale(1.75)}}
-@keyframes murH{from{transform:skewX(-7deg) translateX(5%)}to{transform:skewX(-7deg) translateX(-5%)}}
-@keyframes braisesH{from{transform:translateY(9%)}to{transform:translateY(-16%)}}
 @keyframes tournerH{
   0%{transform:translateY(4%) skewY(-9deg) rotateZ(-4deg) rotateX(8deg) rotateY(50deg) scale(1.38);animation-timing-function:cubic-bezier(.15,.6,.3,1)}
   33%{transform:translateY(0) skewY(-1deg) rotateZ(-1deg) rotateX(2deg) rotateY(12deg) scale(1.02);animation-timing-function:ease-in-out}
@@ -292,8 +288,6 @@
 @keyframes demiD{0%,35%{transform:translateX(10%)}100%{transform:none}}
 @keyframes eclatT{0%{transform:rotateY(-250deg) scale(1.25)}75%{transform:rotateY(0) scale(1);opacity:1}100%{transform:scale(.3);opacity:0}}
 @keyframes refletH{from{transform:translateX(0) skewX(-16deg)}to{transform:translateX(1900px) skewX(-16deg)}}
-@keyframes nomH{from{opacity:0;transform:scale(1.7)}}
-@keyframes traitH{0%{opacity:0;transform:scaleX(0)}35%{opacity:1;transform:none}100%{opacity:.25}}
 @keyframes revelerDuo{from{opacity:0;transform:translateY(6%) scale(.71)}70%{opacity:1;transform:scale(1.025)}}
 @keyframes ouvrirFond{from{opacity:0;transform:scale(.62)}}
 

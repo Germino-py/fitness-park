@@ -25,7 +25,7 @@ const Eclat = (() => {
   document.addEventListener('animationstart', e => { if (e.animationName === 'ouvrirH' && !e.target.dataset.suite) ouverte = performance.now() - e.elapsedTime * 1000; }, true);
   function poursuivre(page) {
     const passe = ouverte ? performance.now() - ouverte : 0;
-    if (!page?.matches('.studioPorte') || reduit.matches || passe > 2300) return;
+    if (!page?.matches('.studioPorte') || reduit.matches || passe > 2100) return;
     page.classList.add('entre');
     const amorce = page.querySelector('.studioAmorce');
     if (amorce) amorce.dataset.suite = '1';
