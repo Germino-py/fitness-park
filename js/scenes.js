@@ -287,8 +287,15 @@ apres.pret = () => { const qui = JSON.stringify(nouveau()); placeAvant = null; i
 
 /* ---------- entrer dans l'appli : la lumière orange du sol grandit, et l'accueil est derrière */
 function aube(suite) {
-  if (fige || !document.body.animate) return suite();
-  const d = document.createElement('div'); d.className = 'aube'; document.body.append(d);
-  const fini = () => d.remove(); setTimeout(fini, 1600);   // quoi qu'il arrive, elle ne reste pas devant l'appli
-  d.animate([{ clipPath: 'circle(0% at 50% 56%)' }, { clipPath: 'circle(120% at 50% 56%)' }], { duration: 430, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' }).onfinish = () => { suite(); d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }).onfinish = fini; };
+  suite();
+  if (fige || mouvementReduit.matches || !document.body.animate) return;
+  const d = document.createElement('div');
+  d.className = 'aube'; d.setAttribute('aria-hidden', 'true'); document.body.append(d);
+  const a = Eclat.jouer(d, [
+    { opacity: .94, transform: 'scale(.12)' },
+    { opacity: .8, transform: 'scale(.68)', offset: .36 },
+    { opacity: 0, transform: 'scale(1.34)' }
+  ], 790);
+  if (!a) return d.remove();
+  a.finished.then(() => d.remove(), () => d.remove());
 }

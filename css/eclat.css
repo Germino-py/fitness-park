@@ -195,7 +195,14 @@
   .studioAccueil.entre .pasStudio b,.studioObjectifs .y i,.studioLibre .combien b,.afficheJour .enTeteSeance b,.bilan:has(.sceau.neuf) .bilanScore b{display:inline-block;animation:chiffreH .42s var(--entree)}
   .studioObjectifs .y i{display:grid}
   .studioAccueil.entre .fondH{animation:lointainH .5s var(--entree)}
-  .page.accueil.entre>.grande{animation:leveH .41s var(--entree)}
+  .page.accueil.entre>.grande,.page.accueil.entre>.affiche{animation:carteH .62s .065s var(--entree) backwards}
+  .page.accueil.entre>.affiche:nth-of-type(2){animation-delay:.14s}
+  .page.accueil.entre>.affiche:nth-of-type(3){animation-delay:.21s}
+  .page.accueil.entre>.grande~:is(.carte,.defile){animation:carteH .63s .16s var(--entree) backwards}
+  .page.accueil.entre>.grande~.carte~.carte{animation-delay:.23s}
+  .page.raccord.entre:not(.arrivee,.joue){animation:none}
+  .page.raccord.entre>:not(.directApercu){animation:leveH .44s .14s var(--entree) backwards}
+  .raccord.entre .directApercu>:not(.mouv,.gesteRelais){animation:leveH .38s .19s var(--entree) backwards}
   .page.accueil.entre .semaineViveJours>div:not(.semaineViveChute){animation:leveH .34s var(--entree) backwards}
   .semaineViveJours>div:nth-child(2){--d:25ms}.semaineViveJours>div:nth-child(3){--d:50ms}
   .semaineViveJours>div:nth-child(4){--d:75ms}.semaineViveJours>div:nth-child(5){--d:100ms}
@@ -272,3 +279,25 @@
 }
 @keyframes revelerDuo{from{opacity:0;transform:translateY(6%) scale(.71)}70%{opacity:1;transform:scale(1.025)}}
 @keyframes ouvrirFond{from{opacity:0;transform:scale(.62)}}
+
+/* Le dégradé et les pixels noirs du geste restent dans le même calque. */
+.groupes .grande .podium{mix-blend-mode:screen}
+.groupes .podium .mouv{mix-blend-mode:normal}
+.csCorps:has(.fixe){mix-blend-mode:screen}
+.gesteRelais{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  mix-blend-mode:screen;pointer-events:none;z-index:2
+}
+.refletJour{
+  position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(ellipse 52% 43%,var(--vernis),transparent)
+}
+.aube{
+  background:radial-gradient(ellipse closest-side,var(--cuivre),var(--b) 30%,var(--filet) 57%,transparent);
+  transform-origin:50% 56%;opacity:0
+}
+@keyframes carteH{
+  from{opacity:.08;transform:perspective(800px) translateZ(-245px) translateY(28px) rotateX(14deg)}
+  72%{opacity:1;transform:perspective(800px) translateZ(5px) rotateX(-1deg)}
+  to{opacity:1;transform:none}
+}
