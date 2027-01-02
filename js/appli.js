@@ -398,7 +398,7 @@ actions.cible = v => {
 };
 const questions = {
   cible: { titre: 'Quel est ton objectif ?', mot: () => studioMotBut(), lit: () => Api.lire('cible'), corps: () => H`${sceneBut()}${cartesCible()}` },
-  modele: { titre: 'Qui te montre les gestes ?', mot: 'Ton avatar 3D aura ce corps, sans changement possible.', lit: () => Api.lire('modele'), ecrit: v => { Api.garder('modele', v); Api.garder('avatar', v); }, corps: y => studioModeles(y) },
+  modele: { titre: 'Qui te montre les gestes ?', mot: 'Ton avatar 3D gardera ce corps.', lit: () => Api.lire('modele'), ecrit: v => { Api.garder('modele', v); Api.garder('avatar', v); }, corps: y => studioModeles(y) },
   niveau: { titre: 'La salle et toi ?', mot: 'Ton expérience détermine le nombre de séries.', lit: () => niveau() && Api.lire('niveau'), ecrit: v => { garderNiveau(v); studioNiveauChoisi(v); }, corps: y => studioNiveau(y) },
   jours: { titre: 'Quel rythme te convient ?', mot: () => studioLimite(), lit: () => parSemaine(), corps: () => H`${studioScene(POSES[Api.lire('niveau')] || 'curl')}${choixJours()}` },
   nom: { titre: 'Comment on t’appelle ?', mot: 'Ton prénom ou un pseudo. Ton groupe le verra.', lit: () => true, bouton: 'Voir mon plan',
