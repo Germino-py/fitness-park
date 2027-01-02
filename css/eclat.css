@@ -1,0 +1,241 @@
+/* Le H et la piste. Le dessin prend la taille de la scène, sans nouvelle image.
+   Les lumières appartiennent au plateau des mannequins et au verre. */
+:root{
+  --cuivre:color-mix(in srgb,var(--b) 53%,var(--sur-nuit));
+  --cendre:color-mix(in srgb,var(--sur-nuit) 72%,var(--nuit));
+  --vernis:color-mix(in srgb,var(--sur-nuit) 16%,transparent);
+  --filet:color-mix(in srgb,var(--b) 44%,transparent);
+  --reflet:color-mix(in srgb,var(--b) 15%,transparent);
+  --entree:cubic-bezier(.16,.84,.22,1);
+  --piste:radial-gradient(ellipse 54% 13% at 50% 89%,var(--filet),transparent 92%),
+    radial-gradient(ellipse 72% 54% at 50% 57%,var(--reflet),transparent 85%),
+    var(--nuit);
+}
+.fondH{display:grid;place-items:center;position:absolute;inset:0;pointer-events:none;overflow:hidden;mask-image:linear-gradient(to bottom,var(--nuit) 55%,transparent 98%)}
+.fondH .directLogo{
+  width:80%;height:78%;overflow:visible;fill:var(--reflet);stroke:var(--b);stroke-width:2;
+  mask-image:linear-gradient(128deg,transparent 1%,var(--nuit) 16%,var(--vernis) 35%,var(--reflet) 52%,var(--nuit) 68%,transparent 86%);
+}
+.fondH:after{content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 40% 70% at 50% 57%,color-mix(in srgb,var(--nuit) 47%,transparent),transparent 90%)}
+.studioPorte .fond,.studioAccueil>.studioScene,.studioModeles{background:var(--piste)}
+.studioPorte .fondH{top:calc(var(--net) + 32px);bottom:7%}
+.studioPorte .fondH .directLogo{width:91%;height:91%}
+.studioPorte .studioDuo{inset:calc(var(--net) + 52px) 0 5%}
+.studioPorte .fond:before,.studioSol,.socleJour{
+  background:radial-gradient(ellipse closest-side,var(--filet),var(--reflet) 63%,transparent 83%,var(--reflet) 93%,var(--filet) 98%,transparent);
+  z-index:0;
+  box-shadow:inset 0 -2px 2px var(--reflet);
+  border:1px solid var(--filet);border-bottom-color:var(--cuivre)
+}
+.studioPorte .fond:before{bottom:2.5%;width:min(97cqw,114cqh);height:18%}
+.studioPorte .fond:after{inset:auto 11% 5%;height:12%;border:1px solid var(--filet);z-index:0}
+.studioPorte .logo{top:calc(var(--net) + 20px);gap:10px;font-size:19px}
+.studioPorte .logo svg{height:23px}
+.studioPorte .bruit{position:absolute;top:calc(var(--net) + 10px);right:var(--bord);z-index:2;background:var(--ve);border:1px solid var(--vernis);color:var(--sur-nuit)}
+.studioPorte .bas{gap:clamp(7px,1.5dvh,16px);padding-top:clamp(6px,1.6dvh,18px)}
+.studioPorte .bas h1{font-size:clamp(28px,min(11.25vw,6.65dvh),54px);line-height:1.04;font-weight:690}
+.studioPorte .rejoins{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(16px,2.4dvh,21px);font-weight:550;letter-spacing:-.02em;color:var(--cuivre);margin-bottom:5px}
+.rejoins:before,.rejoins:after{content:"";width:32px;height:1px;background:var(--filet)}
+.studioPorte .bas .entraide{color:var(--cendre)}
+.studioPorte .bas .petit{font-size:14px;color:var(--cendre)}
+.studioPorte .bas .btn.s{background:linear-gradient(155deg,var(--vernis),color-mix(in srgb,var(--sur-nuit) 7%,transparent));box-shadow:inset 0 0 0 1px var(--vernis);min-height:clamp(45px,6.5dvh,54px)}
+.studioPorte .bas .btn>.i{width:20px;stroke-width:2.5}
+.studioPorte .bas .btn:not(.s,.v),.studioAccueil .pied .btn:not(:disabled),.afficheJour .btn{
+  background:linear-gradient(165deg,var(--cuivre) -60%,var(--b) 69%);
+  box-shadow:inset 0 1px 0 var(--vernis),inset 0 -2px 0 var(--reflet);
+  font-weight:690
+}
+/* Les figures débordent de leur moitié pendant le choix. Seul le décor coupe
+   l'excédent. Les boutons et leurs libellés restent dans la largeur de la page. */
+.studioModeles,.studioAccueil>.studioScene{overflow:clip}
+.studioAccueil .tete{gap:clamp(10px,4vw,16px)}
+.pasStudio{font-size:14px;font-variant-numeric:tabular-nums;color:var(--studioSec)}
+.pasStudio b{display:inline-block;font-size:16px;color:var(--sur-nuit);margin-right:2px}
+.studioAccueil .avance{height:5px;border-radius:4px}
+.studioAccueil .avance i{transform-origin:left}
+.studioAccueil .titre h1{font-weight:670;letter-spacing:-.045em}
+.studioAccueil .studioObjectifs{background:var(--k2);border-radius:24px;padding:0 12px}
+.studioObjectifs button{padding-inline:3px;gap:10px}
+.studioObjectifs button.y>svg.i{color:var(--b)}
+.studioObjectifs small{font-size:clamp(12px,3.55vw,15px)}
+.studioObjectifs button.y i{box-shadow:0 0 0 4px var(--pale)}
+.studioObjectifs button:not(.y) i{box-shadow:inset 0 0 0 1px var(--studioTrait)}
+.studioAccueil .studioModeles b{min-width:80%}
+.studioAccueil .studioEffet{min-height:2.6em}
+.studioAccueil .studioNom{opacity:.52}
+.studioAccueil .studioResume>div{align-items:flex-start}
+.studioAccueil .studioResume .i{flex-shrink:0}
+@media(max-height:620px){
+  .studioPorte .bas{padding-top:2px;gap:6px;padding-bottom:max(var(--bas),9px)}
+  .studioPorte .bas p{margin:0 auto}
+  .studioPorte .rejoins{margin-bottom:2px}
+  .studioPorte .logo{top:calc(var(--net) + 11px)}
+  .studioPorte .bruit{top:calc(var(--net) + 4px)}
+  .studioPorte .studioDuo{inset:calc(var(--net) + 34px) 0 4%}
+  .studioAccueil .titre h1{font-size:clamp(22px,6.7vw,27px)}
+  .studioAccueil .studioResume b{font-size:15px}
+  .studioAccueil.pret{padding-top:calc(var(--net) + 12px)}
+}
+@media(max-width:350px){
+  .studioAccueil .studioObjectifs{padding-inline:8px}
+  .studioObjectifs button{gap:6px;font-size:15px}
+  .studioObjectifs button>svg.i{width:18px}
+  .studioObjectifs i{width:23px;height:23px}
+  .studioAccueil .studioDates{margin-inline:-6px}
+}
+/* Accueil. La séance est une affiche, l'heure et la durée restent des données
+   du programme. La barre du bas conserve son propre repère pendant le mouvement. */
+.page.accueil:not(.groupes){gap:clamp(12px,2dvh,18px)}
+.accueil:not(.groupes) .jour h1{font-size:clamp(23px,7vw,32px);letter-spacing:-.045em;font-weight:650}
+.accueil:not(.groupes) .jour h1.nomLong{font-size:clamp(18px,5.6vw,26px)}
+.accueil:not(.groupes) .jour time{font-size:clamp(14px,3.8vw,16px)}
+.accueil:not(.groupes) .jour .av:not(.ec){width:46px;height:46px;box-shadow:0 0 0 2px var(--k),0 0 0 3px var(--b)}
+.semaineViveJours>div{border-radius:20px;gap:1px;padding-top:5px}
+.semaineViveJours b{background:none;border-color:transparent;font-weight:600}
+.semaineViveJours [aria-current]{background:var(--b);color:var(--bt)}
+.semaineViveJours [aria-current] :is(b,small,i){color:inherit;border-color:transparent;background:none}
+.semaineViveJours .semaineVivePrevu:not([aria-current]) b{border-color:var(--l)}
+.semaineViveJours .semaineVivePose:not([aria-current]) b{background:var(--nuit)}
+.semaineViveJours i{bottom:2px}
+.semaineVive p{font-size:14px;font-weight:470}
+.accueil>.grande.afficheJour{
+  --re:linear-gradient(135deg,var(--vernis),transparent 52%,var(--filet));
+  display:flex;flex-direction:column;position:relative;gap:0;isolation:isolate;
+  border-radius:30px;background:var(--nuit);color:var(--sur-nuit);
+  box-shadow:0 8px 18px color-mix(in srgb,var(--nuit) 10%,transparent)
+}
+.afficheJour .enTeteSeance{
+  position:relative;z-index:1;display:flex;gap:8px;align-items:center;justify-content:space-between;
+  padding:16px 19px 0;font-size:clamp(14px,3.95vw,17px);font-weight:550;line-height:1.2
+}
+.enTeteSeance span:first-child{display:flex;align-items:center;gap:.24em;font-variant-numeric:tabular-nums}
+.enTeteSeance .directLogo{margin-right:5px;width:21px;height:18px;fill:var(--b)}
+.enTeteSeance span:last-child:not(:first-child){color:var(--cuivre);text-align:right}
+.enTeteSeance span:last-child:first-letter{text-transform:uppercase}
+.afficheJour .podium{
+  margin:0;width:100%;height:clamp(160px,min(61vw,29dvh),288px);isolation:isolate;
+  background:var(--piste);overflow:hidden
+}
+.afficheJour .fondH .directLogo{width:91%;height:91%;stroke-width:3}
+.socleJour{position:absolute;bottom:2%;left:13%;width:74%;height:20%;border-radius:50%;pointer-events:none}
+.socleJour:before{content:"";position:absolute;inset:10% 6%;border-radius:50%;border:1px solid var(--filet)}
+.afficheJour .podium .mouv{height:95%;width:100%;margin:auto}
+.afficheJour .podium .lec{bottom:0;right:14px;width:44px;height:44px}
+.accueil .afficheJour .dit{padding:9px 18px 17px;text-align:center;align-items:center}
+.accueil .afficheJour h2{font-size:clamp(24px,7.2vw,33px);letter-spacing:-.04em;font-weight:640;line-height:1.09;margin:0 0 8px}
+.afficheJour .infos{flex-direction:row;align-items:center;justify-content:center;gap:6px 19px;color:var(--cendre);font-variant-numeric:tabular-nums}
+.afficheJour .infos svg.i{color:var(--cuivre)}
+.accueil .afficheJour>.btn{min-height:clamp(48px,6.9dvh,58px);margin:0 12px 12px}
+.accueil>.carte.pale{background:var(--k2);border:1px solid var(--l);border-radius:22px}
+.accueil>.carte.pale b{font-weight:620}
+@media(max-height:670px){
+  .page.accueil:not(.groupes){padding-top:calc(var(--net) + 10px);gap:10px}
+  .accueil .afficheJour .dit{padding-block:5px 10px}
+  .afficheJour .enTeteSeance{padding-top:12px}
+  .afficheJour .podium{height:clamp(120px,24dvh,158px)}
+  .accueil .afficheJour h2{font-size:clamp(22px,6.6vw,27px);margin-bottom:4px}
+  .accueil .afficheJour>.btn{margin-bottom:10px}
+  .semaineViveJours b{max-width:38px}
+  .semaineViveJours i{height:21px}
+}
+/* Deux rangées dans le studio, même quand les sept réglages sont disponibles. */
+.moncorps .toile:has(.detailCuisses){overflow:hidden}
+.toile canvas.detailCuisses{transform:translateY(-32%) scale(2.15);transform-origin:center}
+.moi .temps .attenteEcarts,.moi .attenteEcarts{display:block;color:var(--m);line-height:1.35}
+.moi .temps{flex-wrap:wrap}
+.compareCourbe{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px}
+.compareCourbe small:empty{display:none}
+.compareCourbe small{font-size:15px;color:var(--t);font-variant-numeric:tabular-nums}
+#app .avatarLigne:has([data-v=quadriceps]) button:focus-visible{outline-offset:-3px;border-radius:12px}
+@media(max-resolution:1.45dppx){
+  /* Sur un écran à densité simple, redessiner le détail à la taille affichée. */
+  .toile canvas.detailCuisses{width:200%;height:200%;inset:-50%;transform:translateY(-16%) scale(1.075)}
+}
+.moncorps .avatarOptions>.avatarLigne:has([data-v=quadriceps]){
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0;overflow:visible
+}
+.moncorps .avatarOptions>.avatarLigne:has([data-v=quadriceps]) button{grid-column:span 4;min-height:44px;font-size:clamp(13px,3.8vw,16px)}
+.moncorps .avatarOptions>.avatarLigne:has([data-v=quadriceps]) button:nth-child(n+4){grid-column:span 3}
+.moncorps .avatarOptions>.avatarLigne:has([data-v=quadriceps]) button[data-v=quadriceps]{grid-column:span 4}
+.moncorps .avatarOptions>.avatarLigne:has([data-v=quadriceps]) button[data-v=dos]{grid-column:span 2}
+.moi .deux-boutons .btn{min-width:0}
+#toast.styleSauve{display:flex;gap:10px;align-items:center;text-align:left;background:var(--sur-nuit);color:var(--nuit);border-radius:24px;top:auto;bottom:calc(100px + var(--bas));padding:10px 16px 10px 10px;box-shadow:0 6px 20px var(--vernis)}
+.styleSauve svg.i{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--b);color:var(--bt);stroke-width:2.6}
+.bilan .sceau{
+  pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:5px;width:62px;height:32px;
+  border-radius:50px;background:var(--b);color:var(--bt)
+}
+.bilanVictoire .bilanPlateau{background:var(--piste)}
+.bilanVictoire .bilanPlateau:before{
+  content:"";position:absolute;inset:81% 24% 4%;border:1px solid var(--filet);border-radius:50%;
+  border-bottom-color:var(--cuivre);box-shadow:0 3px 14px var(--reflet),inset 0 0 10px var(--reflet)
+}
+.bilanVictoire .bilanMini{border:1px solid var(--filet)}
+.bilanVictoire .bilanPied{background:var(--vernis)}
+.bilan .tete:has(.sceau){display:grid;grid-template-columns:1fr auto 1fr}
+.bilan .tete:has(.sceau) small{justify-self:end;text-align:right}
+.bilanVictoire .bilanScene{box-shadow:0 10px 24px color-mix(in srgb,var(--nuit) 14%,transparent)}
+.sceau .directLogo{fill:currentColor;width:19px;height:17px}
+.sceau svg.i{width:20px;height:20px;stroke-width:3}
+/* Le défilement et les gestes ne déclenchent aucun calcul par image. Au repos
+   la piste est fixe. On laisse les halos, le flou et les ombres hors animation. */
+@media(prefers-reduced-motion:no-preference){
+  :where(button,a.btn):not(.bilanPasser,.cible,.ilot button){
+    transition:scale .34s cubic-bezier(.15,1.65,.42,1),opacity .16s
+  }
+  :where(button,a.btn).enfonce:not(:disabled){scale:.956;opacity:.9;transition-duration:.055s}
+  .page.entre:not(.arrivee,.joue), .chat.entre, .directJeu.entre .bas2{animation:pageH .32s var(--entree)}
+  .page.studioPorte.entre,.page.accueil.entre{animation:none}
+  .studioPorte.entre .studioDuo,.accueil.entre .afficheJour .mouv{animation:poseH .68s var(--entree)}
+  .studioPorte.entre .fondH,.accueil.entre .afficheJour .fondH{animation:lointainH .82s var(--entree)}
+  .studioPorte.entre .bas h1,.page.accueil.entre>.tete{animation:leveH .4s var(--entree)}
+  .studioPorte.entre .bas>.btn,.accueil.entre>.grande~:is(.carte,.defile,.tetiere){animation:leveH .46s .08s var(--entree) backwards}
+  .studioAccueil.entre .pasStudio b,.studioObjectifs .y i,.studioLibre .combien b,.afficheJour .enTeteSeance b,.bilan:has(.sceau.neuf) .bilanScore b{display:inline-block;animation:chiffreH .42s var(--entree)}
+  .studioObjectifs .y i{display:grid}
+  .studioAccueil.entre .fondH{animation:lointainH .5s var(--entree)}
+  .page.accueil.entre>.grande{animation:leveH .41s var(--entree)}
+  .page.accueil.entre .semaineViveJours>div:not(.semaineViveChute){animation:leveH .34s var(--entree) backwards}
+  .semaineViveJours>div:nth-child(2){--d:25ms}.semaineViveJours>div:nth-child(3){--d:50ms}
+  .semaineViveJours>div:nth-child(4){--d:75ms}.semaineViveJours>div:nth-child(5){--d:100ms}
+  .semaineViveJours>div:nth-child(6){--d:125ms}.semaineViveJours>div:nth-child(7){--d:150ms}
+  .page.accueil.entre .semaineViveJours>div:not(.semaineViveChute){animation-delay:var(--d,0ms)}
+  .styleSauve svg.i,.bilan .sceau.neuf{animation:sceauH .62s cubic-bezier(.24,.76,.32,1)}
+  .sceau.neuf .i path,.styleSauve .i path{stroke-dasharray:32;animation:cocheH .42s .17s ease-out backwards}
+  .bilan:has(.sceau.neuf) .bilanPlateau:before{animation:pisteH .8s var(--entree)}
+  @media(min-resolution:1.46dppx){.detailCuisses{transition:transform .32s var(--entree)}}
+}
+@keyframes pisteH{from{transform:scale(.3);opacity:0}65%{transform:scale(1.2)}}
+@keyframes pageH{from{opacity:.55;transform:translateY(8px)}}
+@keyframes leveH{from{opacity:.52;transform:translateY(13px)}}
+@keyframes poseH{from{transform:translateY(3%) scale(.91)}70%{transform:scale(1.012)}}
+@keyframes lointainH{from{opacity:.18;transform:scale(1.16)}}
+@keyframes chiffreH{from{opacity:.45;transform:translateY(4px) scale(.8)}65%{transform:scale(1.07)}}
+@keyframes sceauH{from{transform:scale(.7) rotate(-8deg)}53%{transform:scale(1.12) rotate(3deg)}}
+@keyframes cocheH{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){
+  #app *,#app :before,#app :after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  #app button:active,#app .btn:active,#app .enfonce{scale:1;opacity:.76}
+}
+/* Le nom d’un exercice peut prendre deux lignes même sur un petit écran.
+   Garder le geste et la série en vue, sans raccourcir les consignes. */
+@media(max-height:620px){
+  .page.accueil:not(.groupes){gap:7px}
+  .accueil .semaineVive{gap:3px}
+  .accueil .semaineVive:has(.semaineViveLibres+p){grid-template-columns:auto auto;align-items:center}
+  .accueil .semaineViveJours{grid-column:1/-1}
+  .accueil .semaineVive:has(p) .semaineViveLibres{gap:3px}
+  .accueil .semaineVive:has(p) .semaineViveLibres:before,.accueil .semaineVive:has(p) .semaineViveLibres:after{display:none}
+  .accueil .semaineVive p{font-size:13px}
+  .afficheJour .podium{height:clamp(106px,21dvh,128px)}
+  .directJeu:not(.directGrand,.directRepos) .scene{
+    min-height:calc(var(--net) + 165px);flex-basis:calc(var(--net) + 165px)
+  }
+  .directJeu:not(.directGrand,.directRepos) .scene>:is(.mouv,video){min-height:90px;flex-basis:90px}
+  .directJeu .bas2{gap:5px;padding-top:9px}
+  .directJeu .bas2 h1{font-size:21px}
+  .directJeu .directConseil small{margin-top:1px;font-size:13px}
+  .directJeu .directTitre{gap:6px}
+  .directJeu .directAide{padding-inline:8px;font-size:14px}
+}
