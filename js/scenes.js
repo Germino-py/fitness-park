@@ -5,24 +5,27 @@ document.addEventListener('load', e => {
   if (e.target.matches?.('.studioActeur img+img,.studioDuo img+img')) e.target.classList.add('charge');
 }, true);
 const DUO = 'img/entree/duo';
-// Les deux découpes reprennent exactement le tracé de la marque. La lumière
-// monte à gauche et descend à droite. Le séparateur devient l'éclair.
+// L'ouverture choisie par HMG : le H en métal arrive de biais, un éclat tourne
+// entre ses moitiés, elles se referment, un reflet passe et le nom se pose.
+// Le relief vient de copies du tracé, rangées l'une derrière l'autre.
+const TITRE_H = 'M38 900V41H209V348H290V41H461V900H290V510H209V900ZM537 900V41H799L871 565L943 41H1207V900H1050V281L951 900H797L692 281V900ZM1460 908Q1276 908 1276 644V274Q1276 33 1487 33Q1574 33 1621 68Q1667 103 1685 170Q1702 236 1702 333H1534V256Q1534 229 1527 210Q1519 191 1495 191Q1465 191 1456 211Q1446 231 1446 255V671Q1446 706 1455 728Q1464 750 1491 750Q1518 750 1527 728Q1536 706 1536 671V548H1490V400H1700V900H1631L1602 828Q1557 908 1460 908ZM2002 900V41H2346V208H2175V345H2337V510H2175V900ZM2394 900V41H2560V900ZM2702 900V206H2600V41H2976V206H2874V900ZM3023 900V41H3200L3279 452V41H3445V900H3277L3191 470V900ZM3521 900V41H3865V207H3696V374H3858V536H3696V733H3876V900ZM4137 908Q4020 908 3968 849Q3916 791 3916 663V579H4085V686Q4085 716 4094 733Q4104 750 4126 750Q4149 750 4158 736Q4167 722 4167 691Q4167 651 4160 625Q4152 598 4133 574Q4113 550 4079 518L4002 444Q3916 363 3916 258Q3916 148 3967 90Q4018 33 4114 33Q4232 33 4282 96Q4332 159 4332 287H4157V228Q4157 211 4147 201Q4137 191 4120 191Q4099 191 4090 202Q4080 214 4080 232Q4080 250 4090 271Q4100 292 4128 319L4228 415Q4257 443 4282 474Q4307 506 4322 548Q4337 589 4337 650Q4337 771 4293 839Q4248 908 4137 908ZM4599 908Q4481 908 4429 849Q4377 791 4377 663V579H4547V686Q4547 716 4556 733Q4565 750 4587 750Q4611 750 4620 736Q4629 722 4629 691Q4629 651 4621 625Q4613 598 4594 574Q4575 550 4541 518L4463 444Q4377 363 4377 258Q4377 148 4428 90Q4479 33 4576 33Q4694 33 4743 96Q4793 159 4793 287H4618V228Q4618 211 4608 201Q4598 191 4581 191Q4561 191 4551 202Q4542 214 4542 232Q4542 250 4551 271Q4561 292 4590 319L4689 415Q4719 443 4744 474Q4769 506 4784 548Q4799 589 4799 650Q4799 771 4754 839Q4709 908 4599 908Z';   // « HMG FITNESS » en Anton, tracé une fois pour toutes
+const BRAISES_H = 'M165 174l2 8M274 116l2 15M109 58l-8 13M35 266l-8 7M289 146l-2 16M299 426l-5 7M285 156l8 9M276 140l4 8M297 604l-7 8M280 84l-5 14M348 564l7 14M299 484l6 10M92 269l-6 15M253 371l6 16M37 140l4 19M175 175l8 7M342 99l7 18M179 628l9 8M47 296l3 7M374 337l6 18M197 375l-9 12M86 139l2 10M393 314l-5 13M200 528l-4 14M205 582l4 20M220 583l8 12';
+const studioTranches = (id, n) => Array.from({ length: n }, (_, i) => H`<svg viewBox="130 175 994 904" class="${i === n - 1 ? 'faceH' : 'trancheH'}" style="--p:${n - 1 - i}"><use href="#${id}"/>${i === n - 1 ? H`<g clip-path="url(#${id}C)"><rect class="refletH" x="-420" y="100" width="330" height="1100" fill="url(#orH)"/></g>` : ''}</svg>`);
 const studioOuverture = () => fige ? '' : H`<span class="studioAmorce" aria-hidden="true">
-  <svg viewBox="130 175 994 904">
-    <defs>
-      <clipPath id="decoupeH"><path d="${moitie}"/></clipPath>
-      <linearGradient id="lameH" x2="0" y2="1">
-        <stop stop-color="var(--sur-nuit)"/><stop offset=".045" stop-color="var(--cuivre)"/>
-        <stop offset=".23" stop-color="var(--b)"/><stop offset="1" stop-color="var(--cuivre)"/>
-      </linearGradient>
-      <clipPath id="failleH"><path d="M743 185L528 663L676 607L511 1069L744 570L593 632Z"/></clipPath>
-    </defs>
-    ${['rotate(0)', 'rotate(180 627 627)'].map(t => H`<g transform="${t}">
-      <path class="contourH" d="${moitie}"/>
-      <g clip-path="url(#decoupeH)"><rect class="lameH" x="221" y="221" width="460" height="760" fill="url(#lameH)"/></g>
-    </g>`)}
-    <g clip-path="url(#failleH)"><rect class="arcH" x="500" y="175" width="260" height="910"/></g>
-  </svg>
+  <svg class="tracesH"><defs>
+    <path id="demiH" d="${moitie}"/><path id="demiH2" d="${moitie}" transform="rotate(180 627 627)"/>
+    <path id="eclatH" d="M742 505L528 640L622 640L512 749L726 614L632 614Z"/><path id="titreH" d="${TITRE_H}"/>
+    <clipPath id="demiHC"><use href="#demiH"/></clipPath><clipPath id="demiH2C"><use href="#demiH2"/></clipPath><clipPath id="eclatHC"><use href="#eclatH"/></clipPath>
+    <linearGradient id="metalH" gradientUnits="userSpaceOnUse" x1="560" y1="270" x2="690" y2="985"><stop class="m1"/><stop offset=".5" class="m2"/><stop offset="1" class="m3"/></linearGradient>
+    <linearGradient id="metalH2" href="#metalH" gradientTransform="rotate(180 627 627)"/><linearGradient id="areteH" gradientUnits="userSpaceOnUse" x1="222" y1="282" x2="1032" y2="972"><stop class="a1"/><stop offset=".3" class="a2"/><stop offset=".55" class="a1"/><stop offset=".8" class="a2"/><stop offset="1" class="a1"/></linearGradient>
+    <linearGradient id="orH"><stop class="o0"/><stop offset=".5" class="o1"/><stop offset="1" class="o0"/></linearGradient>
+  </defs></svg>
+  <svg class="murH" viewBox="0 0 9000 9600" preserveAspectRatio="xMidYMid slice">${[0, 1, 2, 3, 4, 5, 6, 7].map(y => [0, 1].map(x => H`<use href="#titreH" x="${x * 5100 - (y % 2 ? 2300 : 300)}" y="${y * 1180}"/>`))}</svg>
+  <svg class="braisesH" viewBox="0 0 400 660" preserveAspectRatio="xMidYMid slice"><path d="${BRAISES_H}"/></svg>
+  <span class="plateauH"><span class="volumeH">
+    <span class="demiG">${studioTranches('demiH', 8)}</span><span class="demiD">${studioTranches('demiH2', 8)}</span><span class="eclatT">${studioTranches('eclatH', 4)}</span>
+  </span></span>
+  <svg class="nomH" viewBox="0 0 4818 1000"><use href="#titreH"/></svg><i class="traitH"></i>
 </span>`;
 const duo = () => H`${studioOuverture()}<span class="studioDuo"><img src="${DUO}-mini.webp?v=1" alt="">${fige ? '' : H`<img src="${DUO}.webp?v=1" alt="">`}</span>`;
 const POSES = { debut: 'laterales', reprise: 'fente', mois: 'epaules', an: 'squat' };

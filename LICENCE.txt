@@ -8,6 +8,7 @@ Pour demander un accord : contact.hmgfitness@gmail.com
 
 Certains éléments viennent d'autres auteurs et gardent leur propre licence :
 - les polices : fonts/LICENCE-*.txt (SIL Open Font License)
+- le nom « HMG FITNESS » de l'ouverture (`TITRE_H` dans js/scenes.js), tracé avec la police Anton : SIL Open Font License, github.com/googlefonts/AntonFont
 - les icônes Tabler : js/LICENCE-Tabler-MIT.txt (MIT)
 - les mouvements en 3D de Talktofit 3D et gym3d, et les deux corps de l'écran Progrès (img/corps/corps-*) : img/gestes/LICENCE-Talktofit-3D.txt (MIT)
 - les deux corps qui prennent les mesures de la personne (img/corps/forme-*), faits à partir de MakeHuman / MPFB2 : img/corps/LICENCE-MakeHuman-CC0.txt (CC0). Leurs muscles viennent de Talktofit 3D (MIT)
