@@ -12,7 +12,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), r = await fetch(PAGE, { cache: 'reload' }), html = await r.clone().text();
   await c.put(PAGE, r);
   const liens = [...html.matchAll(/(?:src|href)="((?:css|js|icons)\/[^"]+|manifest\.webmanifest[^"]*)"/g)].map(x => x[1]);
-  await c.addAll([...liens, ...fixes]); await Promise.allSettled([...minis, ...fonds].map(u => c.add(u))); await self.skipWaiting();   // une miniature ratée ne bloque pas l'installation
+  await c.addAll([...liens, ...fixes]); await Promise.allSettled([...minis, ...fonds, 'img/corps/avatar-h.webp?v=1', 'img/corps/avatar-f.webp?v=1'].map(u => c.add(u))); await self.skipWaiting();   // une miniature ratée ne bloque pas l'installation
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const vieux = (await caches.keys()).filter(k => k !== CACHE && k !== VOIX);

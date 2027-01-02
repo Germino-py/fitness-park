@@ -171,3 +171,11 @@
 @media(prefers-reduced-motion:reduce){
   #toast.styleSauve,#toast.styleSauve *{animation:none!important;transition:none!important}
 }
+
+/* Le fond transparent garde le même format vertical que les trois affiches. */
+:root{--story-glace:#88f5ff;--story-bleu:#17356b;--story-encre:#19182a}
+div.story.portrait.seul{aspect-ratio:9/16;width:auto;height:min(46vh,440px)}
+@media(max-height:740px){div.story.portrait.seul{height:37vh}}
+.story.portrait.seul:has(canvas) img{visibility:hidden}
+#toast.styleSauve button{pointer-events:auto;font-weight:700;color:var(--bt);background:var(--b);border-radius:16px;padding:6px 12px;line-height:1.15;text-align:center}
+.portrait ~ .deux-boutons{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}

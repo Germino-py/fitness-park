@@ -48,6 +48,7 @@ function confirmerAvatar() {
   const z = $('#toast');
   z.insertAdjacentHTML('afterbegin', dedans(ico('coche')));
   z.classList.add('styleSauve');
+  z.insertAdjacentHTML('beforeend', H`<button data-a="storyAvatar">Partager mon avatar</button>`.s);
 }
 
 /* ---------- dans Progrès, sous le corps */

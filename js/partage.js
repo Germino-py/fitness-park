@@ -8,7 +8,7 @@
    « Transparent », comme les autocollants de Strava et de Hevy : les chiffres seuls, à coller sur sa propre story.
    Instagram couvre le haut (270 px) et le bas (320 px) d'une story : tout le texte est entre les deux. */
 const STORY = { l: 1080, h: 1920, noir: '#0d0b09', clair: '#fff6ec', doux: '#eadfd3', orange: '#ff7a1a', brun: '#1f0d00', creme: '#f7f0e7', terre: '#75665a' };
-const STYLES = { photo: { plein: 'Plein écran', verre: 'Verre', tranche: 'Affiche', cadre: 'Cadre', seul: 'Transparent' }, corps: { studio: 'Studio', papier: 'Affiche', gros: 'Gros plan', duo: 'Duo', seul: 'Transparent' }, rien: { plein: 'Mannequin', seul: 'Transparent' } };   // « rien » : un téléphone sans 3D
+const STYLES = { avatar: { carte: 'Carte', podium: 'Podium', couverture: 'Magazine', seul: 'Transparent' }, photo: { plein: 'Plein écran', verre: 'Verre', tranche: 'Affiche', cadre: 'Cadre', seul: 'Transparent' }, corps: { studio: 'Studio', papier: 'Affiche', gros: 'Gros plan', duo: 'Duo', seul: 'Transparent' }, rien: { plein: 'Mannequin', seul: 'Transparent' } };   // « rien » : un téléphone sans 3D
 const AU_DOS = ['Lombaires', 'Dorsaux', 'Haut du dos', 'Trapèzes'], EN_ENTIER = ['Quadriceps', 'Adducteurs', 'Ischios', 'Fessiers'];   // une séance de dos se montre de dos. Pour le haut des jambes, pas de gros plan : tout le corps, en plus grand (un membre peut avoir 16 ans)
 const TROP_PETITE = 1.4;   // au-delà, une photo agrandie pour remplir l'écran devient floue : on la met dans un cadre
 const HAUT_SEUL = 640, HAUT_CORPS = 1000;
@@ -31,7 +31,7 @@ const agrandie = p => p ? Math.max(STORY.l / p.naturalWidth, STORY.h / p.natural
    Les polices et le mannequin sont déjà chargés par chargerStory. */
 function peindreStory(z, s, taille = 1) {
   const { d, geste: pose, style, nb, fonce, place, legere } = s, photo = s.mode === 'photo' && s.photo, en3D = s.mode === 'corps' && s.corps;
-  const { l, noir, clair, doux, orange, brun, creme, terre } = STORY, h = style !== 'seul' ? STORY.h : en3D ? HAUT_CORPS : HAUT_SEUL, c = z.getContext('2d');
+  const { l, noir, clair, doux, orange, brun, creme, terre } = STORY, h = s.avatar || style !== 'seul' ? STORY.h : en3D ? HAUT_CORPS : HAUT_SEUL, c = z.getContext('2d');
   z.width = Math.round(l * taille); z.height = Math.round(h * taille); c.scale(taille, taille); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   const ecrire = (t, x, y, corps, gras, couleur, serre = 0) => { c.font = `${gras} ${corps}px "Host Grotesk",system-ui,sans-serif`; if ('letterSpacing' in c) c.letterSpacing = serre * corps + 'px'; c.fillStyle = couleur; c.fillText(t, x, y); return c.measureText(t).width; };
   const mesurer = (t, corps, gras, serre = 0) => { const a = c.globalAlpha; c.globalAlpha = 0; const w = ecrire(t, 0, 0, corps, gras, '#000', serre); c.globalAlpha = a; return w; };
@@ -43,9 +43,13 @@ function peindreStory(z, s, taille = 1) {
   const fini = (x, y, corps, couleur = clair) => ecrire('finie.', x + ecrire('Séance', x, y, corps, 750, couleur, -.045) + corps * .2, y, corps, 750, orange, -.045);
   const chiffres = (x, y, corps, fort, faible) => { for (const [n, mot] of d.chiffres) x += corps * .5 + Math.max(ecrire(String(n), x, y, corps, 700, fort, -.05), ecrire(mot, x, y + corps * .5, corps * .33, 550, faible, -.015)); };
   const jours = (x, y, bord, lettre) => { c.textAlign = 'center'; [...'LMMJVSD'].forEach((j, i) => { const fait = d.jours[i], a = x + 29 + i * 70; c.beginPath(); c.arc(a, y, 28, 0, 7); c.lineWidth = 2.5; c.strokeStyle = fait ? orange : bord; c.stroke(); if (fait) { c.fillStyle = orange; c.fill(); } ecrire(j, a, y + 10, 28, 650, fait ? brun : lettre); }); c.textAlign = 'left'; };
+  const logo = (x, y, hauteur, couleur) => {
+    const e = hauteur / 690, m = new Path2D(moitie); c.save(); c.fillStyle = couleur;
+    c.translate(x, y); c.scale(e, e); c.translate(-222, -282); c.fill(m); c.translate(627, 627); c.rotate(Math.PI); c.translate(-627, -627); c.fill(m); c.restore();
+  };
   const signer = (droite, y, couleur, corps = 34) => {
-    c.textAlign = 'right'; const w = ecrire('hmgfitness.fr', droite, y + corps * .33, corps, 650, couleur, -.03); c.textAlign = 'left'; const e = corps * 1.4 / 690, m = new Path2D(moitie); c.fillStyle = orange;
-    c.save(); c.translate(droite - w - corps * .5 - 810 * e, y - 345 * e); c.scale(e, e); c.translate(-222, -282); c.fill(m); c.translate(627, 627); c.rotate(Math.PI); c.translate(-627, -627); c.fill(m); c.restore();
+    c.textAlign = 'right'; const w = ecrire('hmgfitness.fr', droite, y + corps * .33, corps, 650, couleur, -.03); c.textAlign = 'left';
+    logo(droite - w - corps * .5 - 810 * corps * 1.4 / 690, y - corps * .7, corps * 1.4, orange);
   };
   const ombre = (flou, a) => { c.shadowColor = `rgba(0,0,0,${a})`; c.shadowBlur = flou * taille; };
   const voile = (g, arrets, x, y, w, t) => { for (const [p, a] of arrets) g.addColorStop(p, `rgba(13,11,9,${a})`); c.fillStyle = g; c.fillRect(x, y, w, t); };
@@ -63,6 +67,80 @@ function peindreStory(z, s, taille = 1) {
   const enGrand = (t, large, max) => Math.min(max, 100 * large / mesurer(t, 100, 780, -.055));   // la taille qui donne cette largeur
   const surDeux = (x, y, large, corps, couleur) => { const l = ['']; for (const m of d.titre.split(' ')) { const t = (l.at(-1) + ' ' + m).trim(); if (l.at(-1) && mesurer(t, corps, 550, -.025) > large && l.length < 2) l.push(m); else l[l.length - 1] = t; } l.forEach((t, i) => { let u = corps; while (u > 28 && mesurer(t, u, 550, -.025) > large) u -= 2; ecrire(t, x, y + i * corps * 1.16, u, 550, couleur, -.025); }); return l.length; };
   const pied = (fort, faible, bord) => { chiffres(80, 1452, 88, fort, faible); jours(82, 1576, bord, fort); signer(1000, 1576, fort); };
+
+  // Quatre compositions plein pied. Les textes et le H restent entre 250 et 1 580 px.
+  if (s.avatar) {
+    const { nuit, blanc, feu, or, glace, bleu, encre } = s.teintes;
+    const vue = en3D && vueCorps(s, '', 1080, 1350, false, taille) || pose;
+    if (!vue) throw new Error('Avatar indisponible');
+    const silhouette = (x, y, t) => c.drawImage(vue, x - t * .4, y, t * .8, t);
+    const centre = (mot, y, u, couleur, esp = -.04) => {
+      c.textAlign = 'center'; ecrire(mot, 540, y, u, 750, couleur, esp); c.textAlign = 'left';
+    };
+    const degrade = (g, ...tons) => { tons.forEach((v, i) => g.addColorStop(i / (tons.length - 1), v)); return g; };
+    const fond = couleur => { c.fillStyle = couleur; c.fillRect(0, 0, l, h); };
+    const disque = (x, y, a, b, couleur) => { c.fillStyle = couleur; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); };
+    const forme = (trace, couleur) => { c.fillStyle = couleur; c.fill(new Path2D(trace)); };
+    if (style === 'carte') {
+      fond(degrade(c.createLinearGradient(0, 0, l, h), nuit, encre, nuit));
+      const metal = degrade(c.createLinearGradient(104, 228, 1000, 1460), or, blanc, feu, or, blanc, feu);
+      const carte = new Path2D('M540 172 L902 231 996 327 996 1320 895 1496 540 1662 185 1496 84 1320 84 327 178 231Z');
+      c.save(); c.clip(carte);
+      fond(degrade(c.createRadialGradient(540, 826, 52, 540, 826, 658), or, feu, nuit));
+      c.globalAlpha = .24;
+      for (let i = -4; i < 10; i++) {
+        c.save(); c.translate(0, i * 164); forme('M0 0 L540 428 1080 0 1080 124 540 470 0 124Z', nuit); c.restore();
+      }
+      c.globalAlpha = 1;
+      forme('M0 0H1080V462L540 372 0 462Z M0 1180L540 1430 1080 1180V1800H0Z', nuit);
+      c.strokeStyle = metal; c.lineWidth = 28; c.stroke(carte);
+      c.translate(540, 917); c.scale(.934, .954); c.translate(-540, -917); c.lineWidth = 3; c.stroke(carte); c.restore();
+      logo(179, 287, 85, metal); centre('HMG Fitness', 344, 62, blanc);
+      for (let i = 0; i < 3; i++) {
+        c.save(); c.translate(785 + i * 32, 302); forme('M0 56L24 0H45L21 56Z', metal); c.restore();
+      }
+      disque(540, 1374, 228, 23, nuit); silhouette(540, 292, 1167);
+      centre('hmgfitness.fr', 1504, 50, or);
+    } else if (style === 'podium') {
+      fond(degrade(c.createLinearGradient(0, 0, 0, h), nuit, bleu, nuit));
+      c.globalAlpha = .42;
+      const faisceau = degrade(c.createLinearGradient(0, 0, 0, 1350), blanc, glace, bleu);
+      forme('M64 0H158L968 1370H294Z M1016 0H922L112 1370H786Z', faisceau);
+      c.globalAlpha = 1;
+      for (const x of [70, 1010]) {
+        const lueur = c.createRadialGradient(x, 570, 0, x, 570, 206);
+        lueur.addColorStop(0, blanc); lueur.addColorStop(.15, glace + '88'); lueur.addColorStop(1, glace + '00');
+        disque(x, 570, 206, 206, lueur);
+        c.fillStyle = glace; c.fillRect(x, 570, 6, 694);
+        disque(x, 570, 9, 9, blanc);
+      }
+      const socle = degrade(c.createLinearGradient(72, 0, 1008, 0), bleu, nuit, encre, nuit, bleu);
+      disque(540, 1480, 468, 99, socle); c.fillStyle = socle; c.fillRect(72, 1330, 936, 150);
+      disque(540, 1330, 468, 99, glace);
+      disque(540, 1320, 468, 98, degrade(c.createLinearGradient(0, 1222, 0, 1418), blanc, glace, bleu));
+      disque(540, 1336, 176, 21, encre);
+      logo(221, 272, 78, blanc); ecrire('HMG Fitness', 339, 339, 78, 750, blanc, -.045);
+      silhouette(540, 303, 1115); centre('hmgfitness.fr', 1521, 62, blanc);
+    } else if (style === 'couverture') {
+      fond(blanc);
+      forme('M1080 238V1592L0 1832V1280Z', feu);
+      logo(64, 273, 63, nuit); ecrire('HMG Fitness', 160, 327, 56, 750, nuit, -.04);
+      c.fillStyle = nuit; c.fillRect(64, 359, 952, 6);
+      const u = enGrand('STYLE', 976, 390);
+      ecrire('STYLE', 50, 392 + u * .72, u, 780, nuit, -.055);
+      c.save(); c.translate(166, 1338); c.rotate(-Math.PI / 2);
+      ecrire('MON AVATAR', 0, 0, enGrand('MON AVATAR', 580, 110), 780, nuit, -.055); c.restore();
+      silhouette(640, 396, 1180);
+      ecrire('hmgfitness.fr', 63, 1542, 61, 750, nuit, -.035);
+    } else {
+      silhouette(540, 158, 1350);
+      c.beginPath(); c.roundRect(124, 1440, 832, 122, 61); c.fillStyle = nuit; c.fill();
+      c.strokeStyle = blanc; c.lineWidth = 5; c.stroke();
+      logo(173, 1468, 66, feu); ecrire('HMG Fitness', 273, 1517, 48, 750, blanc, -.04);
+      c.textAlign = 'right'; ecrire('hmgfitness.fr', 902, 1517, 45, 650, feu, -.03); c.textAlign = 'left';
+    }
+    return;
+  }
 
   if (en3D && style === 'seul') {
     const encre = fonce ? brun : clair; debout(212, -28, 1060); if (!fonce) ombre(22, .7);
@@ -130,18 +208,60 @@ function vueCorps(s, quoi, l, h, sol, taille) {
   const z = document.createElement('canvas'); z.width = a; z.height = b; z.getContext('2d').drawImage(cv, 0, 0); return v[cle] = z;
 }
 const avecLimite = (p, ms) => Promise.race([p, new Promise((_, non) => setTimeout(() => non(new Error('trop long')), ms))]);
-async function monterStory(s) {   // à ses mesures s'il a créé son corps, sinon le mannequin ; sans 3D ni réseau, rien, et l'image fixe le remplace
-  lacherStory(); if (progres === null) { const r = await avecLimite(Api.appel('progres'), 5000).catch(() => ({ err: 'reseau' })); if (!r.err) { progres = r.seances; rangerMesures(r.mesures); } }
-  s.mien = !exemple && !!monCorps(); const m = sexe(), moi = s.mien && !s.neutre, fort = Math.max(...Object.values(s.d.muscles || {}), 1);
-  const cv = document.createElement('canvas'); cv.className = 'coulisse'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
-  const c = await avecLimite(Corps.monter(cv, { modele: m, mesures: moi ? monCorps() : null, couleurs: moi ? couleursCorps() : null, forces: Corps.GROUPES.map(g => { const n = (s.d.muscles || {})[g]; return n ? .3 + .34 * n / fort : 0; }), immobile: true, perdu: () => { if (s.corps === c) s.corps = null; } }), 9000).catch(() => null);
-  if (!c) cv.remove(); s.corps = c; s.toile = cv; s.vues = {}; s.sorte = moi && c && c.forme ? 'mien' : 'mannequin';
+async function monterStory(s) {
+  lacherStory(s);
+  // L'avatar ne lit que les réglages et la silhouette déjà sur ce téléphone.
+  if (!s.avatar && progres === null) {
+    const r = await avecLimite(Api.appel('progres'), 5000).catch(() => ({ err: 'reseau' }));
+    if (!r.err) { progres = r.seances; rangerMesures(r.mesures); }
+  }
+  if (story !== s || !surStory()) return;
+  const m = sexe(), valeurs = !exemple && monCorps(), moi = valeurs && !s.neutre;
+  s.mien = !!valeurs;
+  const tenue = allure(), style = s.avatar && !valeurs && !Object.keys(tenue).length
+    ? { haut: 'ajuste', bas: 'bermuda', tissu: 'braise', tissuBas: 'encre', baskets: 'craie' } : tenue;
+  const cv = s.toile = document.createElement('canvas');
+  cv.className = 'coulisse'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
+  const fort = Math.max(...Object.values(s.d.muscles || {}), 1);
+  const perdu = () => {
+    if (s.toile !== cv || !s.corps) return;
+    lacherStory(s);
+    if (story === s && surStory()) reglerStory({}, true).catch(raterStory);
+  };
+  const montage = Corps.monter(cv, {
+    modele: m, immobile: true, perdu,
+    mesures: moi ? valeurs : s.avatar ? { ...Forme.DEPART[m], allure: style } : null,
+    couleurs: moi || s.avatar ? couleursCorps(style) : null,
+    forces: Corps.GROUPES.map(g => { const n = (s.d.muscles || {})[g]; return n ? .3 + .34 * n / fort : 0; })
+  });
+  const c = await avecLimite(montage, 9000).catch(() => null);
+  if (!c || story !== s || s.toile !== cv || !surStory() || (s.avatar && !c.forme)) {
+    cv.remove();
+    if (s.toile === cv) s.toile = null;
+    // Un chargement peut se terminer après la fermeture ou après le délai.
+    montage.then(v => v?.arreter()).catch(() => {});
+    return;
+  }
+  s.corps = c; s.sorte = moi && c.forme ? 'mien' : 'mannequin';
 }
-function lacherStory(s = story) { if (s && s.corps) s.corps.arreter(); if (s) s.corps = null; for (const c of document.querySelectorAll('.coulisse')) c.remove(); }
-// la feuille fermée, la 3D s'arrête : un iPhone n'en garde que quelques-unes
-new MutationObserver(() => { if (story && story.toile && story.toile.isConnected && !document.querySelector('.feuille[data-nom=story]')) lacherStory(); }).observe(document.getElementById('app'), { childList: true });
-async function chargerStory(d) {
-  await Promise.all([550, 650, 700, 750].map(p => document.fonts.load(p + ' 50px "Host Grotesk"', 'é')));
+function lacherStory(s = story) {
+  if (!s) return;
+  const c = s.corps; s.corps = null; s.vues = {};
+  s.toile?.remove(); s.toile = null; c?.arreter();
+}
+function quitterStory() {
+  lacherStory();
+  if (story?.url) URL.revokeObjectURL(story.url);
+  story = null; doigts.clear(); toile = null;
+}
+// Le retour du téléphone et un appui hors de la feuille la ferment aussi.
+new MutationObserver(() => {
+  if (story && !document.querySelector('.feuille[data-nom=story]')) quitterStory();
+}).observe(document.getElementById('app'), { childList: true });
+
+async function chargerStory(d, avatar) {
+  await Promise.allSettled([550, 650, 700, 750].map(p => document.fonts.load(p + ' 50px "Host Grotesk"', 'é')));
+  if (avatar) return lireImage(`img/corps/avatar-${sexe()}.webp?v=1`).catch(() => null);
   return EXOS.par[d.k] ? lireImage(EXOS.image(d.k, modele(d.k), 'pose')).catch(() => null) : null;
 }
 // une photo d'iPhone a 12 millions de points : une copie réduite suffit aux vignettes et au geste, l'image finale part toujours de la vraie
@@ -153,24 +273,33 @@ const enImage = (z, type) => new Promise((oui, non) => z.toBlob(b => b ? oui(b) 
 // l'image est prête avant qu'on touche le bouton : un iPhone refuse le partage ou la copie si on la fabrique après
 async function finirStory(s) {
   const n = s.tour = (s.tour || 0) + 1, seul = s.style === 'seul', z = document.createElement('canvas'); s.prete = false; peindreStory(z, s);
-  const b = await (s.travail = enImage(z, seul ? 'image/png' : 'image/jpeg')); if (n !== s.tour) return false;   // un autre réglage est passé devant
-  if (s.url) URL.revokeObjectURL(s.url); s.url = URL.createObjectURL(b); s.fichier = new File([b], seul ? 'seance-finie.png' : 'seance-finie.jpg', { type: b.type }); s.prete = true; return true;
+  const b = await (s.travail = enImage(z, seul ? 'image/png' : 'image/jpeg')); if (story !== s || !surStory() || n !== s.tour) return false;   // un autre réglage est passé devant
+  if (s.url) URL.revokeObjectURL(s.url); s.url = URL.createObjectURL(b); s.fichier = new File([b], (s.avatar ? 'avatar-hmg' : 'seance-finie') + (seul ? '.png' : '.jpg'), { type: b.type }); s.prete = true; return true;
 }
-const stylesDe = s => STYLES[s.mode === 'photo' ? 'photo' : s.corps ? 'corps' : 'rien'];
+const stylesDe = s => STYLES[s.avatar ? 'avatar' : s.mode === 'photo' ? 'photo' : s.corps ? 'corps' : 'rien'];
 const vignettes = s => Object.keys(stylesDe(s)).map(style => { const z = document.createElement('canvas'); peindreStory(z, { ...s, style }, style === 'seul' ? .16 : .15); return [style, z.toDataURL('image/' + (style === 'seul' ? 'png' : 'jpeg'), .85)]; });
 const surStory = () => feuille && feuille.nom === 'story';
-const styleDe = s => s.mode === 'photo' ? s.stylePhoto : s.corps ? s.styleCorps : s.style === 'seul' ? 'seul' : 'plein';
-async function preparerStory(d) {   // la feuille s'ouvre tout de suite, l'image arrive dès que le corps est prêt
-  if (story) { lacherStory(); if (story.url) URL.revokeObjectURL(story.url); }
-  const s = story = { d, mode: 'corps', photo: null, corps: null, neutre: false, tourne: 0, vues: {}, nb: false, fonce: false, place: { z: 1, x: .5, y: .3 }, styleCorps: 'studio', stylePhoto: 'plein', style: 'studio', minis: [] }; ouvrir({ nom: 'story' });
-  s.geste = await chargerStory(d); await monterStory(s); if (story !== s) return; if (!surStory()) return lacherStory();
+const styleDe = s => s.avatar ? s.styleCorps : s.mode === 'photo' ? s.stylePhoto : s.corps ? s.styleCorps : s.style === 'seul' ? 'seul' : 'plein';
+async function preparerStory(d, avatar = false) {   // la feuille s'ouvre tout de suite, l'image arrive dès que le corps est prêt
+  if (story) quitterStory();
+  const style = avatar ? 'carte' : 'studio';
+  const s = story = { d, avatar, mode: 'corps', photo: null, corps: null, neutre: false, tourne: 0, vues: {}, nb: false, fonce: false, place: { z: 1, x: .5, y: .3 }, styleCorps: style, stylePhoto: 'plein', style, minis: [] };
+  ouvrir({ nom: 'story', avatar });
+  if (avatar) {
+    const css = getComputedStyle(document.documentElement), ton = nom => css.getPropertyValue('--' + nom).trim();
+    s.teintes = { nuit: ton('nuit'), blanc: ton('sur-nuit'), feu: ton('b'), or: ton('or'), glace: ton('story-glace'), bleu: ton('story-bleu'), encre: ton('story-encre') };
+  }
+  [s.geste] = await Promise.all([chargerStory(d, avatar), monterStory(s)]); if (story !== s) return; if (!surStory()) return lacherStory();
   s.style = styleDe(s); await reglerStory({}, true);
 }
-async function mettrePhoto(photo) {
-  const s = story; Object.assign(s, { photo, legere: alleger(photo), mode: 'photo', nb: false, place: { z: 1, x: .5, y: .3 }, stylePhoto: agrandie(photo) > TROP_PETITE ? 'cadre' : s.stylePhoto === 'cadre' ? 'plein' : s.stylePhoto }); await reglerStory({ style: styleDe(s) }, true);
+async function mettrePhoto(photo, s) {
+  if (s !== story || s.avatar || !surStory()) return;
+  Object.assign(s, { photo, legere: alleger(photo), mode: 'photo', nb: false, place: { z: 1, x: .5, y: .3 }, stylePhoto: agrandie(photo) > TROP_PETITE ? 'cadre' : s.stylePhoto === 'cadre' ? 'plein' : s.stylePhoto }); await reglerStory({ style: styleDe(s) }, true);
 }
 async function reglerStory(neuf, minis) {
-  const s = story; Object.assign(s, neuf); if (s.mode === 'corps' && !s.corps && s.style !== 'seul') s.style = 'plein'; if (minis) s.minis = vignettes(s);
+  const s = story; Object.assign(s, neuf);
+  if (s.avatar && !s.corps && !s.geste) { s.erreur = true; dessinerFeuille(); return; }
+  if (!s.avatar && s.mode === 'corps' && !s.corps && s.style !== 'seul') s.style = 'plein'; if (minis) s.minis = vignettes(s);
   if (await finirStory(s) && story === s && surStory()) dessinerFeuille();
 }
 const peutPartager = f => { try { return !!navigator.share && !!navigator.canShare && navigator.canShare({ files: [f] }); } catch { return false; } };
@@ -184,12 +313,25 @@ async function choisirStory(id) {
   return s && chiffresStory(s);
 }
 actions.story = async id => { try { const d = await choisirStory(id); if (d) await preparerStory(d); } catch { toast('L’image n’a pas pu être faite. Réessaie.'); } };
+actions.storyAvatar = () => {
+  $('#toast').hidden = true;
+  preparerStory({}, true).catch(raterStory);
+};
 feuilles.story = () => {
-  const { d, mode, photo: laPhoto, corps, mien, neutre, style, nb, fonce, minis, url } = story, photo = mode === 'photo' && laPhoto, seul = style === 'seul', petite = photo && !['cadre', 'seul'].includes(style) && agrandie(photo) * story.place.z > TROP_PETITE;
-  const choix = H`<div class="bascule" role="group" aria-label="Sur l’image"><button class="${photo ? '' : 'y'}" data-a="storyCorps" aria-pressed="${photo ? 'false' : 'true'}">${mien && !neutre ? 'Mon corps 3D' : 'Corps 3D'}</button>${laPhoto ? H`<button class="${photo ? 'y' : ''}" data-a="storyPhoto" aria-pressed="${photo ? 'true' : 'false'}">Ma photo</button>` : H`<label>Ma photo<input type="file" id="photoStory" accept="image/*" hidden></label>`}</div>`;
-  if (!url) return H`<h2>Ta séance en image</h2>${choix}<div class="story attend" role="status"><p>Ton corps en 3D arrive…</p></div><button class="btn v" data-a="fermer">Fermer</button>`;
-  return H`<h2>Ta séance en image</h2>${choix}<div class="${'story' + (seul ? ' seul' + (fonce ? ' fonce' : '') + (!photo && corps ? ' debout' : '') : '') + (photo && !seul ? ' bouge' : !photo && corps ? ' bouge tourne' : '')}"><img class="story" src="${url}" draggable="false" alt="${`Séance finie. ${d.titre}. ${d.chiffres.map(x => x.join(' ')).join(', ')}.`}"></div>
+  const { d, avatar, mode, photo: laPhoto, corps, mien, neutre, style, nb, fonce, minis, url } = story, photo = mode === 'photo' && laPhoto, seul = style === 'seul', petite = photo && !['cadre', 'seul'].includes(style) && agrandie(photo) * story.place.z > TROP_PETITE;
+  const titre = avatar ? 'Ton avatar en story' : 'Ta séance en image';
+  const choix = avatar ? '' : H`<div class="bascule" role="group" aria-label="Sur l’image"><button class="${photo ? '' : 'y'}" data-a="storyCorps" aria-pressed="${photo ? 'false' : 'true'}">${mien && !neutre ? 'Mon corps 3D' : 'Corps 3D'}</button>${laPhoto ? H`<button class="${photo ? 'y' : ''}" data-a="storyPhoto" aria-pressed="${photo ? 'true' : 'false'}">Ma photo</button>` : H`<label>Ma photo<input type="file" id="photoStory" accept="image/*" hidden></label>`}</div>`;
+  if (!url) return H`<h2>${titre}</h2>${choix}<div class="story attend" role="status"><p>${story.erreur ? 'Image indisponible. Réessaie avec du réseau.' : avatar ? 'Ton avatar arrive…' : 'Ton corps en 3D arrive…'}</p></div><button class="btn v" data-a="fermer">Fermer</button>`;
+  const apercu = H`<h2>${titre}</h2>${choix}<div class="${'story' + (avatar ? ' portrait' : '') + (seul ? ' seul' + (fonce ? ' fonce' : '') + (!avatar && !photo && corps ? ' debout' : '') : '') + (photo && !seul ? ' bouge' : !photo && corps ? ' bouge tourne' : '')}"><img class="story" src="${url}" draggable="false" alt="${avatar ? `Avatar en pied. ${stylesDe(story)[style]}. HMG Fitness, hmgfitness.fr.` : `Séance finie. ${d.titre}. ${d.chiffres.map(x => x.join(' ')).join(', ')}.`}"></div>
   <div class="styles" role="group" aria-label="Style de l’image">${minis.map(([k, src]) => H`<button class="${k === style ? 'y' : ''}" data-a="styleStory" data-v="${k}" aria-pressed="${k === style ? 'true' : 'false'}"><span class="${k === 'seul' ? 'seul' + (fonce ? ' fonce' : '') : ''}"><img src="${src}" alt=""></span>${stylesDe(story)[k]}</button>`)}</div>
+  `;
+  if (avatar) return H`${apercu}
+    <p class="doux">${corps ? 'Glisse le doigt pour tourner ton avatar.' : 'Sans la 3D, un mannequin en image fixe prend le relais.'} ${seul ? 'Ajoute cette image sur ta photo dans ta story.' : ''}</p>
+    ${peutPartager(story.fichier) ? H`<button class="btn" data-a="partagerStory">${ico('partage')}Partager</button>` : ''}
+    <div class="deux-boutons">${seul && peutCopier() ? H`<button class="btn s" data-a="copierStory">${ico('copier')}Copier</button>` : ''}<button class="btn s" data-a="enregistrerStory">Enregistrer</button></div>
+    ${mien && corps ? H`<button class="puce s" data-a="storyNeutre">${neutre ? 'Montrer ma silhouette' : 'Montrer le mannequin'}</button>` : ''}
+    <button class="btn v" data-a="fermer">Fermer</button>`;
+  return H`${apercu}
   ${seul ? H`<p class="doux">Copie-la, ouvre ta story avec ta photo ou ta vidéo, appuie longtemps sur l’écran, puis touche Coller.</p>` : ''}
   ${seul && peutCopier() ? H`<button class="btn" data-a="copierStory">${ico('copier')}Copier</button><button class="btn s" data-a="partagerStory">${ico('partage')}Enregistrer l’image</button>` : H`<button class="btn" data-a="partagerStory">${ico('partage')}${peutPartager(story.fichier) ? 'Partager' : 'Enregistrer l’image'}</button>`}
   ${seul || photo || mien && corps ? H`<div class="reglages">${seul ? H`<button class="puce s" data-a="storyFonce">${fonce ? 'Texte clair' : 'Texte foncé'}</button>` : photo ? H`<button class="puce s" data-a="storyNb">${nb ? 'En couleur' : 'Noir et blanc'}</button>` : ''}${photo ? H`<label class="puce s">Changer<input type="file" id="photoStory" accept="image/*" hidden></label><button class="puce s" data-a="storySansPhoto">Retirer</button>` : mien && corps ? H`<button class="puce s" data-a="storyNeutre">${neutre ? 'Montrer mon corps' : 'Montrer le mannequin'}</button>` : ''}</div>` : ''}
@@ -199,13 +341,21 @@ feuilles.story = () => {
 };
 const peutCopier = () => !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
 // juste après un réglage, l'image se termine encore : on l'attend un instant au lieu d'ignorer le bouton
-const storyPrete = async () => { const s = story; for (let i = 0; i < 5 && !s.prete; i++) await Promise.resolve(s.travail).catch(() => 0); return s.prete; };
+const storyPrete = async () => { const s = story; for (let i = 0; i < 5 && !s.prete; i++) await Promise.resolve(s.travail).catch(() => 0); return story === s && s.prete; };
 const raterStory = () => toast('L’image n’a pas pu être faite. Réessaie.');
 actions.styleStory = v => reglerStory({ style: v, [story.mode === 'photo' ? 'stylePhoto' : 'styleCorps']: v }).catch(raterStory);
 const changerMode = mode => { story.mode = mode; return reglerStory({ style: styleDe(story) }, true).catch(raterStory); };
 actions.storyCorps = () => changerMode('corps');
 actions.storyPhoto = () => changerMode('photo');
-actions.storyNeutre = async () => { const s = story; s.neutre = !s.neutre; try { await monterStory(s); if (story !== s) return; if (!surStory()) return lacherStory(); await reglerStory({ style: styleDe(s) }, true); } catch { raterStory(); } };
+actions.storyNeutre = () => {
+  const s = story; s.neutre = !s.neutre;
+  // Retirer la silhouette et son fichier avant de proposer le mannequin.
+  s.prete = false; s.tour++; URL.revokeObjectURL(s.url); s.url = null; s.fichier = null;
+  dessinerFeuille();
+  monterStory(s).then(() => {
+    if (story === s && surStory()) return reglerStory({ style: styleDe(s) }, true);
+  }).catch(raterStory);
+};
 actions.creerDepuisStory = () => { lacherStory(); feuille = null; const v = $('.voile'); if (v) v.remove(); actions.creerCorps(); };
 actions.storyNb = () => reglerStory({ nb: !story.nb }, true).catch(raterStory);
 actions.storyFonce = () => reglerStory({ fonce: !story.fonce }, true).catch(raterStory);
@@ -217,11 +367,15 @@ actions.copierStory = async () => {
 actions.partagerStory = async () => {
   if (!await storyPrete()) return; const f = story.fichier;
   if (peutPartager(f)) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = story.url; a.download = f.name; a.click(); toast('Image enregistrée. Ajoute-la dans ta story.');
+  return actions.enregistrerStory();
+};
+actions.enregistrerStory = async () => {
+  if (!await storyPrete()) return;
+  const a = document.createElement('a'); a.href = story.url; a.download = story.fichier.name; a.click(); toast('Image enregistrée. Ajoute-la dans ta story.');
 };
 document.addEventListener('change', async e => {
   if (e.target.id !== 'photoStory' || !e.target.files[0] || !story) return; const u = URL.createObjectURL(e.target.files[0]);
-  try { await mettrePhoto(await lireImage(u)); } catch { toast(erreurs.photo); } finally { URL.revokeObjectURL(u); }
+  try { const s = story; await mettrePhoto(await lireImage(u), s); } catch { toast(erreurs.photo); } finally { URL.revokeObjectURL(u); }
 });
 
 /* Tourner le corps, ou cadrer la photo : un doigt la déplace, deux doigts zooment. Pendant le geste on dessine sur une toile posée sur l'image, et l'image finale se refait quand le doigt se lève. */
