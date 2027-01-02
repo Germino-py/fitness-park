@@ -23,7 +23,8 @@
 .avatarVerre{border-radius:26px;padding:6px;background:linear-gradient(145deg,#fff3e818,#fff3e80c 46%,#ff881208);box-shadow:inset 0 1px #fff3e829,inset 0 0 0 1px #fff3e811}
 .avatarMenu{gap:1px;padding:3px;border-radius:23px;background:#070605ae}
 .avatarMenu button{border-radius:22px;min-height:40px;flex:1;letter-spacing:-.014em;text-align:center;font-weight:560;font-size:clamp(14px,4vw,17px);color:var(--m)}
-.avatarMenu button:nth-child(3){flex:1.22}
+.avatarMenu button:last-child{flex:1.33}
+.avatarMenu button{font-size:clamp(12.5px,3.8vw,16px);min-width:0;letter-spacing:-.03em}
 .avatarMenu [aria-pressed=true]{background:var(--b);color:var(--bt)}
 .avatarOptions{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:4px;margin:2px 6px;min-height:128px}
 .avatarLigne{justify-content:center;gap:4px;min-height:44px;font-size:clamp(14px,4vw,17px);font-weight:550}
@@ -68,7 +69,7 @@
 .avatarRail:is([data-n="2"],[data-n="3"],[data-n="4"])>button{display:none}
 .avatarRail[data-n="2"] .avatarTetes{--cases:2}
 .avatarRail[data-n="3"] .avatarTetes{--cases:3}
-@media(max-width:414px){.avatarRail:not([data-n="2"],[data-n="4"]) .avatarTetes{--cases:3}}
+@media(max-width:430px){.avatarRail:not([data-n="2"],[data-n="4"]) .avatarTetes{--cases:3}}
 @media(max-height:620px){.avatarRail .avatarTetes i{width:42px}.avatarRail .avatarTetes button{font-size:11.5px;padding:2px 0 3px}}
 @media(max-height:535px){.moncorps[data-etape=reglage] .scene-corps{min-height:74px}.avatarRail .avatarTetes i{width:34px}}
 .avatarTrois{display:grid;gap:0;margin-inline:8px}

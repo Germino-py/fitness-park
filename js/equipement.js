@@ -82,7 +82,7 @@ function avatarReleves(m) {
     const y=m.repos[3*j+1]*1000;
     if(y>=490&&y<894&&m.muscles[m.n*7+j]<115)buste.push([j*6,y]);
   }
-  return din=>{
+  return (din,habit)=>{
     const bande=(h,demi,x=200)=>{
       let min=1,max=-1,large=0,y=0,n=0;
       for(const [j,h0] of buste)if(Math.abs(h0-h)<demi && Math.abs(din[j])*1000<x) {
@@ -91,8 +91,38 @@ function avatarReleves(m) {
       }
       return n?[large*1000,y*1000/n,min*1000,max*1000]:[50,h,-60,42];
     };
-    return {col:bande(860,10,57),nuque:bande(876,9,65),dos:bande(800,22,63),torse:bande(763,27,64),
-      taille:bande(618,15),ceinture:bande(601,24),nombril:bande(644,15)};
+    const taille=bande(629,11);
+    function contour(marge) {
+      // Appuis du cuir, relevés dans le plan de la ceinture une fois le
+      // corps posé. Aux hanches, la déformation verticale compte aussi.
+      const centre=(taille[2]+taille[3])*.5;
+      const axes=Array.from({length:48},(_,k)=>[Math.sin(k*Math.PI/24),Math.cos(k*Math.PI/24)]);
+      const plans=[-26,0,26].map(h=>{
+        const rayon=new Float32Array(48);
+        const appui=(p,j)=>{
+          const dy=Math.abs(p[j+1]*1000-taille[1]-h);
+          if(dy>28)return;
+          const x=Math.abs(p[j])*1000, z=p[j+2]*1000-centre;
+          for(let t=0;t<48;t++){
+            const [a,b]=axes[t];
+            rayon[t]=Math.max(rayon[t],Math.abs(a)*x+b*z-.62*Math.max(0,dy-9));
+          }
+        };
+        for(const [j] of buste)appui(din,j);
+        if(habit)for(let i=0;i<habit.p.length;i+=6)if(habit.couche[4*i+7]<.48)appui(habit.p,i);
+        return rayon;
+      });
+      return (angle,v,e)=>{
+        const x=Math.sin(angle),z=Math.cos(angle),u=Math.abs(v*2-1);
+        let r=300;
+        for(let t=0;t<48;t++){
+          const [a,b]=axes[t],k=a*x+b*z;
+          if(k>.25)r=Math.min(r,(plans[1][t]*(1-u)+plans[v<.5?0:2][t]*u+marge)/k);
+        }
+        return [(r+e)*x,taille[1]+(2*v-1)*(26-1.6*z),centre+(r+e)*z];
+      };
+    }
+    return {col:bande(860,10,57),nuque:bande(876,9,65),dos:bande(800,22,63),torse:bande(763,27,64),taille,contour};
   };
 }
 function avatarPieces(peint,corps) {
@@ -173,55 +203,138 @@ function avatarPieces(peint,corps) {
       boule(noir,[s*65,-10,-1],[5,15,12]);
     }
   }
+  // La semelle porte le talon et se relève à l'avant. Les lacets
+  // suivent la pente de la languette, d'un œillet à l'autre.
   if(baskets)for(const s of [-1,1]){
     groupe=s;
-    const c=baskets==='craie'?blanc:baskets==='accord'?ton:noir, accent=baskets==='accord'?blanc:baskets==='craie'?ombre:feu;
-    const pied=(x,y,z)=>[s*(x+.035*z),y,z];
-    const section=(c,liste)=>{
-      const arr=x=>Math.sign(x)*Math.abs(x)**.69;
-      surface(28,liste.length-1,c,(u,v)=>{
+    const piste=baskets==='piste',haute=baskets==='montante',force=baskets==='levee';
+    const c=piste?[.25,.36,.48]:haute?[.69,.67,.61]:baskets==='craie'?blanc:baskets==='accord'?ton:noir;
+    const accent=force?[.66,.25,.13]:piste?[.71,.89,.53]:haute?ombre:baskets==='accord'?blanc:baskets==='craie'?[.61,.55,.49]:feu;
+    const arr=x=>Math.sign(x)*Math.abs(x)**.72,pied=(x,y,z)=>[s*(x+.022*z),y,z];
+    const section=(c,liste,semelle=false)=>{
+      surface(30,liste.length-1,c,(u,v)=>{
         const a=v*(liste.length-1),i=Math.min(liste.length-2,Math.max(0,Math.floor(a)));
         const [y,w,prof,z]=liste[i].map((x,j)=>x+(liste[i+1][j]-x)*(a-i));
-        return pied(w*arr(cos(u*pi*2)),y,z+prof*arr(sin(u*pi*2)));
+        const zz=z+prof*arr(sin(u*pi*2));
+        const e=semelle?(force?.095*Math.max(-zz,0):piste?4-zz*.034:0):0;
+        return pied((w+.020*zz)*arr(cos(u*pi*2)),y+e+(piste?8:4)*Math.max(0,(zz-57)/30)**2,zz);
       });
     };
-    section(noir,[[0,2,2,0],[0,33,83,0],[4,35,85,0],[6,33,83,0]]);
-    section(blanc,[[4,34,84,0],[6,36,86,0],[14,36,86,0],[17,34,84,0]]);
-    section(c,[[15,34,84,0],[22,34,83,0],[29,34,79,-1],[34,33,65,-13],[45,31,53,-24],[59,27,42,-30],[65,25,39,-30],[62,21,32,-30],[54,19,30,-30]]);
-    section(accent,[[15,35,84,0],[19,35,84,0]]);
-    for(let i=0;i<5;i++){
-      const z=42-i*10,y=40+i*5.6,w=13-i;
-      lien(accent,pied(-w,y,z),pied(w,y,z),1.6);
-      if(i)lien(accent,pied(-w-1,y-5.6,z+10),pied(w,y,z),1.05);
+    section(noir,[[-3,1,1,0],[-3,32,82,0],[-.5,35,85,0],[2,35,85,0]]);
+    section(haute?[.66,.5,.32]:blanc,[[1,35,84,0],[5,36,86,0],[12,36,86,0],[15,34,84,0]],true);
+    section(accent,[[11,36,86,0],[14,36,86,0],[16,34.4,84,0]],true);
+    const col=haute?90:piste?63:force?60:67;
+    section(c,[[13,34.5,84,0],[20,35,83,0],[26,34,81,0],[31,32,77,-3],[35,31,66,-12],[42,30,55,-22],[54,29,47,-30],[col-4,29,44,-37],[col,29,44,-37],[col-1,22,32,-37],[col-10,19,30,-37]]);
+    // Empiècement avant et renfort arrière. Le col reste ouvert.
+    section(haute?ombre:piste?c:mult(c,.79),[[18,35.6,84,0],[22,35.5,83,0],[26,34.4,81,0]]);
+    section(haute?noir:mult(c,.7),[[col-7,30,45,-37],[col-1,30,45,-37],[col+1,26,40,-37],[col-2,19,29,-37]]);
+    const patte=(u,v)=>{
+      const z=53-v*48;
+      return pied((u-.5)*(39-9*v),36+(col-29)*v-7*sin(v*pi)-3*(2*u-1)**2,z+4*v);
+    };
+    surface(12,12,mult(c,1.14),patte);
+    surface(10,3,accent,(u,v)=>add(patte(.13+.74*u,.85+v*.112),[0,1.3,1.8]));
+    const rangs=haute?7:5,fil=haute||piste||baskets==='craie'?blanc:baskets==='accord'?accent:[.56,.54,.52];
+    for(let i=0;i<rangs;i++){
+      const v=.12+.74*i/rangs;
+      for(const d of [0,1]){
+        const oeil=patte(d,v);
+        boule(ombre,oeil,[3.2,2,3],8,5);
+        passepoil(fil,1.36,6,u=>add(patte(d?1-u:u,v+u*.58/rangs),[0,2.4+d*1.65,1.3]));
+      }
     }
-    for(let j=0;j<2;j++)lien(accent,pied(35,21,5+j*11),pied(33,41,-12+j*11),2.35);
-    lien(accent,pied(0,42,-78),pied(0,66,-70),3.3);
+    for(const d of [-1,1]){
+      const flanc=(u,v)=>pied(d*(35.5-u*5+1.25*sin(u*pi)),19+v*(6+18*u),29-85*u+5*v);
+      surface(14,3,haute?ombre:mult(c,.63),flanc);
+      passepoil(accent,1.16,14,u=>flanc(u,.6+.26*sin(2*pi*u)));
+    }
+    if(force)surface(24,5,accent,(u,v)=>pied(33*cos(pi*u),26+(23+5*v)*sin(pi*u),8+15*v));
+    if(piste)for(let k=0;k<6;k++)lien(ombre,pied(-36,3,-49+k*20),pied(36,3,-49+k*20),2.1);
+    passepoil(accent,2.4,11,u=>pied(0,col-23+u*28,-77-6*sin(pi*u)+4*u));
   }
-  if(bracelet)for(const s of [-1,1]){
-    if(s===-1&&bracelet==='montre')continue;
+
+  // Des attaches distinctes pour le poignet et la paume. Le poignet de
+  // l'avatar est incliné vers l'avant et les deux bras sont symétriques.
+  if(bracelet||peint.gants||peint.sangles)for(const s of [-1,1]){
     groupe=2*s;
-    const bande=(c,y,h,k)=>surface(20,1,c,(u,v)=>[cos(u*2*pi)*k,(v-.5)*h+y,sin(u*2*pi)*k*1.25-(v-.5)*h*.33]);
+    const poignet=(a,y,r)=>[s*(cos(a)*r-y*.14),y,sin(a)*r*1.23-y*.46];
+    const bande=(c,y,h,k)=>{
+      const rayon=v=>k+.14*(v-.5)*h;
+      surface(26,4,c,(u,v)=>poignet(u*2*pi,y+(v-.5)*h,rayon(v)+sin(v*pi)));
+      if(h>3)for(const d of [0,1])surface(26,1,mult(c,.78),(u,v)=>poignet(u*2*pi,y+(d-.5)*h,rayon(d)-7*v));
+    };
+    if(peint.gants){
+      bande(noir,-11,15,19);bande(peint.gants==='accord'?ton:ombre,-15,3.8,20.7);
+      boule(ombre,[s*19,-11,6],[4,6,12]);
+    }
+    if(peint.sangles){
+      const c=peint.sangles==='accord'?ton:noir;
+      bande(c,-3,19,20.8);bande(alu,4,1.9,22.25);
+      const ruban=(u,v)=>[s*(18+8*sin(5*v)+1.4*cos(2*pi*u)-12*v*v),-5-v*75,12+v*33+12*sin(pi*v)+17*(u-.5)];
+      surface(6,15,c,ruban);
+      for(const u of [.09,.91])passepoil(alu,.68,13,v=>ruban(u,v));
+      surface(5,2,feu,(u,v)=>ruban(u,.91+v*.04));
+    }
+    if(!bracelet||(s===-1&&bracelet==='montre'))continue;
+    const y=peint.sangles?19:peint.gants?10:0,k=18.7+.16*y;
     if(bracelet==='montre'){
-      bande(noir,0,18,21);
-      boule(alu,[11,0,22],[14,16,7]);boule(noir,[11,0,24],[13,15,7]);
-      boule(feu,[11,0,30],[8,9,1.5]);boule(noir,[11,0,31],[5.5,6,1.5]);
+      bande(noir,y,18,k);
+      const cadran=(a,b,h)=>[s*(.55*(k+h)-y*.14+.837*a-.19*b),y+.92*b+.39*h,1.12*k+.84*h-.55*a-y*.46-.38*b];
+      surface(28,2,alu,(u,v)=>cadran(14.5*cos(u*2*pi),14.5*sin(u*2*pi),-6+v*7));
+      for(const [r,h,c] of [[15,0,alu],[13.4,2,noir],[9,3.6,ombre],[7.6,4.2,noir]]){
+        surface(26,4,c,(u,v)=>cadran(r*cos(u*2*pi)*v,r*sin(u*2*pi)*v,h+.55*(1-v**6)));
+      }
+      passepoil(alu,2.1,23,u=>cadran(14.1*cos(u*2*pi),14.1*sin(u*2*pi),.8));
+      passepoil(feu,1.25,22,u=>cadran(9*cos(u*5.2),9*sin(u*5.2),4.8));
+      for(const [a,b] of [[-5,3],[2,7]])lien(blanc,cadran(0,0,6),cadran(a,b,6),.84);
+      boule(alu,cadran(15,0,0),[3,3,2]);
+    }else if(bracelet==='perles'){
+      for(let j=0;j<18;j++)boule(j%6===0?[.8,.61,.36]:j%2?ombre:noir,poignet(2*pi*j/18,y,k),[4.4,4.4,4.4],8,5);
+      bande(noir,y+8,4,k);
     }else{
-      bande(bracelet==='tissu'?ton:ombre,0,31,21);bande(blanc,-10,2.4,21.7);bande(feu,-6,2.4,21.7);
+      bande(bracelet==='tissu'?ton:ombre,y,24,k);
+      for(let j=-1;j<=1;j++)bande(j?blanc:feu,y+j*6,1.9,k+1.25);
     }
   }
+
+  // Coupe de la ceinture sur trois sections mesurées du ventre.
+  if(peint.ceinture&&corps){
+    groupe=3;
+    const c=peint.ceinture==='cuir'?[.17,.135,.11]:[.67,.51,.34], bord=mult(c,.49);
+    const {taille}=corps;
+    const contour=corps.contour(6.6);
+    const sangle=(u,v,e=0)=>contour(pi*(u*2-1),v,e);
+    surface(64,6,c,sangle);
+    for(const bordure of [0,1]){
+      surface(64,2,bord,(u,v)=>sangle(u,bordure,-6*v));
+      passepoil(bord,1.5,64,u=>sangle(u,bordure));
+      passepoil([.80,.65,.49],.65,64,u=>sangle(u,bordure?.924:.076,.4));
+    }
+    surface(32,5,mult(c,.78),(u,v)=>sangle(.486+.18*u,.21+.58*v,3));
+    const devant=sangle(.5,.5,7)[2], boucle=(x,y,z=0)=>[x,taille[1]+y,devant+z];
+    for(const d of [-1,1]){
+      lien(alu,boucle(-22,19*d),boucle(22,19*d),3.1);
+      lien(alu,boucle(22*d,-19),boucle(22*d,19),3.1);
+      for(const b of [-1,1])boule(alu,boucle(22*b,19*d),[3.1,3.1,3.1],8,5);
+      lien(alu,boucle(-18,6*d,1),boucle(11,6*d,1),1.8);
+      for(let j=0;j<4;j++)boule(noir,sangle(.551+j*.014,.5+d*.115,3.6),[2.2,2.2,2.2],8,5);
+    }
+    surface(4,5,bord,(u,v)=>sangle(.533+.013*u,.12+.76*v,6));
+  }
+
   return {points:new Float32Array(points),indices:new Uint16Array(indices)};
 }
 
 function avatarEquipement(gl,programme,forme) {
   const repere=avatarAttaches(forme), relever=avatarReleves(forme);
   const copies=[{},{}];let moteur;
-  function dessiner(style,din,vp,tour,decale,lever,place,version){
+  function dessiner(style,din,vp,tour,decale,lever,place,version,habit){
     const mesure=style.haut==='sweat'||style.ceinture;
     if(!mesure&&!style.baskets&&!style.casque&&!style.bracelet&&style.coiffure!==4&&!style.lunettes&&!style.coiffe&&!style.sangles&&!style.gants)return;
     const c=copies[place],id=JSON.stringify([style.tissu,style.crin,style.coiffure,style.baskets,style.casque,style.bracelet,
-      style.haut,style.ceinture,style.gants,style.sangles,style.coiffe,style.lunettes,mesure?version:0]);
+      style.haut,style.bas,style.ceinture,style.gants,style.sangles,style.coiffe,style.lunettes,mesure?version:0]);
     if(c.id!==id){
-      const geo=avatarPieces(style,mesure?relever(din):null);c.id=id;c.taille=geo.indices.length;
+      const geo=avatarPieces(style,mesure?relever(din,habit):null);c.id=id;c.taille=geo.indices.length;
       c.v??=gl.createBuffer();c.i??=gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER,c.v);gl.bufferData(gl.ARRAY_BUFFER,geo.points,gl.DYNAMIC_DRAW);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.indices,gl.DYNAMIC_DRAW);
@@ -277,7 +390,7 @@ function avatarCouper(f,ref,v,style) {
     const encolure=doux(-.052,.014,z),ouverture=haut==='echancre';
     if(manches){
       const col=(sweat?.856:.851)-(sweat?.018:.033)*encolure +.036*doux(.003,.051,ax);
-      const longueur=(sweat?.552:grand?.682:.725)-.25*(ax-(sweat?.179:.128));
+      const longueur=(sweat?((style.bracelet||style.sangles) ? .593 : .552):grand?.682:.725)-.25*(ax-(sweat?.179:.128));
       return min(col-y,max(min(-cote,y-ourlet-.004*sin(x*32+z*13)), min(cote,y-longueur),y-.765));
     }
     const a=ouverture?.051:.040,b=ouverture?.067:.072;
@@ -301,6 +414,7 @@ function avatarCouper(f,ref,v,style) {
       const plis=sin(187*y+1.6*sin(37*x)+z*43)+.42*sin(y*315-47*ax+sin(62*z));
       e+=(bras?.002:.001)+ample*(.009+.009*ventre)+(bras?0:.0015+ample*.001)*doux(.05,.01,y-ourlet);
       e+=(.0012+ample*.0016)*plis*(.15+.6*flanc+.4*ventre)+ample*.0025*sin(119*x+57*z+7*sin(y*11))*ventre;
+      if(style.ceinture&&!bras&&large)e*=1-.65*doux(.052,.026,abs(y-.63));
       if(sweat)e*=.46+.54*doux(.012,.036,d);
       if(bras)e*=.60+.40*doux(.004,.038,d);
       e*=1-.76*jonction;
@@ -311,9 +425,11 @@ function avatarCouper(f,ref,v,style) {
       if(!leg)e+=.001*doux(.045,0,y-jambe);
       e*=1-fourche*.66*doux(.515,.445,y);
       if(jog)e*=.42+.58*doux(.012,.036,y-jambe);
-      if(haut&&!sport)e*=1-.76*doux(ourlet-.043,ourlet+.011,y);
+      if(style.baskets)e*=.19+.81*doux(.095,.127,y);
+      if(haut&&!sport)e*=1-.89*doux(ourlet-.043,ourlet+.011,y);
     }
-    epais.push(max(.001,e)+.00155*(1-doux(.001,.008,d)));
+    const dedans=g===1&&haut&&!sport&&y>ourlet+.006;
+    epais.push(dedans?.0006:max(.001,e)+.00155*(1-doux(.001,.008,d)));
     return j;
   }
   const affectes=new Uint8Array(N);
@@ -351,7 +467,7 @@ function avatarCouper(f,ref,v,style) {
     const a=f.fins[i],b=f.fins[i+1],c=f.fins[i+2];
     if(!affectes[a]||affectes[a]!==affectes[b]||affectes[b]!==affectes[c])nu.push(a,b,c);
   }
-  const n=A.length, couche=new Float32Array(n*24), tissuXYZ=new Float32Array(n*6);
+  const n=A.length, couche=new Float32Array(n*24), tissuXYZ=[];
   for(let j=0;j<n;j++){
     const a=A[j],b=B[j],t=P[j],o=j*24;
     for(let k=0;k<3;k++)couche[o+k]=ref[3*a+k]*(1-t)+ref[3*b+k]*t;
@@ -372,7 +488,7 @@ function avatarCouper(f,ref,v,style) {
     const sens=z>-.013?1:-1;
     dehors[j]=sens;colonnes[j]=(sens>0?0:largeur*escaliers)+h*largeur+rang;
     const ample=genre[j]===2?large?1:sport?.14:.50:leg?.10:.38;
-    plis[j]=ample*doux(.81,.758,y)*doux(.415,.475,y)*doux(.101,.060,dx)*doux(-.004,.022,(z+.013)*sens);
+    plis[j]=(style.ceinture?1-.89*doux(.07,.025,abs(y-.63)):1)*ample*doux(.81,.758,y)*doux(.415,.475,y)*doux(.101,.060,dx)*doux(-.004,.022,(z+.013)*sens);
   }
   const a0=new Uint16Array(A),a1=new Uint16Array(B),alpha=new Float32Array(P),ecart=new Float32Array(epais);
   const voisin=new Float32Array(n*3),poids=new Uint16Array(n);
@@ -382,8 +498,8 @@ function avatarCouper(f,ref,v,style) {
     if(!ecart[i]||!ecart[j]||!ecart[l])raccord[k/3]=1;
     else {poids[i]+=2;poids[j]+=2;poids[l]+=2}
   }
-  function ajuster(din){
-    const p=tissuXYZ;
+  function ajuster(din,place){
+    const p=tissuXYZ[place]??=new Float32Array(n*6);
     for(let j=0;j<n;j++){
       const a=a0[j]*6,b=a1[j]*6,t=alpha[j],e=ecart[j],o=j*6;
       for(let k=0;k<3;k++){
@@ -452,11 +568,11 @@ function avatarCouper(f,ref,v,style) {
   }
   return {peau,triangles,couche,ajuster};
 }
-function avatarCouture(gl,forme,ref,v) {
+function avatarCouture(gl,forme,ref,v,habits) {
   const tissu=gl.createBuffer(), dessin=gl.createBuffer(), peau=gl.createBuffer(), formes=[{},{}];
   let patron,cle;
   return (style,din,place,version)=>{
-    const code=[style.haut,style.bas,style.gants].join('/');
+    const code=[style.haut,style.bas,style.gants,!!style.ceinture,!!style.sangles,!!style.bracelet,style.baskets].join('/');
     if(code!==cle){
       patron=avatarCouper(forme,ref,v,style);cle=code;
       for(const [b,t] of [[dessin,patron.triangles],[peau,patron.peau],[tissu,patron.couche]]){
@@ -468,7 +584,9 @@ function avatarCouture(gl,forme,ref,v) {
     const c=formes[place];c.b??=gl.createBuffer();
     if(c.version!==version){
       gl.bindBuffer(gl.ARRAY_BUFFER,c.b);
-      gl.bufferData(gl.ARRAY_BUFFER,patron.ajuster(din),gl.DYNAMIC_DRAW);
+      const p=patron.ajuster(din,place);
+      habits[place]=style.ceinture?{p,couche:patron.couche}:null;
+      gl.bufferData(gl.ARRAY_BUFFER,p,gl.DYNAMIC_DRAW);
       c.version=version;
     }
     return [[peau,patron.peau.length],[dessin,patron.triangles.length,c.b,tissu]];
