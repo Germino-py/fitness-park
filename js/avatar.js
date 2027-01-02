@@ -79,7 +79,7 @@ const avatarProfil = ['ventre', 'fesses', 'dos'];
 const avatarFamilles = () => ({
   tenue: [['tenue','Hauts'],['bas','Bas'],['baskets','Baskets']],
   bracelet: [['bracelet','Poignets'],['gants','Gants'],['sangles','Sangles'],['ceinture','Ceinture']],
-  cheveux: [['cheveux','Cheveux'],...sexe() === 'h' ? [['barbe','Barbe']] : [],['casque','Casque']],
+  cheveux: [['cheveux','Coupes'],...sexe() === 'h' ? [['barbe','Barbe']] : [],['coiffe','Coiffe'],['casque','Audio'],['lunettes','Lunettes']],
   peau: [['peau','Peau'],['pecs','Pectoraux'],['abdos','Abdos'],...avatarProfil.map(k=>[k,REGLAGES[k][0]])],
   lumiere: []
 });
@@ -89,7 +89,9 @@ const avatarObjets = {
   gants: [['','Aucun'],['noir','Noirs'],['accord','Assortis']],
   sangles: [['','Aucune'],['noir','Noires'],['accord','Assorties']],
   ceinture: [['','Aucune'],['cuir','Cuir brun'],['sable','Sable']],
-  casque: [['','Aucun'],['noir','Noir'],['clair','Blanc'],['accord','Assorti']],
+  casque: [['','Aucun'],['noir','Noir'],['clair','Blanc'],['accord','Assorti'],['studio','Studio'],['sport','Écouteurs']],
+  coiffe: [['','Aucune'],['casquette','Casquette'],['bonnet','Bonnet'],['ruban','Bandeau']],
+  lunettes: [['','Aucune'],['vue','Rondes'],['soleil','Sport']],
   barbe: [['','Rasé'],['courte','3 jours'],['pleine','Pleine'],['bouc','Bouc']],
   lumiere: [['studio','Studio'],['ambre','Ambre'],['polaire','Glacier'],['nuit','Néon']]
 };
@@ -101,7 +103,11 @@ function avatarVetement(a) {
   const homme = sexe() === 'h';
   const coiffure = Coiffures.NUMERO[a.coiffure] ?? ['', homme ? 'fondu' : null, 'bandeau', null, 'chignon'].indexOf(a.coiffure || '');
   const barbe = homme ? avatarObjets.barbe.findIndex(c=>c[0]===a.barbe) : 0;
-  return { coiffure: Math.max(0,coiffure), tissu: enLumiere(teinte[2]), haut,bas,
+  // Les cheveux rentrent sous une coiffe couvrante. Leur sélection est
+  // conservée et revient aussitôt qu'on retire la casquette ou le bonnet.
+  const coiffe=avatarNom('coiffe',a.coiffe);
+  const rentres=coiffe && (coiffe!=='ruban' || [2,3,7,10,11,12,16,17].includes(coiffure));
+  return { coiffe, lunettes:avatarNom('lunettes',a.lunettes), coiffure: rentres?20:Math.max(0,coiffure), tissu: enLumiere(teinte[2]), haut,bas,
     pantalon: enLumiere(pantalon[2]).map(x=>a.tissuBas==null||a.basAssombri?x*.27:x),
     coupe: !haut?0:haut==='sport'?1:haut==='ample'?4:haut==='sweat'?5:2,
     barbe: Math.max(0,barbe), baskets: avatarNom('baskets',a.baskets), bracelet: avatarNom('bracelet',a.bracelet),
@@ -168,7 +174,7 @@ function avatarVitrine(q,choix,nom) {
   const action=coupe?'avatarCoiffure':q==='tenue'||q==='bas'?'avatarCoupe':'avatarObjet';
   const ordre=Object.entries(avatarRayons()).flatMap(([cat,items])=>items.map(([v])=>cat+'/'+v));
   const w=coupe?avatarPlanche[m].length:7,h=coupe?1:Math.ceil(ordre.length/w);
-  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=2':'img/corps/vestiaire-'+m+'.webp?v=2';
+  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=2':'img/corps/vestiaire-'+m+'.webp?v=3';
   return H`<div class="avatarRail" data-n="${l.length}">
     <button data-a="avatarDefiler" data-v="-1" aria-label="Choix précédents">${ico('retour')}</button>
     <div class="avatarTetes" role="group" aria-label="${nom}">${l.map(([k,t])=>{
@@ -181,7 +187,7 @@ function avatarVitrine(q,choix,nom) {
   </div>`;
 }
 actions.avatarDefiler = (v,b) => {
-  const l=b.parentElement.querySelector('.avatarTetes'), pas=l.children[1].offsetLeft-l.children[0].offsetLeft;
+  const l=b.parentElement.querySelector('.avatarTetes,.teintes'), pas=l.children[1].offsetLeft-l.children[0].offsetLeft;
   const max=l.scrollWidth-l.clientWidth;
   const x=v==='1'&&l.scrollLeft>=max-1?0:v==='-1'&&l.scrollLeft<1?max:l.scrollLeft+Number(v)*Math.round(l.clientWidth/pas)*pas;
   l.scrollTo({left:x,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -213,8 +219,11 @@ function avatarOptions() {
     const options=q==='cheveux' ? avatarVitrine(q,!coiffure&&actif[0]==='0'?null:coiffure,'Coiffure')
       : avatarVitrine(q,avatarSeparables(style)[q==='bas'?'bas':'haut'],q==='bas'?'Bas':'Hauts');
     contenu=H`${options}
+      <div class="avatarCouleurs">
+      <button data-a="avatarDefiler" data-v="-1" aria-label="Couleurs précédentes">${ico('retour')}</button>
       <div class="teintes" role="group" aria-label="${q==='tenue'?'Couleur du haut':q==='bas'?'Couleur du bas':REGLAGES[q][0]}">${palette.map(([k,nom,c]) =>
-      H`<button data-a="avatarCouleur" data-v="${k}" class="${actif[0]===k?'y':''}" aria-pressed="${String(actif[0]===k)}" aria-label="${nom}" title="${nom}"><i class="${c?'':'sans'}" style="${'--c:'+(c||'transparent')}"></i></button>`)}</div>`;
+      H`<button data-a="avatarCouleur" data-v="${k}" class="${actif[0]===k?'y':''}" aria-pressed="${String(actif[0]===k)}" aria-label="${nom}" title="${nom}"><i class="${c?'':'sans'}" style="${'--c:'+(c||'transparent')}"></i></button>`)}</div>
+      <button data-a="avatarDefiler" data-v="1" aria-label="Couleurs suivantes">${ico('fleche')}</button></div>`;
   }
   const memoire=zone.dataset.q===q ? [...zone.querySelectorAll('.teintes,.avatarTetes,.avatarLigne')].map(e=>e.scrollLeft) : [];
   zone.dataset.q=q;
@@ -255,7 +264,7 @@ function avatarOrientation() {
 }
 function avatarCadrer() {
   const a = atelier;
-  const auto={baskets:.50,casque:.56,bracelet:-.63,gants:-.74,sangles:-.65,ceinture:.26,barbe:.28,pecs:.62,abdos:.2,cheveux:['attachees','nattes','haute','bas'].includes(avatarStyle(a).coiffure)?1.48:.62};
+  const auto={baskets:.50,casque:1.04,coiffe:.53,lunettes:.30,bracelet:-.63,gants:-.74,sangles:-.65,ceinture:.26,barbe:.28,pecs:.62,abdos:.2,cheveux:['attachees','nattes','haute','bas'].includes(avatarStyle(a).coiffure)?1.48:.62};
   a.corps?.regarder(a.zoom && a.reglage!=='lumiere' ? a.reglage : 'entier', a.angle === 'libre' ? null : a.angle==='auto' ? auto[a.reglage] : avatarVues[a.angle]?.[1]);
   avatarOrientation();
 }
@@ -264,7 +273,7 @@ actions.avatarZoom = () => { atelier.zoom = !atelier.zoom; avatarCadrer(); };
 function avatarChoisir(q,b) {
   const a=atelier;
   a.reglage=q;
-  a.angle=avatarProfil.includes(q)?'profil':['baskets','bracelet','gants','sangles','ceinture','barbe','casque','cheveux','pecs','abdos'].includes(q)?'auto':'face';
+  a.angle=avatarProfil.includes(q)?'profil':['baskets','bracelet','gants','sangles','ceinture','coiffe','lunettes','barbe','casque','cheveux','pecs','abdos'].includes(q)?'auto':'face';
   a.zoom=!['tenue','lumiere'].includes(q);
   if(b)avatarRefaire(b);else avatarOptions();
   avatarAppliquer(false);
@@ -281,6 +290,7 @@ actions.avatarObjet = (v,b) => { atelier.essai[atelier.reglage]=v; avatarAppliqu
 actions.avatarCoupe = (v, b) => { atelier.essai[atelier.reglage==='bas'?'bas':'haut']=v; avatarAppliquer(false); avatarRefaire(b); };
 actions.avatarCoiffure = (v, b) => {
   atelier.essai.coiffure = v;
+  atelier.essai.coiffe = '';
   if (v !== 'bandeau' && atelier.essai.cheveux === '0') atelier.essai.cheveux = '';
   avatarAppliquer(false); avatarRefaire(b); if (atelier.zoom && atelier.angle !== 'libre') avatarCadrer();
 };

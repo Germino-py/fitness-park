@@ -125,7 +125,7 @@ function avatarReleves(m) {
     return {col:bande(860,10,57),nuque:bande(876,9,65),dos:bande(800,22,63),torse:bande(763,27,64),taille,contour};
   };
 }
-function avatarPieces(peint,corps) {
+function avatarPieces(peint,corps,retouche=false) {
   const points=[],indices=[],pi=Math.PI,cos=Math.cos,sin=Math.sin;
   const noir=[.095,.09,.092],ombre=[.18,.18,.20],alu=[.48,.5,.53],blanc=[.95,.927,.88],feu=[1,.38,.07];
   const teinte=c=>c.map(x=>Math.max(0,x)**(1/2.2));
@@ -186,23 +186,134 @@ function avatarPieces(peint,corps) {
     }
     groupe=0;
   }
+  // Coupe de la ceinture sur trois sections mesurées du ventre.
+  if(peint.ceinture&&corps){
+    groupe=3;
+    const c=peint.ceinture==='cuir'?[.17,.135,.11]:[.67,.51,.34], bord=mult(c,.49);
+    const {taille}=corps;
+    const contour=corps.contour(6.6);
+    const sangle=(u,v,e=0)=>contour(pi*(u*2-1),v,e);
+    surface(64,6,c,sangle);
+    for(const bordure of [0,1]){
+      surface(64,2,bord,(u,v)=>sangle(u,bordure,-6*v));
+      passepoil(bord,1.5,64,u=>sangle(u,bordure));
+      passepoil([.80,.65,.49],.65,64,u=>sangle(u,bordure?.924:.076,.4));
+    }
+    surface(32,5,mult(c,.78),(u,v)=>sangle(.486+.18*u,.21+.58*v,3));
+    const devant=sangle(.5,.5,7)[2], boucle=(x,y,z=0)=>[x,taille[1]+y,devant+z];
+    for(const d of [-1,1]){
+      lien(alu,boucle(-22,19*d),boucle(22,19*d),3.1);
+      lien(alu,boucle(22*d,-19),boucle(22*d,19),3.1);
+      for(const b of [-1,1])boule(alu,boucle(22*b,19*d),[3.1,3.1,3.1],8,5);
+      lien(alu,boucle(-18,6*d,1),boucle(11,6*d,1),1.8);
+      for(let j=0;j<4;j++)boule(noir,sangle(.551+j*.014,.5+d*.115,3.6),[2.2,2.2,2.2],8,5);
+    }
+    surface(4,5,bord,(u,v)=>sangle(.533+.013*u,.12+.76*v,6));
+  }
+
+  // Ces deux pièces sont les seules à retailler pendant le déplacement
+  // du mètre. Les chaussures et les accessoires restent dans le tampon.
+  if(retouche)return new Float32Array(points);
+  groupe=0;
   if(coiffure===4){ // chignon
     boule(crin,[0,58,-43],[23,16,21],16);
     boule(ton,[0,65,-51],[22,9,21],16);
     boule(crin,[0,76,-62],[31,25,30],24,14);
     for(let i=-2;i<=2;i++)boule(mult(crin,.85+i*.045),[9*i,78,-61],[12,24-Math.abs(i)*2,31-Math.abs(i)*3],10,10,.4*i);
   }
-  if(casque){
-    const coque=casque==='clair'?blanc:casque==='accord'?ton:ombre;
-    surface(12,26,noir,(u,v)=>{const a=v*pi,b=u*2*pi;return [(54+4*cos(b))*cos(a),-9+(82+5*cos(b))*sin(a),-2+11*sin(b)]});
-    surface(10,22,coque,(u,v)=>{const a=v*pi,b=u*2*pi;return [(57+2*cos(b))*cos(a),-9+(87+2*cos(b))*sin(a),-2+10*sin(b)]});
+  // Coiffes. Le bord suit le front et descend à l'arrière du crâne.
+  // Les six panneaux de la casquette se rejoignent sous le bouton.
+  const {coiffe,lunettes}=peint;
+  const bonnet=coiffe==='bonnet',ruban=coiffe==='ruban';
+  if(coiffe){
+    groupe=ruban?5:4;
+    const c=ruban?ton:bonnet?mult(ton,.51):[.14,.135,.15],fond=mult(c,.69);
+    const bord=(u,v,e=0)=>{
+      const a=2*pi*u, hauteur=ruban?20:bonnet?25:7;
+      const r=bonnet?56:ruban?52:53, q=e+(bonnet?1.5:1)*sin(pi*v);
+      const h=(ruban?4:bonnet?6:11)+v*hauteur+(ruban?9:bonnet?8:9)*cos(a);
+      return [(r+q-1.6*v)*sin(a),h,(r+12+q-2.0*v)*cos(a)+1];
+    };
+    if(!ruban){
+      const pan=(u,v)=>{
+        const a=2*pi*u,b=v*pi*.5,r=Math.pow(Math.max(.000001,cos(b)),.79);
+        const [x,y,z]=bord(u,.75,-.3),p=bonnet?.8*cos(50*a):1.24*sin(3*a)**2;
+        return [r*(x+p*sin(a)),y+(bonnet?90-y:77-y)*sin(b)+p*sin(2*b),r*(z+p*cos(a))-(bonnet?10:4)*sin(b)];
+      };
+      surface(bonnet?106:48,15,c,pan);
+      if(!bonnet){
+        for(let i=0;i<6;i++){
+          passepoil(mult(c,1.53),.79,18,u=>pan((i+.5)/6,u*.99));
+          const q=pan(i/6,.39);
+          boule(noir,q,[2.1,2.1,2.1],8,5);
+        }
+        boule(fond,[0,77,-4],[5,3.8,5]);
+        const visiere=(u,v)=>{
+          const a=2*u-1;
+          return [a*(45+3*v),21-9*a*a-7*v-4*v*v,60-32*a*a+v*(47+14*a*a)*Math.sqrt(1-.978*a*a)];
+        };
+        surface(36,8,c,visiere);
+        surface(36,4,fond,(u,v)=>add(visiere(u,v),[0,-3.4,0]));
+        surface(36,1,ton,(u,v)=>add(visiere(u,1),[0,-3.5*v,0]));
+        for(const v of [.84,.92])passepoil(mult(c,1.62),.44,34,u=>visiere(u,v));
+      }
+    }
+    const maille=(u,v)=>bord(u,v,bonnet?2+.55*sin(u*2*pi*60):.4);
+    surface(bonnet?144:50,6,c,maille);
+    for(const v of [0,1]){
+      surface(50,1,fond,(u,k)=>bord(u,v,(bonnet?2:.4)-8*k));
+      passepoil(fond,1.35,50,u=>maille(u,v));
+    }
+    groupe=0;
+  }
+  if(lunettes){
+    const sport=lunettes==='soleil',c=sport?noir:[.31,.23,.17];
+    const arr=x=>Math.sign(x)*Math.abs(x)**(sport?.64:.82);
     for(const s of [-1,1]){
-      boule(noir,[s*49,-10,-1],[12,28,23],18,12);
-      boule(coque,[s*56,-10,-1],[12,26,21],18,12);
-      boule(alu,[s*64,-10,-1],[5,17,14]);
-      boule(noir,[s*65,-10,-1],[5,15,12]);
+      const verre=(u,v=1)=>{
+        const a=2*pi*u,x=22+v*(sport?20:18)*arr(cos(a)),y=v*(sport?14:15)*arr(sin(a));
+        return [s*x,y-1.5,65-.009*x*x-y*y*.009];
+      };
+      passepoil(c,sport?2.45:1.55,36,u=>verre(u));
+      if(sport){
+        surface(36,6,[.071,.102,.136],(u,v)=>verre(u,v));
+        surface(7,1,[.28,.34,.39],(u,v)=>add(verre(.15+u*.14,.83+.037*v),[0,0,.4]));
+      }
+      const branche=u=>[s*(40+10*Math.sin(2.31*u)),1.8-11*Math.max(0,(u-.72)/.28)**2,49-u*64];
+      passepoil(c,sport?2.6:1.6,17,branche);
+      lien(alu,branche(.11),branche(.25),sport?2.87:1.77);
+      boule(c,verre(0),[3,3,3],8,5);
+    }
+    passepoil(c,sport?2.2:1.55,10,u=>[10*u-5,3+1.6*sin(pi*u),65]);
+  }
+  if(casque==='sport'){
+    for(const s of [-1,1]){
+      boule(blanc,[s*53,-10,3],[6.8,8.5,6.8]);
+      boule(ombre,[s*58,-10,4],[2.5,4,3.2],10,6);
+      passepoil(blanc,2.95,7,u=>[s*(55+2*u),-14-14*u,5+3*u]);
+    }
+  }else if(casque){
+    const studio=casque==='studio',coque=casque==='clair'?blanc:casque==='accord'?ton:studio?[.49,.46,.40]:ombre;
+    const grand=coiffure===10||coiffure===3;
+    const h=bonnet?104:grand?109:coiffe==='casquette'?91:[4,5,13,15,20].includes(coiffure)?83:coiffure>2?95:80;
+    const larg=grand?83:bonnet||coiffure>2?68:59;
+    const arceau=(u,v,e)=>{
+      const a=v*pi,b=u*2*pi;
+      return [(larg+e+4*cos(b))*cos(a),-9+(h+e+5*cos(b))*sin(a),2+(studio?15:10)*sin(b)+6*sin(a)];
+    };
+    surface(14,32,noir,(u,v)=>arceau(u,v,0));
+    surface(14,32,coque,(u,v)=>arceau(u,v,4));
+    for(const s of [-1,1]){
+      const d=studio?6:0;
+      lien(alu,[s*(larg+2),10,1],[s*62,-9,0],4.3);
+      boule(noir,[s*52,-10,0],[12,26+d,21+d],20,14);
+      boule(coque,[s*59,-10,0],[12,25+d,21+d],20,14);
+      boule(alu,[s*67,-10,0],[5.3,18+d,15+d]);
+      boule(studio?[.19,.18,.16]:noir,[s*69,-10,0],[4.4,16+d,13+d],20,12);
+      if(studio)passepoil([.75,.58,.32],1.2,32,u=>[s*69,-10+23*cos(u*2*pi),20*sin(u*2*pi)]);
     }
   }
+
   // La semelle porte le talon et se relève à l'avant. Les lacets
   // suivent la pente de la languette, d'un œillet à l'autre.
   if(baskets)for(const s of [-1,1]){
@@ -297,31 +408,6 @@ function avatarPieces(peint,corps) {
     }
   }
 
-  // Coupe de la ceinture sur trois sections mesurées du ventre.
-  if(peint.ceinture&&corps){
-    groupe=3;
-    const c=peint.ceinture==='cuir'?[.17,.135,.11]:[.67,.51,.34], bord=mult(c,.49);
-    const {taille}=corps;
-    const contour=corps.contour(6.6);
-    const sangle=(u,v,e=0)=>contour(pi*(u*2-1),v,e);
-    surface(64,6,c,sangle);
-    for(const bordure of [0,1]){
-      surface(64,2,bord,(u,v)=>sangle(u,bordure,-6*v));
-      passepoil(bord,1.5,64,u=>sangle(u,bordure));
-      passepoil([.80,.65,.49],.65,64,u=>sangle(u,bordure?.924:.076,.4));
-    }
-    surface(32,5,mult(c,.78),(u,v)=>sangle(.486+.18*u,.21+.58*v,3));
-    const devant=sangle(.5,.5,7)[2], boucle=(x,y,z=0)=>[x,taille[1]+y,devant+z];
-    for(const d of [-1,1]){
-      lien(alu,boucle(-22,19*d),boucle(22,19*d),3.1);
-      lien(alu,boucle(22*d,-19),boucle(22*d,19),3.1);
-      for(const b of [-1,1])boule(alu,boucle(22*b,19*d),[3.1,3.1,3.1],8,5);
-      lien(alu,boucle(-18,6*d,1),boucle(11,6*d,1),1.8);
-      for(let j=0;j<4;j++)boule(noir,sangle(.551+j*.014,.5+d*.115,3.6),[2.2,2.2,2.2],8,5);
-    }
-    surface(4,5,bord,(u,v)=>sangle(.533+.013*u,.12+.76*v,6));
-  }
-
   return {points:new Float32Array(points),indices:new Uint16Array(indices)};
 }
 
@@ -332,26 +418,32 @@ function avatarEquipement(gl,programme,forme) {
     const mesure=style.haut==='sweat'||style.ceinture;
     if(!mesure&&!style.baskets&&!style.casque&&!style.bracelet&&style.coiffure!==4&&!style.lunettes&&!style.coiffe&&!style.sangles&&!style.gants)return;
     const c=copies[place],id=JSON.stringify([style.tissu,style.crin,style.coiffure,style.baskets,style.casque,style.bracelet,
-      style.haut,style.bas,style.ceinture,style.gants,style.sangles,style.coiffe,style.lunettes,mesure?version:0]);
+      style.haut,style.bas,style.ceinture,style.gants,style.sangles,style.coiffe,style.lunettes]);
     if(c.id!==id){
-      const geo=avatarPieces(style,mesure?relever(din,habit):null);c.id=id;c.taille=geo.indices.length;
+      const geo=avatarPieces(style,mesure?relever(din,habit):null);c.id=id;c.taille=geo.indices.length;c.version=version;
       c.v??=gl.createBuffer();c.i??=gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER,c.v);gl.bufferData(gl.ARRAY_BUFFER,geo.points,gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.indices,gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geo.indices,gl.STATIC_DRAW);
+    }else if(mesure&&c.version!==version){
+      gl.bindBuffer(gl.ARRAY_BUFFER,c.v);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,avatarPieces(style,relever(din,habit),true));
+      c.version=version;
     }
     const {v,i,taille}=c;if(!taille)return;
-    moteur??=programme(`attribute vec3 p,n,c;attribute float groupe;uniform mat4 vp;uniform float tour,decale;uniform vec4 tete,pied,bras;varying vec3 normale,teinte,local;varying float y;
+    moteur??=programme(`attribute vec3 p,n,c;attribute float groupe;uniform mat4 vp;uniform float tour,decale;uniform vec4 tete,pied,bras;varying vec3 normale,teinte,local;varying float y,piece;
       void main(){float a=abs(groupe),s=sin(tour),k=cos(tour);mat3 r=mat3(k,0.,-s,0.,1.,0.,s,0.,k);
-        vec4 rep=a<.5?tete:(a<1.5?pied:(a<2.5?bras:vec4(0.,0.,0.,1.)));rep.x*=sign(groupe);
-        vec3 q=r*(rep.xyz+p*rep.w);q.x+=decale;y=q.y;normale=r*n;teinte=c;local=a<.5?p:vec3(0.);gl_Position=vp*vec4(q,1.);}`,
-      `precision highp float;varying vec3 normale,teinte,local;varying float y;uniform float lever;uniform vec3 contre,reflet;
+        piece=a;vec4 rep=(a<.5||a>3.5)?tete:(a<1.5?pied:(a<2.5?bras:vec4(0.,0.,0.,1.)));rep.x*=sign(groupe);
+        vec3 q=r*(rep.xyz+p*rep.w);q.x+=decale;y=q.y;normale=r*n;teinte=c;local=p;gl_Position=vp*vec4(q,1.);}`,
+      `precision highp float;varying vec3 normale,teinte,local;varying float y,piece;uniform float lever;uniform vec3 contre,reflet;
       ${avatarMotif}
       void main(){if(y>lever)discard;vec3 n=normalize(normale);if(n.z<0.)n=-n;
         float g=max(0.,dot(n,normalize(vec3(-.5,.76,.55))));
         float bord=pow(1.-clamp(n.z,0.,1.),2.);
         vec3 l=teinte*(.39+.65*g)+.11*pow(g,8.)+bord*(.08+.28*mix(reflet,contre,n.x*.5+.5));
-        float h=logoHMG(vec2(-sign(local.x)*(local.z+.001),local.y+.010),.0185);
-        l=mix(l,pow(encreHMG(pow(teinte,vec3(1.42))),vec3(.7045)),h*step(.066,abs(local.x)));
+        float h=logoHMG(vec2(-sign(local.x)*(local.z+.001),local.y+.010),.0185)*step(.069,abs(local.x))*(1.-step(.5,piece));
+        float bandeau=step(4.5,piece);
+        h+=logoHMG(vec2(local.x,local.y-mix(.034,.023,bandeau)),mix(.024,.017,bandeau))*step(.050,local.z)*step(3.5,piece);
+        l=mix(l,pow(encreHMG(pow(teinte,vec3(1.42))),vec3(.7045)),h);
         gl_FragColor=vec4(l,1.);}`);
     const [t,p,b]=repere(din),u=moteur.u;
     gl.useProgram(moteur.p);gl.uniformMatrix4fv(u.vp,false,vp);
