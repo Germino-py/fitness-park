@@ -174,7 +174,7 @@ function avatarVitrine(q,choix,nom) {
   const action=coupe?'avatarCoiffure':q==='tenue'||q==='bas'?'avatarCoupe':'avatarObjet';
   const ordre=Object.entries(avatarRayons()).flatMap(([cat,items])=>items.map(([v])=>cat+'/'+v));
   const w=coupe?avatarPlanche[m].length:7,h=coupe?1:Math.ceil(ordre.length/w);
-  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=2':'img/corps/vestiaire-'+m+'.webp?v=3';
+  const lien=coupe?'img/corps/coupes-'+m+'.webp?v=2':'img/corps/vestiaire-'+m+'.webp?v=4';
   return H`<div class="avatarRail" data-n="${l.length}">
     <button data-a="avatarDefiler" data-v="-1" aria-label="Choix précédents">${ico('retour')}</button>
     <div class="avatarTetes" role="group" aria-label="${nom}">${l.map(([k,t])=>{
