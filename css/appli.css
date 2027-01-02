@@ -1582,7 +1582,7 @@ section.membres .tetiere{padding-top:4px}section.membres .tetiere .sous{margin:0
 .bilanCorps img { mix-blend-mode:screen }
 .bilanCorps:has(img,canvas) svg,.bilanEnCours img { visibility:hidden }
 .bilanCorps svg.i { width:38%; height:auto; color:var(--b) }
-.bilanMini { position:absolute; left:var(--bx); top:var(--by); transform:translate(-50%,-50%); width:14%; aspect-ratio:1; display:grid; place-items:center; background:linear-gradient(145deg,color-mix(in srgb,var(--sur-nuit) 13%,var(--nuit)),var(--nuit)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sur-nuit) 18%,transparent); border-radius:50%; font-size:14px; font-weight:650 }
+.bilanMini { position:absolute; left:var(--bx); top:var(--by); transform:translate(-50%,-50%); width:14%; aspect-ratio:1; display:grid; place-items:center; background:linear-gradient(145deg,color-mix(in srgb,var(--sur-nuit) 13%,var(--nuit)),var(--nuit)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sur-nuit) 18%,transparent); border-radius:50%; overflow:hidden; font-size:14px; font-weight:650 }
 .bilanMini img { position:absolute; width:82%; height:82%; object-fit:contain; mix-blend-mode:screen }
 .bilanPied { display:flex; align-items:center; padding:10px 14px 14px; gap:12px; text-align:left }
 .bilanScore { white-space:nowrap; font-size:14px; font-variant-numeric:tabular-nums }

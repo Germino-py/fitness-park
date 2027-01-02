@@ -15,7 +15,7 @@ const APPUIS = { commencer: 'Commencer la séance', lancer: 'Lancer la séance',
   copierCode: 'Copier son code', theme: 'Changer le thème', discret: 'Séance sans son', fermerCompte: 'Se déconnecter', partir: 'Supprimer son compte', revoirGuide: 'Revoir le guide', ecrire: 'Envoyer un message', visitePassee: 'Passer la visite', visiteFinie: 'Finir la visite' };
 // ce qu'on choisit de ne jamais noter avec un prénom : le corps, les mesures, les signalements, le mentor choisi
 const PRIVES = ['choisirSerie', 'courbe', 'detail', 'effacerMesure', 'effacerMesures', 'garderMesure', 'mesMesures', 'mesurer', 'muscle', 'oublier', 'periode', 'quoiMesurer', 'ajusterCorps', 'avatarAller', 'avatarAngle', 'avatarAnnuler', 'avatarAvant', 'avatarCentre', 'avatarCoiffure', 'avatarCouleur', 'avatarCoupe', 'avatarFermer', 'avatarMesures', 'avatarObjet', 'avatarRubrique', 'avatarSuite', 'avatarZone', 'avatarZoom', 'avantMaintenant', 'avantMesure', 'commencerCorps', 'creerCorps', 'fermerCorps', 'finirCorps', 'mesureDirecte', 'modeleCorps', 'passerMesure', 'quitterCorps', 'reglage', 'reprendreReglage', 'teinte', 'validerMesure',
-  'signaler', 'signalerOui', 'choisirQui', 'ouvrirATous', 'pourQui', 'retourQui', 'message', 'effacer', 'exporter', 'codeNeuf', 'choisirCourt', 'parcoursOui', 'parcoursNon', 'parcours'];
+  'signaler', 'signalerOui', 'choisirQui', 'ouvrirATous', 'pourQui', 'retourQui', 'message', 'effacer', 'exporter', 'codeNeuf', 'choisirCourt', 'parcoursOui', 'parcoursNon', 'parcours', 'terminerSeance'];
 
 // la question d'accord à l'inscription attend l'ouverture au grand public (HMG, 01/01/2027 : « enlève ça pour l'instant »). D'ici là, on l'ouvre soi-même depuis le profil
 const QUESTION_PARCOURS = false;

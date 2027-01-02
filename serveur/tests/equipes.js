@@ -62,6 +62,11 @@ ok('une séance finie compte une fois, prévient l’équipe et garde la charge'
   e = h('seance', ines.jeton, { ...s, data: [{ k: 'squat', kg: 10, s: 3 }] }); assert.equal(e.faites.length, 1); assert.equal(e.charges.squat, 10);
   assert.equal(h('fil', hugo.jeton).messages.filter(m => m.g === 'seance').length, 1);
   { const v = h('fil', hugo.jeton).messages.find(m => m.g === 'seance').f; assert.equal(v.n, 1); assert.ok(v.d.length > 0); assert.ok(v.d.every(e => Object.keys(e).sort().join() === 'k,s'), 'le groupe voit les exercices et les séries, jamais un poids'); }
+  { const nb = () => h('fil', hugo.jeton).messages.filter(m => m.g === 'seance').length, p = { ...s, seance: 's9', titre: 'Dos', mot: 'secret', prive: true };
+    const avant = h('etat', ines.jeton).faites.length; assert.equal(h('seance', ines.jeton, p).faites.length, avant + 1); assert.equal(nb(), 1, 'terminée avec la croix : elle compte, le groupe ne reçoit rien');
+    assert.ok(h('progres', ines.jeton).seances.some(x => x.seance === 's9')); assert.ok(!JSON.stringify(h('fil', hugo.jeton)).includes('secret'));
+    h('seance', ines.jeton, { ...p, prive: undefined, mot: '' }); assert.equal(nb(), 2, 'refaite puis envoyée : elle part'); h('seance', ines.jeton, { ...p, prive: undefined }); h('seance', ines.jeton, p); assert.equal(nb(), 2, 'une seule fois');
+    sql("delete from hmg.messages where titre = 'Dos' and genre = 'seance'"); sql("delete from hmg.seances where seance = 's9'"); }
   assert.equal(h('seance', ines.jeton, { ...s, jour: '2020-01-01' }).err, 'date');
   assert.equal(h('seance', ines.jeton, { ...s, jour: '2026-99-99' }).err, 'invalide');
   assert.equal(h('progres', ines.jeton).seances.length, 1); assert.equal(h('progres', hugo.jeton).seances.length, 0);
