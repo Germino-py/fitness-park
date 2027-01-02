@@ -30,19 +30,63 @@ const studioModele = () => Api.lire('modele') || 'h';
 const studioGeste = (k, m = studioModele(), actif = true) => H`<span class="studioActeur" data-k="${k}" aria-hidden="true">
   <img src="${EXOS.image(k, m, 'mini')}" alt="">${actif && !fige ? H`<img src="${EXOS.image(k, m)}" alt="">` : ''}
 </span>`;
-const studioScene = (k, fond = '') => H`<div class="studioScene" aria-hidden="true">${fond || fondH()}<i class="studioSol"></i>${studioGeste(k)}</div>`;
+const studioScene = (k, fond = '', m = studioModele()) => H`<div class="studioScene" aria-hidden="true">
+  ${fond || fondH()}<i class="studioFaisceau"></i><i class="studioSol"></i><i class="studioEcho"></i>${studioGeste(k, m)}
+</div>`;
+
+// La lumière se pose sous le point de contact puis revient aux pieds du modèle.
+// Les commandes restent à leur place, y compris pendant un glissement.
+function studioImpulsion(scene, x, y) {
+  if (!scene || fige || mouvementReduit.matches) return;
+  const r = scene.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dx = Math.max(-.45, Math.min(.45, (x - r.left) / r.width - .5));
+  const dy = Math.max(-.4, Math.min(.4, (y - r.top) / r.height - .5));
+  const sol = scene.querySelector('.studioSol');
+  const rayon = scene.querySelector('.studioFaisceau');
+  rayon.style.transform = `skewX(${-dx * 28}deg)`;
+  Eclat.jouer(rayon, [
+    { opacity: 0, transform: `translateX(${dx * 92}%) scaleX(.12)` },
+    { opacity: 1, transform: `skewX(${-dx * 55}deg) scaleX(1.3)`, offset: .36 },
+    { opacity: .38, transform: rayon.style.transform }
+  ], 720);
+  Eclat.jouer(sol, [
+    { transform: `translateX(${-50 + dx * 54}%) scale(.48)`, opacity: .44 },
+    { transform: 'translateX(-50%) scale(1.22)', opacity: 1, offset: .54 },
+    { transform: 'translateX(-50%)' }
+  ], 540);
+  Eclat.jouer(scene.querySelector('.studioEcho'), [
+    { opacity: 1, transform: `translate(${-50 + dx * 80}%,50%) scale(.16)` },
+    { opacity: 0, transform: 'translate(-50%,50%) scale(1.65)' }
+  ], 670);
+  Eclat.jouer(scene.querySelector('.studioActeur'), [
+    { transform: `translate(${dx * 14}%,${dy * 10}%) scale(.84)`, opacity: .38 },
+    { transform: 'scale(1.045)', opacity: 1, offset: .62 }, { transform: 'none' }
+  ], 510);
+}
+// Le chemin du clic garde le bouton d'origine même si la liste a été reconstruite.
+document.addEventListener('click', e => {
+  const b = e.composedPath().find(el => el.dataset?.a);
+  if (!b || !['cible','repondre','jour','rythme','fois'].includes(b.dataset.a)) return;
+  const scene = $('.studioAccueil>.studioScene');
+  if (!scene) return;
+  const r = b.getBoundingClientRect();
+  studioImpulsion(scene, e.detail ? e.clientX : r.left + r.width / 2, e.detail ? e.clientY : r.bottom);
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'accord') studioImpulsion($('.studioAccueil>.studioScene'), e.target.getBoundingClientRect().left, innerHeight);
+});
+
 function studioRemplacer(k, m) {
   const ancien = $('.studioScene .studioActeur');
   if (!ancien || ancien.dataset.k === k && ancien.lastElementChild.src.endsWith(EXOS.image(k, m, fige ? 'mini' : undefined))) return;
   ancien.outerHTML = studioGeste(k, m).s;
-  const acteur = $('.studioScene .studioActeur');
-  if (!fige) acteur.animate?.([{ opacity: .2, transform: 'translateY(6px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
 }
 
 // Une personne au centre, même avant le premier choix. La deuxième réponse ne change pas le groupe.
 const studioButs = { muscle: ['curl', 'h', 'haltere'], gras: ['velo', 'f', 'coeur'], force: ['squat', 'f', 'eclair'] };
 const studioBut = () => studioButs[Api.lire('cible')] || ['couche', 'h'];
-const sceneBut = () => { const [k, m] = studioBut(); return H`<div class="studioScene" aria-hidden="true">${fondH()}<i class="studioSol"></i>${studioGeste(k, m)}</div>`; };
+const sceneBut = () => { const [k, m] = studioBut(); return studioScene(k, fondH(), m); };
 function studioMotBut() {
   const un = Api.lire('cible'), deux = un && aussi(un);
   return deux ? 'En plus, ' + EN_PLUS[deux].toLowerCase() : 'Choisis-en un ou deux. Le premier détermine ton groupe.';
@@ -121,11 +165,21 @@ function studioGlisser() {
   const l = [...document.querySelectorAll('.studioNiveaux button')], zone = $('.studioScene');
   if (!l.length || !zone) return;
   let depart;
+  zone.onpointermove = e => {
+    if (depart == null || !e.isPrimary || fige || mouvementReduit.matches) return;
+    const dx = Math.min(1, Math.max(-1, (e.clientX - depart) / 110));
+    zone.querySelector('.studioFaisceau').style.transform = `skewX(${-dx * 21}deg)`;
+    zone.querySelector('.studioActeur').style.transform = `translateX(${dx * 8}%) scale(${1 - Math.abs(dx) * .08})`;
+    zone.querySelector('.studioSol').style.transform = `translateX(${-50 + dx * 10}%)`;
+  };
   zone.onpointerdown = e => { if (e.isPrimary) { depart = e.clientX; zone.setPointerCapture?.(e.pointerId); } };
-  zone.onpointercancel = () => { depart = null; };
+  zone.onpointercancel = () => {
+    depart = null;
+    for (const el of zone.querySelectorAll('.studioFaisceau,.studioActeur,.studioSol')) el.style.transform = '';
+  };
   zone.onpointerup = e => {
     if (!e.isPrimary || depart == null) return;
-    const dx = e.clientX - depart; depart = null;
+    const dx = e.clientX - depart; zone.onpointercancel();
     if (Math.abs(dx) < 26) return;
     const i = l.findIndex(b => b.classList.contains('y')), pas = dx < 0 ? 1 : -1;
     const b = l[i === -1 ? (pas === 1 ? 0 : l.length - 1) : i + pas]; b?.click();
@@ -178,6 +232,22 @@ document.addEventListener('click', e => {
 function suivreCompagnon() {
   studioGlisser(); studioTouches();
   const m = leMannequin(), p = placeAvant; placeAvant = null;
+  const scene = $('.studioAccueil.entre>.studioScene');
+  if (scene && !fige) {
+    const avant = document.documentElement.style.getPropertyValue('--sens') !== '-1';
+    Eclat.jouer(scene.querySelector('.studioSol'), [
+      { transform: 'translateX(-50%) scale(' + (avant ? .32 : 1.65) + ')', opacity: .06 },
+      { transform: 'translateX(-50%)', opacity: 1 }
+    ], 630);
+    Eclat.jouer(scene.querySelector('.studioFaisceau'), [
+      { transform: 'scaleX(.14)', opacity: 1 }, { transform: 'none', opacity: .38 }
+    ], 740);
+    const depart = avant ? .62 : 1.19;
+    const dx = p ? p.r.left + p.r.width / 2 - innerWidth / 2 : 0;
+    Eclat.jouer(m, [{ transform: `translateX(${dx}px) scale(${depart})`, opacity: .2 },
+      { transform: 'none', opacity: 1 }], 590);
+    return;
+  }
   if (!m || !p || Date.now() - p.t > 900 || fige || !m.animate) return;
   const r = m.getBoundingClientRect(); if (r.height < 30) return;
   const dx = p.r.left + p.r.width / 2 - r.left - r.width / 2, dy = p.r.bottom - r.bottom;
@@ -187,7 +257,12 @@ const sceneNom = nom => studioScene(studioDepart(), H`<b class="studioNom" style
 document.addEventListener('input', e => {
   if (e.target.id !== 'nom') return;
   const b = $('.studioNom'), v = e.target.value.trim();
-  if (b) { b.textContent = v; b.style.setProperty('--n', Math.max(4, [...v].length)); }
+  if (b) {
+    if (!fige) {
+      Eclat.passer();
+      studioImpulsion(b.parentNode, innerWidth * (.28 + (v.length % 5) * .11), innerHeight / 2);
+    }
+    b.textContent = v; b.style.setProperty('--n', Math.max(4, [...v].length)); }
 });
 function studioResume(but, plus, j) {
   const rythme = souple() ? `Flexible · ${pluriel(souple(), 'séance')}` : j.length > 4 ? pluriel(j.length, 'jour') + ' fixes' : j.length ? j.map(i => JOURS[i].slice(0, 3)).join(' · ') : 'Jours à choisir';
@@ -205,12 +280,10 @@ const scenePlan = () => { const l = gestesDuPlan(), n = gesteMontre % l.length;
 const enScene = k => H`${mouvement(k)}<p>${EXOS.par[k].nom}</p>`;
 function montrerGeste(n) { const l = gestesDuPlan(), s = $('.plateau.plan .enScene'); if (!s) return; gesteMontre = (n + l.length) % l.length; s.innerHTML = enScene(l[gesteMontre]).s;
   [...document.querySelectorAll('.plateau.plan .film button')].forEach((b, i) => { b.classList.toggle('y', i === gesteMontre); b.setAttribute('aria-pressed', String(i === gesteMontre)); });
-  if (!fige && s.animate) s.animate([{ opacity: 0, transform: 'translateY(8px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' }); }
-let tourGeste = 0;
-const rythmerGestes = () => { clearInterval(tourGeste); if (fige) return; tourGeste = setInterval(() => { if (!$('.plateau.plan')) return clearInterval(tourGeste); if (!document.hidden && !fige) montrerGeste(gesteMontre + 1); }, 4200); };
-actions.montrerGeste = v => { montrerGeste(+v); rythmerGestes(); };
-apres.pret = () => { const qui = JSON.stringify(nouveau()); rythmerGestes(); placeAvant = null; if (planVu === qui || fige) return; planVu = qui; gesteMontre = 0;
-  const p = $('.page.pret'); p.classList.add('construit'); const finir = () => p.classList.remove('construit'); setTimeout(finir, 2600); p.addEventListener('pointerdown', finir, { once: true }); };   // un toucher suffit pour tout voir
+  if (!fige) Eclat.jouer(s, [{ opacity: 0, transform: 'translateY(8px) scale(.97)' }, { opacity: 1, transform: 'none' }], 380); }
+actions.montrerGeste = v => montrerGeste(+v);
+apres.pret = () => { const qui = JSON.stringify(nouveau()); placeAvant = null; if (planVu === qui || fige) return; planVu = qui; gesteMontre = 0;
+  const p = $('.page.pret'); p.classList.add('construit'); const finir = () => p.classList.remove('construit'); setTimeout(finir, 1850); p.addEventListener('pointerdown', finir, { once: true }); };   // un toucher suffit pour tout voir
 
 /* ---------- entrer dans l'appli : la lumière orange du sol grandit, et l'accueil est derrière */
 function aube(suite) {

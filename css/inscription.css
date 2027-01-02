@@ -155,12 +155,53 @@
   .studioModeles :is(.studioActeur,.studioSol){transition:transform 1.6s cubic-bezier(.3,.8,.25,1),opacity .4s}
   .studioNiveaux i:before{transition:transform .32s ease,opacity .26s,box-shadow .22s}
   .studioNiveaux .y i:before,.studioDates .y svg.i{animation:studioPose .35s ease-out}
-  .studioLibres svg.i{animation:studioVol 2.2s ease-in-out infinite alternate}
-  .studioLibres svg.i:nth-child(even){animation-delay:-1.7s}
+  .studioLibres svg.i{animation:studioPose .42s ease-out}
   .page.arrivee.studioAccueil.entre>:is(.studioScene,.studioModeles){animation:none}
 }
 @keyframes studioPose{0%{transform:translateY(-8px);opacity:0}65%{transform:translateY(2px)}100%{transform:none}}
-@keyframes studioVol{from{transform:translateY(-2px)}to{transform:translateY(2px)}}
 @media(prefers-reduced-motion:reduce){
   .studioAccueil,.studioAccueil *,.studioPorte,.studioPorte *{animation:none!important;transition:none!important}
+}
+
+/* Le projecteur pivote autour du sol. Le plateau coupe ses bords, jamais les réponses. */
+.studioFaisceau,.studioEcho{position:absolute;pointer-events:none}
+.studioFaisceau{
+  inset:1% 17% 7%;transform-origin:50% 100%;opacity:.38;
+  background:linear-gradient(transparent,var(--reflet) 36%,var(--filet) 94%,transparent),
+    radial-gradient(ellipse 42% 60% at 50% 78%,var(--filet),transparent);
+  clip-path:polygon(35% 0,65% 0,100% 100%,0 100%)
+}
+.studioEcho{
+  left:50%;bottom:8%;width:min(92cqw,100cqh);height:19%;border-radius:50%;
+  border:2px solid var(--cuivre);opacity:0;box-shadow:0 0 12px var(--filet)
+}
+.studioAccueil:has(.studioObjectifs [data-v=gras].y)>.studioScene{--filet:color-mix(in srgb,var(--coeur) 52%,transparent)}
+.studioAccueil:has(.studioObjectifs [data-v=force].y)>.studioScene{--filet:color-mix(in srgb,var(--or) 50%,transparent)}
+.studioAccueil:has(.studioNiveaux .y,.choixJours .y) .studioSol{border-bottom-color:var(--sur-nuit)}
+@media(prefers-reduced-motion:no-preference){
+  .page.studioAccueil.entre:not([data-studio=modele])>:not(.tete,.pied,.studioScene,.plan){
+    animation:studioProfondeur .46s var(--entree)
+  }
+  .page.studioAccueil.entre:not([data-studio=modele])>.titre{animation:studioTitre .39s var(--entree)}
+  .studioAccueil.entre>.studioScene .fondH{animation:studioFondH .72s var(--entree)}
+  .studioAccueil.construit .enScene{animation:studioProfondeur .66s .8s var(--entree) backwards}
+}
+@keyframes studioProfondeur{from{transform:perspective(580px) translateZ(-122px) translateY(calc(10px * var(--sens,1))) rotateX(7deg);opacity:.12}}
+@keyframes studioTitre{from{transform:translateY(calc(-15px * var(--sens,1))) scale(.9);opacity:.16}}
+@keyframes studioFondH{from{transform:scale(.48);opacity:.1}}
+@media(max-height:680px){
+  .page.studioAccueil:not([data-studio=modele]){gap:6px}
+  .studioAccueil[data-studio=nom] :is(.case,.case+p){font-size:14px!important;line-height:1.24}
+  .studioAccueil .studioLibre .combien b{font-size:36px}
+  .studioAccueil .studioLibres{margin:4px 0}
+  .studioAccueil .studioResume{gap:4px}
+  .page.entrer{gap:10px;padding-block:calc(var(--net) + 10px) 12px}
+  .page.entrer .btn{min-height:46px}
+  .page.accueil.groupes{gap:7px;padding-top:calc(var(--net) + 7px)}
+  .groupes .grande .podium{height:clamp(86px,calc(46dvh - 141px),164px)}
+  .groupes .grande .dit{padding:10px 0 10px 14px}
+  .groupes .grande .dit h2{font-size:22px;margin-bottom:6px}
+  .groupes .grande .btn,.groupes>.btn{min-height:44px}
+  .groupes>.doux,.groupes .infos{font-size:14px;line-height:1.25}
+  .groupes .tete.jour h1{font-size:22px}
 }

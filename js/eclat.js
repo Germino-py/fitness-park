@@ -3,6 +3,24 @@
 // On ne relève les positions que pour une navigation, jamais pendant le défilement.
 const Eclat = (() => {
   const reduit = matchMedia('(prefers-reduced-motion: reduce)');
+  // Un nouveau geste achève le mouvement précédent sans absorber l'appui.
+  const enCours = new Set();
+  function jouer(el, images, duration, delay = 0, easing = 'cubic-bezier(.18,.8,.24,1)') {
+    if (!el?.animate || reduit.matches || document.hidden) return;
+    const a = el.animate(images, { duration, delay, easing, fill: 'backwards' });
+    enCours.add(a);
+    a.oncancel = a.onfinish = () => enCours.delete(a);
+    return a;
+  }
+  function passer() {
+    for (const a of enCours) a.cancel();
+    enCours.clear();
+    const page = document.querySelector('.studioPorte.entre,.studioAccueil.entre');
+    page?.classList.remove('entre', 'construit');
+    page?.querySelector('.avance i')?.getAnimations?.().forEach(a => a.cancel());
+  }
+  reduit.addEventListener?.('change', passer);
+  window.addEventListener('pagehide', passer);
   const cible = '.afficheJour .podium, .directApercu, .directJeu .scene, .studioAccueil>.studioScene, .plateau.plan, .groupes .podium';
   function source(page) {
     if (reduit.matches || !page.animate || document.hidden) return;
@@ -33,7 +51,7 @@ const Eclat = (() => {
   }
   document.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
-    document.querySelector('.studioPorte.entre')?.classList.remove('entre');
+    passer();
     relacher();
     const b = e.target.closest?.('button:enabled, a.btn');
     if (!b || b.closest('.ilot') || b.matches('.cible, .bilanPasser')) return;
@@ -42,5 +60,5 @@ const Eclat = (() => {
   }, { passive: true, capture: true });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, relacher, true);
   for (const type of ['blur', 'pagehide']) window.addEventListener(type, relacher);
-  return { source, relier };
+  return { source, relier, jouer, passer };
 })();
